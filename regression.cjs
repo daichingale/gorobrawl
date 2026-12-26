@@ -172,16 +172,26 @@ test('ledge capture enlarged on both edges and all stages; no down, away, stun o
   }
  }
 });
-test('dictionary imports only normalized phrases, replaces old list and keeps separate common/custom groups',()=>{
- const store=new Map([['gorobrawl.dictionaryQuotes','["古い"]']]);context.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
- context.location={hash:'#goroku='+encodeURIComponent(JSON.stringify([' 語録A ','語録A','よろしくお願いします！',null,'語録B'])),pathname:'/',search:'?room=ABC'};let replaced='';context.history={replaceState:(a,b,c)=>{replaced=c;context.location.hash=''}};
- vm.runInContext('importDictionaryQuotes();chatPresets()',context);
- assert.deepEqual(JSON.parse(store.get('gorobrawl.dictionaryQuotes')),['語録A','語録B']);assert.equal(replaced,'/?room=ABC');assert(IDs.dictionaryQuoteStatus.textContent.includes('2件'));
- vm.runInContext('importDictionaryQuotes()',context);assert.equal(vm.runInContext('dictionaryPresets.length',context),2);
+test('live dictionary feed replaces additions, edits and deletions; no manual presets or truncation',()=>{
+ const storage=new Map([['gorobrawl.dictionaryQuotes','["古い"]'],['gorobrawl.quotes','["手動"]']]);context.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ const token='v1.'+'a'.repeat(64)+'.'+(Date.now()+60000)+'.'+'b'.repeat(64);
+ context.location={hash:'#goroku-sync='+token,pathname:'/',search:'?room=ABC'};let replaced='';context.history={replaceState:(a,b,c)=>{replaced=c;context.location.hash=''}};
+ vm.runInContext('initDictionarySync()',context);assert.equal(replaced,'/?room=ABC');assert.equal(storage.get('gorobrawl.dictionarySyncToken'),token);assert(!storage.has('gorobrawl.quotes'));assert(!storage.has('gorobrawl.dictionaryQuotes'));
+ context.feed={phrases:['語録A','語録A','よろしくお願いします！',null,'語'.repeat(100)]};assert(vm.runInContext('applyDictionaryFeed(feed)',context));assert.equal(vm.runInContext('dictionaryPresets.length',context),2);assert(IDs.dictionaryQuoteStatus.textContent.includes('2件'));
+ context.feed={phrases:['編集後','新規']};vm.runInContext('applyDictionaryFeed(feed)',context);assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(dictionaryPresets)',context)),['編集後','新規']);context.feed={phrases:[]};vm.runInContext('applyDictionaryFeed(feed)',context);assert.equal(vm.runInContext('dictionaryPresets.length',context),0);
+ assert.equal(vm.runInContext("cleanChat('語'.repeat(100)).length",context),100);assert(!fs.readFileSync(process.argv[2],'utf8').includes('id="addPreset"'));
 });
 test('global comments flow in lobby, active players, spectators and individual practice with local opt-out',()=>{
  vm.runInContext("roomState={code:'ABC'};danmakuOn=true;clearChat();scene='lobby';appendChat({label:'A',text:'こんにちは！'});scene='game';mode='online';onlineSeat=0;appendChat({label:'A',text:'ナイス！'});onlineSeat=-1;appendChat({label:'A',text:'GG'});mode='training';roomPractice=true;appendChat({label:'A',text:'お疲れさま！'})",context);
  assert.equal(vm.runInContext('commentNodes.length',context),4);assert.equal(vm.runInContext('commentRows.length',context),4);
  vm.runInContext("toggleDanmaku();appendChat({label:'A',text:'test'})",context);assert.equal(vm.runInContext('commentNodes.length',context),0);assert.equal(vm.runInContext('commentRows.length',context),5);assert.equal(IDs.lobbyToggleDanmaku.textContent,'流れるコメント OFF');vm.runInContext("roomPractice=false;roomState=null;endToMenu()",context)
 });
-console.log(JSON.stringify({passed,games,steps,heavyUse,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
+(async()=>{
+ const token=vm.runInContext('dictionaryToken',context);let calls=0,code=200;context.AbortController=AbortController;context.setTimeout=setTimeout;context.clearTimeout=clearTimeout;context.document.hidden=false;
+ context.fetch=async(url,opts)=>{calls++;assert(url.endsWith('/api/gorobrawl/quotes'));assert.equal(opts.headers.Authorization,'Bearer '+token);assert.equal(opts.credentials,'omit');return {status:code,ok:code===200,json:async()=>({phrases:['自動取得']})}};
+ await vm.runInContext('refreshDictionaryQuotes(true)',context);assert.equal(calls,1);assert.equal(vm.runInContext('dictionaryPresets[0]',context),'自動取得');
+ await vm.runInContext('refreshDictionaryQuotes()',context);assert.equal(calls,1);
+ code=401;await vm.runInContext('refreshDictionaryQuotes(true)',context);assert.equal(vm.runInContext('dictionaryToken',context),'');assert.equal(vm.runInContext('dictionaryPresets.length',context),0);assert.equal(IDs.dictionaryConnect.hidden,false);passed++;console.log('PASS authenticated polling, rate limit and expiry cleanup');
+ console.log(JSON.stringify({passed,games,steps,heavyUse,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
+
+})().catch(e=>{console.error(e);process.exitCode=1});
