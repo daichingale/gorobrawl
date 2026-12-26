@@ -108,4 +108,12 @@ test('ring P2 can start; host in lounge cannot; practice remains local during a 
  vm.runInContext("$('exit').onclick()",context);assert.equal(vm.runInContext("scene==='lobby'&&!roomPractice&&myZone()==='practice'",context),true);
  vm.runInContext("endToMenu()",context)
 });
+test('ready dock follows readiness, seat and match state without a duplicate start button',()=>{
+ vm.runInContext("openOnline();connectRoom(true);onlineId='me';onlineSeat=1;roomState={code:'ABCDEF123456',count:2,stage:0,hostId:'other',stocks:3,seconds:60,running:false,seats:[{id:'other',label:'A',fighter:0,seat:0},{id:'me',label:'B',fighter:1,seat:1}],members:[]};renderRoom()",context);
+ assert.equal(IDs.readyStrip.dataset.ready,'true');assert.equal(IDs.roomPanel.dataset.ready,'true');assert.equal(IDs.onlineStart.disabled,false);assert.equal(IDs.onlineStart.hidden,false);
+ vm.runInContext("onlineSeat=-1;renderRoom()",context);assert.equal(IDs.onlineStart.hidden,true);assert.equal(IDs.readyStrip.dataset.ready,'true');
+ vm.runInContext("roomState.running=true;renderRoom()",context);assert.equal(IDs.readyStrip.dataset.ready,'false');assert.equal(IDs.roomPanel.dataset.ready,'false');assert.equal(IDs.viewMatch.hidden,false);
+ vm.runInContext("roomState.running=false;roomState.seats[1]=null;renderRoom()",context);assert.equal(IDs.readyStrip.dataset.ready,'false');assert.equal(IDs.onlineStart.disabled,true);
+ vm.runInContext("openOnline()",context);assert.equal(IDs.readyStrip.dataset.ready,'false');assert.equal(IDs.roomPanel.hidden,true);assert.equal((fs.readFileSync(process.argv[2],'utf8').match(/id="onlineStart"/g)||[]).length,1);
+});
 console.log(JSON.stringify({passed,games,steps,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
