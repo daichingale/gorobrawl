@@ -2,13 +2,15 @@ import {FIGHTERS,STAGES,newMatch,step,blank} from './engine.mjs';
 const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=335000;
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 const roomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+const autoLabel=id=>'PLAYER '+id.slice(0,4).toUpperCase();
+const cleanName=value=>typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,'').trim()).slice(0,16).join('').trim():null;
 const avatarIndex=n=>Number.isInteger(n)&&n>=0&&n<FIGHTERS.length?n:0;
 const coord=(n,min,max,fallback)=>typeof n==='number'&&Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
 const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.14.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
+ if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.14.1',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
  if(u.pathname!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
@@ -42,7 +44,7 @@ export class GameRoom{
  if(path!=='/connect'||!this.meta||Date.now()-this.meta.created>ROOM_TTL)return new Response('Room not found or expired',{status:404});
  if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('Bad request',{status:400});
  if(this.members.size>=MAX_PEOPLE)return new Response('Room full',{status:429});
- const pair=new WebSocketPair(),[client,server]=Object.values(pair),id=crypto.randomUUID(),c=this.makeClient(server,{id,label:'PLAYER '+id.slice(0,4).toUpperCase(),seat:-1,fighter:0,avatar:0,x:.14+(this.members.size%5)*.18,y:.38+Math.floor(this.members.size/5)*.17});
+ const pair=new WebSocketPair(),[client,server]=Object.values(pair),id=crypto.randomUUID(),c=this.makeClient(server,{id,label:autoLabel(id),seat:-1,fighter:0,avatar:0,x:.14+(this.members.size%5)*.18,y:.38+Math.floor(this.members.size/5)*.17});
  this.ctx.acceptWebSocket(server);this.members.set(server,c);this.persist(c);this.send(c,{type:'welcome',id});this.announce();if(this.running())this.snapshot(c);return new Response(null,{status:101,webSocket:client})
  }
  input(c,v){if(!v||typeof v!=='object')return;let b=blank();b.x=bound(v.x);b.y=bound(v.y);for(const k of ACTIONS){b[k]=v[k]===true;if(b[k]&&!c.input[k]||Array.isArray(v.pulses)&&v.pulses.includes(k)){let d=v.dirs?.[k];c.pulses[k]={x:bound(d?.x??b.x),y:bound(d?.y??b.y)}}}c.input=b;c.lastInput=Date.now()}
@@ -54,7 +56,10 @@ export class GameRoom{
  const now=Date.now(),rate=this.running()&&c.seat>=0?75:5;c.tokens=Math.min(90,c.tokens+(now-c.rateTime)*rate/1000);c.rateTime=now;if(c.tokens<1){ws.close(1008,'Rate limit');return}c.tokens--;let msg;try{msg=JSON.parse(raw)}catch{return}if(!msg||typeof msg.type!=='string')return;
  if(msg.type==='input'){if(this.running()&&c.seat>=0)this.input(c,msg.input);return}
  if(msg.type==='watch'){this.stand(c);this.announce();return}
- if(msg.type==='profile'){if(!this.running()&&!this.starting&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&c.avatar!==msg.avatar){c.avatar=msg.avatar;this.persist(c);this.announce()}return}
+ if(msg.type==='profile'){let changed=false;const idle=!this.running()&&!this.starting;
+ if(idle&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
+ const name=cleanName(msg.name);if((idle||c.seat<0)&&name!==null){const label=name||autoLabel(c.id);if(c.label!==label){c.label=label;changed=true}}
+ if(changed){this.persist(c);this.announce()}return}
  if(msg.type==='lobbyMove'){if(!this.running()&&!this.starting&&c.seat<0&&typeof msg.x==='number'&&typeof msg.y==='number'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){let x=coord(msg.x,.09,.91,c.x),y=coord(msg.y,.32,.92,c.y);if(x!==c.x||y!==c.y){c.x=x;c.y=y;this.persist(c);this.announce()}}return}
  if(this.running()||this.starting){this.error(c,'試合中です');return}
  if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>1||!Number.isInteger(f)||f<0||f>=FIGHTERS.length)return;if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.fighter=f;this.seats[i]=c;this.persist(c);this.announce();return}

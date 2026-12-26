@@ -1,4 +1,4 @@
-# GOROBRAWL 0.14.0
+# GOROBRAWL 0.14.1
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -6,7 +6,7 @@
 
 ## 遊び方
 オンラインルームを作成し、招待URLまたは12桁のコードで参加。
-対戦者はリングのP1/P2に入る。観戦者は観戦エリアの床をタップ（PCは床にフォーカスして矢印キー）でアバターを動かせる。アバターと対戦ファイターは独立。最大20人、対戦中は観戦画面へ移行。
+対戦者はリングのP1/P2に入る。観戦者は観戦エリアの床をタップ（PCは床にフォーカスして矢印キー）でアバターを動かせる。アバターと対戦ファイターは独立。プレイヤーネーム（任意・16文字）は端末内に保存され、入室後も変更可能。名前は同じルーム内に表示される。最大20人、対戦中は観戦画面へ移行。
 
 ## 開発
 Node.js 22以上。npm install、npm run build、npm test、npm run test:runtime。
