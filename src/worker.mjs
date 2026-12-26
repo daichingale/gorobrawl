@@ -13,7 +13,7 @@ const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.19.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
+ if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.20.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
  if(u.pathname!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
@@ -68,7 +68,7 @@ export class GameRoom{
  if(this.starting||this.running()&&c.seat>=0&&(msg.type==='zone'||'x' in msg||'y' in msg))return this.error(c,'試合中はリングから移動できません');
  this.stand(c);c.zone=z;c.x=coord(msg.x,.09,.91,c.x);c.y=coord(msg.y,.32,.92,c.y);this.persist(c);this.announce();if(z==='watch'&&this.running())this.snapshot(c);return
  }
- if(msg.type==='chat'){if(this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<1000)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);return}
+ if(msg.type==='chat'){if(this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<350)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);return}
  if(msg.type==='profile'){let changed=false;const idle=!this.running()&&!this.starting;
  if(idle&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
  const name=cleanName(msg.name);if((idle||c.seat<0)&&name!==null){const label=name||autoLabel(c.id);if(c.label!==label){c.label=label;changed=true}}

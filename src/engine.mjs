@@ -1,16 +1,16 @@
 const W=960,H=540,dt=1/60;
 // Original data-driven roster. All frame data is independently authored.
 const FIGHTERS=[
-{name:'HAM',type:'高速コンボ',role:'rush',desc:'細かい弱攻撃から上方向の連携。素早い空中移動と横必殺で追撃。軽く、撃墜されやすい。',color:'#86ff91',dark:'#227a64',speed:6.6,acc:.90,jump:11.5,air:6.9,airAcc:.76,gravity:0.47,fall:15.2,recover:16.1,weight:.84,reach:1.17,power:.93,style:'swift',airJumps:3,airJump:7.8},
-{name:'TEM',type:'飛び道具',role:'ranged',desc:'弱い近接技と2種類の射撃。通常必殺はゆっくり弾、横必殺は高速弾。残弾を下必殺で回復。',color:'#ffbc64',dark:'#a5554a',speed:5.1,acc:.66,jump:10.9,air:4.8,airAcc:.45,gravity:0.43,fall:14,recover:16.2,weight:.97,reach:0.94,power:.97,style:'balanced',airJumps:2,airJump:8.2},
+{name:'HAM',type:'高速コンボ',role:'rush',desc:'細かい弱攻撃から上方向の連携。素早い空中移動と長めの剣撃で追撃。軽く、撃墜されやすい。',color:'#86ff91',dark:'#227a64',speed:6.6,acc:.90,jump:11.5,air:6.9,airAcc:.76,gravity:0.47,fall:15.2,recover:16.1,weight:.84,reach:1.17,power:.93,style:'swift',airJumps:3,airJump:7.8},
+{name:'TEM',type:'飛び道具',role:'ranged',desc:'弱い近接技と2種類の射撃。通常必殺は弧を描く炎弾、横必殺は高速光線。残弾を下必殺で回復。',color:'#ffbc64',dark:'#a5554a',speed:5.1,acc:.66,jump:10.9,air:4.8,airAcc:.45,gravity:0.43,fall:14,recover:16.2,weight:.97,reach:0.94,power:.97,style:'balanced',airJumps:2,airJump:8.2},
 {name:'TKH',type:'重量パワー',role:'power',desc:'長い後隙と引き換えに強い一撃。低いジャンプと重さで耐え、横強打や空中後ろで撃墜。',color:'#a6a7ff',dark:'#525aca',speed:4.25,acc:.56,jump:11.8,air:4.4,airAcc:.35,gravity:0.81,fall:24,recover:14.8,weight:1.24,reach:1.16,power:1.12,style:'heavy',airJumps:1,airJump:10.7},
-{name:'KEV',type:'設置・制圧',role:'trap',desc:'下必殺で最大2基の感応ビーコンを設置。横必殺で起動済みの装置を遠隔爆破。通常必殺は遅い誘導パルス。',color:'#7cdcff',dark:'#2567a5',speed:4.9,acc:.64,jump:11.1,air:5.1,airAcc:.52,gravity:0.44,fall:14.6,recover:16.5,weight:.98,reach:1.05,power:.94,style:'balanced',airJumps:4,airJump:7.0},
+{name:'KEV',type:'設置・制圧',role:'trap',desc:'下必殺で最大2基の感応ビーコンを設置。横必殺で起動済みの装置を遠隔爆破。通常必殺は跳ねて爆発する時限晶弾。',color:'#7cdcff',dark:'#2567a5',speed:4.9,acc:.64,jump:11.1,air:5.1,airAcc:.52,gravity:0.44,fall:14.6,recover:16.5,weight:.98,reach:1.05,power:.94,style:'balanced',airJumps:4,airJump:7.0},
 {name:'TNK',type:'つかみ・投げ',role:'grappler',desc:'横必殺で地上の突進つかみ。高威力の前・後投げ、上投げからの追撃が得意。復帰距離は短い。',color:'#fa827b',dark:'#943c46',speed:4.65,acc:.73,jump:12,air:4.7,airAcc:.39,gravity:0.74,fall:22,recover:15.1,weight:1.16,reach:1.1,power:1.02,style:'heavy',airJumps:1,airJump:10.9},
 {name:'AOB',type:'重力ギミック',role:'phase',desc:'下必殺で滑空モードと高重力モードを切替。滑空は空中戦、高重力は撃墜に特化。高重力はエネルギーを消費。',color:'#f1a0ef',dark:'#7654a7',speed:5.3,acc:.7,jump:10.6,air:6.1,airAcc:.60,gravity:0.34,fall:12.4,recover:15.7,weight:.9,reach:1.03,power:1,style:'swift',airJumps:6,airJump:6.1},
 {name:'YOD',type:'変身・二形態',role:'morph',desc:'通常形態は高速の連携と結晶弾。変身ゲージが60%以上で下必殺を使うと獣型装甲へ。全通常技・必殺技・移動性能が変化。ゲージが尽きるか再度下必殺で解除。',color:'#a0e5bd',dark:'#236f70',speed:5.85,acc:.79,jump:11.4,air:6.2,airAcc:.64,gravity:0.43,fall:14.8,recover:16.7,weight:.89,reach:1.16,power:1,style:'swift',airJumps:5,airJump:6.9},
 {name:'AMA',type:'チャージ射撃',role:'charge',desc:'通常必殺で蓄光開始、もう一度押すと溜めた光弾を発射。ガードで蓄光中断（ゲージ保持）。横必殺は速射、下必殺は近距離爆光。',color:'#f7d18a',dark:'#9b6355',speed:4.7,acc:.62,jump:11.2,air:4.9,airAcc:.46,gravity:.45,fall:14.5,recover:15.4,weight:1.04,reach:1.02,power:1,style:'balanced',airJumps:2,airJump:8.4},
 {name:'MNM',type:'魔導・超リーチ',role:'command',desc:'下必殺で魔導コマンド（閃光弾・氷槍・破城炎）を切替、通常必殺で選択した魔法を発動。横強・横強打は長い鎖刃の先端で制圧。近距離は弱い。',color:'#c3a9f8',dark:'#76577e',speed:4.5,acc:.60,jump:10.8,air:4.6,airAcc:.4,gravity:.42,fall:14,recover:15,weight:.96,reach:1.14,power:.97,style:'balanced',airJumps:3,airJump:7.0},
-{name:'KZ',type:'多段ジャンプ',role:'wing',desc:'空中ジャンプ最大7回。小さな跳躍と空中移動で追撃。翼刃は短く、軽量で一撃の威力は控えめ。',color:'#a0d9ed',dark:'#526883',speed:5.8,acc:.78,jump:10.2,air:6.5,airAcc:.68,gravity:.39,fall:12.8,recover:13.2,weight:.76,reach:1.12,power:.88,style:'swift',airJumps:7,airJump:5.4}
+{name:'KZ',type:'多段ジャンプ',role:'wing',desc:'空中ジャンプ最大7回。小さな跳躍と空中移動で追撃。遠距離の蒼翼輪と旋翼で連携。軽量で一撃の威力は控えめ。',color:'#a0d9ed',dark:'#526883',speed:5.8,acc:.78,jump:10.2,air:6.5,airAcc:.68,gravity:.39,fall:12.8,recover:13.2,weight:.76,reach:1.12,power:.88,style:'swift',airJumps:7,airJump:5.4}
 ];
 const NOVA_BEAST={...FIGHTERS[6],color:'#ffca76',dark:'#8d4737',speed:4.4,acc:.53,jump:10.9,air:4.3,airAcc:.36,gravity:.82,fall:25,recover:14.2,weight:1.28,reach:1.17,power:1.12,style:'heavy',airJumps:1,airJump:9.5};
 const NOVA_BASE_NORMALS={jab:[3,4,12,3.7,3.4,.047,-48,27],side:[4,5,16,5.2,4.4,.061,-46,34],up:[4,6,16,5.8,4.5,.052,-82,36],down:[5,4,16,4.9,4.1,.045,-64,35],dash:[5,7,22,7.6,5.7,.067,-46,39],an:[4,8,21,5.7,4.7,.059,-62,37],af:[5,5,21,7.0,5.4,.078,-40,38],ab:[6,5,24,8.8,6.7,.095,-22,39],au:[4,6,18,6.2,4.7,.06,-85,35],ad:[7,6,25,7.1,5.8,.075,75,38],hs:[13,6,34,13.2,9.7,.12,-30,51],hu:[12,7,32,12.6,9.4,.114,-83,49],hd:[12,7,34,12.1,9.4,.115,-16,50]};
@@ -187,6 +187,41 @@ function move(p,kind,dir,face){
   if(dir==='down')Object.assign(a,{start:9,active:8,end:29,r:35,dmg:8.5,k:6.5,growth:.094,angle:air?1.25:-.65,label:'下必殺・落翼'});
   if(dir==='up')Object.assign(a,{start:3,active:9,end:26,r:33,dmg:6.1,k:5.8,growth:.077,label:'上必殺・羽刃上昇'});
  }
+ // Independent, original special techniques. Each recovery has a distinct movement curve.
+ if(kind==='special'){
+  if(role==='rush'){
+   if(dir==='neutral')Object.assign(a,{start:8,active:7,end:25,r:43,reachOffset:18,dmg:8,k:6.1,angle:-.35,specialStyle:'blade',label:'通常必殺・翠閃斬'});
+   if(dir==='side')Object.assign(a,{start:10,active:5,end:29,r:48,reachOffset:28,dmg:10,k:7.2,angle:-.28,specialStyle:'blade',label:'横必殺・月弧斬'});
+  }
+  if(role==='ranged'&&a.action!=='empty'){
+   if(dir==='neutral')Object.assign(a,{boltStyle:'ember',boltVy:-2.6,boltGravity:.12,boltSpeed:6.8,boltLife:100,label:'通常必殺・弧炎弾'});
+   if(dir==='side')Object.assign(a,{boltStyle:'ray',boltSpeed:16,boltLife:42,label:'横必殺・閃光射撃'});
+  }
+  if(role==='power'){
+   if(dir==='neutral')Object.assign(a,{start:28,active:6,end:57,r:59,dmg:19,k:11.5,growth:.105,specialStyle:'fist',label:'通常必殺・震鉄拳'});
+   if(dir==='side')Object.assign(a,{start:18,active:6,end:42,r:49,reachOffset:12,dmg:14,k:9.8,specialStyle:'fist',label:'横必殺・破城拳'});
+  }
+  if(role==='trap'&&dir==='neutral')Object.assign(a,{start:12,active:1,end:32,projectile:true,boltStyle:'bomb',boltSpeed:5.5,boltVy:-5.8,boltGravity:.32,boltLife:62,boltRadius:11,homing:0,dmg:10,k:7,growth:.075,label:'通常必殺・時限晶弾'});
+  if(role==='phase'&&dir==='side')Object.assign(a,{start:11,active:1,end:31,projectile:true,r:0,dash:0,boltStyle:'fieldSeed',boltSpeed:8,boltVy:1.1,boltGravity:.10,boltLife:50,boltRadius:9,dmg:5,k:3.4,growth:.045,angle:-1.1,label:'横必殺・歪曲柱'});
+  if(role==='wing'&&dir==='neutral')Object.assign(a,{start:9,active:1,end:25,r:0,projectile:true,boltStyle:'disc',boltSpeed:9.5,boltLife:48,boltRadius:10,dmg:6.5,k:4.7,label:'通常必殺・蒼翼輪'});
+  if(role==='wing'&&dir==='side')Object.assign(a,{start:5,active:18,end:37,r:34,dash:0,specialStyle:'spin',dmg:3.2,k:2.7,growth:.025,repeatEvery:7,label:'横必殺・旋翼'});
+  if(role==='morph'&&dir==='side'&&p.form!=='beast')Object.assign(a,{start:8,active:6,end:27,r:43,reachOffset:18,dash:0,specialStyle:'blade',label:'横必殺・結晶斬'});
+  if(dir==='up'){
+   const recover={
+    rush:['bladeRise','翠刃昇斬',1.04,4.5,5,12,32],
+    ranged:['recoil','反動噴射',.97,7.2,4,9,32],
+    power:['uppercut','鉄拳昇撃',.99,2.5,7,8,37],
+    trap:['rocket','晶火推進',.74,3.8,5,16,36],
+    grappler:['clutch','昇天抱撃',.94,3.4,5,12,35],
+    phase:['float','重力浮揚',.53,5.5,4,17,39],
+    morph:p.form==='beast'?['horn','獣角昇撃',1.04,3.0,6,9,34]:['blink','結晶転移',.34,2.5,7,5,31],
+    charge:['flare','蓄光噴炎',.91,4.3,5,13,34],
+    command:['arc','雷紋跳躍',.70,5.8,6,14,36],
+    wing:['spiral','螺旋翼',.68,4.7,3,18,33]
+   }[role];
+   if(recover){let [recoverMode,label,lift,drift,start,active,end]=recover;Object.assign(a,{recoverMode,label:'上必殺・'+label,lift,drift,start,active,end,specialStyle:recoverMode});if(recoverMode==='spin'||recoverMode==='spiral')Object.assign(a,{repeatEvery:7,dmg:2.6,k:2.5,growth:.025});if(recoverMode==='blink')Object.assign(a,{dmg:7.5,k:6.5,r:38});if(recoverMode==='clutch')Object.assign(a,{airCatch:true,r:28,dmg:8,k:7,angle:-.65,active:7});}
+  }
+ }
  if(kind==='attack'&&air){
   a.airMove=({neutral:'neutral',side:'front',dash:'front',back:'back',up:'up',down:'down'})[dir];
   if(a.airMove==='down')a.meteor={x:5,y:15,r:p.form==='beast'?23:[16,15,22,17,20,17,17,17,17,16][p.type],frames:p.form==='beast'?3:[2,2,3,3,3,2,2,2,2,2][p.type]};
@@ -265,7 +300,7 @@ function launchVector(att,def,a){
 function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(a.kind==='grab')return startGrab(m,att,def,a,point);
  if(def.hold)releaseGrab(m,def,true);if(def.heldBy!==null)releaseGrab(m,m.players[def.heldBy]);
- if(def.guard&&a.kind!=='grab'){
+ if(def.guard&&a.kind!=='grab'&&!a.airCatch){
   if(def.guardAge<=3&&def.guardAge>0){def.stats.parries++;def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,29);def.shield=Math.max(0,def.shield-2);if(!a.remote){att.stun=Math.max(att.stun,18);att.attack=null;}burst(m,point.x,point.y,'#f3ffb0',20);tone(880,.13,'sine',.055);m.freeze=Math.max(m.freeze,6);notify(m,'PARRY!');return true}
   def.stats.blocks++;def.shield=Math.max(0,def.shield-a.dmg*1.55);def.vx+=a.face*2;burst(m,point.x,point.y,'#a5defa',8);tone(180,.06,'sine');m.freeze=Math.max(m.freeze,3);
   if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}else{def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,Math.round(clamp(12+a.dmg*.65,14,22)))}return true
@@ -276,7 +311,7 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(!L.sliding){if(def.ground)def.jumps=Math.min(def.jumps,def.f.airJumps);def.ground=false;def.groundOn=null}
  def.charging=false;def.dropThrough=null;def.drop=0;def.coyote=0;def.jumpCut=0;def.ledge=null;def.attack=null;def.guard=false;def.guardAge=0;def.stun=L.stun;def.hitFlash=9;
  if(m.s.mode==='training')m.launchTrace={target:def.i,profile:L.profile,points:[{x:def.x,y:def.y-24}],start:m.frame,done:false};
- if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
+ if(a.airCatch){gainPower(m,att,18);notify(m,'AIR CATCH!')}if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
  m.lastHitInfo={attacker:att.i,move:a.kind,label:a.label||a.kind,dir:a.dir,damage:a.dmg,stun:def.stun,knockback:power,flight:L.profile,angle:Math.round(L.angle*180/Math.PI),vx:L.vx,vy:L.vy,frame:m.frame};
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(power>21)notify(m,'BREAKOUT!');return true
 }
@@ -340,9 +375,9 @@ function updatePlayer(m,p,input){
    if(!(kind==='special'&&dir==='up'&&p.recovery&&!p.ground)){
     p.guard=false;if(kind==='heavy'){p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}p.attack=move(p,kind,dir,p.face);if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
-    if(kind==='special'&&dir==='up'){p.ground=false;p.groundOn=null;p.recovery=true;p.vy=-p.f.recover*(p.phase==='anchor'?.92:1);p.jumps=0;p.vx=x*(p.f.role==='grappler'?2.6:4.6)}
+    if(kind==='special'&&dir==='up'){p.ground=false;p.groundOn=null;p.recovery=true;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.jumps=0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
     if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action)p.vy=9;
-    if(kind==='special'&&dir==='side'){let dash=p.attack.dash||(p.f.role==='rush'?12:p.f.role==='power'?7:0);if(dash)p.vx=p.face*dash;}
+    if(kind==='special'&&dir==='side'){let dash=p.attack.dash||0;if(dash)p.vx=p.face*dash;}
    }
   }
  }else p.guard=false;
@@ -358,6 +393,17 @@ function updatePlayer(m,p,input){
  }else p.vx*=p.guard?.57:(p.launch?(p.ground&&p.launch.sliding?.80:p.launch.drag):.985);
  if(p.ground&&p.attack&&p.attack.kind==='heavy')p.vx*=.86;
  if(p.jumpCut>0){p.jumpCut--;if(!input.jump&&!p.attack&&!p.stun&&p.vy<-5){p.vy*=p.f.style==='heavy'?.64:.79;p.jumpCut=0}}
+ if(!p.ground&&!p.stun&&p.attack?.recoverMode){
+  let a=p.attack,t=a.t,mode=a.recoverMode;
+  if(t===a.start&&mode==='blink'){p.x+=clamp(a.aim,-1,1)*68;p.vy=-p.f.recover*1.08;burst(m,p.x,p.y-28,p.f.color,14)}
+  if(t>=a.start&&t<a.start+a.active){
+   if(mode==='rocket'||mode==='flare')p.vy=Math.min(p.vy,-p.f.recover*.69);
+   if(mode==='float'){p.vy=Math.min(p.vy,-p.f.recover*.48);p.vx+=clamp(x*p.f.air*.75-p.vx,-.45,.45)}
+   if(mode==='spiral')p.vy=Math.min(p.vy,-p.f.recover*.58);
+   if(mode==='arc'){p.vy=Math.min(p.vy,-p.f.recover*.61);p.vx+=clamp(x*6-p.vx,-.8,.8)}
+   if(mode==='recoil'&&t===a.start){p.vx=(a.aim||-a.face*.7)*a.drift;p.vy-=2}
+  }
+ }
  if(!p.ground){let L=p.launch;if(L&&p.vy<0)p.vy*=L.airDrag;
  let gravity=p.dodge?.22:p.f.gravity*(p.phase==='anchor'?1.55:1)*(L?.gravity||1);
  let maxFall=p.f.fall*(p.phase==='anchor'?1.25:1);if(L?.bounce&&!L.bounced)maxFall=Math.max(maxFall,36);else if(L&&p.vy>maxFall)maxFall=Math.max(maxFall,p.vy*.98);
@@ -420,19 +466,24 @@ function combat(m){
  const hits=[];
  for(const p of m.players){let a=p.attack;if(p.dead||p.heldBy!==null||p.hold||!a||a.t<a.start||a.t>=a.start+a.active)continue;let o=m.players[1-p.i];
   if(a.action&&!a.spawned){a.spawned=true;executeAction(m,p,a)}
-  if(a.projectile&&!a.spawned){a.spawned=true;m.bolts.push({x:p.x+a.face*27,y:p.y-24,vx:(a.boltSpeed||8.7)*a.face,vy:0,r:a.boltRadius||9,homing:a.homing||0,life:a.boltLife||85,p:p.i,a:{...a,kind:'special',remote:true}});tone(480,.09,'sine',.04)}
+  if(a.projectile&&!a.spawned){a.spawned=true;m.bolts.push({x:p.x+a.face*27,y:p.y-24,vx:(a.boltSpeed||8.7)*a.face,vy:a.boltVy||0,gravity:a.boltGravity||0,style:a.boltStyle||'',r:a.boltRadius||9,homing:a.homing||0,life:a.boltLife||85,p:p.i,a:{...a,kind:'special',remote:true}});tone(480,.09,'sine',.04)}
+  if(a.repeatEvery&&(a.t-a.start)%a.repeatEvery===0)a.hit.clear();
   if(a.r&&!a.hit.has(o.i)&&eligible(o)){let contact=aerialContact(p,a,o);if(contact)hits.push({p,o,...contact})}
  }
  // Gather all contacts first; attacks that meet on the same frame can trade.
  // A blocked or parried strike is resolved using the defender state at contact.
- for(const b of m.bolts){let prev=b.x,o=m.players[1-b.p];if(b.homing){b.vy=clamp(b.vy+(o.y-24-b.y)*.013,-2.2,2.2);b.vx+=sign(o.x-b.x)*b.homing;b.vx=clamp(b.vx,-7,7);if(Math.abs(b.vx)>.5)b.a.face=sign(b.vx)}b.x+=b.vx;b.y+=b.vy||0;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
-  let terrain=m.stage.platforms.some(pl=>b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
-  if(terrain){b.life=0;continue}if(b.life>0&&eligible(o)&&touches(h,o))hits.push({p:m.players[b.p],o,a:b.a,h,b})
+ for(const b of m.bolts){let prev=b.x,prevY=b.y,o=m.players[1-b.p],p=m.players[b.p];if(b.homing){b.vy=clamp(b.vy+(o.y-24-b.y)*.013,-2.2,2.2);b.vx+=sign(o.x-b.x)*b.homing;b.vx=clamp(b.vx,-7,7);if(Math.abs(b.vx)>.5)b.a.face=sign(b.vx)}
+  b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
+  let terrain=m.stage.platforms.find(pl=>b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
+  if(b.style==='bomb'){if(terrain){if(prevY<=terrain.y){b.y=terrain.y-1;b.vy=-Math.abs(b.vy)*.50;b.vx*=.72}else{b.x=prev;b.y=prevY;b.vx*=-.65;b.vy*=.6}}if(b.life===0){h={x:b.x,y:b.y,r:55};burst(m,b.x,b.y,'#ffb86c',24);if(eligible(o)&&touches(h,o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h,b})}continue}
+  if(b.style==='field'){if(b.life>0&&b.life%11===0&&eligible(o)&&touches({x:b.x,y:b.y-22,r:30},o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h:{x:b.x,y:b.y-22,r:30},b});continue}
+  if(b.style==='fieldSeed'&&(terrain||b.life===0||eligible(o)&&touches(h,o))){b.style='field';b.vx=b.vy=b.gravity=0;b.life=45;b.r=29;if(terrain)b.y=terrain.y-3;burst(m,b.x,b.y,p.f.color,12);continue}
+  if(terrain){b.life=0;continue}if(b.life>0&&eligible(o)&&touches(h,o))hits.push({p,o,a:b.a,h,b})
  }
  // A simultaneous strike beats a grab; simultaneous grabs clash.
  tickTraps(m,hits);let grabs=hits.filter(h=>h.a.kind==='grab');
  if(grabs.length===2){for(const h of grabs){h.p.attack=null;h.p.stun=12;h.p.vx=-h.a.face*4}notify(m,'GRAB CLASH!')}
- for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&(grabs.length===2||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;if(applyHit(m,p,o,a,h)){if(b)b.life=0;else if(a.hit)a.hit.add(o.i)}}
+ for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&(grabs.length===2||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;if(applyHit(m,p,o,a,h)){if(b){if(b.style!=='field')b.life=0;}else if(a.hit)a.hit.add(o.i)}}
  if(hits.length===2&&hits.every(h=>!h.b&&!h.trap)&&hits[0].p===hits[1].o&&hits[1].p===hits[0].o)notify(m,'TRADE!')
  m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<W+60);
  for(const p of m.players){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}

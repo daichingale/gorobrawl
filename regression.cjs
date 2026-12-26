@@ -172,6 +172,18 @@ test('ledge capture enlarged on both edges and all stages; no down, away, stun o
   }
  }
 });
+test('quote search, recent-first order, random order and deleted quotes',()=>{
+ let result=vm.runInContext("JSON.stringify(quoteChoices(['火','水','風'],'',['風','削除'],null))",context);assert.deepEqual(JSON.parse(result),['風','火','水']);
+ assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(quoteChoices(['語録A','語録B'],'b',[],null))",context)),['語録B']);
+ assert.deepEqual(JSON.parse(vm.runInContext("JSON.stringify(quoteChoices(['火','水'],'',[],['水','火','削除']))",context)),['水','火']);
+});
+test('original techniques cover independent recovery curves, no fallback dash, and projectile behaviors',()=>{
+ const modes=[];for(let i=0;i<10;i++){let m=make({p1:i}),p=m.players[0];p.ground=false;p.y=160;p.x=480;p.vx=0;let a=move(p,'special','up',1);modes.push(a.recoverMode);step(m,[input('special',{y:-1}),blank()]);assert(p.recovery);assert.equal(p.jumps,0);assert(p.vy<0);for(let t=0;t<17;t++)step(m,neutral());assert(Number.isFinite(p.y));}
+ assert.equal(new Set(modes).size,10);
+ let m=make({p1:0}),p=m.players[0];assert.equal(move(p,'special','side',1).specialStyle,'blade');assert(!move(p,'special','side',1).dash);
+ m=make({p1:3});p=m.players[0];p.attack=move(p,'special','neutral',1);p.attack.t=p.attack.start;combat(m);assert.equal(m.bolts[0].style,'bomb');assert(m.bolts[0].vy<0);let b=m.bolts[0];b.life=1;b.x=m.players[1].x;b.y=m.players[1].y-25;b.vx=b.vy=0;combat(m);assert(m.players[1].damage>0);
+ m=make({p1:5});p=m.players[0];p.attack=move(p,'special','side',1);p.attack.t=p.attack.start;combat(m);b=m.bolts[0];b.life=1;combat(m);assert.equal(m.bolts[0].style,'field');assert(m.bolts[0].life>1);
+});
 test('live dictionary feed replaces additions, edits and deletions; no manual presets or truncation',()=>{
  const storage=new Map([['gorobrawl.dictionaryQuotes','["古い"]'],['gorobrawl.quotes','["手動"]']]);context.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
  const token='v1.'+'a'.repeat(64)+'.'+(Date.now()+60000)+'.'+'b'.repeat(64);
