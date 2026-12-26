@@ -1,0 +1,14 @@
+{
+  "name": "gorobrawl",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-05-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/room", "/health"] },
+  "durable_objects": { "bindings": [
+    {"name":"ROOMS","class_name":"GameRoom"},
+    {"name":"GATE","class_name":"DailyGate"}
+  ] },
+  "migrations": [{"tag":"v1","new_sqlite_classes":["GameRoom","DailyGate"]}],
+  "vars": {"PAGES_ORIGIN":"https://daichingale.github.io"},
+  "observability":{"enabled":false}
+}

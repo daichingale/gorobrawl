@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import worker,{DailyGate,GameRoom} from '../src/worker.mjs';
+const RealResponse=globalThis.Response;
+globalThis.Response=class extends RealResponse{constructor(body,init){if(init?.status===101){super(null,{status:200});Object.defineProperty(this,'status',{value:101});this.webSocket=init.webSocket}else super(body,init)}};
+class WS{constructor(){this.readyState=1;this.messages=[];this.bufferedAmount=0}send(msg){this.peer.messages.push(JSON.parse(msg))}serializeAttachment(a){this.attachment=structuredClone(a)}deserializeAttachment(){return structuredClone(this.attachment)}close(){this.readyState=3;this.peer.readyState=3}}
+globalThis.WebSocketPair=class{constructor(){let a=new WS(),b=new WS();a.peer=b;b.peer=a;return {0:a,1:b}}};
+class Storage{constructor(){this.m=new Map();this.q=Promise.resolve()}async get(k){return structuredClone(this.m.get(k))}async put(k,v){this.m.set(k,structuredClone(v))}transaction(f){let p=this.q.then(()=>f(this));this.q=p.catch(()=>{});return p}}
+class CTX{constructor(){this.storage=new Storage();this.sockets=[];this.ready=Promise.resolve()}blockConcurrencyWhile(f){this.ready=f()}getWebSockets(){return this.sockets.filter(s=>s.readyState===1)}acceptWebSocket(s){this.sockets.push(s)}}
+function NS(Cls,env){const objects=new Map();return {objects,idFromName:n=>n,get(n){if(!objects.has(n)){let ctx=new CTX();objects.set(n,{ctx,instance:new Cls(ctx,env)})}return {fetch:async(url,init)=>{let {ctx,instance}=objects.get(n);await ctx.ready;return instance.fetch(url instanceof Request?url:new Request(url,init))}}}}}
+const env={PAGES_ORIGIN:'https://daichingale.github.io'};env.GATE=NS(DailyGate,env);env.ROOMS=NS(GameRoom,env);
+let checks=0;function pass(n){checks++;console.log('PASS',n)}
+function req(q,origin=env.PAGES_ORIGIN){return new Request('https://example.workers.dev/room'+q,{headers:{Upgrade:'websocket',Origin:origin}})}
+async function send(r,client,m){await r.webSocketMessage(client.peer,JSON.stringify(m))}
+const last=(c,t)=>c.messages.filter(m=>m.type===t).at(-1);
+const forbidden=await worker.fetch(req('?create=1','https://evil.example'),env);assert.equal(forbidden.status,403);pass('cross-origin request rejected');
+assert.equal((await worker.fetch(req('?code=AAAAAAAAAAAA'),env)).status,404);pass('nonexistent room rejected');
+assert.equal((await worker.fetch(req('?code=BAD'),env)).status,400);pass('invalid room code rejected');
+const a=(await worker.fetch(req('?create=1'),env)).webSocket;const code=last(a,'room').room.code;assert.match(code,/^[A-F0-9]{12}$/);
+const b=(await worker.fetch(req('?code='+code),env)).webSocket,o=(await worker.fetch(req('?code='+code),env)).webSocket;
+let record=env.ROOMS.objects.get(code),r=record.instance;assert.equal(last(o,'room').room.count,3);pass('create and join room via Worker routes');
+await send(r,a,{type:'seat',seat:0,fighter:7});await send(r,b,{type:'seat',seat:1,fighter:9});await send(r,o,{type:'seat',seat:0,fighter:0});assert.match(last(o,'error').message,/使用中/);
+await send(r,o,{type:'start'});assert.match(last(o,'error').message,/2人/);assert.equal(r.match,null);pass('seat conflict and spectator start rejection');
+await send(r,a,{type:'stage',stage:2});assert.equal(last(o,'room').room.stage,2);
+await send(r,a,{type:'start'});assert.equal(r.running(),true);assert.equal(last(o,'snapshot').match.players[0].f.name,'AMA');r.stopTimer();r.match.count=0;
+await send(r,o,{type:'input',input:{jump:true,x:1}});assert.equal(r.members.get(o.peer).input.jump,false);
+await send(r,b,{type:'input',input:{jump:true,pulses:['jump']}});assert.equal(r.members.get(b.peer).input.jump,true);
+r.last=Date.now()-100;r.tick();assert(r.match.frame>0);assert(last(o,'snapshot').match.frame>0);pass('authoritative simulation and spectator read-only snapshots');
+let late=(await worker.fetch(req('?code='+code),env)).webSocket;assert.equal(last(late,'snapshot').matchId,last(o,'snapshot').matchId);pass('late spectator receives current match');
+await send(r,b,{type:'watch'});assert.equal(last(a,'snapshot').match.winner,0);assert.equal(last(o,'room').room.running,false);assert.equal(r.timer,null);pass('forfeit stops active timer');
+record.instance=new GameRoom(record.ctx,env);await record.ctx.ready;r=record.instance;assert.equal(r.seats[0].fighter,7);assert.equal(r.seats[1],null);assert.equal(r.meta.stage,2);assert.equal(r.members.size,4);pass('hibernation restores seats and room metadata');
+await send(r,b,{type:'seat',seat:1,fighter:9});let grant=env.GATE.get('daily-utc');for(let i=0;i<29;i++)assert((await grant.fetch('https://internal/match',{method:'POST'})).ok);
+await send(r,a,{type:'start'});assert.match(last(a,'error').message,/無料対戦枠/);assert.equal(r.timer,null);pass('global daily match cap refuses further starts');
+for(let i=0;i<17;i++){const res=await worker.fetch(req('?code='+code),env);if(i<16)assert.equal(res.status,101);else assert.equal(res.status,429)}pass('20 member maximum');
+for(let i=0;i<39;i++)assert((await grant.fetch('https://internal/create',{method:'POST'})).ok);assert.equal((await worker.fetch(req('?create=1'),env)).status,429);pass('global room create cap');
+console.log(JSON.stringify({passed:checks,backend:'local Durable Object API harness (not deployed)'}));

@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const html=fs.readFileSync(new URL('../game.html',import.meta.url),'utf8');
+const start=html.indexOf('const W=960,H=540,dt=1/60;'),end=html.indexOf('const keymaps=',start);
+if(start<0||end<0)throw new Error('engine markers missing');
+const moduleSource=html.slice(start,end)+'\nexport {FIGHTERS, STAGES, newMatch, step, blank};\n';
+fs.mkdirSync('src',{recursive:true});fs.writeFileSync('src/engine.mjs',moduleSource);
+fs.mkdirSync('public',{recursive:true});
+const endpoint=process.env.ROOM_ENDPOINT||'same-origin';
+if(endpoint!=='same-origin'&&!/^wss:\/\/[a-z0-9.-]+\/room$/.test(endpoint))throw new Error('ROOM_ENDPOINT must be wss://<hostname>/room');
+fs.writeFileSync('public/index.html',html.replace('<script>\n\'use strict\';','<script>\n\'use strict\';\nwindow.GOROBRAWL_ROOM_ENDPOINT='+JSON.stringify(endpoint)+';'));
