@@ -97,4 +97,15 @@ test('online result has one room button, frozen final canvas and exactly one fan
  vm.runInContext("endToMenu();sound=null;resultAudioBuffer=null",context);assert.equal(stops,2);
  }finally{ctx.clearRect=oldClear;Math.random=oldRandom}
 });
+test('ring P2 can start; host in lounge cannot; practice remains local during a live match',()=>{
+ vm.runInContext("openOnline();connectRoom(true);onlineId='me';onlineSeat=-1;roomState={code:'ABCDEF123456',count:3,stage:1,hostId:'me',stocks:2,seconds:60,running:false,seats:[{id:'a',label:'A',fighter:0,seat:0},{id:'b',label:'B',fighter:1,seat:1}],members:[{id:'me',label:'Me',zone:'lounge',seat:-1,x:.5,y:.7}]};renderRoom()",context);
+ assert.equal(IDs.onlineStart.disabled,true);assert.equal(IDs.readyTitle.textContent,'READY TO FIGHT');assert.equal(IDs.myLocation.textContent,'交流ラウンジ');assert.equal(IDs.loungeCount.textContent,'1人');
+ vm.runInContext("onlineSeat=1;renderRoom()",context);assert.equal(IDs.onlineStart.disabled,false);
+ vm.runInContext("onlineSeat=-1;lobbyFloorAction(.6,.7,'practice')",context);assert.equal(vm.runInContext("roomSocket.sent.at(-1).zone",context),'practice');
+ vm.runInContext("roomState.running=true;roomState.members[0].zone='practice';renderRoom();$('onlineFighter').value='7';$('practiceFighter').value='9';$('practiceLevel').value='3';startRoomPractice()",context);
+ assert.equal(IDs.practiceCount.textContent,'1人');assert.equal(IDs.myLocation.textContent,'個人練習室');assert.equal(vm.runInContext("roomPractice&&mode==='training'&&match.training.dummy==='cpu'&&match.s.p1===7&&match.s.p2===9",context),true);
+ vm.runInContext("roomSocket.onmessage({data:JSON.stringify({type:'snapshot',matchId:'other',match:newMatch({stage:0,p1:0,p2:1,stocks:1,mode:'online'})})})",context);assert.equal(vm.runInContext("match.s.mode",context),'training');
+ vm.runInContext("$('exit').onclick()",context);assert.equal(vm.runInContext("scene==='lobby'&&!roomPractice&&myZone()==='practice'",context),true);
+ vm.runInContext("endToMenu()",context)
+});
 console.log(JSON.stringify({passed,games,steps,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
