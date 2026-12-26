@@ -78,4 +78,11 @@ test('player name stored, synced on welcome and updated without replacing avatar
  vm.runInContext("roomState.members[1].label='別名';renderRoom();lobbyNameSet('  新しい名前  ')",context);assert.equal(vm.runInContext("lobbyActors.get('other').label.textContent",context),'別名');assert.equal(vm.runInContext("roomSocket.sent.at(-1).name",context),'新しい名前');assert.equal(storage.get('gorobrawl.playerName'),'新しい名前');
  vm.runInContext("openOnline()",context);assert.equal(IDs.entryName.value,'新しい名前');assert.equal(vm.runInContext("cleanLobbyName('あ'.repeat(30)).length",context),16);
 });
+test('ring floor tap sends atomic watch placement, correct win streak labels and local QR',()=>{
+ context.URL=URL;context.TextEncoder=TextEncoder;context.location.href='https://gorobrawl.trombonedaidai.workers.dev/';
+ vm.runInContext("openOnline();connectRoom(true);onlineId='me';onlineSeat=0;roomState={code:'ABCDEF123456',count:2,stage:0,hostId:'me',stocks:2,seconds:60,running:false,seats:[{id:'me',label:'A',fighter:7,wins:3,streak:2},null],members:[]};renderRoom();lobbyFloorAction(.8,.7);showRoomInvite()",context);
+ const msg=vm.runInContext("roomSocket.sent.at(-1)",context);assert.equal(msg.type,'watch');assert.equal(msg.x,.8);assert.equal(msg.y,.7);assert.equal(IDs.seatRecord0.textContent,'3勝 · 2連勝中');assert.equal(IDs.inviteURL.value,'https://gorobrawl.trombonedaidai.workers.dev/?room=ABCDEF123456');assert(IDs.inviteQR.width>100);assert.equal(IDs.invitePanel.hidden,false);
+ assert.equal(vm.runInContext("GoroQR.create(roomInviteURL(),{errorCorrectionLevel:'M'}).modules.get(0,0)",context),1);
+ vm.runInContext("commentLast=0;sendChat('語録のテスト');appendChat({label:'A',text:'テスト'})",context);assert.equal(vm.runInContext("roomSocket.sent.at(-1).text",context),'語録のテスト');assert.equal(vm.runInContext("commentRows.at(-1).text",context),'テスト');assert.equal(vm.runInContext("sendChat('連投')",context),false)
+});
 console.log(JSON.stringify({passed,games,steps,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));

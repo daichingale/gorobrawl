@@ -432,4 +432,4 @@ function step(m,inputs){
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});
 }
 
-export {FIGHTERS, STAGES, newMatch, step, blank};
+export {FIGHTERS, STAGES, newMatch, step, blank, cpu};
