@@ -85,4 +85,16 @@ test('ring floor tap sends atomic watch placement, correct win streak labels and
  assert.equal(vm.runInContext("GoroQR.create(roomInviteURL(),{errorCorrectionLevel:'M'}).modules.get(0,0)",context),1);
  vm.runInContext("commentLast=0;sendChat('語録のテスト');appendChat({label:'A',text:'テスト'})",context);assert.equal(vm.runInContext("roomSocket.sent.at(-1).text",context),'語録のテスト');assert.equal(vm.runInContext("commentRows.at(-1).text",context),'テスト');assert.equal(vm.runInContext("sendChat('連投')",context),false)
 });
+test('online result has one room button, frozen final canvas and exactly one fanfare',()=>{
+ let paints=0,randomCalls=0,starts=0,stops=0;const oldClear=ctx.clearRect,oldRandom=Math.random;
+ ctx.clearRect=()=>paints++;Math.random=()=>{randomCalls++;return .5};context.resultSource={state:'running',destination:{},createBufferSource(){return {connect:no,start(){starts++},stop(){stops++}}}};
+ try{
+ vm.runInContext("openOnline();connectRoom(true);onlineId='me';onlineSeat=0;onlineLatest=newMatch({stage:0,mode:'online',p1:0,p2:4,stocks:1});onlineLatest.over=true;onlineLatest.winner=1;onlineLatest.shake=12;sound=resultSource;resultAudioBuffer={};muted=false;enterOnlineMatch();loop(100);loop(116);loop(132);showOverlay(true)",context);
+ assert.equal(IDs.rematch.hidden,true);assert.equal(IDs.back.hidden,false);assert.equal(IDs.back.textContent,'ルームへ');assert.equal(IDs.resume.hidden,true);assert.equal(paints,1);assert.equal(randomCalls,0);assert.equal(starts,1);
+ vm.runInContext("$('audio').onclick();$('audio').onclick();showOverlay(true)",context);assert.equal(stops,1);assert.equal(starts,1);
+ vm.runInContext("returnOnline(false);changeMode('cpu');$('opponent').value='4';$('stage').value='0';$('stocks').value='1';$('difficulty').value='2';begin();match.over=true;match.winner=0;showOverlay(true)",context);
+ assert.equal(IDs.rematch.hidden,false);assert.equal(IDs.rematch.textContent,'再戦');assert.equal(IDs.back.textContent,'選択へ');assert.equal(starts,2);
+ vm.runInContext("endToMenu();sound=null;resultAudioBuffer=null",context);assert.equal(stops,2);
+ }finally{ctx.clearRect=oldClear;Math.random=oldRandom}
+});
 console.log(JSON.stringify({passed,games,steps,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
