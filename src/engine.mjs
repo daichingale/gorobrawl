@@ -85,7 +85,10 @@ let mode='cpu',selected=0,settings=null,match=null,scene='menu',paused=false,key
 function tone(freq,dur=.08,type='triangle',vol=.04){try{if(muted||!sound)return;let o=sound.createOscillator(),g=sound.createGain();o.type=type;o.frequency.setValueAtTime(freq,sound.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(42,freq*.53),sound.currentTime+dur);g.gain.setValueAtTime(vol,sound.currentTime);g.gain.exponentialRampToValueAtTime(.001,sound.currentTime+dur);o.connect(g).connect(sound.destination);o.start();o.stop(sound.currentTime+dur)}catch{}}
 // Input buffering and combat rules use simulation frames, not display refresh rate.
 const BUFFER=7, COYOTE=5;
-function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0}}}
+const POWER_MAX=100;
+function gainPower(m,p,amount){if(!Number.isFinite(amount)||amount<=0)return;let before=p.powerMeter||0;p.powerMeter=clamp(before+amount,0,POWER_MAX);p.stats.powerGained=(p.stats.powerGained||0)+p.powerMeter-before;}
+function gainNormalPower(m,p,a){let key=(a.air?'air:':'ground:')+a.dir,repeat=p.powerLastMove===key&&m.frame-p.powerLastMoveFrame<=150;p.powerRepeat=repeat?Math.min(3,(p.powerRepeat||0)+1):0;p.powerLastMove=key;p.powerLastMoveFrame=m.frame;let base=a.air?17:a.dir==='neutral'?7:10;if(a.air){p.powerGroundStreak=0;p.powerGroundFrame=-999}else p.powerGroundStreak=m.frame-p.powerGroundFrame<=150?Math.min(3,p.powerGroundStreak+1):0;if(!a.air)p.powerGroundFrame=m.frame;let mult=Math.min((a.air?[1,.8,.65,.5]:[1,.6,.35,.25])[p.powerRepeat],a.air?1:[1,.7,.5,.35][p.powerGroundStreak]);gainPower(m,p,Math.max(2,Math.round(base*mult)))}
+function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}}}
 function newMatch(s){s={...s};let stage=STAGES[s.stage],p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
 function notify(m,msg){m.lastEvent=msg;m.eventTimer=100}
@@ -204,7 +207,7 @@ function hurtbox(p){let h=p.f.style==='heavy'?59:p.f.style==='swift'?53:56,r=p.f
 function touches(h,p){let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(h.x-b.x,h.y-py)<=h.r+b.r}
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
- for(let k of actions)if(input.pulses?.includes(k)||input[k]&&!p.observed[k])p.buffer[k]={ttl:BUFFER,x:input.dirs?.[k]?.x??input.x,y:input.dirs?.[k]?.y??input.y};
+ for(let k of actions)if((k!=='heavy'||p.hold||p.powerMeter>=POWER_MAX)&&(input.pulses?.includes(k)||input[k]&&!p.observed[k]))p.buffer[k]={ttl:BUFFER,x:input.dirs?.[k]?.x??input.x,y:input.dirs?.[k]?.y??input.y};
  p.observed={...input};
 }
 function ageInput(p){for(let k of Object.keys(p.buffer))if(--p.buffer[k].ttl<=0)delete p.buffer[k]}
@@ -216,7 +219,7 @@ function startGrab(m,p,o,a,point){
  if(!eligible(o)||o.heldBy!==null||o.hold||o.grabImmune||p.hold||p.heldBy!==null||p.dead||!p.ground||Math.abs(p.y-o.y)>43||(o.x-p.x)*a.face<0)return false;
  p.hold={target:o.i,age:0,time:Math.round(clamp((p.f.role==='grappler'?61:52)+o.damage*.26,52,110)),lastDir:throwDirection(p.observed.x,p.observed.y,p.face),pummel:0,phase:'hold',throwDir:null,throwT:0};
  p.attack=null;p.vx=p.vy=0;p.face=a.face;o.heldBy=p.i;o.attack=null;o.launch=null;o.guard=false;o.guardAge=0;o.stun=0;o.dodge=0;o.vx=o.vy=0;o.ledge=null;o.jumpCut=0;o.buffer={};
- m.freeze=Math.max(m.freeze,3);burst(m,point.x,point.y,'#fff0a5',8);tone(180,.08,'triangle',.035);notify(m,'GRAB!');return true
+ p.powerGroundStreak=0;p.powerGroundFrame=-999;gainPower(m,p,26);m.freeze=Math.max(m.freeze,3);burst(m,point.x,point.y,'#fff0a5',8);tone(180,.08,'triangle',.035);notify(m,'GRAB!');return true
 }
 function throwGrab(m,p,h){
  let v=m.players[h.target],d=h.throwDir,face=p.face*(d==='back'?-1:1);
@@ -256,9 +259,9 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(a.kind==='grab')return startGrab(m,att,def,a,point);
  if(def.hold)releaseGrab(m,def,true);if(def.heldBy!==null)releaseGrab(m,m.players[def.heldBy]);
  if(def.guard&&a.kind!=='grab'){
-  if(def.guardAge<=3&&def.guardAge>0){def.stats.parries++;def.shield=Math.max(0,def.shield-2);if(!a.remote){att.stun=Math.max(att.stun,18);att.attack=null;}burst(m,point.x,point.y,'#f3ffb0',20);tone(880,.13,'sine',.055);m.freeze=Math.max(m.freeze,6);notify(m,'PARRY!');return true}
+  if(def.guardAge<=3&&def.guardAge>0){def.stats.parries++;def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,29);def.shield=Math.max(0,def.shield-2);if(!a.remote){att.stun=Math.max(att.stun,18);att.attack=null;}burst(m,point.x,point.y,'#f3ffb0',20);tone(880,.13,'sine',.055);m.freeze=Math.max(m.freeze,6);notify(m,'PARRY!');return true}
   def.stats.blocks++;def.shield=Math.max(0,def.shield-a.dmg*1.55);def.vx+=a.face*2;burst(m,point.x,point.y,'#a5defa',8);tone(180,.06,'sine');m.freeze=Math.max(m.freeze,3);
-  if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}return true
+  if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}else{def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,Math.round(clamp(12+a.dmg*.65,14,22)))}return true
  }
  let trueCombo=def.stun>0&&m.frame-att.lastHit<90;
  def.damage+=a.dmg;if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a),power=L.power;
@@ -266,12 +269,12 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(!L.sliding){if(def.ground)def.jumps=Math.min(def.jumps,def.f.airJumps);def.ground=false;def.groundOn=null}
  def.charging=false;def.dropThrough=null;def.drop=0;def.coyote=0;def.jumpCut=0;def.ledge=null;def.attack=null;def.guard=false;def.guardAge=0;def.stun=L.stun;def.hitFlash=9;
  if(m.s.mode==='training')m.launchTrace={target:def.i,profile:L.profile,points:[{x:def.x,y:def.y-24}],start:m.frame,done:false};
- att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
+ if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
  m.lastHitInfo={attacker:att.i,move:a.kind,label:a.label||a.kind,dir:a.dir,damage:a.dmg,stun:def.stun,knockback:power,flight:L.profile,angle:Math.round(L.angle*180/Math.PI),vx:L.vx,vy:L.vy,frame:m.frame};
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function respawn(m,p){let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,W-15),clamp(p.y,15,H-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
  if(m.s.mode==='training'){p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
@@ -292,7 +295,7 @@ function cpu(m,p,o,level){
  if(role==='morph'&&p.form==='base'&&p.energy>=60&&!p.morphLock&&p.ground&&d>100&&d<320&&(o.damage>45||p.energy>85)&&rng(m)<.48){b.x=0;b.y=1;b.special=true;return b}
  if(role==='phase'&&p.energy>50&&p.phase==='glide'&&o.damage>62&&rng(m)<.3){b.y=1;b.special=true;return b}
  if(role==='grappler'&&p.ground&&near&&d<115&&rng(m)<.35){b.x=sign(dx);if(d<55)b.grab=true;else b.special=true;return b}
- if(d<94&&Math.abs(dy)<90){b.x=sign(dx);b.y=dy<-30?-1:dy>34?1:0;let r=rng(m);if(o.guard&&r<.7)b.grab=true;else if(o.attack&&o.attack.t<o.attack.start&&r<.35*level){b.guard=true;p.aiHold=9}else if(r<.15+level*.055)b.heavy=true;else if(r<.39){b.special=true;if(role==='trap'&&b.y===0&&!m.traps.some(t=>t.owner===p.i&&t.arm<=0&&Math.hypot(t.x-o.x,t.y-o.y)<65))b.dirs={special:{x:0,y:0}}}else b.attack=true;}
+ if(d<94&&Math.abs(dy)<90){b.x=sign(dx);b.y=dy<-30?-1:dy>34?1:0;let r=rng(m);if(o.guard&&r<.7)b.grab=true;else if(o.attack&&o.attack.t<o.attack.start&&r<.35*level){b.guard=true;p.aiHold=9}else if(p.powerMeter>=POWER_MAX&&r<.32+level*.07)b.heavy=true;else if(p.ground&&Math.abs(dy)<43&&d<50&&r<.17)b.grab=true;else if(r<.36){b.special=true;if(role==='trap'&&b.y===0&&!m.traps.some(t=>t.owner===p.i&&t.arm<=0&&Math.hypot(t.x-o.x,t.y-o.y)<65))b.dirs={special:{x:0,y:0}}}else b.attack=true;}
  else if(d<240&&Math.abs(dy)<45&&(p.f.role==='ranged'||p.f.role==='trap')&&rng(m)<.25)b.special=true}
  if(p.aiHold>0){p.aiHold--;b.guard=true;b.x=0}
  return b}
@@ -322,13 +325,13 @@ function updatePlayer(m,p,input){
    if(pressed('guard')&&(!p.ground&&!p.airDodge||p.ground&&Math.abs(x)>.4)){consume('guard');p.dodge=17;p.guard=false;p.vx=x?x*9:p.vx*.2;p.vy=p.ground?0:y*6;p.shield=Math.max(0,p.shield-12);if(!p.ground)p.airDodge=true;p.guardDelay=30}
    else if(p.ground){consume('guard');p.guardAge=p.guard?p.guardAge+1:1;p.guard=true;p.shield-=.38;if(p.shield<=0){p.guard=false;p.stun=95;p.guardDelay=90;notify(m,'GUARD BREAK')}}
   }else p.guard=false;
-  let kind=pressed('grab')&&p.ground?'grab':pressed('special')?'special':pressed('heavy')?'heavy':pressed('attack')?'attack':null;
+  if(p.powerMeter<POWER_MAX)delete p.buffer.heavy;let kind=pressed('grab')&&p.ground?'grab':pressed('special')?'special':pressed('heavy')?'heavy':pressed('attack')?'attack':null;
   if(kind&&!p.dodge&&(!p.guard||kind==='grab')){let q=consume(kind);dir=direction(q.x,q.y);
    if(kind==='attack'&&!p.ground&&dir==='side'&&q.x*p.face<0)dir='back';
    if(kind==='attack'&&p.ground&&dir==='side'&&Math.abs(p.vx)>p.f.speed*.72)dir='dash';
    if(q.x&&dir!=='back'&&Math.abs(q.x)>.36&&(p.ground||kind==='special'))p.face=sign(q.x);
    if(!(kind==='special'&&dir==='up'&&p.recovery&&!p.ground)){
-    p.guard=false;p.attack=move(p,kind,dir,p.face);if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;
+    p.guard=false;if(kind==='heavy'){p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}p.attack=move(p,kind,dir,p.face);if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
     if(kind==='special'&&dir==='up'){p.ground=false;p.groundOn=null;p.recovery=true;p.vy=-p.f.recover*(p.phase==='anchor'?.92:1);p.jumps=0;p.vx=x*(p.f.role==='grappler'?2.6:4.6)}
     if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action)p.vy=9;

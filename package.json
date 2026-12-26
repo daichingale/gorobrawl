@@ -1,6 +1,6 @@
 {
   "name": "gorobrawl-cloud",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "test": "node regression.cjs game.html && node tests/cloud.test.mjs",
     "deploy": "npm run build && wrangler deploy",
     "dev": "npm run build && wrangler dev",
-    "test:runtime": "node tests/runtime.cjs"
+    "test:runtime": "node tests/runtime.cjs",
+    "test:responsive": "node tests/responsive.cjs"
   },
   "devDependencies": {
     "wrangler": "4.92.0"
