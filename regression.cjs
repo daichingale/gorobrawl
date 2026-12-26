@@ -152,4 +152,36 @@ test('heavy gauge survives a stock loss, clamps and training refill works',()=>{
  let m=make(),[a]=m.players;E.gainPower(m,a,150);assert.equal(a.powerMeter,100);E.ko(m,a);assert.equal(a.powerMeter,100);for(let i=0;i<90;i++)step(m,neutral());assert.equal(a.powerMeter,100);
  vm.runInContext("changeMode('training');$('opponent').value='2';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('fillPower').onclick()",context);assert.equal(E.getMatch().players[0].powerMeter,100);assert.equal(IDs.powerText0.textContent,'強 READY');E.stop()
 });
+test('air braking and opposite input work for all characters on both sides',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++)for(let dir of [-1,1]){
+  let m=make({mode:'training',p1:type}),p=m.players[0];p.ground=false;p.groundOn=null;p.x=480;p.y=140;p.vx=dir*p.f.air;p.vy=0;let start=p.x;
+  for(let i=0;i<12;i++)step(m,neutral());assert(Math.abs(p.vx)<p.f.air*.18);assert(Math.abs(p.x-start)<p.f.air*6.5);
+  p.vx=dir*p.f.air;p.y=100;for(let i=0;i<10;i++)step(m,[{...blank(),x:-dir},blank()]);assert(p.vx*dir<0);
+ }
+});
+test('ledge capture enlarged on both edges and all stages; no down, away, stun or deep snap',()=>{
+ for(let stage=0;stage<3;stage++)for(let side of [1,-1]){
+  for(let situation of ['near','down','away','stun','deep','inside','locked','fast','recovery']){
+   let m=make({mode:'training',stage}),p=m.players[0],pl=m.stage.platforms[0],edge=side===1?pl.x:pl.x+pl.w;
+   p.ground=false;p.groundOn=null;p.x=edge-side*26;p.y=pl.y+47;p.vx=0;p.vy=1;p.ledgeLock=0;let b=blank();
+   if(situation==='down')b.y=1;if(situation==='away')b.x=-side;if(situation==='stun')p.stun=8;if(situation==='deep')p.y=pl.y+80;if(situation==='inside')p.x=edge+side*20;if(situation==='locked')p.ledgeLock=40;
+   if(situation==='fast'){p.y=pl.y+60;p.vy=22}
+   if(situation==='recovery'){p.attack=move(p,'special','up',side);p.attack.t=p.attack.start+p.attack.active;p.recovery=true;p.vy=-8}
+   step(m,[b,blank()]);assert.equal(!!p.ledge,['near','fast','recovery'].includes(situation),stage+':'+side+':'+situation);
+   if(p.ledge){assert.equal(p.vx,0);assert.equal(p.vy,0);assert.equal(p.recovery,false);assert.equal(p.attack,null)}
+  }
+ }
+});
+test('dictionary imports only normalized phrases, replaces old list and keeps separate common/custom groups',()=>{
+ const store=new Map([['gorobrawl.dictionaryQuotes','["古い"]']]);context.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+ context.location={hash:'#goroku='+encodeURIComponent(JSON.stringify([' 語録A ','語録A','よろしくお願いします！',null,'語録B'])),pathname:'/',search:'?room=ABC'};let replaced='';context.history={replaceState:(a,b,c)=>{replaced=c;context.location.hash=''}};
+ vm.runInContext('importDictionaryQuotes();chatPresets()',context);
+ assert.deepEqual(JSON.parse(store.get('gorobrawl.dictionaryQuotes')),['語録A','語録B']);assert.equal(replaced,'/?room=ABC');assert(IDs.dictionaryQuoteStatus.textContent.includes('2件'));
+ vm.runInContext('importDictionaryQuotes()',context);assert.equal(vm.runInContext('dictionaryPresets.length',context),2);
+});
+test('global comments flow in lobby, active players, spectators and individual practice with local opt-out',()=>{
+ vm.runInContext("roomState={code:'ABC'};danmakuOn=true;clearChat();scene='lobby';appendChat({label:'A',text:'こんにちは！'});scene='game';mode='online';onlineSeat=0;appendChat({label:'A',text:'ナイス！'});onlineSeat=-1;appendChat({label:'A',text:'GG'});mode='training';roomPractice=true;appendChat({label:'A',text:'お疲れさま！'})",context);
+ assert.equal(vm.runInContext('commentNodes.length',context),4);assert.equal(vm.runInContext('commentRows.length',context),4);
+ vm.runInContext("toggleDanmaku();appendChat({label:'A',text:'test'})",context);assert.equal(vm.runInContext('commentNodes.length',context),0);assert.equal(vm.runInContext('commentRows.length',context),5);assert.equal(IDs.lobbyToggleDanmaku.textContent,'流れるコメント OFF');vm.runInContext("roomPractice=false;roomState=null;endToMenu()",context)
+});
 console.log(JSON.stringify({passed,games,steps,heavyUse,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
