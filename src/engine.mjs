@@ -163,7 +163,7 @@ function stageGimmickState(m){
  if(g.mobs){
   const pl=mainPlatform(m),mid=pl.x+pl.w/2,travel=Math.min(110,pl.w*.19);
   const offset=travel*(.55+.45*Math.sin(m.frame*Math.PI*2/270));
-  m.stageMobs=[{x:mid-offset,y:pl.y},{x:mid+offset,y:pl.y}];
+  m.stageMobs=[mid-offset,mid+offset].map((x,i)=>({x,y:pl.y,lastBump:m.stageMobs?.[i]?.lastBump??null}));
  }
 }
 function bumpStageMobs(m){
@@ -174,7 +174,7 @@ function bumpStageMobs(m){
   if(p.dead||p.inv||p.stun||p.dodge||p.hold||p.heldBy!==null||p.mobCooldown||p.groundOn!==pl||!p.ground)continue;
   if(p.x<pl.x+75||p.x>pl.x+pl.w-75)continue;
   const mob=m.stageMobs.find(q=>Math.abs(q.x-p.x)<25);
-  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;burst(m,p.x,p.y-16,'#cfaf80',4)}
+  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;mob.lastBump=m.frame;burst(m,p.x,p.y-16,'#cfaf80',4)}
  }
 }
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
@@ -679,4 +679,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.31.0";
+export const GAME_VERSION="0.32.0";

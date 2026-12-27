@@ -133,7 +133,7 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 .fighter.locked{position:relative}.fighter.locked canvas{filter:brightness(0) opacity(.35)}.fighter.locked span,.fighter.locked small{visibility:hidden}.fighter.locked:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;color:#a5afc2;font-size:25px;font-weight:900}.challenge-row,.achievement-row{display:grid;gap:5px}.challenge-row small,.achievement-row small{color:#b9c6d6;font-size:12px}.achievement-row.earned{border:1px solid #849d4f}.achievement-row progress{width:100%;height:6px;accent-color:#d8f85c}.profile-list h4{margin:10px 0 2px;color:#b9c6d6;font-size:12px}.menu-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.menu-top h2{margin:0}.menu-top button{font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-top #lobbyProfileButton{margin-left:auto;font-size:12px}.online-top h2{min-width:0}
 </style>
 </head><body><div class="app">
-<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.31.0</div></header>
+<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.32.0</div></header>
 <main>
 <section class="menu" id="menu">
 <div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">身内語録 × 対戦アクション</div><h1>GORO<br><span>BRAWL</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>
@@ -403,7 +403,7 @@ function stageGimmickState(m){
  if(g.mobs){
   const pl=mainPlatform(m),mid=pl.x+pl.w/2,travel=Math.min(110,pl.w*.19);
   const offset=travel*(.55+.45*Math.sin(m.frame*Math.PI*2/270));
-  m.stageMobs=[{x:mid-offset,y:pl.y},{x:mid+offset,y:pl.y}];
+  m.stageMobs=[mid-offset,mid+offset].map((x,i)=>({x,y:pl.y,lastBump:m.stageMobs?.[i]?.lastBump??null}));
  }
 }
 function bumpStageMobs(m){
@@ -414,7 +414,7 @@ function bumpStageMobs(m){
   if(p.dead||p.inv||p.stun||p.dodge||p.hold||p.heldBy!==null||p.mobCooldown||p.groundOn!==pl||!p.ground)continue;
   if(p.x<pl.x+75||p.x>pl.x+pl.w-75)continue;
   const mob=m.stageMobs.find(q=>Math.abs(q.x-p.x)<25);
-  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;burst(m,p.x,p.y-16,'#cfaf80',4)}
+  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;mob.lastBump=m.frame;burst(m,p.x,p.y-16,'#cfaf80',4)}
  }
 }
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
@@ -1292,7 +1292,14 @@ function draw(m,c,steady=false){
   path(c,[[-15,-22],[-7,-31],[2,-25],[12,-31],[15,-22]],'#b9ad91','#2a2734',2);
   circle(c,-5,-16,4,'#ffe9b2');circle(c,5,-16,4,'#ffe9b2');circle(c,-4,-16,1.6,'#20212c');circle(c,6,-16,1.6,'#20212c');
   line(c,-3,-8,3,-8,'#332b32',2);
-  if(m.frame%360<46){c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#f2d8a3';c.fillText(i?'ぬっ':'…？',0,-39)}
+  const bumped=mob.lastBump!=null&&m.frame-mob.lastBump<42;
+  if(bumped||m.frame%360<46){
+   const words=m.s.stage===3?['通行料は？','ここ、通ります']:['床は走らない！','いまのノーカン'];
+   c.font='bold 14px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#24202a';
+   c.fillStyle=bumped?'#ffe7aa':'#f2d8a3';
+   const speech=bumped?words[i]:i?'ぬっ':'…？';
+   c.strokeText(speech,0,-39);c.fillText(speech,0,-39);
+  }
   c.restore()
  }
  for(let t of m.traps){let color=m.players[t.owner].f.color;round(c,t.x-13,t.y-10,26,12,4,'#1b3145',color);circle(c,t.x,t.y-9,4,t.arm>0?'#f6b76a':color);if(t.arm<=0){c.globalAlpha=.13+.05*Math.sin(m.frame*.17);circle(c,t.x,t.y-10,47,color);c.globalAlpha=1}}

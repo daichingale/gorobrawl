@@ -58,7 +58,18 @@ test('stage mobs give symmetric mild bumps without damage, cooldown, or edge dan
  let m=make({stage:3,gimmicks:true,mode:'training'}),pl=m.stage.platforms[0];
  for(let i=0;i<2;i++){let p=m.players[i];p.x=m.stageMobs[i].x+(i?-8:8);p.y=pl.y;p.ground=true;p.groundOn=pl;p.vx=0;p.inv=0}
  step(m,neutral());assert(m.players.every(p=>p.mobCooldown===65&&p.damage===0));assert.equal(m.players[0].vx,-m.players[1].vx);
+ const bumpFrame=m.frame;assert(m.stageMobs.every(mob=>mob.lastBump===bumpFrame));
  step(m,neutral());assert(m.players.every(p=>p.mobCooldown===64&&p.damage===0));
+ assert(m.stageMobs.every(mob=>mob.lastBump===bumpFrame));
+ const lines=[];ctx.fillText=text=>lines.push(text);
+ try{
+  context.mobMatch=JSON.parse(JSON.stringify(m));
+  vm.runInContext("draw(mobMatch, $('battle').getContext('2d'))",context);
+  assert(lines.includes("通行料は？")&&lines.includes("ここ、通ります"));
+  lines.length=0;context.mobMatch.frame=bumpFrame+42;
+  vm.runInContext("draw(mobMatch, $('battle').getContext('2d'))",context);
+  assert(!lines.includes("通行料は？")&&!lines.includes("ここ、通ります"));
+ }finally{delete ctx.fillText}
  let off=make({stage:3,gimmicks:false});for(let i=0;i<500;i++)step(off,neutral());assert(!off.stageMobs);assert.deepEqual(JSON.stringify(off.stage.platforms),JSON.stringify(E.STAGES[3].platforms));
 });
 test('gimmick modes are deterministic and render all stage snapshots without errors',()=>{
