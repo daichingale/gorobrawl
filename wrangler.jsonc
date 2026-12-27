@@ -4,7 +4,7 @@
   "compatibility_date": "2026-05-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/room", "/health"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/room", "/health", "/account"] },
   "durable_objects": { "bindings": [
     {"name":"ROOMS","class_name":"GameRoom"},
     {"name":"GATE","class_name":"DailyGate"}

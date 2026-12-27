@@ -1,4 +1,5 @@
-import {FIGHTERS,STAGES,newMatch,step,blank,cpu} from './engine.mjs';
+import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu} from './engine.mjs';
+import {newLoginKey,accountId,accountStub,accountAction} from './profile.mjs';
 const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=335000;
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 const roomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -13,7 +14,18 @@ const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.22.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
+ if(u.pathname==='/account'){
+ const origin=req.headers.get('Origin'),allowed=[u.origin,env.PAGES_ORIGIN].includes(origin);
+ const cors={'Access-Control-Allow-Origin':allowed?origin:u.origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
+ if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
+ let v;try{const raw=await req.text();if(raw.length>4096)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
+ if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
+ if(!['create','get','title','practice','unlock'].includes(action))return json({error:'Invalid action'},400);
+ const id=await accountId(key);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
+ const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
+ return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
+ }
+ if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.23.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
  if(u.pathname!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
@@ -26,9 +38,9 @@ export default {async fetch(req,env){
 }};
 export class DailyGate{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
- async fetch(req){if(req.method!=='POST')return new Response('Method',{status:405});const type=new URL(req.url).pathname.slice(1);if(!['create','match'].includes(type))return new Response('Not found',{status:404});
- const key='usage';const day=new Date().toISOString().slice(0,10),cap=type==='create'?MAX_ROOMS_PER_DAY:MAX_MATCHES_PER_DAY;
- return this.ctx.storage.transaction(async tx=>{let counters=await tx.get(key);if(!counters||counters.day!==day)counters={day,create:0,match:0};if(counters[type]>=cap)return json({error:'Daily free-use limit reached'},429);counters[type]++;await tx.put(key,counters);return json({remaining:cap-counters[type]})})
+ async fetch(req){if(new URL(req.url).pathname.startsWith('/account/'))return accountAction(this.ctx,req);if(req.method!=='POST')return new Response('Method',{status:405});const type=new URL(req.url).pathname.slice(1);if(!['create','match','account-create'].includes(type))return new Response('Not found',{status:404});
+ const key='usage';const day=new Date().toISOString().slice(0,10),cap=type==='create'?MAX_ROOMS_PER_DAY:type==='account-create'?100:MAX_MATCHES_PER_DAY;
+ return this.ctx.storage.transaction(async tx=>{let counters=await tx.get(key);if(!counters||counters.day!==day)counters={day,create:0,match:0};counters[type]??=0;if(counters[type]>=cap)return json({error:'Daily free-use limit reached'},429);counters[type]++;await tx.put(key,counters);return json({remaining:cap-counters[type]})})
  }}
 export class GameRoom{
  constructor(ctx,env){this.ctx=ctx;this.env=env;this.members=new Map();this.seats=[null,null];this.meta=null;this.match=null;this.matchId=null;this.timer=null;this.starting=false;this.ticks=0;this.last=0;this.carry=0;this.startedAt=0;this.hostId=null;this.recorded=false;this.chatSeq=0;
@@ -36,18 +48,18 @@ export class GameRoom{
 
  }
  electHost(){if([...this.members.values()].some(c=>c.id===this.hostId))return;this.hostId=this.members.values().next().value?.id??null;for(const c of this.members.values())this.persist(c)}
- makeClient(ws,a){return {ws,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,lastChat:0,tokens:90,rateTime:Date.now()}}
- persist(c){c.ws.serializeAttachment({id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak})}
+ makeClient(ws,a){return {ws,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,tokens:90,rateTime:Date.now()}}
+ persist(c){c.ws.serializeAttachment({id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
  send(c,msg){try{if(c.ws.readyState===1)c.ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{}}
  error(c,message){this.send(c,{type:'error',message})}
  running(){return !!this.match&&!this.match.over}
  saveMeta(){this.meta.bots=this.seats.filter(v=>v?.bot).map(v=>({...v}));return this.ctx.storage.put('meta',this.meta)}
- memberView(c){return {id:c.id,label:c.label,seat:c.seat,zone:c.seat>=0?'ring':zoneOf(c.zone),fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,bot:!!c.bot,wins:c.wins??0,streak:c.streak??0,level:c.level}}
+ memberView(c){return {id:c.id,label:c.label,seat:c.seat,zone:c.seat>=0?'ring':zoneOf(c.zone),fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,bot:!!c.bot,wins:c.wins??0,streak:c.streak??0,level:c.level,title:c.title||''}}
  roomState(){return {code:this.meta.code,count:this.members.size+this.seats.filter(v=>v?.bot).length,hostId:this.hostId,stage:this.meta.stage,stocks:this.meta.stocks,seconds:this.meta.seconds,running:this.running(),seats:this.seats.map(c=>c&&this.memberView(c)),members:[...this.members.values(),...this.seats.filter(v=>v?.bot)].map(c=>this.memberView(c))}}
  announce(){if(!this.meta)return;const payload=JSON.stringify({type:'room',room:this.roomState()});for(const c of this.members.values())this.send(c,payload)}
  snapshot(target=null){if(!this.match)return;const m=this.match,view={...m,particles:m.particles.slice(-35),players:m.players.map(p=>({...p,observed:undefined,prev:undefined,buffer:undefined,aiPlan:undefined}))};const data=JSON.stringify({type:'snapshot',matchId:this.matchId,match:view});for(const c of target?[target]:this.members.values())if((c.seat>=0||c.zone==='watch')&&(c.ws.bufferedAmount||0)<160000)this.send(c,data)}
  async fetch(req){const path=new URL(req.url).pathname;
- if(path==='/init'&&req.method==='POST'){if(this.meta)return new Response('Already exists',{status:409});const {code}=await req.json();if(!/^[A-F0-9]{12}$/.test(code))return new Response('Bad code',{status:400});this.meta={code,stage:0,stocks:3,seconds:300,bots:[],created:Date.now(),emptySince:Date.now()};await this.ctx.storage.put('meta',this.meta);return json({ok:true})}
+ if(path==='/init'&&req.method==='POST'){if(this.meta)return new Response('Already exists',{status:409});const {code}=await req.json();if(!/^[A-F0-9]{12}$/.test(code))return new Response('Bad code',{status:400});this.meta={code,stage:-1,stocks:3,seconds:300,bots:[],created:Date.now(),emptySince:Date.now()};await this.ctx.storage.put('meta',this.meta);return json({ok:true})}
  if(path!=='/connect'||!this.meta||(!this.members.size&&Date.now()-(this.meta.emptySince??this.meta.created)>ROOM_TTL))return new Response('Room not found or expired',{status:404});
  if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('Bad request',{status:400});
  if(this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return new Response('Room full',{status:429});
@@ -57,11 +69,24 @@ export class GameRoom{
  input(c,v){if(!v||typeof v!=='object')return;let b=blank();b.x=bound(v.x);b.y=bound(v.y);for(const k of ACTIONS){b[k]=v[k]===true;if(b[k]&&!c.input[k]||Array.isArray(v.pulses)&&v.pulses.includes(k)){let d=v.dirs?.[k];c.pulses[k]={x:bound(d?.x??b.x),y:bound(d?.y??b.y)}}}c.input=b;c.lastInput=Date.now()}
  take(c){if(Date.now()-c.lastInput>350){c.input=blank();c.pulses={}}const b={...c.input,pulses:Object.keys(c.pulses),dirs:c.pulses};c.pulses={};return b}
  stopTimer(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
- recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(!this.seats.every(Boolean))return;const w=this.match.winner;for(let i=0;i<2;i++){const c=this.seats[i];if(i===w){c.wins=(c.wins??0)+1;c.streak=(c.streak??0)+1}else c.streak=0;if(!c.bot)this.persist(c)}this.saveMeta().catch(()=>{})}
+ recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(!this.seats.every(Boolean))return;const w=this.match.winner;const m=this.match,ids=this.seats.map(c=>c.account);
+ if(m.frame>=120&&m.reason&&!/退出|エラー|空になり/.test(m.reason)&&!(ids[0]&&ids[0]===ids[1])){
+  for(let i=0;i<2;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={id:this.matchId,win:i===w,cpu:!!this.seats[1-i].bot,fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats};
+   const job=accountStub(this.env,c.account).fetch('https://internal/account/match',{method:'POST',body:JSON.stringify(body)}).then(async res=>{if(res.ok){let profile=await res.json();if(this.members.has(c.ws)&&c.account===ids[i])this.send(c,{type:'account',profile})}}).catch(()=>{});this.ctx.waitUntil?.(job)
+  }
+ }
+ for(let i=0;i<2;i++){const c=this.seats[i];if(i===w){c.wins=(c.wins??0)+1;c.streak=(c.streak??0)+1}else c.streak=0;if(!c.bot)this.persist(c)}this.saveMeta().catch(()=>{})}
  finish(winner,reason){if(!this.running())return;this.match.over=true;this.match.winner=winner;this.match.reason=reason;this.recordResult();this.snapshot();this.stopTimer();this.announce()}
  stand(c){if(c.seat>=0){if(this.running())this.finish(1-c.seat,'対戦者が退出しました');this.seats[c.seat]=null;c.seat=-1;c.zone='watch';this.persist(c)}}
  async webSocketMessage(ws,raw){const c=this.members.get(ws);if(!c)return;if(typeof raw!=='string'||raw.length>6000){ws.close(1009,'Message too large');return}
  const now=Date.now(),rate=this.running()&&c.seat>=0?75:5;c.tokens=Math.min(90,c.tokens+(now-c.rateTime)*rate/1000);c.rateTime=now;if(c.tokens<1){ws.close(1008,'Rate limit');return}c.tokens--;let msg;try{msg=JSON.parse(raw)}catch{return}if(!msg||typeof msg.type!=='string')return;
+ if(msg.type==='account'){
+ if(this.running()||this.starting)return this.error(c,'試合終了後にログインしてください');
+ if(msg.key==null){c.account=null;c.title='';c.unlocked=[];if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)){c.fighter=0}this.persist(c);this.announce();return}
+ const id=await accountId(msg.key);if(!id)return this.error(c,'ログインキーが不正です');let response=await accountStub(this.env,id).fetch('https://internal/account/get',{method:'POST',body:'{}'});if(!response.ok)return this.error(c,'ログインできません');const profile=await response.json();
+ if(!this.members.has(ws)||this.running()||this.starting)return;
+ c.account=id;c.title=profile.titleName;c.unlocked=profile.unlocked;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)&&!c.unlocked.includes(c.fighter))c.fighter=0;this.persist(c);this.announce();this.send(c,{type:'account',profile});return
+ }
  if(msg.type==='input'){if(this.running()&&c.seat>=0)this.input(c,msg.input);return}
  if(msg.type==='watch'||msg.type==='zone'){
  const z=msg.type==='watch'?'watch':msg.zone;if(!['watch','lounge','practice'].includes(z))return;
@@ -75,8 +100,8 @@ export class GameRoom{
  if(changed){this.persist(c);this.announce()}return}
  if(msg.type==='lobbyMove'){if(!this.starting&&c.seat<0&&(!this.running()||c.zone!=='watch')&&typeof msg.x==='number'&&typeof msg.y==='number'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){let x=coord(msg.x,.09,.91,c.x),y=coord(msg.y,.32,.92,c.y);if(x!==c.x||y!==c.y){c.x=x;c.y=y;this.persist(c);this.announce()}}return}
  if(this.running()||this.starting){this.error(c,'試合中です');return}
- if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>1||!Number.isInteger(f)||f<0||f>=FIGHTERS.length)return;if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.zone='ring';c.fighter=f;this.seats[i]=c;this.persist(c);this.announce();return}
- if(msg.type==='stage'||msg.type==='rules'){if(c.id!==this.hostId)return this.error(c,'部屋主のみ変更できます');const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=0&&stage<STAGES.length)this.meta.stage=stage;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
+ if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>1||!Number.isInteger(f)||f<0||f>=FIGHTERS.length)return;if(HIDDEN_FIGHTERS.some(a=>a.id===f)&&!c.unlocked.includes(f))return this.error(c,'未解放のファイターです');if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.zone='ring';c.fighter=f;this.seats[i]=c;this.persist(c);this.announce();return}
+ if(msg.type==='stage'||msg.type==='rules'){if(c.id!==this.hostId)return this.error(c,'部屋主のみ変更できます');const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=-1&&stage<STAGES.length)this.meta.stage=stage;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
  if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(![0,1].includes(i))return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const f=validFighter(msg.fighter)?msg.fighter:Math.floor(Math.random()*FIGHTERS.length),level=[1,2,3].includes(msg.level)?msg.level:2;this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:'CPU '+FIGHTERS[f].name,bot:true,seat:i,fighter:f,avatar:f,level,wins:0,streak:0}}else return;await this.saveMeta();this.announce();return}
  if(msg.type==='start'){if(c.seat<0||this.seats[c.seat]!==c||!this.seats.every(Boolean))return this.error(c,'リングの2人が揃うと対戦者が開始できます');this.starting=true;
  try{const seats=this.seats.slice(),grant=await gate(this.env).fetch('https://internal/match',{method:'POST'});if(!grant.ok)return this.error(c,'本日の無料対戦枠に達しました。明日また遊べます。');if(!seats.every((v,i)=>this.seats[i]===v))return;

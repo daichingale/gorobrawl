@@ -97,9 +97,21 @@ const SPELLS=[
 ];
 
 const STAGES=[
-{name:'CITADEL ROOF',theme:'castle',sky:['#161d2e','#485b6c','#877f7d'],ground:'#596471',trim:'#d1d2b6',platforms:[{x:228,y:379,w:504,h:38,main:true},{x:265,y:284,w:174,h:12},{x:521,y:284,w:174,h:12}]},
-{name:'ASHEN COURT',theme:'ash',sky:['#3c2c40','#7f5358','#bd9178'],ground:'#76616a',trim:'#e2b980',platforms:[{x:174,y:380,w:612,h:38,main:true},{x:407,y:263,w:146,h:12}]},
-{name:'MOON SANCTUM',theme:'grove',sky:['#182139','#435a70','#777c8b'],ground:'#506176',trim:'#b9d5e4',platforms:[{x:263,y:390,w:434,h:39,main:true},{x:159,y:310,w:137,h:12},{x:664,y:310,w:137,h:12},{x:405,y:223,w:150,h:12}]}];
+{name:'CITADEL ROOF',layout:'標準 · 左右2台',theme:'castle',sky:['#161d2e','#485b6c','#877f7d'],ground:'#596471',trim:'#d1d2b6',platforms:[{x:228,y:379,w:504,h:38,main:true},{x:265,y:284,w:174,h:12},{x:521,y:284,w:174,h:12}]},
+{name:'ASHEN COURT',layout:'広め · 中央1台',theme:'ash',sky:['#3c2c40','#7f5358','#bd9178'],ground:'#76616a',trim:'#e2b980',platforms:[{x:174,y:380,w:612,h:38,main:true},{x:407,y:263,w:146,h:12}]},
+{name:'MOON SANCTUM',layout:'狭め · 3台',theme:'grove',sky:['#182139','#435a70','#777c8b'],ground:'#506176',trim:'#b9d5e4',platforms:[{x:263,y:390,w:434,h:39,main:true},{x:159,y:310,w:137,h:12},{x:664,y:310,w:137,h:12},{x:405,y:223,w:150,h:12}]},
+{name:'IRON DUNES',layout:'標準 · 浮遊台なし',theme:'dunes',sky:['#24232c','#77584f','#b58a65'],ground:'#74615e',trim:'#e7c698',platforms:[{x:210,y:386,w:540,h:42,main:true}]},
+{name:'FROST CAUSEWAY',layout:'特大 · 左右2台',theme:'frost',sky:['#192b3b','#45616d','#91aeb6'],ground:'#506a7b',trim:'#c6e5e9',platforms:[{x:105,y:388,w:750,h:42,main:true},{x:176,y:285,w:176,h:12},{x:608,y:285,w:176,h:12}]},
+{name:'VIOLET VAULT',layout:'標準 · 中央低台＋左右高台',theme:'vault',sky:['#211b35','#504269','#82739b'],ground:'#665774',trim:'#dfc4eb',platforms:[{x:220,y:395,w:520,h:40,main:true},{x:393,y:317,w:174,h:12},{x:225,y:238,w:144,h:12},{x:591,y:238,w:144,h:12}]}];
+const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}];
+const RANDOM_STAGE=-1;
+function resolveStage(stage,seed){
+ if(Number.isInteger(stage)&&stage>=0&&stage<STAGES.length)return stage;
+ if(seed==null)return Math.floor(Math.random()*STAGES.length);
+ let h=(seed>>>0)^0x9e3779b9;h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return ((h^(h>>>16))>>>0)%STAGES.length
+}
+function stageLabel(stage){return STAGES[stage]?.name||'ランダム（全'+STAGES.length+'）'}
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), sign=v=>v<0?-1:1, lerp=(a,b,t)=>a+(b-a)*t;
 const blank=()=>({x:0,y:0,jump:false,attack:false,heavy:false,special:false,guard:false,grab:false});
 const actions=['jump','attack','heavy','special','guard','grab'];
@@ -121,7 +133,7 @@ function ledgeSweep(x0,y0,x1,y1,edge,top,side){
  }return true
 }
 function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,recoveryUses:0,airSideUses:0,relay:0,relayLock:0,hover:0,chainCarry:null,companion:{split:false,x,y:y-35,cool:0,hp:18},item:false,buildLock:0,aura:0,auraLock:0,limitLock:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,spellMenu:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}}}
-function newMatch(s){s={...s};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
+function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
 function notify(m,msg){m.lastEvent=msg;m.eventTimer=100}
 function burst(m,x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,r=2+Math.random()*6;m.particles.push({x,y,vx:Math.cos(a)*r,vy:Math.sin(a)*r,life:12+Math.random()*17,max:30,color,size:2+Math.random()*5})}if(m.particles.length>220)m.particles.splice(0,m.particles.length-220)}
@@ -380,7 +392,7 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
 function mainPlatform(m){return m.stage.platforms[0]}
 function respawn(m,p){let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,W-15),clamp(p.y,15,H-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
- if(m.s.mode==='training'){p.dead=45;p.inv=0;return}
+ if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
 function cpu(m,p,o,level){
  if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy!=='cpu')return blank();}
@@ -599,4 +611,4 @@ function step(m,inputs){
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});
 }
 
-export {FIGHTERS, STAGES, newMatch, step, blank, cpu};
+export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
