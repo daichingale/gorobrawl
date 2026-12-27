@@ -84,6 +84,15 @@ test('stage warnings use snapshot frames and previews distinguish gimmicks only 
    assert.equal(recovery.length,returnRatio===undefined?0:1);
    if(returnRatio!==undefined)assert.equal(recovery[0].w,m.stage.platforms[1].w*returnRatio);
   }
+  for(const [frame,gimmicks,expected] of [[1,true,0],[419,true,0],[420,true,1],[437,true,1],[438,true,0],[420,false,0]]){
+   const sample=make({stage:5,gimmicks,mode:'training'});
+   sample.frame=frame-1;step(sample,neutral());bars.length=0;
+   context.warningMatch=JSON.parse(JSON.stringify(sample));
+   vm.runInContext("draw(warningMatch,$('battle').getContext('2d'))",context);
+   const glows=bars.filter(b=>b.color==='#d5fff4');
+   assert.equal(glows.length,expected);
+   if(expected)assert.equal(glows[0].w,sample.stage.platforms[1].w);
+  }
   const preview=(stage,on)=>{
    bars.length=0;dots.length=0;
    vm.runInContext(`renderStagePreview(${stage},'testStageMap','testStageLabel',${on})`,context);

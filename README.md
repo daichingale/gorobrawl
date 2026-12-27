@@ -1,4 +1,4 @@
-# GOROBRAWL 0.30.0
+# GOROBRAWL 0.31.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -82,3 +82,6 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 
 ## 0.30.0
 - 消えた台の跡に、水色の復活ゲージを表示。2秒でゲージが満ち、台が戻る。ローカル・オンライン対戦と観戦で同じ試合フレームに連動する。
+
+## 0.31.0
+- 消える台が復活すると、着地できる面が0.3秒だけ淡く光る。ローカル対戦・オンライン対戦・観戦で同じ試合フレームに連動する。
