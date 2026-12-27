@@ -60,6 +60,32 @@ test('ground jab slides instead of launching, heavy strike sends outward',()=>{l
 test('high percentage changes launch direction and power, weak up remains a combo pop',()=>{let m=make({p1:0,p2:1}),[a,b]=m.players;let k=move(a,'attack','up',1);b.damage=0;let l=E.launchVector(a,b,k);b.damage=120;let h=E.launchVector(a,b,k);assert(h.power>l.power&&Math.abs(h.angle-l.angle)>.005);assert(Math.abs(l.vy)>Math.abs(l.vx)*4);assert(l.drag< E.FLIGHT.drive.drag)});
 test('RIVET weak pull draws opponent inward at low damage and releases outward at high damage',()=>{let m=make({p1:4,p2:1}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'attack','neutral',1);b.damage=0;let low=E.launchVector(a,b,k);assert(low.vx<0);b.damage=120;let high=E.launchVector(a,b,k);assert(high.vx>0);a.x=440;b.x=400;b.damage=0;k=move(a,'attack','neutral',-1);assert(E.launchVector(a,b,k).vx>0)});
 test('ground rebound occurs once; offstage spike continues downward',()=>{let m=make({p1:2,p2:1,mode:'training'}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'heavy','down',1);assert.equal(k.flight,'bounce');applyHit(m,a,b,k,{x:b.x,y:b.y-20});assert(b.vy>0&&b.launch.bounce);for(let i=0;i<12;i++)step(m,neutral());assert(b.launch?.bounced&&b.vy<0);assert.equal(m.launchTrace.points.filter(p=>p.bounce).length,1);for(let i=0;i<45;i++)step(m,neutral());assert(m.launchTrace.points.filter(p=>p.bounce).length===1);let n=make({p1:2,p2:1}),[x,y]=n.players;x.ground=false;y.ground=false;y.x=120;y.y=310;y.damage=70;applyHit(n,x,y,move(x,'attack','down',1),{x:y.x,y:y.y});assert(y.launch.profile==='spike'&&y.vy>12);for(let i=0;i<12;i++)step(n,neutral());assert(y.y>310&&!y.launch?.bounced)});
+test('recovery drill places every fighter safely outside both edges of each stage and preserves training options',()=>{
+ vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin()",context);
+ for(let st=0;st<E.STAGES.length;st++)for(let f=0;f<E.FIGHTERS.length;f++)for(const side of ['left','right']){
+  vm.runInContext("settings.p1="+f+";match=newMatch({...settings,stage:"+st+"});match.training.damage=100;match.training.dummy='jump';match.training.hitboxes=true;match.training.trajectory=false;resetTrainingPosition('"+side+"')",context);
+  let m=E.getMatch(),p=m.players[0],pl=m.stage.platforms[0];
+  assert.equal(m.s.stage,st);assert.equal(p.type,f);assert.equal(p.x,side==='left'?pl.x-64:pl.x+pl.w+64);assert.equal(p.face,side==='left'?1:-1);assert.equal(p.y,pl.y+24);assert(!p.ground);assert(p.jumps>0&&!p.recovery&&!p.dead);assert(p.x>-82&&p.x<1042&&p.y<623);
+  assert.equal(m.training.dummy,'jump');assert.equal(m.players[1].damage,100);assert(m.training.hitboxes&&!m.training.trajectory);
+  // A deterministic inward drift / jump / directional-special sequence must actually reach a platform.
+  let dir=side==='left'?1:-1;
+  for(let n=0;n<180;n++){
+   let b=blank();b.x=dir*(p.x>pl.x+40&&p.x<pl.x+pl.w-40?0:1);
+   if(p.ledge||p.f.role!=='relay'&&n<10)b.jump=true;
+   else if(p.f.role==='relay'?n===15:n===20&&p.y>pl.y-40){b.y=-1;b.special=true}
+   step(m,[b,blank()]);if(p.dead||p.ground)break;
+  }
+  assert(p.ground&&!p.dead,'recovery: '+st+' '+f+' '+side);
+ }
+ E.stop();
+});
+test('recovery drill scores one landing or ring-out per attempt and does not change KO progress',()=>{
+ vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';begin();resetTrainingPosition('left');match.players[0].ledge={};updateRecoveryDrill()",context);
+ assert.equal(vm.runInContext('recoveryDrill.finished',context),0);
+ vm.runInContext("match.players[0].ledge=null;match.players[0].ground=true;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryDrill.success',context),1);assert(IDs.recoveryFeedback.textContent.includes('復帰成功'));
+ vm.runInContext("resetTrainingPosition('left');match.players[0].dead=45;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryDrill.finished',context),2);assert(IDs.recoveryFeedback.textContent.includes('復帰失敗'));assert.equal(E.getMatch().players[0].stats.ko,0);
+ vm.runInContext("resetTrainingPosition('normal')",context);assert(IDs.recoveryFeedback.hidden);assert.equal(vm.runInContext('recoveryDrill.active',context),false);E.stop();
+});
 test('trajectory UI toggle and rendered recorded trace',()=>{let m=make({mode:'training',p1:2,p2:1});let [a,b]=m.players;applyHit(m,a,b,move(a,'heavy','up',1),{x:b.x,y:b.y});for(let i=0;i<24;i++)step(m,neutral());assert(m.launchTrace.points.length>2);context.traceMatch=m;vm.runInContext("draw(traceMatch, $('battle').getContext('2d'));changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('trajectory').onclick()",context);assert.equal(E.getMatch().training.trajectory,false);E.stop()});
 test('five aerial attack direction inputs and hitbox positions for all fighters',()=>{for(let i=0;i<E.FIGHTERS.length;i++){for(let [v,name] of [[{},'neutral'],[{x:1},'front'],[{x:-1},'back'],[{y:-1},'up'],[{y:1},'down']]){let m=make({p1:i}),[a,b]=m.players;a.ground=false;a.groundOn=null;a.x=400;a.y=180;a.face=1;b.x=700;step(m,[input('attack',v),blank()]);let atk=a.attack;assert.equal(atk.airMove,name);let h=E.hitbox(a,atk);if(name==='front')assert(h.x>a.x+30);if(name==='back')assert(h.x<a.x-30);if(name==='up')assert(h.y<a.y-55);if(name==='down')assert(h.y>a.y);if(name==='neutral')assert.equal(h.x,a.x)}}});
 test('clean down-air meteor, late hit and side graze use distinct launch',()=>{for(let type=0;type<E.FIGHTERS.length;type++){for(let clean of [true,false]){let m=make({p1:type,p2:1}),[a,b]=m.players;a.ground=b.ground=false;a.x=100;a.y=200;b.x=105;b.y=250;b.damage=80;a.attack=move(a,'attack','down',1);a.attack.t=a.attack.start+(clean?0:a.attack.active-1);combat(m);assert(b.damage>80);assert(clean?b.vy>0:b.vy<0);assert(clean?m.lastHitInfo.label.includes('メテオ'):m.lastHitInfo.label.includes('かすり'));let damage=b.damage;combat(m);assert.equal(b.damage,damage)}}});

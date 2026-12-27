@@ -1,4 +1,4 @@
-# GOROBRAWL 0.25.0
+# GOROBRAWL 0.26.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -64,3 +64,7 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 ## 0.25.0
 - オリジナル32秒のファンタジー対戦BGMを内蔵。効果音と独立したBGMのON/OFF、ポーズ・非表示・リザルトで停止。
 - 対戦開始時にステージ名とファイターの対峙演出。トレーニングにはFIGHT!を表示しない。
+
+## 0.26.0
+- 練習モード・個人練習室で左/右崖外から復帰ドリルを開始できる。位置リセットでステージ・相手設定を維持して繰り返し、着地成功・場外失敗をそのセッションだけカウント。崖につかむだけでは成功扱いにしない。
+- 操作ガイドを現在の強攻撃ゲージとINMの復帰回数に合わせた。
