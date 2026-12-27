@@ -188,6 +188,22 @@ test('ground jab slides instead of launching, heavy strike sends outward',()=>{l
 test('high percentage changes launch direction and power, weak up remains a combo pop',()=>{let m=make({p1:0,p2:1}),[a,b]=m.players;let k=move(a,'attack','up',1);b.damage=0;let l=E.launchVector(a,b,k);b.damage=120;let h=E.launchVector(a,b,k);assert(h.power>l.power&&Math.abs(h.angle-l.angle)>.005);assert(Math.abs(l.vy)>Math.abs(l.vx)*4);assert(l.drag< E.FLIGHT.drive.drag)});
 test('RIVET weak pull draws opponent inward at low damage and releases outward at high damage',()=>{let m=make({p1:4,p2:1}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'attack','neutral',1);b.damage=0;let low=E.launchVector(a,b,k);assert(low.vx<0);b.damage=120;let high=E.launchVector(a,b,k);assert(high.vx>0);a.x=440;b.x=400;b.damage=0;k=move(a,'attack','neutral',-1);assert(E.launchVector(a,b,k).vx>0)});
 test('ground rebound occurs once; offstage spike continues downward',()=>{let m=make({p1:2,p2:1,mode:'training'}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'heavy','down',1);assert.equal(k.flight,'bounce');applyHit(m,a,b,k,{x:b.x,y:b.y-20});assert(b.vy>0&&b.launch.bounce);for(let i=0;i<12;i++)step(m,neutral());assert(b.launch?.bounced&&b.vy<0);assert.equal(m.launchTrace.points.filter(p=>p.bounce).length,1);for(let i=0;i<45;i++)step(m,neutral());assert(m.launchTrace.points.filter(p=>p.bounce).length===1);let n=make({p1:2,p2:1}),[x,y]=n.players;x.ground=false;y.ground=false;y.x=120;y.y=310;y.damage=70;applyHit(n,x,y,move(x,'attack','down',1),{x:y.x,y:y.y});assert(y.launch.profile==='spike'&&y.vy>12);for(let i=0;i<12;i++)step(n,neutral());assert(y.y>310&&!y.launch?.bounced)});
+test('athletic setup shows only the selected fighter and course record',()=>{
+ const storage=context.localStorage;
+ context.localStorage={getItem:key=>key==='gorobrawl.course.best.1.0'?'720':null};
+ try{
+  vm.runInContext("choose(0);changeMode('athletic')",context);
+  IDs.athleticCourse.value='1';
+  vm.runInContext('refreshCourseRecord()',context);
+  assert.match(IDs.athleticRecord.textContent,/12\.00秒/);
+  vm.runInContext('choose(1)',context);
+  assert.match(IDs.athleticRecord.textContent,/記録なし/);
+  vm.runInContext('choose(0)',context);
+  IDs.athleticCourse.value='0';
+  vm.runInContext('refreshCourseRecord()',context);
+  assert.match(IDs.athleticRecord.textContent,/記録なし/);
+ }finally{context.localStorage=storage;vm.runInContext("choose(0);changeMode('cpu')",context)}
+});
 test('three solo athletic courses are clearable through ordinary movement for all thirteen fighters',()=>{
  for(let type=0;type<E.FIGHTERS.length;type++)for(let course=0;course<3;course++){
   let m=E.newAthleticMatch({p1:type,course,seed:7}),p=m.players[0];let flight=0;

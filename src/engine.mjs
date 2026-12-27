@@ -769,4 +769,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.41.0";
+export const GAME_VERSION="0.42.0";
