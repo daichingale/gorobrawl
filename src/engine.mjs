@@ -331,6 +331,14 @@ function move(p,kind,dir,face){
  }
  if(kind==='attack'&&air){
   a.airMove=({neutral:'neutral',side:'front',dash:'front',back:'back',up:'up',down:'down'})[dir];
+  // Rear attacks reward a deliberate turnaround and timing, not low-percent combo spam.
+  if(a.airMove==='back'){
+   a.bairClean=Math.max(2,Math.ceil(a.active*.6));
+   a.k*=.90;a.growth=Math.max(.115,a.growth*1.33+.018);
+   a.angle=clamp(a.angle,-.78,-.32);a.angleHigh=clamp(a.angleHigh,-.62,-.34);
+   a.flight='drive';a.label='空中後ろ・撃墜';
+   a.end+=2; // short punish window remains after the swing
+  }
   if(a.airMove==='down')a.meteor={x:5,y:15,r:p.form==='beast'?23:[16,15,22,17,20,17,17,17,17,16,17,18,16][p.type],frames:p.form==='beast'?3:[2,2,3,3,3,2,2,2,2,2,2,2,2][p.type]};
   if(a.airMove==='front'&&(role==='power'||p.form==='beast'))a.meteor={x:40,y:0,r:19,frames:3,front:true};
  }
@@ -351,6 +359,7 @@ function aerialContact(p,a,o){
   return {a:m,h:sweet}
  }
  if(!touches(h,o))return null;
+ if(a.bairClean&&a.t>=a.start+a.bairClean)return {a:{...a,label:'空中後ろ・持続',dmg:a.dmg*.8,k:a.k*.78,growth:a.growth*.65,flight:'arc'},h};
  if(a.meteor&&!a.meteor.front)return {a:{...a,label:a.label+'・かすり',dmg:a.dmg*.68,k:a.k*.62,growth:a.growth*.62,flight:'arc',angle:-.52,angleHigh:-.31},h};
  return {a,h}
 }
@@ -430,7 +439,7 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(m.s.mode==='training')m.launchTrace={target:def.i,profile:L.profile,points:[{x:def.x,y:def.y-24}],start:m.frame,done:false};
  if(a.airCatch){gainPower(m,att,18);notify(m,'AIR CATCH!')}if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
  m.lastHitInfo={attacker:att.i,move:a.kind,label:a.label||a.kind,dir:a.dir,damage:a.dmg,stun:def.stun,knockback:power,flight:L.profile,angle:Math.round(L.angle*180/Math.PI),vx:L.vx,vy:L.vy,frame:m.frame};
- m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(power>21)notify(m,'BREAKOUT!');return true
+ m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
 function respawn(m,p){let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
@@ -679,4 +688,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.32.0";
+export const GAME_VERSION="0.33.0";

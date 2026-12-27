@@ -192,6 +192,29 @@ test('recovery drill scores one landing or ring-out per attempt and does not cha
 });
 test('trajectory UI toggle and rendered recorded trace',()=>{let m=make({mode:'training',p1:2,p2:1});let [a,b]=m.players;applyHit(m,a,b,move(a,'heavy','up',1),{x:b.x,y:b.y});for(let i=0;i<24;i++)step(m,neutral());assert(m.launchTrace.points.length>2);context.traceMatch=m;vm.runInContext("draw(traceMatch, $('battle').getContext('2d'));changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('trajectory').onclick()",context);assert.equal(E.getMatch().training.trajectory,false);E.stop()});
 test('five aerial attack direction inputs and hitbox positions for all fighters',()=>{for(let i=0;i<E.FIGHTERS.length;i++){for(let [v,name] of [[{},'neutral'],[{x:1},'front'],[{x:-1},'back'],[{y:-1},'up'],[{y:1},'down']]){let m=make({p1:i}),[a,b]=m.players;a.ground=false;a.groundOn=null;a.x=400;a.y=180;a.face=1;b.x=700;step(m,[input('attack',v),blank()]);let atk=a.attack;assert.equal(atk.airMove,name);let h=E.hitbox(a,atk);if(name==='front')assert(h.x>a.x+30);if(name==='back')assert(h.x<a.x-30);if(name==='up')assert(h.y<a.y-55);if(name==='down')assert(h.y>a.y);if(name==='neutral')assert.equal(h.x,a.x)}}});
+test('back air is a high-percent finisher for every fighter and form, with mirrored clean/late contact',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++)for(const form of type===6?['base','beast']:type===11?[0,1,2]:type===5?['glide','anchor']:['base'])for(const face of [-1,1]){
+  let m=make({p1:type,p2:1,mode:'training'}),[p,o]=m.players;p.ground=o.ground=false;p.x=480;p.y=o.y=200;p.face=face;
+  if(type===6&&form==='beast'){p.energy=100;assert(E.setMorph(m,p,'beast'))}
+  if(type===5)p.phase=form;
+  if(type===11){for(let j=0;j<form;j++){p.relayLock=0;E.executeAction(m,p,move(p,'special','down',face))}}
+  const back=move(p,'attack','back',face),front=move(p,'attack','side',face);
+  assert.equal(back.face,-face);assert(back.bairClean>=2&&back.active>back.bairClean);assert(!front.bairClean);
+  o.damage=0;let low=E.launchVector(p,o,back);o.damage=100;let high=E.launchVector(p,o,back),fwd=E.launchVector(p,o,front);
+  assert(high.power>low.power*2&&Math.abs(high.vx)>Math.abs(fwd.vx)*1.12,JSON.stringify({type,form,high:high.power,front:fwd.power}));
+  assert.equal(Math.sign(high.vx),-face);
+  p.attack=back;back.t=back.start;o.x=E.hitbox(p,back).x;o.damage=100;combat(m);assert(o.damage>100);assert(m.lastHitInfo.label.includes('撃墜'));let clean=m.lastHitInfo.knockback;
+  o.attack=null;o.stun=0;o.inv=0;o.damage=100;p.attack=move(p,'attack','back',face);p.attack.t=p.attack.start+p.attack.active-1;o.x=E.hitbox(p,p.attack).x;o.y=p.y;combat(m);
+  assert(m.lastHitInfo.label.includes('持続'));assert(m.lastHitInfo.knockback<clean*.8);assert.equal(Math.sign(o.vx),-face);
+ }
+});
+test('rear attack at the ledge can KO at high percent without a full power meter',()=>{
+ for(const face of [-1,1]){
+  let m=make({p1:0,p2:1,stage:0}),[p,o]=m.players;p.ground=o.ground=false;p.face=face;p.x=face===1?320:640;p.y=o.y=310;
+  p.attack=move(p,'attack','back',face);p.attack.t=p.attack.start;o.x=E.hitbox(p,p.attack).x;o.damage=125;p.powerMeter=0;p.vx=p.vy=0;combat(m);
+  assert(o.damage>125);assert(p.powerMeter<100);for(let i=0;i<110&&!o.dead;i++)step(m,neutral());assert(o.dead||o.lives<3);
+ }
+});
 test('clean down-air meteor, late hit and side graze use distinct launch',()=>{for(let type=0;type<E.FIGHTERS.length;type++){for(let clean of [true,false]){let m=make({p1:type,p2:1}),[a,b]=m.players;a.ground=b.ground=false;a.x=100;a.y=200;b.x=105;b.y=250;b.damage=80;a.attack=move(a,'attack','down',1);a.attack.t=a.attack.start+(clean?0:a.attack.active-1);combat(m);assert(b.damage>80);assert(clean?b.vy>0:b.vy<0);assert(clean?m.lastHitInfo.label.includes('メテオ'):m.lastHitInfo.label.includes('かすり'));let damage=b.damage;combat(m);assert.equal(b.damage,damage)}}});
 test('BOLT forward-air meteor only below fist during early frames',()=>{for(let below of [true,false]){let m=make({p1:2,p2:1}),[a,b]=m.players;a.ground=b.ground=false;a.x=100;a.y=200;b.x=140;b.y=below?237:200;b.damage=75;a.attack=move(a,'attack','side',1);a.attack.t=a.attack.start;combat(m);assert(b.damage>75);assert(below?b.vy>0:b.vy<0);assert.equal(m.lastHitInfo.label.includes('メテオ'),below)}});
 test('render each aerial pose and meteor hitbox',()=>{let m=make({mode:'training',p1:2});let a=m.players[0];a.ground=false;m.training.hitboxes=true;context.airMatch=m;for(let d of ['neutral','side','back','up','down']){a.attack=move(a,'attack',d,1);a.attack.t=a.attack.start;vm.runInContext("draw(airMatch, $('battle').getContext('2d'))",context)}});
