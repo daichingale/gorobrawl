@@ -1,4 +1,4 @@
-# GOROBRAWL 0.23.0
+# GOROBRAWL 0.24.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -56,3 +56,7 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 - OKDの分離・合流・灯霊追撃、IKSの斬晶/岩鎧/霧弓交代、INMの上必殺2回と命中後の横・上必殺連携。
 - HAMのカウンター、TKHの蓄力、KEVの空中足場、TNKの落星、AMAの晶石生成・投擲、KZの羽環、MNMの4コマンド。
 - 強攻撃の使用制限を廃止し、蓄積量によって撃墜力を調整。
+
+## 0.24.0
+- やさしいCPUは最大42Fに1回の攻撃判断と控えめな接近、崖際の追撃を抑制。ふつう・むずかしい・解放戦は変更なし。
+- 練習相手にジャンプのみを追加。対空・空中追撃の練習用。

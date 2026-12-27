@@ -395,9 +395,23 @@ function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
 function cpu(m,p,o,level){
- if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy!=='cpu')return blank();}
+ if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy!=='cpu')return blank();}
  let pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y,b=blank(),off=!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5),under=p.y>pl.y+10;
  if(off||under){b.x=sign(W/2-p.x);if(p.vy>1&&p.jumps>0&&p.y>pl.y-50&&m.frame%13===0)b.jump=true;if((!p.recovery||p.f.role==='chain'&&p.recoveryUses<2)&&p.y>pl.y-35&&(p.jumps===0||p.y>pl.y+60)){b.y=-1;b.special=true}if(p.ledge){b.jump=true}return b;}
+ // Easy CPU deliberately leaves time to punish and stays on the main stage.
+ if(level===1){
+  if(p.stun)return b;
+  if(p.ledge){b.jump=true;return b}
+  const inside=o.x>pl.x+36&&o.x<pl.x+pl.w-36;
+  if(inside&&Math.abs(dx)>65)b.x=sign(dx)*.58;
+  if(p.x<pl.x+36||p.x>pl.x+pl.w-36)b.x=sign(W/2-p.x)*.7;
+  if(dy<-62&&p.ground&&m.frame%70===0&&inside)b.jump=true;
+  if(!p.attack&&m.frame%42===0&&inside){
+   if(Math.abs(dx)<85&&Math.abs(dy)<65){b.x=sign(dx);b.attack=true}
+   else if((p.f.role==='ranged'||p.f.role==='trap')&&Math.abs(dx)<280&&Math.abs(dy)<45){b.x=sign(dx);b.special=true;b.dirs={special:{x:0,y:0}}}
+  }
+  return b
+ }
  if(p.f.role==='chain'&&p.attack?.chain&&p.attack.confirmed&&!p.ground&&p.attack.t>=p.attack.start+p.attack.active&&!p.stun){if(dy<-24&&p.recoveryUses<2){b.x=sign(dx);b.y=-1;b.special=true;b.pulses=['special'];return b}if(Math.abs(dx)<145&&p.airSideUses<2){b.x=sign(dx);b.special=true;b.pulses=['special'];return b}}
  if(p.hover>0&&dy>22)b.y=1;let interval=[0,15,9,5][level];b.x=Math.abs(dx)>46?sign(dx):0;if(p.stun>0){b.x=sign(W/2-p.x);return b}
  if(dy<-48&&p.jumps>0&&m.frame%23===0)b.jump=true;
