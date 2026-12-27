@@ -193,10 +193,12 @@ test('recovery drill places every fighter safely outside both edges of each stag
  E.stop();
 });
 test('recovery drill scores one landing or ring-out per attempt and does not change KO progress',()=>{
- vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';begin();resetTrainingPosition('left');match.players[0].ledge={};updateRecoveryDrill()",context);
+ vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';begin();resetTrainingPosition('left');match.frame=22;match.players[0].ledge={};updateRecoveryDrill();match.frame=23;updateRecoveryDrill()",context);
  assert.equal(vm.runInContext('recoveryRecords.left.finished',context),0);
+ assert(IDs.recoveryFeedback.textContent.includes('崖つかまり 22F'));
  vm.runInContext("match.frame=40;match.players[0].ledge=null;match.players[0].ground=true;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryRecords.left.success',context),1);assert(IDs.recoveryFeedback.textContent.includes('最速更新'));
- vm.runInContext("resetTrainingPosition('left');match.players[0].dead=45;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryRecords.left.finished',context),2);assert(IDs.recoveryFeedback.textContent.includes('復帰失敗'));assert.equal(E.getMatch().players[0].stats.ko,0);
+ assert(IDs.recoveryFeedback.textContent.includes('崖つかまり 22F'));
+ vm.runInContext("resetTrainingPosition('left');match.players[0].dead=45;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryRecords.left.finished',context),2);assert(IDs.recoveryFeedback.textContent.includes('復帰失敗'));assert(!IDs.recoveryFeedback.textContent.includes('崖つかまり'));assert.equal(E.getMatch().players[0].stats.ko,0);
  for(const [side,frame,best] of [['left',44,40],['right',60,60],['right',48,48],['right',56,48]]){
   vm.runInContext(`resetTrainingPosition('${side}');match.frame=${frame};match.players[0].ground=true;updateRecoveryDrill()`,context);
   assert(IDs.recoveryFeedback.textContent.includes(frame+'F'));
