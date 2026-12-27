@@ -107,7 +107,7 @@ const STAGES=[
 const STAGE_GIMMICKS=[
  {label:'左右の台が横移動',moving:{1:[42,0],2:[-42,0]}},
  {label:'お散歩MOB',mobs:true},
- {label:'左右の台が点滅して消える',vanishing:[1,2]},
+ {label:'左右の台が消えて復活',vanishing:[1,2]},
  {label:'お散歩MOB',mobs:true},
  {label:'左右の台が昇降',moving:{1:[0,46],2:[0,46]}},
  {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
@@ -679,4 +679,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.29.0";
+export const GAME_VERSION="0.30.0";

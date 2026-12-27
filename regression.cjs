@@ -72,14 +72,17 @@ test('stage warnings use snapshot frames and previews distinguish gimmicks only 
  ctx.fillRect=(x,y,w,h)=>bars.push({color:ctx.fillStyle,x,y,w,h});
  ctx.arc=(x,y,r)=>dots.push({x,y,r});
  const m=make({stage:5,gimmicks:true,mode:'training'});
- context.warningMatch=m;
  try {
-  for(const [frame,ratio] of [[239,0],[240,1],[270,.5],[299,1/60],[300,0],[420,0],[660,1]]){
+  for(const [frame,ratio,returnRatio] of [[239,0],[240,1],[270,.5],[299,1/60],[300,0,0],[360,0,.5],[419,0,119/120],[420,0],[660,1]]){
    m.frame=frame-1;step(m,neutral());bars.length=0;
+   context.warningMatch=JSON.parse(JSON.stringify(m));
    vm.runInContext("draw(warningMatch,$('battle').getContext('2d'))",context);
    const meter=bars.filter(b=>b.color==='#ff9a70');
    assert.equal(meter.length,ratio?1:0);
    if(ratio)assert.equal(meter[0].w,m.stage.platforms[1].w*ratio);
+   const recovery=bars.filter(b=>b.color==='#9ed9d6'&&b.h===5);
+   assert.equal(recovery.length,returnRatio===undefined?0:1);
+   if(returnRatio!==undefined)assert.equal(recovery[0].w,m.stage.platforms[1].w*returnRatio);
   }
   const preview=(stage,on)=>{
    bars.length=0;dots.length=0;

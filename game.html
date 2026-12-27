@@ -133,7 +133,7 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 .fighter.locked{position:relative}.fighter.locked canvas{filter:brightness(0) opacity(.35)}.fighter.locked span,.fighter.locked small{visibility:hidden}.fighter.locked:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;color:#a5afc2;font-size:25px;font-weight:900}.challenge-row,.achievement-row{display:grid;gap:5px}.challenge-row small,.achievement-row small{color:#b9c6d6;font-size:12px}.achievement-row.earned{border:1px solid #849d4f}.achievement-row progress{width:100%;height:6px;accent-color:#d8f85c}.profile-list h4{margin:10px 0 2px;color:#b9c6d6;font-size:12px}.menu-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.menu-top h2{margin:0}.menu-top button{font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-top #lobbyProfileButton{margin-left:auto;font-size:12px}.online-top h2{min-width:0}
 </style>
 </head><body><div class="app">
-<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.29.0</div></header>
+<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.30.0</div></header>
 <main>
 <section class="menu" id="menu">
 <div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">身内語録 × 対戦アクション</div><h1>GORO<br><span>BRAWL</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>
@@ -347,7 +347,7 @@ const STAGES=[
 const STAGE_GIMMICKS=[
  {label:'左右の台が横移動',moving:{1:[42,0],2:[-42,0]}},
  {label:'お散歩MOB',mobs:true},
- {label:'左右の台が点滅して消える',vanishing:[1,2]},
+ {label:'左右の台が消えて復活',vanishing:[1,2]},
  {label:'お散歩MOB',mobs:true},
  {label:'左右の台が昇降',moving:{1:[0,46],2:[0,46]}},
  {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
@@ -1247,17 +1247,33 @@ function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){
  }
  c.restore();
 }
-function drawPlatformWarning(c,p,frame){
- const remaining=clamp((VANISH_START-frame%VANISH_CYCLE)/(VANISH_START-VANISH_WARNING),0,1);
- c.fillStyle='#33202b';
+function drawPlatformTimer(c,p,frame){
+ const phase=frame%VANISH_CYCLE;
+ const progress=p.disabled
+  ? (phase-VANISH_START)/(VANISH_CYCLE-VANISH_START)
+  : (VANISH_START-phase)/(VANISH_START-VANISH_WARNING);
+ c.fillStyle=p.disabled?'#192b36':'#33202b';
  c.fillRect(p.x,p.y-7,p.w,5);
- c.fillStyle='#ff9a70';
- c.fillRect(p.x,p.y-7,p.w*remaining,5);
+ c.fillStyle=p.disabled?'#9ed9d6':'#ff9a70';
+ c.fillRect(p.x,p.y-7,p.w*clamp(progress,0,1),5);
 }
 function draw(m,c,steady=false){
  c.clearRect(0,0,W,H);backdrop(c,m.stage,m.frame);c.save();if(!m.over&&!steady&&m.shake>1)c.translate((Math.random()-.5)*m.shake,(Math.random()-.5)*m.shake);
- for(let p of m.stage.platforms){if(p.tempOwner!==undefined){round(c,p.x,p.y,p.w,p.h,3,'#317884aa','#9ee5ed');line(c,p.x+3,p.y,p.x+p.w-3,p.y,'#dfedf0',2)}else if(p.disabled){c.save();c.globalAlpha=.2;line(c,p.x,p.y,p.x+p.w,p.y,'#d3c5a0',2);for(let x=p.x+5;x<p.x+p.w;x+=14)circle(c,x,p.y+3,1.8,'#c9b79c');c.restore()}
- else{c.save();platform(c,p,m.stage);if(p.warning)drawPlatformWarning(c,p,m.frame);else if(p.moving)line(c,p.x+8,p.y+7,p.x+p.w-8,p.y+7,'#9ed9d6',2);c.restore()}}
+ for(let p of m.stage.platforms){
+  if(p.tempOwner!==undefined){round(c,p.x,p.y,p.w,p.h,3,'#317884aa','#9ee5ed');line(c,p.x+3,p.y,p.x+p.w-3,p.y,'#dfedf0',2);continue}
+  c.save();
+  if(p.disabled){
+   c.globalAlpha=.2;
+   line(c,p.x,p.y,p.x+p.w,p.y,'#d3c5a0',2);
+   for(let x=p.x+5;x<p.x+p.w;x+=14)circle(c,x,p.y+3,1.8,'#c9b79c');
+   c.restore();
+  }else{
+   platform(c,p,m.stage);
+   if(p.moving&&!p.warning)line(c,p.x+8,p.y+7,p.x+p.w-8,p.y+7,'#9ed9d6',2);
+   c.restore();
+  }
+  if(p.disabled||p.warning){c.save();drawPlatformTimer(c,p,m.frame);c.restore()}
+ }
  for(const [i,mob] of (m.stageMobs||[]).entries()){
   // A little lost soot creature with a wobbly hat, glowing eyes and twig legs.
   c.save();c.translate(mob.x,mob.y);const hop=Math.abs(Math.sin(m.frame*.16+i*Math.PI))*3;

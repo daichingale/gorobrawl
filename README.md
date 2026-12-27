@@ -1,4 +1,4 @@
-# GOROBRAWL 0.29.0
+# GOROBRAWL 0.30.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -79,3 +79,6 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 
 ## 0.29.0
 - 通常対戦のCPUが消える台に乗っているとき、主床の内側へ寄ってから台をすり抜ける。「むずかしい」は残り1秒、「ふつう」は残り0.5秒で反応する。
+
+## 0.30.0
+- 消えた台の跡に、水色の復活ゲージを表示。2秒でゲージが満ち、台が戻る。ローカル・オンライン対戦と観戦で同じ試合フレームに連動する。
