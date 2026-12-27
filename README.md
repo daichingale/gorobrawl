@@ -1,4 +1,4 @@
-# GOROBRAWL 0.24.0
+# GOROBRAWL 0.25.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -60,3 +60,7 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 ## 0.24.0
 - やさしいCPUは最大42Fに1回の攻撃判断と控えめな接近、崖際の追撃を抑制。ふつう・むずかしい・解放戦は変更なし。
 - 練習相手にジャンプのみを追加。対空・空中追撃の練習用。
+
+## 0.25.0
+- オリジナル32秒のファンタジー対戦BGMを内蔵。効果音と独立したBGMのON/OFF、ポーズ・非表示・リザルトで停止。
+- 対戦開始時にステージ名とファイターの対峙演出。トレーニングにはFIGHT!を表示しない。
