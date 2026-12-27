@@ -103,6 +103,15 @@ const STAGES=[
 {name:'IRON DUNES',layout:'標準 · 浮遊台なし',theme:'dunes',sky:['#24232c','#77584f','#b58a65'],ground:'#74615e',trim:'#e7c698',platforms:[{x:210,y:386,w:540,h:42,main:true}]},
 {name:'FROST CAUSEWAY',layout:'特大 · 左右2台',theme:'frost',sky:['#192b3b','#45616d','#91aeb6'],ground:'#506a7b',trim:'#c6e5e9',platforms:[{x:105,y:388,w:750,h:42,main:true},{x:176,y:285,w:176,h:12},{x:608,y:285,w:176,h:12}]},
 {name:'VIOLET VAULT',layout:'標準 · 中央低台＋左右高台',theme:'vault',sky:['#211b35','#504269','#82739b'],ground:'#665774',trim:'#dfc4eb',platforms:[{x:220,y:395,w:520,h:40,main:true},{x:393,y:317,w:174,h:12},{x:225,y:238,w:144,h:12},{x:591,y:238,w:144,h:12}]}];
+// Stage hazard profiles are symmetric and evaluated from the authoritative game frame.
+const STAGE_GIMMICKS=[
+ {label:'左右の台が横移動',moving:{1:[42,0],2:[-42,0]}},
+ {label:'お散歩MOB',mobs:true},
+ {label:'左右の台が点滅して消える',vanishing:[1,2]},
+ {label:'お散歩MOB',mobs:true},
+ {label:'左右の台が昇降',moving:{1:[0,46],2:[0,46]}},
+ {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
+];
 const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}];
 const RANDOM_STAGE=-1;
 function resolveStage(stage,seed){
@@ -134,6 +143,39 @@ function ledgeSweep(x0,y0,x1,y1,edge,top,side){
 }
 function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,recoveryUses:0,airSideUses:0,relay:0,relayLock:0,hover:0,chainCarry:null,companion:{split:false,x,y:y-35,cool:0,hp:18},item:false,buildLock:0,aura:0,auraLock:0,limitLock:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,spellMenu:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}}}
 function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
+function stageGimmickState(m){
+ if(!m.s.gimmicks)return;
+ const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;
+ const wave=Math.sin(m.frame*Math.PI*2/360),phase=m.frame%420;
+ for(let i=1;i<STAGES[m.s.stage].platforms.length;i++){
+  const p=m.stage.platforms[i],base=STAGES[m.s.stage].platforms[i],move=g.moving?.[i],vanish=g.vanishing?.includes(i);
+  if(!p||(!move&&!vanish))continue;
+  const ox=p.x,oy=p.y;p.stageIndex=i;p.previousY=oy;
+  if(move){p.x=base.x+move[0]*wave;p.y=base.y+move[1]*wave;p.moving=true}
+  if(vanish){p.disabled=phase>=300;p.warning=phase>=240&&phase<300}
+  for(const f of m.players)if(f.groundOn===p&&f.ground){
+   if(p.disabled){f.ground=false;f.groundOn=null;f.jumps=Math.min(f.jumps,f.f.airJumps)}
+   else{f.x+=p.x-ox;f.y+=p.y-oy}
+  }
+  for(const t of m.traps)if(t.stageIndex===i){if(p.disabled)t.life=0;else{t.x+=p.x-ox;t.y+=p.y-oy}}
+ }
+ if(g.mobs){
+  const pl=mainPlatform(m),mid=pl.x+pl.w/2,travel=Math.min(110,pl.w*.19);
+  const offset=travel*(.55+.45*Math.sin(m.frame*Math.PI*2/270));
+  m.stageMobs=[{x:mid-offset,y:pl.y},{x:mid+offset,y:pl.y}];
+ }
+}
+function bumpStageMobs(m){
+ if(!m.s.gimmicks||!m.stageMobs?.length)return;
+ const pl=mainPlatform(m);
+ for(const p of m.players){
+  if(p.mobCooldown>0)p.mobCooldown--;
+  if(p.dead||p.inv||p.stun||p.dodge||p.hold||p.heldBy!==null||p.mobCooldown||p.groundOn!==pl||!p.ground)continue;
+  if(p.x<pl.x+75||p.x>pl.x+pl.w-75)continue;
+  const mob=m.stageMobs.find(q=>Math.abs(q.x-p.x)<25);
+  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;burst(m,p.x,p.y-16,'#cfaf80',4)}
+ }
+}
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
 function notify(m,msg){m.lastEvent=msg;m.eventTimer=100}
 function burst(m,x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,r=2+Math.random()*6;m.particles.push({x,y,vx:Math.cos(a)*r,vy:Math.sin(a)*r,life:12+Math.random()*17,max:30,color,size:2+Math.random()*5})}if(m.particles.length>220)m.particles.splice(0,m.particles.length-220)}
@@ -519,7 +561,7 @@ function updatePlayer(m,p,input){
  p.vy=Math.min(p.vy+gravity+(y>.4&&!p.attack&&!p.stun&&p.vy>0?.43:0),maxFall)}
  let prevX=p.x,prevY=p.y,wasGround=p.ground;p.x+=p.vx;p.y+=p.vy;
  p.ground=false;p.groundOn=null;
- if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough)continue;if(prevY<=pl.y+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
+ if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough||pl.disabled)continue;if(prevY<=(pl.previousY??pl.y)+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
    p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
    burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
    if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});break;
@@ -558,10 +600,10 @@ function executeAction(m,p,a){
  case 'empty':notify(m,'NO AMMO');break;
  case 'phase':if(p.phase==='anchor'){p.phase='glide';notify(m,'GLIDE')}else if(p.energy>=30){p.phase='anchor';notify(m,'ANCHOR')}else notify(m,'ENERGY LOW');burst(m,p.x,p.y-30,p.f.color,14);break;
  case 'placeTrap':{
-  let x=p.x+p.face*28,pl=m.stage.platforms.filter(pl=>x>pl.x+8&&x<pl.x+pl.w-8&&pl.y>=p.y-4&&pl.y-p.y<=105).sort((a,b)=>a.y-b.y)[0];
+  let x=p.x+p.face*28,pl=m.stage.platforms.filter(pl=>!pl.disabled&&x>pl.x+8&&x<pl.x+pl.w-8&&pl.y>=p.y-4&&pl.y-p.y<=105).sort((a,b)=>a.y-b.y)[0];
   if(!pl){notify(m,'足場が必要');break}
   let owned=m.traps.filter(t=>t.owner===p.i);if(owned.length>=2)m.traps.splice(m.traps.indexOf(owned[0]),1);
-  m.traps.push({owner:p.i,x,y:pl.y-5,arm:23,life:660});notify(m,'BEACON SET');tone(410,.1,'sine',.04);break;
+  m.traps.push({owner:p.i,x,y:pl.y-5,arm:23,life:660,stageIndex:pl.stageIndex});notify(m,'BEACON SET');tone(410,.1,'sine',.04);break;
  }
  case 'detonate':{let armed=m.traps.filter(t=>t.owner===p.i&&t.arm<=0);if(!armed.length){notify(m,'NO ACTIVE BEACON');break}for(let t of armed)t.detonate=true;break}
  }
@@ -600,7 +642,7 @@ function combat(m){
  // A blocked or parried strike is resolved using the defender state at contact.
  for(const b of m.bolts){let prev=b.x,prevY=b.y,o=m.players[1-b.p],p=m.players[b.p];if(b.homing){b.vy=clamp(b.vy+(o.y-24-b.y)*.013,-2.2,2.2);b.vx+=sign(o.x-b.x)*b.homing;b.vx=clamp(b.vx,-7,7);if(Math.abs(b.vx)>.5)b.a.face=sign(b.vx)}
   b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
-  let terrain=m.stage.platforms.find(pl=>b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
+  let terrain=m.stage.platforms.find(pl=>!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
   if(b.style==='bomb'){if(terrain){if(prevY<=terrain.y){b.y=terrain.y-1;b.vy=-Math.abs(b.vy)*.50;b.vx*=.72}else{b.x=prev;b.y=prevY;b.vx*=-.65;b.vy*=.6}}if(b.life===0){h={x:b.x,y:b.y,r:55};burst(m,b.x,b.y,'#ffb86c',24);if(eligible(o)&&touches(h,o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h,b})}continue}
   if(b.style==='field'){if(b.life>0&&b.life%11===0&&eligible(o)&&touches({x:b.x,y:b.y-22,r:30},o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h:{x:b.x,y:b.y-22,r:30},b});continue}
   if(b.style==='fieldSeed'&&(terrain||b.life===0||eligible(o)&&touches(h,o))){b.style='field';b.vx=b.vy=b.gravity=0;b.life=45;b.r=29;if(terrain)b.y=terrain.y-3;burst(m,b.x,b.y,p.f.color,12);continue}
@@ -617,10 +659,10 @@ function combat(m){
 function step(m,inputs){
  if(m.over)return;for(let i=0;i<2;i++)captureInput(m.players[i],inputs[i]);if(m.count>0){m.count--;for(const p of m.players)ageInput(p);return}if(m.freeze){m.freeze--;return}m.frame++;
  if(m.s.mode!=='training'&&--m.left<=0){let a=m.players[0],b=m.players[1];m.winner=a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage!==b.damage?(a.damage<b.damage?0:1):-1;m.over=true;m.reason='タイムアップ';return}
- m.stage.platforms=m.stage.platforms.filter(pl=>pl.tempOwner===undefined||--pl.life>0);
+ m.stage.platforms=m.stage.platforms.filter(pl=>pl.tempOwner===undefined||--pl.life>0);stageGimmickState(m);
  updateGrabs(m,inputs);
  for(const def of m.players){let link=def.chainCarry;if(!link)continue;let att=m.players[link.owner],a=att.attack;if(!a?.chainLink||a.chainId!==link.id||a.t>=a.start+a.active||att.dead||def.dead||!def.stun||def.heldBy!==null||Math.hypot(att.x-def.x,att.y-def.y)>90){def.chainCarry=null;continue}let v=chainVelocity(att,def,a);def.vx=v.vx;def.vy=v.vy}
- for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);
+ for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);bumpStageMobs(m);
  if(!m.over)combat(m);if(m.eventTimer>0)m.eventTimer--;m.shake*=.82;
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});
 }

@@ -39,6 +39,11 @@ await send(r,o,{type:'profile',name:'観戦者⭐'});await send(r,a,{type:'profi
 assert.equal(last(a,'room').room.hostId,last(a,'welcome').id);
 await send(r,b,{type:'rules',stocks:5,seconds:60,stage:2});assert.equal(r.meta.stocks,3);assert.equal(r.meta.stage,-1);
 await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:6});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
+assert.equal(last(a,'room').room.gimmicks,true);
+await send(r,b,{type:'rules',gimmicks:false});assert.equal(r.meta.gimmicks,true);
+await send(r,a,{type:'rules',gimmicks:false});assert.equal(last(o,'room').room.gimmicks,false);
+await send(r,a,{type:'rules',gimmicks:'true'});assert.equal(r.meta.gimmicks,false);
+await send(r,a,{type:'rules',gimmicks:true});assert.equal(last(o,'room').room.gimmicks,true);pass('host-only boolean stage gimmick setting is broadcast');
 await send(r,b,{type:'bot',seat:1,action:'add',fighter:2});assert.equal(r.seats[1],null);
 await send(r,a,{type:'bot',seat:1,action:'add',fighter:2,level:3});assert.equal(last(o,'room').room.seats[1].bot,true);assert.equal(last(o,'room').room.count,4);assert.equal(r.seats[1].level,3);
 await send(r,b,{type:'bot',seat:1,action:'remove'});assert(r.seats[1].bot);
@@ -56,6 +61,11 @@ r.members.get(o.peer).lastChat=0;await send(r,o,{type:'chat',text:'観戦中'});
 await send(r,o,{type:'input',input:{jump:true,x:1}});assert.equal(r.members.get(o.peer).input.jump,false);
 await send(r,b,{type:'input',input:{jump:true,pulses:['jump']}});assert.equal(r.members.get(b.peer).input.jump,true);
 r.last=Date.now()-100;r.tick();assert(r.match.frame>0);assert(last(o,'snapshot').match.frame>0);pass('authoritative simulation and spectator read-only snapshots');
+assert.equal(r.match.s.gimmicks,true);r.match.frame=299;r.last=Date.now()-100;r.tick();r.snapshot();
+assert(r.match.stage.platforms[1].disabled&&r.match.stage.platforms[2].disabled);
+assert.deepEqual(last(a,'snapshot').match.stage.platforms,last(o,'snapshot').match.stage.platforms);assert.equal(last(o,'snapshot').match.stage.platforms[1].disabled,true);
+await send(r,a,{type:'rules',gimmicks:false});assert.equal(r.meta.gimmicks,true);pass('authoritative vanishing-platform snapshot shared with spectator, rules locked during fight');
+
 let late=(await worker.fetch(req('?code='+code),env)).webSocket;assert.equal(last(late,'snapshot').matchId,last(o,'snapshot').matchId);pass('late spectator receives current match');
 await send(r,late,{type:'zone',zone:'lounge',x:.8,y:.5});assert.equal(last(a,'room').room.members.find(v=>v.id===last(late,'welcome').id).zone,'lounge');let snapshots=late.messages.filter(v=>v.type==='snapshot').length;await send(r,late,{type:'lobbyMove',x:.3,y:.8});assert.equal(r.members.get(late.peer).x,.3);r.last=Date.now()-100;r.tick();assert.equal(late.messages.filter(v=>v.type==='snapshot').length,snapshots);await send(r,late,{type:'chat',text:'ラウンジで交流'});assert.equal(last(a,'chat').text,'ラウンジで交流');await send(r,late,{type:'zone',zone:'practice'});assert.equal(r.members.get(late.peer).zone,'practice');r.last=Date.now()-100;r.tick();assert.equal(late.messages.filter(v=>v.type==='snapshot').length,snapshots);await send(r,late,{type:'zone',zone:'watch'});assert(late.messages.filter(v=>v.type==='snapshot').length>snapshots);await send(r,late,{type:'zone',zone:'practice'});pass('lounge and private practice avoid live snapshots, chat and rejoin watch remain available');
 await send(r,b,{type:'watch'});assert.equal(last(a,'snapshot').match.winner,0);assert.equal(last(o,'room').room.running,false);assert.equal(r.timer,null);assert.equal(last(o,'room').room.seats[0].wins,1);assert.equal(last(o,'room').room.seats[0].streak,1);pass('forfeit stops active timer and records win once');

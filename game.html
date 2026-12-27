@@ -133,14 +133,14 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 .fighter.locked{position:relative}.fighter.locked canvas{filter:brightness(0) opacity(.35)}.fighter.locked span,.fighter.locked small{visibility:hidden}.fighter.locked:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;color:#a5afc2;font-size:25px;font-weight:900}.challenge-row,.achievement-row{display:grid;gap:5px}.challenge-row small,.achievement-row small{color:#b9c6d6;font-size:12px}.achievement-row.earned{border:1px solid #849d4f}.achievement-row progress{width:100%;height:6px;accent-color:#d8f85c}.profile-list h4{margin:10px 0 2px;color:#b9c6d6;font-size:12px}.menu-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.menu-top h2{margin:0}.menu-top button{font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-top #lobbyProfileButton{margin-left:auto;font-size:12px}.online-top h2{min-width:0}
 </style>
 </head><body><div class="app">
-<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.26.0</div></header>
+<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.27.0</div></header>
 <main>
 <section class="menu" id="menu">
 <div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">身内語録 × 対戦アクション</div><h1>GORO<br><span>BRAWL</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>
 <div><div class="menu-top"><h2>対戦準備</h2><button id="profileButton" type="button">プロフィール</button></div><div class="seg" id="modes"><button data-mode="cpu" aria-pressed="true">CPU対戦</button><button data-mode="local" aria-pressed="false">2人対戦</button><button data-mode="training" aria-pressed="false">練習</button></div>
 <div class="section"><label>ファイターを選ぶ</label><div id="roster" class="roster"></div><div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details></div>
 <div class="cols"><div class="section"><label for="opponent" id="oppLabel">対戦相手</label><select id="opponent"></select></div><div class="section"><label for="difficulty">CPUレベル</label><select id="difficulty"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">むずかしい</option></select></div></div>
-<div class="cols"><div class="section"><label for="stage">ステージ</label><select id="stage"><option value="-1" selected>ランダム</option></select><div class="stage-preview"><canvas id="stageMap" width="160" height="72" aria-hidden="true"></canvas><span id="stageDescription"></span></div></div><div class="section"><label for="stocks">ストック</label><select id="stocks"><option>1</option><option selected>3</option><option>5</option></select></div></div>
+<div class="cols"><div class="section"><label for="stage">ステージ</label><select id="stage"><option value="-1" selected>ランダム</option></select><div class="stage-preview"><canvas id="stageMap" width="160" height="72" aria-hidden="true"></canvas><span id="stageDescription"></span></div><label for="stageGimmicks">ステージギミック</label><select id="stageGimmicks"><option value="on" selected>あり（カジュアル）</option><option value="off">なし（固定足場）</option></select></div><div class="section"><label for="stocks">ストック</label><select id="stocks"><option>1</option><option selected>3</option><option>5</option></select></div></div>
 <div class="menu-actions"><button id="start" class="primary start" type="button" disabled>読み込み中…</button><button id="openOnline" class="secondary start" type="button">オンライン / 観戦</button></div><p id="bootHelp" class="hint">読み込み中のままの場合は、このファイルをJavaScriptが実行できるブラウザで開いてください。</p><p id="startupError" class="startup-error" role="alert" hidden></p><noscript><p class="startup-error">このプレビューではJavaScriptが無効です。HTMLを実行できるブラウザで開いてください。</p></noscript><div class="hint">PC：キーボード / ゲームパッド　｜　スマホ：タッチ操作<br>2人対戦は同じ端末でキーボード・ゲームパッドを使用します。</div></div>
 </section>
 <section id="onlineLobby" hidden>
@@ -161,7 +161,7 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 <div class="chat-box" id="lobbyChat"><h3>ルームコメント</h3><div class="chat-log" id="lobbyChatLog" aria-label="コメント履歴"></div><div class="chat-input"><input id="lobbyChatInput" maxlength="160" placeholder="コメント" aria-label="ルームコメント"><button id="sendLobbyChat">送信</button></div><div class="chat-actions"><button id="lobbyClap" aria-label="拍手">👏 拍手</button><button id="lobbyLike" aria-label="いいね">👍 いいね</button><div class="chat-preset-row"><select id="lobbyPreset" aria-label="挨拶・定型文"></select><button id="sendLobbyPreset">送信</button></div><button id="lobbyToggleDanmaku" aria-pressed="true">流れるコメント ON</button></div><details class="quote-picker" id="lobbyQuotePicker"><summary>身内語録を送る</summary><div class="quote-tools"><input id="lobbyQuoteSearch" placeholder="語録を検索" aria-label="語録を検索"><button id="lobbyQuoteRandom">ランダム</button><button id="lobbyQuoteRecent">最近</button></div><div class="quote-list" id="lobbyQuoteList"></div><div class="quote-nav"><button id="lobbyQuotePrev">前へ</button><span id="lobbyQuotePage" aria-live="polite"></span><button id="lobbyQuoteNext">次へ</button></div><div id="lobbyQuoteFeedback" class="quote-sync" role="status"></div></details><div class="quote-sync"><span id="dictionaryQuoteStatus" role="status"></span> <a id="dictionaryConnect" href="https://miuchi-goroku.versionthree.chatgpt.site/api/gorobrawl/launch" referrerpolicy="no-referrer">身内語録と連携</a></div></div>
 </div><aside class="lobby-side"><h3>自分の設定</h3><div class="lobby-name"><label for="lobbyName">プレイヤーネーム</label><div class="lobby-name-row"><input id="lobbyName" maxlength="32" placeholder="ニックネーム" autocomplete="nickname" autocapitalize="off" spellcheck="false"><button id="saveLobbyName" type="button">保存</button></div><small id="lobbyNameHint" aria-live="polite">16文字まで · 空欄で自動名に戻す</small></div><div class="lobby-avatar-setting"><canvas id="myAvatar" width="130" height="120" aria-hidden="true"></canvas><div><label for="lobbyAvatar">アバター</label><select id="lobbyAvatar"></select></div></div>
 
-<details class="room-tools" id="hostTools"><summary>ルーム設定・CPU <span class="room-host" id="hostBadge"></span></summary><label for="onlineStage">ステージ</label><select id="onlineStage" aria-label="ステージ"><option value="-1" selected>ランダム</option></select><div class="stage-preview"><canvas id="onlineStageMap" width="160" height="72" aria-hidden="true"></canvas><span id="onlineStageDescription"></span></div><label for="onlineStocks">ストック数</label><select id="onlineStocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select><label for="onlineSeconds">制限時間</label><select id="onlineSeconds"><option value="60">1分</option><option value="120">2分</option><option value="180">3分</option><option value="300" selected>5分</option></select><label for="botFighter">CPUファイター</label><select id="botFighter"><option value="-1">ランダム</option></select><label for="botLevel">CPUレベル</label><select id="botLevel"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">むずかしい</option></select><div class="bot-actions"><button id="bot0">P1にCPU追加</button><button id="bot1">P2にCPU追加</button></div><small id="roomRulesHint">部屋主のみ変更可能</small></details><div class="online-row"><button id="watchRoom">観戦席へ</button></div></aside></div>
+<details class="room-tools" id="hostTools"><summary>ルーム設定・CPU <span class="room-host" id="hostBadge"></span></summary><label for="onlineStage">ステージ</label><select id="onlineStage" aria-label="ステージ"><option value="-1" selected>ランダム</option></select><div class="stage-preview"><canvas id="onlineStageMap" width="160" height="72" aria-hidden="true"></canvas><span id="onlineStageDescription"></span></div><label for="onlineGimmicks">ステージギミック</label><select id="onlineGimmicks"><option value="on">あり（カジュアル）</option><option value="off">なし（固定足場）</option></select><label for="onlineStocks">ストック数</label><select id="onlineStocks"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select><label for="onlineSeconds">制限時間</label><select id="onlineSeconds"><option value="60">1分</option><option value="120">2分</option><option value="180">3分</option><option value="300" selected>5分</option></select><label for="botFighter">CPUファイター</label><select id="botFighter"><option value="-1">ランダム</option></select><label for="botLevel">CPUレベル</label><select id="botLevel"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">むずかしい</option></select><div class="bot-actions"><button id="bot0">P1にCPU追加</button><button id="bot1">P2にCPU追加</button></div><small id="roomRulesHint">部屋主のみ変更可能</small></details><div class="online-row"><button id="watchRoom">観戦席へ</button></div></aside></div>
 </div></section>
 <section id="game" class="game"><div class="gamebar"><span class="title" id="arenaName">CITADEL ROOF</span><div><button id="audio" aria-label="効果音切替">音 ON</button> <button id="bgm" aria-label="BGM切替" aria-pressed="true">BGM ON</button> <button id="manual">操作</button> <button id="toggleDanmaku" aria-pressed="true" hidden>コメント ON</button> <button id="pause">一時停止</button> <button class="secondary" id="exit" aria-label="対戦から戻る">×</button></div></div>
 <div class="arena" id="arena"><canvas id="battle" width="960" height="540" aria-label="対戦フィールド"></canvas>
@@ -343,6 +343,15 @@ const STAGES=[
 {name:'IRON DUNES',layout:'標準 · 浮遊台なし',theme:'dunes',sky:['#24232c','#77584f','#b58a65'],ground:'#74615e',trim:'#e7c698',platforms:[{x:210,y:386,w:540,h:42,main:true}]},
 {name:'FROST CAUSEWAY',layout:'特大 · 左右2台',theme:'frost',sky:['#192b3b','#45616d','#91aeb6'],ground:'#506a7b',trim:'#c6e5e9',platforms:[{x:105,y:388,w:750,h:42,main:true},{x:176,y:285,w:176,h:12},{x:608,y:285,w:176,h:12}]},
 {name:'VIOLET VAULT',layout:'標準 · 中央低台＋左右高台',theme:'vault',sky:['#211b35','#504269','#82739b'],ground:'#665774',trim:'#dfc4eb',platforms:[{x:220,y:395,w:520,h:40,main:true},{x:393,y:317,w:174,h:12},{x:225,y:238,w:144,h:12},{x:591,y:238,w:144,h:12}]}];
+// Stage hazard profiles are symmetric and evaluated from the authoritative game frame.
+const STAGE_GIMMICKS=[
+ {label:'左右の台が横移動',moving:{1:[42,0],2:[-42,0]}},
+ {label:'お散歩MOB',mobs:true},
+ {label:'左右の台が点滅して消える',vanishing:[1,2]},
+ {label:'お散歩MOB',mobs:true},
+ {label:'左右の台が昇降',moving:{1:[0,46],2:[0,46]}},
+ {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
+];
 const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}];
 const RANDOM_STAGE=-1;
 function resolveStage(stage,seed){
@@ -374,6 +383,39 @@ function ledgeSweep(x0,y0,x1,y1,edge,top,side){
 }
 function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,recoveryUses:0,airSideUses:0,relay:0,relayLock:0,hover:0,chainCarry:null,companion:{split:false,x,y:y-35,cool:0,hp:18},item:false,buildLock:0,aura:0,auraLock:0,limitLock:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,spellMenu:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}}}
 function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
+function stageGimmickState(m){
+ if(!m.s.gimmicks)return;
+ const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;
+ const wave=Math.sin(m.frame*Math.PI*2/360),phase=m.frame%420;
+ for(let i=1;i<STAGES[m.s.stage].platforms.length;i++){
+  const p=m.stage.platforms[i],base=STAGES[m.s.stage].platforms[i],move=g.moving?.[i],vanish=g.vanishing?.includes(i);
+  if(!p||(!move&&!vanish))continue;
+  const ox=p.x,oy=p.y;p.stageIndex=i;p.previousY=oy;
+  if(move){p.x=base.x+move[0]*wave;p.y=base.y+move[1]*wave;p.moving=true}
+  if(vanish){p.disabled=phase>=300;p.warning=phase>=240&&phase<300}
+  for(const f of m.players)if(f.groundOn===p&&f.ground){
+   if(p.disabled){f.ground=false;f.groundOn=null;f.jumps=Math.min(f.jumps,f.f.airJumps)}
+   else{f.x+=p.x-ox;f.y+=p.y-oy}
+  }
+  for(const t of m.traps)if(t.stageIndex===i){if(p.disabled)t.life=0;else{t.x+=p.x-ox;t.y+=p.y-oy}}
+ }
+ if(g.mobs){
+  const pl=mainPlatform(m),mid=pl.x+pl.w/2,travel=Math.min(110,pl.w*.19);
+  const offset=travel*(.55+.45*Math.sin(m.frame*Math.PI*2/270));
+  m.stageMobs=[{x:mid-offset,y:pl.y},{x:mid+offset,y:pl.y}];
+ }
+}
+function bumpStageMobs(m){
+ if(!m.s.gimmicks||!m.stageMobs?.length)return;
+ const pl=mainPlatform(m);
+ for(const p of m.players){
+  if(p.mobCooldown>0)p.mobCooldown--;
+  if(p.dead||p.inv||p.stun||p.dodge||p.hold||p.heldBy!==null||p.mobCooldown||p.groundOn!==pl||!p.ground)continue;
+  if(p.x<pl.x+75||p.x>pl.x+pl.w-75)continue;
+  const mob=m.stageMobs.find(q=>Math.abs(q.x-p.x)<25);
+  if(mob){p.vx+=p.x===mob.x?(p.x<W/2?-3:3):Math.sign(p.x-mob.x)*3;p.mobCooldown=65;burst(m,p.x,p.y-16,'#cfaf80',4)}
+ }
+}
 function rng(m){let x=m.seed||0x9e3779b9;x^=x<<13;x^=x>>>17;x^=x<<5;m.seed=x>>>0;return m.seed/4294967296}
 function notify(m,msg){m.lastEvent=msg;m.eventTimer=100}
 function burst(m,x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,r=2+Math.random()*6;m.particles.push({x,y,vx:Math.cos(a)*r,vy:Math.sin(a)*r,life:12+Math.random()*17,max:30,color,size:2+Math.random()*5})}if(m.particles.length>220)m.particles.splice(0,m.particles.length-220)}
@@ -759,7 +801,7 @@ function updatePlayer(m,p,input){
  p.vy=Math.min(p.vy+gravity+(y>.4&&!p.attack&&!p.stun&&p.vy>0?.43:0),maxFall)}
  let prevX=p.x,prevY=p.y,wasGround=p.ground;p.x+=p.vx;p.y+=p.vy;
  p.ground=false;p.groundOn=null;
- if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough)continue;if(prevY<=pl.y+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
+ if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough||pl.disabled)continue;if(prevY<=(pl.previousY??pl.y)+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
    p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
    burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
    if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});break;
@@ -798,10 +840,10 @@ function executeAction(m,p,a){
  case 'empty':notify(m,'NO AMMO');break;
  case 'phase':if(p.phase==='anchor'){p.phase='glide';notify(m,'GLIDE')}else if(p.energy>=30){p.phase='anchor';notify(m,'ANCHOR')}else notify(m,'ENERGY LOW');burst(m,p.x,p.y-30,p.f.color,14);break;
  case 'placeTrap':{
-  let x=p.x+p.face*28,pl=m.stage.platforms.filter(pl=>x>pl.x+8&&x<pl.x+pl.w-8&&pl.y>=p.y-4&&pl.y-p.y<=105).sort((a,b)=>a.y-b.y)[0];
+  let x=p.x+p.face*28,pl=m.stage.platforms.filter(pl=>!pl.disabled&&x>pl.x+8&&x<pl.x+pl.w-8&&pl.y>=p.y-4&&pl.y-p.y<=105).sort((a,b)=>a.y-b.y)[0];
   if(!pl){notify(m,'足場が必要');break}
   let owned=m.traps.filter(t=>t.owner===p.i);if(owned.length>=2)m.traps.splice(m.traps.indexOf(owned[0]),1);
-  m.traps.push({owner:p.i,x,y:pl.y-5,arm:23,life:660});notify(m,'BEACON SET');tone(410,.1,'sine',.04);break;
+  m.traps.push({owner:p.i,x,y:pl.y-5,arm:23,life:660,stageIndex:pl.stageIndex});notify(m,'BEACON SET');tone(410,.1,'sine',.04);break;
  }
  case 'detonate':{let armed=m.traps.filter(t=>t.owner===p.i&&t.arm<=0);if(!armed.length){notify(m,'NO ACTIVE BEACON');break}for(let t of armed)t.detonate=true;break}
  }
@@ -840,7 +882,7 @@ function combat(m){
  // A blocked or parried strike is resolved using the defender state at contact.
  for(const b of m.bolts){let prev=b.x,prevY=b.y,o=m.players[1-b.p],p=m.players[b.p];if(b.homing){b.vy=clamp(b.vy+(o.y-24-b.y)*.013,-2.2,2.2);b.vx+=sign(o.x-b.x)*b.homing;b.vx=clamp(b.vx,-7,7);if(Math.abs(b.vx)>.5)b.a.face=sign(b.vx)}
   b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
-  let terrain=m.stage.platforms.find(pl=>b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
+  let terrain=m.stage.platforms.find(pl=>!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
   if(b.style==='bomb'){if(terrain){if(prevY<=terrain.y){b.y=terrain.y-1;b.vy=-Math.abs(b.vy)*.50;b.vx*=.72}else{b.x=prev;b.y=prevY;b.vx*=-.65;b.vy*=.6}}if(b.life===0){h={x:b.x,y:b.y,r:55};burst(m,b.x,b.y,'#ffb86c',24);if(eligible(o)&&touches(h,o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h,b})}continue}
   if(b.style==='field'){if(b.life>0&&b.life%11===0&&eligible(o)&&touches({x:b.x,y:b.y-22,r:30},o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h:{x:b.x,y:b.y-22,r:30},b});continue}
   if(b.style==='fieldSeed'&&(terrain||b.life===0||eligible(o)&&touches(h,o))){b.style='field';b.vx=b.vy=b.gravity=0;b.life=45;b.r=29;if(terrain)b.y=terrain.y-3;burst(m,b.x,b.y,p.f.color,12);continue}
@@ -857,10 +899,10 @@ function combat(m){
 function step(m,inputs){
  if(m.over)return;for(let i=0;i<2;i++)captureInput(m.players[i],inputs[i]);if(m.count>0){m.count--;for(const p of m.players)ageInput(p);return}if(m.freeze){m.freeze--;return}m.frame++;
  if(m.s.mode!=='training'&&--m.left<=0){let a=m.players[0],b=m.players[1];m.winner=a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage!==b.damage?(a.damage<b.damage?0:1):-1;m.over=true;m.reason='タイムアップ';return}
- m.stage.platforms=m.stage.platforms.filter(pl=>pl.tempOwner===undefined||--pl.life>0);
+ m.stage.platforms=m.stage.platforms.filter(pl=>pl.tempOwner===undefined||--pl.life>0);stageGimmickState(m);
  updateGrabs(m,inputs);
  for(const def of m.players){let link=def.chainCarry;if(!link)continue;let att=m.players[link.owner],a=att.attack;if(!a?.chainLink||a.chainId!==link.id||a.t>=a.start+a.active||att.dead||def.dead||!def.stun||def.heldBy!==null||Math.hypot(att.x-def.x,att.y-def.y)>90){def.chainCarry=null;continue}let v=chainVelocity(att,def,a);def.vx=v.vx;def.vy=v.vy}
- for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);
+ for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);bumpStageMobs(m);
  if(!m.over)combat(m);if(m.eventTimer>0)m.eventTimer--;m.shake*=.82;
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});
 }
@@ -1196,7 +1238,20 @@ function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){
 }
 function draw(m,c,steady=false){
  c.clearRect(0,0,W,H);backdrop(c,m.stage,m.frame);c.save();if(!m.over&&!steady&&m.shake>1)c.translate((Math.random()-.5)*m.shake,(Math.random()-.5)*m.shake);
- for(let p of m.stage.platforms){if(p.tempOwner!==undefined){round(c,p.x,p.y,p.w,p.h,3,'#317884aa','#9ee5ed');line(c,p.x+3,p.y,p.x+p.w-3,p.y,'#dfedf0',2)}else platform(c,p,m.stage)}
+ for(let p of m.stage.platforms){if(p.tempOwner!==undefined){round(c,p.x,p.y,p.w,p.h,3,'#317884aa','#9ee5ed');line(c,p.x+3,p.y,p.x+p.w-3,p.y,'#dfedf0',2)}else if(p.disabled){c.save();c.globalAlpha=.2;line(c,p.x,p.y,p.x+p.w,p.y,'#d3c5a0',2);for(let x=p.x+5;x<p.x+p.w;x+=14)circle(c,x,p.y+3,1.8,'#c9b79c');c.restore()}
+ else{c.save();if(p.warning&&Math.floor(m.frame/5)%2)c.globalAlpha=.42;platform(c,p,m.stage);if(p.warning){line(c,p.x+4,p.y-2,p.x+p.w-4,p.y-2,'#ff8064',4)}else if(p.moving)line(c,p.x+8,p.y+7,p.x+p.w-8,p.y+7,'#9ed9d6',2);c.restore()}}
+ for(const [i,mob] of (m.stageMobs||[]).entries()){
+  // A little lost soot creature with a wobbly hat, glowing eyes and twig legs.
+  c.save();c.translate(mob.x,mob.y);const hop=Math.abs(Math.sin(m.frame*.16+i*Math.PI))*3;
+  c.fillStyle='#14152255';c.beginPath();c.ellipse(0,1,15,4,0,0,Math.PI*2);c.fill();
+  line(c,-6,-4,-9+Math.sin(m.frame*.19+i)*3,0,'#34323c',3);line(c,6,-4,9-Math.sin(m.frame*.19+i)*3,0,'#34323c',3);
+  c.translate(0,-hop);circle(c,0,-14,13,'#776a66','#292733',2);
+  path(c,[[-15,-22],[-7,-31],[2,-25],[12,-31],[15,-22]],'#b9ad91','#2a2734',2);
+  circle(c,-5,-16,4,'#ffe9b2');circle(c,5,-16,4,'#ffe9b2');circle(c,-4,-16,1.6,'#20212c');circle(c,6,-16,1.6,'#20212c');
+  line(c,-3,-8,3,-8,'#332b32',2);
+  if(m.frame%360<46){c.font='bold 12px system-ui';c.textAlign='center';c.fillStyle='#f2d8a3';c.fillText(i?'ぬっ':'…？',0,-39)}
+  c.restore()
+ }
  for(let t of m.traps){let color=m.players[t.owner].f.color;round(c,t.x-13,t.y-10,26,12,4,'#1b3145',color);circle(c,t.x,t.y-9,4,t.arm>0?'#f6b76a':color);if(t.arm<=0){c.globalAlpha=.13+.05*Math.sin(m.frame*.17);circle(c,t.x,t.y-10,47,color);c.globalAlpha=1}}
  for(let p of m.players){
   if(p.dead||p.lives<=0)continue;
@@ -1303,7 +1358,7 @@ function challengeCpu(m,p,o){let b=blank(),pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-
  if(Math.abs(dx)<72&&Math.abs(dy)<48&&m.frame%120===0){b.x=sign(dx);b.attack=true}}
  return b
 }
-function startChallenge(id){const a=HIDDEN_FIGHTERS.find(x=>x.id===id);if(!a||unlockedFighter(id)||(profileData?profileData.stats.totalKo:currentKo())<a.ko||scene==='game'||roomState)return;closeProfile();challengeId=id;challengeFinished=false;mode='cpu';settings={mode,p1:unlockedFighter(selected)?selected:0,p2:id,stage:3,stocks:3,level:1,challenge:id};begin(true);match.players[1].lives=1;match.left=180*60;$('arenaName').textContent='挑戦者が現れた！';$('rematch').textContent='再挑戦'}
+function startChallenge(id){const a=HIDDEN_FIGHTERS.find(x=>x.id===id);if(!a||unlockedFighter(id)||(profileData?profileData.stats.totalKo:currentKo())<a.ko||scene==='game'||roomState)return;closeProfile();challengeId=id;challengeFinished=false;mode='cpu';settings={mode,p1:unlockedFighter(selected)?selected:0,p2:id,stage:3,gimmicks:false,stocks:3,level:1,challenge:id};begin(true);match.players[1].lives=1;match.left=180*60;$('arenaName').textContent='挑戦者が現れた！';$('rematch').textContent='再挑戦'}
 function bindProfiles(){restorePractice();window.addEventListener('online',()=>{if(profileData)flushPractice();else if(profileKey)profileLoad()});
  $('profileButton').onclick=openProfile;$('lobbyProfileButton').onclick=openProfile;$('profileClose').onclick=closeProfile;
  $('profileDialog').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeProfile()}else if(e.key==='Tab'){let nodes=[...$('profileDialog').querySelectorAll('button:not([disabled]),input,select')].filter(n=>n.offsetParent!==null);if(!nodes.length)return;let first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
@@ -1318,13 +1373,13 @@ function bindProfiles(){restorePractice();window.addEventListener('online',()=>{
 function choose(i){if(!unlockedFighter(i)){openProfile();return}selected=i;$('fighterDetail').textContent=FIGHTERS[i].desc+' 空中ジャンプ：'+FIGHTERS[i].airJumps+'回。';renderMoveGuide(i);document.querySelectorAll('.fighter').forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))})}
 FIGHTERS.forEach((f,i)=>{let b=document.createElement('button');b.className='fighter';b.innerHTML='<canvas width="180" height="110"></canvas><span>'+f.name+'</span><small>'+f.type+'</small>';b.onclick=()=>choose(i);$('roster').appendChild(b);let c=b.querySelector('canvas').getContext('2d');let g=c.createLinearGradient(0,0,180,110);g.addColorStop(0,'#161d2c');g.addColorStop(1,'#3b414e');c.fillStyle=g;c.fillRect(0,0,180,110);c.globalAlpha=.15;circle(c,94,57,45,f.color);c.globalAlpha=1;if(f.role==='morph'){avatar(c,{f,face:1},43,104,1.02,1);avatar(c,{f:NOVA_BEAST,face:1},137,104,.91,1)}else if(f.role==='relay'){for(let j=0;j<3;j++)avatar(c,{f:RELAY_FORMS[j],relay:j,face:1},32+j*58,103,.76,1)}else avatar(c,{f,face:1},91,104,1.10,1);let o=document.createElement('option');o.value=i;o.textContent=f.name+' / '+f.type;$('opponent').appendChild(o)});
 function stageOptions(id){STAGES.forEach((stage,i)=>{let o=document.createElement('option');o.value=i;o.textContent=stage.name+' / '+stage.layout;$(id).appendChild(o)});$(id).value=String(RANDOM_STAGE)}
-function renderStagePreview(stage,canvasId,labelId){
- const cv=$(canvasId),label=$(labelId),id=String(stage);if(cv.dataset.stage===id)return;cv.dataset.stage=id;
+function renderStagePreview(stage,canvasId,labelId,gimmicks=false){
+ const cv=$(canvasId),label=$(labelId),id=String(stage)+String(gimmicks);if(cv.dataset.stage===id)return;cv.dataset.stage=id;
  const c=cv.getContext('2d'),s=STAGES[stage];c.clearRect(0,0,160,72);
- if(s){c.fillStyle=s.sky[0];c.fillRect(0,0,160,72);for(let p of s.platforms){c.fillStyle=s.trim;c.fillRect(p.x/6,p.y/7.5,p.w/6,p.main?6:3)}label.textContent=s.layout}
- else{c.fillStyle='#121b2a';c.fillRect(0,0,160,72);[0,3,4].forEach((si,i)=>{let p=STAGES[si];for(let pl of p.platforms){c.fillStyle=p.trim;c.fillRect(i*52+pl.x/20,8+pl.y/9,pl.w/20,pl.main?4:2)}});label.textContent='全'+STAGES.length+'ステージから対戦ごとに抽選'}
+ if(s){c.fillStyle=s.sky[0];c.fillRect(0,0,160,72);for(let p of s.platforms){c.fillStyle=s.trim;c.fillRect(p.x/6,p.y/7.5,p.w/6,p.main?6:3)}label.textContent=s.layout+(gimmicks?" · "+STAGE_GIMMICKS[stage].label:"")}
+ else{c.fillStyle='#121b2a';c.fillRect(0,0,160,72);[0,3,4].forEach((si,i)=>{let p=STAGES[si];for(let pl of p.platforms){c.fillStyle=p.trim;c.fillRect(i*52+pl.x/20,8+pl.y/9,pl.w/20,pl.main?4:2)}});label.textContent='全'+STAGES.length+'ステージから対戦ごとに抽選'+(gimmicks?' · ギミックあり':'')}
 }
-stageOptions('stage');$('stage').onchange=()=>renderStagePreview(+$('stage').value,'stageMap','stageDescription');$('stage').onchange();
+stageOptions('stage');$('stage').onchange=$('stageGimmicks').onchange=()=>renderStagePreview(+$('stage').value,'stageMap','stageDescription',$('stageGimmicks').value==='on');$('stage').onchange();
 $('opponent').value='2';choose(0);cover();
 function changeMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));$('difficulty').disabled=mode!=='cpu';$('stocks').disabled=mode==='training';$('oppLabel').textContent=mode==='local'?'P2 ファイター':mode==='training'?'練習相手':'対戦相手'}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
@@ -1362,7 +1417,7 @@ document.addEventListener('click',unlockSound,{capture:true});document.addEventL
 document.addEventListener('click',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('keydown',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('visibilitychange',()=>syncBattleMusic(true));
-function begin(reuse=false){clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,stocks:+$('stocks').value,level:+$('difficulty').value}};unlockSound();match=newMatch(settings);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c)}
+function begin(reuse=false){clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value}};unlockSound();match=newMatch(settings);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c)}
 function endToMenu(){stopBattleMusic(true);challengeId=null;clearDanmaku();$('toggleDanmaku').hidden=true;resetResult();document.body.classList.remove('online-watch','online-playing');$('onlineLobby').hidden=true;scene='menu';paused=false;clearInput();$('menu').hidden=false;$('game').classList.remove('show');document.body.classList.remove('playing');$('overlay').classList.remove('show');window.scrollTo(0,0)}
 function showOverlay(result){stopBattleMusic(result);if(result&&resultShown)return;if(result)resultShown=true;$('overlay').dataset.result=String(result);$('overlay').classList.add('show');$('resume').hidden=result;$('rematch').hidden=result&&mode==='online';$('rematch').textContent='再戦';$('back').hidden=false;$('back').textContent=mode==='online'||roomPractice?'ルームへ':'選択へ';$('overlayTitle').textContent=result?(match.winner===-1?'DRAW':(mode==='online'&&match.s.names?.[match.winner]||match.players[match.winner].f.name)+' WIN!'):'PAUSED';$('overlayText').textContent=result?match.reason:'対戦を一時停止しています';$('resultStats').hidden=!result;if(result){$('danmaku').textContent='';playResultMusic();$('resultStats').textContent=match.players.map(p=>(p.i?'P2':'P1')+' '+p.f.name+'　'+p.stats.ko+' 撃墜 / '+Math.round(p.stats.damage)+'% 与ダメージ / 最大 '+p.stats.maxCombo+' HIT').join('　｜　')}$('pause').textContent=result?'結果':'再開';$('pause').disabled=result;clearInput()}
 function togglePause(){if(mode==='online'||match.over)return;paused=!paused;if(paused)showOverlay(false);else{$('overlay').classList.remove('show');$('pause').textContent='一時停止';clearInput();acc=0}}
@@ -1476,7 +1531,7 @@ function memberZone(v){return v?.seat>=0?'ring':['lounge','practice'].includes(v
 function myZone(){return onlineSeat>=0?'ring':memberZone(roomState?.members?.find(v=>v.id===onlineId))}
 function zoneLabel(z){return ({ring:'リング',watch:'観戦席',lounge:'交流ラウンジ',practice:'個人練習室'})[z]||'観戦席'}
 function lobbyFloorAction(x,y,zone='watch'){if(!roomState||!Number.isFinite(x)||!Number.isFinite(y)||roomState.running&&onlineSeat>=0)return false;let xy={x:clamp(x,.09,.91),y:clamp(y,.32,.92)};if(zone!==myZone()){roomSend(zone==='watch'?{type:'watch',...xy}:{type:'zone',zone,...xy});return true}return lobbyMove(x,y)}
-function startRoomPractice(){if(!roomState||roomPractice||myZone()!=='practice')return;roomPractice=true;mode='training';settings={mode,p1:+$('onlineFighter').value,p2:+$('practiceFighter').value,stage:roomState.stage,stocks:3,level:+$('practiceLevel').value,dummy:['idle','guard','jump','cpu'].includes($('practiceBehavior').value)?$('practiceBehavior').value:'cpu'};$('onlineLobby').hidden=true;begin(true);$('arenaName').textContent='個人練習室 / '+match.stage.name}
+function startRoomPractice(){if(!roomState||roomPractice||myZone()!=='practice')return;roomPractice=true;mode='training';settings={mode,p1:+$('onlineFighter').value,p2:+$('practiceFighter').value,stage:roomState.stage,gimmicks:roomState.gimmicks===true,stocks:3,level:+$('practiceLevel').value,dummy:['idle','guard','jump','cpu'].includes($('practiceBehavior').value)?$('practiceBehavior').value:'cpu'};$('onlineLobby').hidden=true;begin(true);$('arenaName').textContent='個人練習室 / '+match.stage.name}
 let lobbyNameChoice="",lobbyAvatarChoice=0,lobbyMoveSent=-Infinity,lobbyPeopleKey='',lobbyActors=new Map();
 try{const v=Number(localStorage.getItem('gorobrawl.avatar'));if(Number.isInteger(v)&&v>=0&&v<FIGHTERS.length)lobbyAvatarChoice=v}catch{}
 function cleanLobbyName(value){return typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,'').trim()).slice(0,16).join('').trim():''}
@@ -1527,7 +1582,7 @@ function renderRoom(){if(!roomState)return;quoteConnectionUI();let r=roomState;$
  for(let i=0;i<2;i++){let v=r.seats[i],b=$('seat'+i),name=v?lobbyDisplayName(v):'リング P'+(i+1)+' に入る';$('seatName'+i).textContent=name;$('seatFighter'+i).textContent=v?FIGHTERS[v.fighter].name:'空席';$('seatRecord'+i).textContent=v?recordLabel(v):'';b.dataset.occupied=String(!!v);b.dataset.self=String(v?.id===onlineId);b.setAttribute('aria-label',v?name+' / '+FIGHTERS[v.fighter].name:name);b.disabled=r.running||!!v&&v.id!==onlineId;let canvas=$('ringAvatar'+i),avatarId=v?v.fighter:i;if(canvas.dataset.avatar!==String(avatarId)){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1)}}
  $('lobbyAvatar').disabled=r.running;$('lobbyName').disabled=$('saveLobbyName').disabled=r.running;renderLobbyPeople(r);
  const host=r.hostId?r.hostId===onlineId:onlineSeat===0;
- $('onlineFighter').disabled=r.running&&onlineSeat>=0;$('lobbyFloor').dataset.stand=String(!r.running&&onlineSeat>=0);$('hostBadge').textContent=(host?'部屋主':'閲覧のみ')+' · '+(r.stocks??3)+'機 / '+((r.seconds??300)/60)+'分 · '+stageLabel(r.stage);setText($('ringStageName'),stageLabel(r.stage));renderStagePreview(r.stage,'onlineStageMap','onlineStageDescription');for(const id of ['onlineStage','onlineStocks','onlineSeconds','botFighter','botLevel'])$(id).disabled=r.running||!host; $('onlineStage').value=String(r.stage);$('onlineStocks').value=String(r.stocks??3);$('onlineSeconds').value=String(r.seconds??300);$('roomRulesHint').textContent=host?'空席にCPUを追加できます':'部屋主のみ変更できます';for(let i=0;i<2;i++){let v=r.seats[i],b=$('bot'+i);b.textContent='P'+(i+1)+(v?.bot?'のCPUを削除':'にCPU追加');b.disabled=r.running||!host||!!v&&!v.bot}
+ $('onlineFighter').disabled=r.running&&onlineSeat>=0;$('lobbyFloor').dataset.stand=String(!r.running&&onlineSeat>=0);$('hostBadge').textContent=(host?'部屋主':'閲覧のみ')+' · '+(r.stocks??3)+'機 / '+((r.seconds??300)/60)+'分 · '+stageLabel(r.stage);setText($('ringStageName'),stageLabel(r.stage)+(r.gimmicks===true?' / ギミックあり':''));renderStagePreview(r.stage,'onlineStageMap','onlineStageDescription',r.gimmicks===true);$('onlineGimmicks').value=r.gimmicks===true?'on':'off';for(const id of ['onlineStage','onlineGimmicks','onlineStocks','onlineSeconds','botFighter','botLevel'])$(id).disabled=r.running||!host; $('onlineStage').value=String(r.stage);$('onlineStocks').value=String(r.stocks??3);$('onlineSeconds').value=String(r.seconds??300);$('roomRulesHint').textContent=host?'空席にCPUを追加できます':'部屋主のみ変更できます';for(let i=0;i<2;i++){let v=r.seats[i],b=$('bot'+i);b.textContent='P'+(i+1)+(v?.bot?'のCPUを削除':'にCPU追加');b.disabled=r.running||!host||!!v&&!v.bot}
 
  const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map(v=>v.id).join('|'):'';
  $('ringHall').dataset.ready=String(ready);$('roomPanel').dataset.ready=String(ready);$('readyStrip').dataset.ready=String(ready);setText($('readyTitle'),r.running?'BATTLE IN PROGRESS':ready?'READY TO FIGHT':'WAITING');setText($('readyDetail'),ready?(onlineSeat>=0?'P1 / P2 ともに準備完了':'対戦者の開始を待っています'):r.running?'試合が進行中':'リングの対戦者を待っています');
@@ -1560,7 +1615,7 @@ if(typeof location!=='undefined'&&typeof WebSocket!=='undefined'){
  stageOptions('onlineStage');$('ringRules').onclick=()=>{$('hostTools').open=true;$('hostTools').scrollIntoView?.({block:'center',behavior:'smooth'})};
  for(let i=0;i<2;i++)$('seat'+i).onclick=()=>roomSend({type:'seat',seat:i,fighter:+$('onlineFighter').value});
  $('onlineFighter').onchange=()=>{if(onlineSeat>=0)roomSend({type:'seat',seat:onlineSeat,fighter:+$('onlineFighter').value})};
- const sendRules=()=>{renderStagePreview(+$('onlineStage').value,'onlineStageMap','onlineStageDescription');roomSend({type:'rules',stage:+$('onlineStage').value,stocks:+$('onlineStocks').value,seconds:+$('onlineSeconds').value})};for(const id of ['onlineStage','onlineStocks','onlineSeconds'])$(id).onchange=sendRules;
+ const sendRules=()=>{renderStagePreview(+$('onlineStage').value,'onlineStageMap','onlineStageDescription',$('onlineGimmicks').value==='on');roomSend({type:'rules',stage:+$('onlineStage').value,gimmicks:$('onlineGimmicks').value==='on',stocks:+$('onlineStocks').value,seconds:+$('onlineSeconds').value})};for(const id of ['onlineStage','onlineGimmicks','onlineStocks','onlineSeconds'])$(id).onchange=sendRules;
  FIGHTERS.forEach((f,i)=>{let o=document.createElement('option');o.value=i;o.textContent=f.name;$('botFighter').appendChild(o)});for(let i=0;i<2;i++)$('bot'+i).onclick=()=>roomSend({type:'bot',seat:i,action:roomState?.seats[i]?.bot?'remove':'add',fighter:+$('botFighter').value,level:+$('botLevel').value});
  initDictionarySync();if(typeof setInterval==='function')setInterval(()=>{if(scene==='lobby'||scene==='game'&&(mode==='online'||roomPractice))refreshDictionaryQuotes()},5000);window.addEventListener('focus',()=>refreshDictionaryQuotes());document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDictionaryQuotes()});for(const prefix of ['lobby','game']){const cap=prefix==='lobby'?'Lobby':'Game';bindQuotePicker(prefix);const input=$(prefix+'ChatInput'),send=()=>{if(sendChat(input.value))input.value=''};$('send'+cap+'Chat').onclick=send;input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();send()}});$(prefix+'Clap').onclick=()=>sendChat('👏👏👏');$(prefix+'Like').onclick=()=>sendChat('👍');$('send'+cap+'Preset').onclick=()=>sendChat($(prefix+'Preset').value)}
  syncDanmaku();$('toggleDanmaku').onclick=$('lobbyToggleDanmaku').onclick=toggleDanmaku;
