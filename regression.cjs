@@ -193,6 +193,39 @@ test('INM exactly two airborne up specials and hit-confirmed side cancel; landin
  p.attack.t=p.attack.start+p.attack.active;m.freeze=0;step(m,neutral());step(m,[input('special',{y:-1}),blank()]);assert.equal(p.attack.dir,'up');assert.equal(p.recoveryUses,1);
  p.attack=null;p.x=480;p.y=m.stage.platforms[0].y-2;p.vy=4;p.ground=false;step(m,neutral());assert(p.ground);assert.equal(p.recoveryUses,0);assert.equal(p.airSideUses,0)
 });
+test('TKH slower normal and heavy startup and lower absolute durability',()=>{
+ let m=make({p1:2,p2:4}),[p,o]=m.players;
+ assert(p.f.weight<o.f.weight&&p.f.weight>1);
+ assert(move(p,'attack','neutral',1).start>=7);assert(move(p,'heavy','side',1).start>=19);
+ let a=move(o,'heavy','side',-1);p.damage=o.damage=100;
+ assert(E.launchVector(o,p,a).power>E.launchVector(p,o,a).power);
+});
+test('INM linked specials connect repeatedly at low and high percent in both directions',()=>{
+ for(let seat of [0,1])for(let dir of ['side','up'])for(let damage of [0,100,200]){
+ let m=make({p1:seat?0:12,p2:seat?12:0,mode:'training'}),p=m.players[seat],o=m.players[1-seat],face=seat?-1:1;
+ p.x=480;p.y=300;p.ground=false;p.groundOn=null;p.coyote=0;p.vx=p.vy=0;p.face=face;
+ o.x=p.x+face*(dir==='up'?9:32);o.y=p.y-(dir==='up'?48:7);o.ground=false;o.groundOn=null;o.vx=o.vy=0;o.damage=damage;
+ let inputs=neutral();inputs[seat]=input('special',{x:dir==='side'?face:0,y:dir==='up'?-1:0});step(m,inputs);
+ for(let i=0;i<31;i++)step(m,neutral());
+ assert(p.stats.hits>=3,JSON.stringify({seat,dir,damage,hits:p.stats.hits,p:[p.x,p.y],o:[o.x,o.y]}));
+ assert(o.damage-damage<=8.001);assert(!o.chainCarry);
+ }
+ let m=make({p1:12}),[p,o]=m.players;let a=move(p,'special','side',1);
+ o.damage=0;let lo=E.launchVector(p,o,a);o.damage=200;assert.deepEqual(E.launchVector(p,o,a),lo);
+ p.attack=a;a.t=a.start;applyHit(m,p,o,a,{x:o.x,y:o.y-26});assert(o.chainCarry);p.attack=null;m.freeze=0;step(m,neutral());assert(!o.chainCarry);
+});
+test('IKS hover descends on down, expires, and switching cannot refund jump',()=>{
+ let m=make({p1:11,mode:'training'}),[p,o]=m.players;o.x=800;
+ p.x=480;p.y=160;p.ground=false;p.groundOn=null;p.coyote=0;p.jumps=1;
+ step(m,[input('jump'),blank()]);assert(p.hover>0&&p.jumps===0);let y=p.y;
+ for(let i=0;i<10;i++)step(m,neutral());assert(Math.abs(p.y-y)<5);
+ y=p.y;for(let i=0;i<5;i++)step(m,[{...blank(),y:1},blank()]);assert(p.y>y+15);
+ for(let i=0;i<60;i++)step(m,neutral());assert.equal(p.hover,0);
+ p.ground=false;p.jumps=0;E.executeAction(m,p,move(p,'special','down',1));assert.equal(p.jumps,0);
+ let a=move(p,'special','neutral',1);assert(a.stopper&&a.projectile&&a.dmg<=2);o.damage=0;let lo=E.launchVector(p,o,a);o.damage=200;assert.deepEqual(E.launchVector(p,o,a),lo);assert(lo.stun===11&&lo.power<3);
+ p.relayLock=0;E.executeAction(m,p,move(p,'special','down',1));assert(p.f.speed>8);p.x=480;p.y=160;p.ground=false;p.attack=null;p.vx=p.vy=0;p.stun=0;
+ step(m,[input('special',{x:1}),blank()]);assert(p.attack.spinDash);for(let i=0;i<12;i++)step(m,[{...blank(),x:-1},blank()]);assert(p.vx>12);assert(p.attack.end>p.attack.start+p.attack.active+10)
+});
 test('utility specials create bounded isolated terrain, items, counter, aura, and limit',()=>{
  let m=make({p1:3}),[p]=m.players;p.ground=false;p.y=210;p.x=480;let base=m.stage.platforms.length;E.executeAction(m,p,move(p,'special','down',1));assert.equal(m.stage.platforms.length,base+1);assert.equal(E.STAGES[0].platforms.length,base);E.executeAction(m,p,move(p,'special','down',1));assert.equal(m.stage.platforms.length,base+1);m.stage.platforms.at(-1).life=1;step(m,neutral());assert.equal(m.stage.platforms.length,base);
  m=make({p1:7});p=m.players[0];E.executeAction(m,p,move(p,'special','down',1));assert(p.item);p.attack=move(p,'special','side',1);assert(p.attack.throwItem);p.attack.t=p.attack.start;combat(m);assert(!p.item&&m.bolts.length);

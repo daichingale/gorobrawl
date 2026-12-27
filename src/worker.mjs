@@ -13,7 +13,7 @@ const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
 export default {async fetch(req,env){
  const u=new URL(req.url);
- if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.21.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
+ if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.22.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
  if(u.pathname!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
