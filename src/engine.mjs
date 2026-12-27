@@ -498,9 +498,11 @@ function cpu(m,p,o,level){
  if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy==='nair'){let b=blank();b.attack=!p.ground&&p.stun>0;return b}if(m.training.dummy!=='cpu')return blank();}
  let pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y,b=blank(),off=!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5),under=p.y>pl.y+10;
  if(off||under){b.x=sign(W/2-p.x);if(p.vy>1&&p.jumps>0&&p.y>pl.y-50&&m.frame%13===0)b.jump=true;if((!p.recovery||p.f.role==='chain'&&p.recoveryUses<2)&&p.y>pl.y-35&&(p.jumps===0||p.y>pl.y+60)){b.y=-1;b.special=true}if(p.ledge){b.jump=true}return b;}
- if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
+ // Public levels 3/4 preserve the previous 2/3 AI exactly.
+ const novice=level===2;level=level>=3?Math.min(3,level-1):1;
+ if((level>=2||novice)&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
   const remaining=VANISH_START-m.frame%VANISH_CYCLE;
-  if(level===3||remaining<=30){
+  if(level===3||remaining<=(novice?18:30)){
    const projectedX=p.x+p.vx*4;
    if(projectedX<pl.x+32)b.x=1;
    else if(projectedX>pl.x+pl.w-32)b.x=-1;
@@ -513,13 +515,18 @@ function cpu(m,p,o,level){
   if(p.stun)return b;
   if(p.ledge){b.jump=true;return b}
   const inside=o.x>pl.x+36&&o.x<pl.x+pl.w-36;
-  if(inside&&Math.abs(dx)>65)b.x=sign(dx)*.58;
+  if(inside&&Math.abs(dx)>(novice?49:65))b.x=sign(dx)*(novice?.76:.58);
   if(p.x<pl.x+36||p.x>pl.x+pl.w-36)b.x=sign(W/2-p.x)*.7;
-  if(dy<-62&&p.ground&&m.frame%70===0&&inside)b.jump=true;
-  if(!p.attack&&m.frame%42===0&&inside){
-   if(Math.abs(dx)<85&&Math.abs(dy)<65){b.x=sign(dx);b.attack=true}
+  if(dy<-62&&p.ground&&m.frame%(novice?46:70)===0&&inside)b.jump=true;
+  if(!p.attack&&m.frame%(novice?22:42)===0&&inside){
+   if(Math.abs(dx)<85&&Math.abs(dy)<65){
+    b.x=sign(dx);
+    if(novice){b.y=dy<-28?-1:dy>32?1:0;const r=rng(m);if(o.guard&&p.ground&&Math.abs(dx)<52&&r<.28)b.grab=true;else if(o.attack&&o.attack.t<o.attack.start&&r<.16){b.guard=true;p.aiHold=5}else if(p.powerMeter>=85&&o.damage>=85&&r<.15)b.heavy=true;else b.attack=true}
+    else b.attack=true;
+   }
    else if((p.f.role==='ranged'||p.f.role==='trap')&&Math.abs(dx)<280&&Math.abs(dy)<45){b.x=sign(dx);b.special=true;b.dirs={special:{x:0,y:0}}}
   }
+  if(novice&&p.aiHold>0){p.aiHold--;b.guard=true;b.x=0}
   return b
  }
  if(p.f.role==='chain'&&p.attack?.chain&&p.attack.confirmed&&!p.ground&&p.attack.t>=p.attack.start+p.attack.active&&!p.stun){if(dy<-24&&p.recoveryUses<2){b.x=sign(dx);b.y=-1;b.special=true;b.pulses=['special'];return b}if(Math.abs(dx)<145&&p.airSideUses<2){b.x=sign(dx);b.special=true;b.pulses=['special'];return b}}
@@ -736,4 +743,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.34.0";
+export const GAME_VERSION="0.35.0";
