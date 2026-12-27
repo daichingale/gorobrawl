@@ -133,7 +133,7 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 .fighter.locked{position:relative}.fighter.locked canvas{filter:brightness(0) opacity(.35)}.fighter.locked span,.fighter.locked small{visibility:hidden}.fighter.locked:after{content:"？";position:absolute;inset:0;display:grid;place-items:center;color:#a5afc2;font-size:25px;font-weight:900}.challenge-row,.achievement-row{display:grid;gap:5px}.challenge-row small,.achievement-row small{color:#b9c6d6;font-size:12px}.achievement-row.earned{border:1px solid #849d4f}.achievement-row progress{width:100%;height:6px;accent-color:#d8f85c}.profile-list h4{margin:10px 0 2px;color:#b9c6d6;font-size:12px}.menu-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.menu-top h2{margin:0}.menu-top button{font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-top #lobbyProfileButton{margin-left:auto;font-size:12px}.online-top h2{min-width:0}
 .home-progress[hidden],.home-progress [hidden]{display:none!important}.home-progress{grid-column:1/-1;display:grid;gap:10px;min-width:0}.home-progress-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:#192330;border:1px solid #435166;min-width:0}.home-progress-row.challenge{background:linear-gradient(110deg,#393026,#20292a);border-color:#c8ae69;border-left:5px solid #f4d274}.home-progress-copy{flex:1 1 180px;min-width:0;display:grid;gap:4px}.home-progress-copy b{font-size:16px;color:#e7eaf1}.home-progress-row.challenge b{color:#ffe09b;font-weight:900}.home-progress-copy small{font-size:12px;line-height:1.45;color:#bcc9d6;overflow-wrap:anywhere}.home-progress-row button{min-height:44px;max-width:100%;white-space:normal}.home-progress-row.challenge button{background:#ffe09b;color:#272216;border-color:#ffe09b}@media(max-width:440px){.home-progress-row{padding:10px}.home-progress-row button{flex:1 1 auto}.home-progress-copy{flex-basis:100%}}</style>
 </head><body><div class="app">
-<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.36.0</div></header>
+<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.37.0</div></header>
 <main>
 <section class="menu" id="menu">
 <div class="home-progress" id="homeProgress" hidden>
@@ -1584,12 +1584,18 @@ $('hitboxes').onclick=()=>{if(match?.s.mode==='training'){let t=match.training;t
 $('trajectory').onclick=()=>{if(match?.s.mode==='training'){let t=match.training;t.trajectory=!t.trajectory;$('trajectory').textContent=t.trajectory?'軌道 ON':'軌道 OFF';$('trajectory').setAttribute('aria-pressed',String(t.trajectory))}};
 $('fillPower').onclick=()=>{if(match?.s.mode==='training'){match.players[0].powerMeter=POWER_MAX;hud()}};
 // Local-only training scenario. It does not alter the fight engine or account stats.
-const recoveryBest={left:null,right:null};
-let recoveryDrill={side:'normal',active:false,success:0,finished:0};
+const recoveryRecords={left:{best:null,success:0,finished:0},right:{best:null,success:0,finished:0}};
+let recoveryDrill={side:'normal',active:false};
 function clearRecoveryDrill(){
- recoveryBest.left=recoveryBest.right=null;
- recoveryDrill={side:'normal',active:false,success:0,finished:0};
+ for(const record of Object.values(recoveryRecords))Object.assign(record,{best:null,success:0,finished:0});
+ recoveryDrill={side:'normal',active:false};
  $('recoveryDrill').value='normal';$('recoveryFeedback').hidden=true;
+}
+function showRecoveryFeedback(message){
+ const side=recoveryDrill.side,record=recoveryRecords[side];
+ const direction=side==='left'?'左':'右';
+ const best=record.best===null?'':' · 最速 '+record.best+'F';
+ $('recoveryFeedback').textContent=message+' · '+direction+'の成功 '+record.success+'/'+record.finished+best;
 }
 function resetTrainingPosition(side=$('recoveryDrill').value){
  if(scene!=='game'||match?.s.mode!=='training'||mode!=='training')return false;
@@ -1608,7 +1614,7 @@ function resetTrainingPosition(side=$('recoveryDrill').value){
   p.companion.x=p.x-p.face*28;p.companion.y=p.y-42;
   o.x=pl.x+pl.w*(left?.72:.28);
   o.companion.x=o.x-o.face*28;o.companion.y=o.y-42;
-  $('recoveryFeedback').textContent='崖に向かって復帰！  成功 '+recoveryDrill.success+'/'+recoveryDrill.finished;
+  showRecoveryFeedback('崖に向かって復帰！');
  }
  hud();if(c)draw(match,c,true);return true
 }
@@ -1617,14 +1623,19 @@ function updateRecoveryDrill(){
  const p=match.players[0];
  if(!p.dead&&!p.ground)return;
  const ok=!p.dead&&p.ground;
- recoveryDrill.active=false;recoveryDrill.finished++;if(ok)recoveryDrill.success++;
- $('recoveryFeedback').textContent=(ok?'復帰成功！':'復帰失敗 · 位置リセットで再挑戦')+'  成功 '+recoveryDrill.success+'/'+recoveryDrill.finished;
- if(ok){
-  const side=recoveryDrill.side,frames=match.frame;
-  recoveryBest[side]=Math.min(recoveryBest[side]??frames,frames);
-  $('recoveryFeedback').textContent+=' · '+frames+'F / '+(side==='left'?'左':'右')+'の最速 '+recoveryBest[side]+'F';
-  notify(match,'RECOVERY!');
+ recoveryDrill.active=false;
+ const record=recoveryRecords[recoveryDrill.side];
+ record.finished++;
+ if(!ok){
+  showRecoveryFeedback('復帰失敗 · 位置リセットで再挑戦');
+  return;
  }
+ record.success++;
+ const frames=match.frame;
+ const newBest=record.best===null||frames<record.best;
+ if(newBest)record.best=frames;
+ showRecoveryFeedback((newBest?'最速更新！':'復帰成功！')+' '+frames+'F');
+ notify(match,'RECOVERY!');
 }
 $('recoveryDrill').onchange=e=>resetTrainingPosition(e.target.value);
 $('resetTraining').onclick=()=>resetTrainingPosition();

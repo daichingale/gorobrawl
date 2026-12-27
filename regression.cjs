@@ -194,16 +194,21 @@ test('recovery drill places every fighter safely outside both edges of each stag
 });
 test('recovery drill scores one landing or ring-out per attempt and does not change KO progress',()=>{
  vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';begin();resetTrainingPosition('left');match.players[0].ledge={};updateRecoveryDrill()",context);
- assert.equal(vm.runInContext('recoveryDrill.finished',context),0);
- vm.runInContext("match.frame=40;match.players[0].ledge=null;match.players[0].ground=true;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryDrill.success',context),1);assert(IDs.recoveryFeedback.textContent.includes('復帰成功'));
- vm.runInContext("resetTrainingPosition('left');match.players[0].dead=45;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryDrill.finished',context),2);assert(IDs.recoveryFeedback.textContent.includes('復帰失敗'));assert.equal(E.getMatch().players[0].stats.ko,0);
+ assert.equal(vm.runInContext('recoveryRecords.left.finished',context),0);
+ vm.runInContext("match.frame=40;match.players[0].ledge=null;match.players[0].ground=true;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryRecords.left.success',context),1);assert(IDs.recoveryFeedback.textContent.includes('最速更新'));
+ vm.runInContext("resetTrainingPosition('left');match.players[0].dead=45;updateRecoveryDrill();updateRecoveryDrill()",context);assert.equal(vm.runInContext('recoveryRecords.left.finished',context),2);assert(IDs.recoveryFeedback.textContent.includes('復帰失敗'));assert.equal(E.getMatch().players[0].stats.ko,0);
  for(const [side,frame,best] of [['left',44,40],['right',60,60],['right',48,48],['right',56,48]]){
   vm.runInContext(`resetTrainingPosition('${side}');match.frame=${frame};match.players[0].ground=true;updateRecoveryDrill()`,context);
   assert(IDs.recoveryFeedback.textContent.includes(frame+'F'));
-  assert.equal(vm.runInContext(`recoveryBest.${side}`,context),best);
+  assert.equal(IDs.recoveryFeedback.textContent.includes('最速更新'),frame===best);
+  assert.equal(vm.runInContext(`recoveryRecords.${side}.best`,context),best);
  }
+ vm.runInContext("resetTrainingPosition('left')",context);
+ assert(IDs.recoveryFeedback.textContent.includes('左の成功 2/3 · 最速 40F'));
+ vm.runInContext("resetTrainingPosition('right')",context);
+ assert(IDs.recoveryFeedback.textContent.includes('右の成功 3/3 · 最速 48F'));
  vm.runInContext("clearRecoveryDrill()",context);
- assert.equal(vm.runInContext('recoveryBest.right',context),null);
+ assert.equal(vm.runInContext('recoveryRecords.right.best',context),null);
  vm.runInContext("resetTrainingPosition('normal')",context);assert(IDs.recoveryFeedback.hidden);assert.equal(vm.runInContext('recoveryDrill.active',context),false);E.stop();
 });
 test('trajectory UI toggle and rendered recorded trace',()=>{let m=make({mode:'training',p1:2,p2:1});let [a,b]=m.players;applyHit(m,a,b,move(a,'heavy','up',1),{x:b.x,y:b.y});for(let i=0;i<24;i++)step(m,neutral());assert(m.launchTrace.points.length>2);context.traceMatch=m;vm.runInContext("draw(traceMatch, $('battle').getContext('2d'));changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('trajectory').onclick()",context);assert.equal(E.getMatch().training.trajectory,false);E.stop()});
