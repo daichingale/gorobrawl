@@ -207,7 +207,14 @@ test('recovery drill scores one landing or ring-out per attempt and does not cha
  assert(IDs.recoveryFeedback.textContent.includes('左の成功 2/3 · 最速 40F'));
  vm.runInContext("resetTrainingPosition('right')",context);
  assert(IDs.recoveryFeedback.textContent.includes('右の成功 3/3 · 最速 48F'));
+ assert.equal(IDs.switchRecoverySide.hidden,false);
+ IDs.switchRecoverySide.onclick();
+ assert.equal(IDs.recoveryDrill.value,'left');
+ assert(IDs.recoveryFeedback.textContent.includes('左の成功 2/3 · 最速 40F'));
+ IDs.switchRecoverySide.onclick();
+ assert.equal(IDs.recoveryDrill.value,'right');
  vm.runInContext("clearRecoveryDrill()",context);
+ assert.equal(IDs.switchRecoverySide.hidden,true);
  assert.equal(vm.runInContext('recoveryRecords.right.best',context),null);
  vm.runInContext("resetTrainingPosition('normal')",context);assert(IDs.recoveryFeedback.hidden);assert.equal(vm.runInContext('recoveryDrill.active',context),false);E.stop();
 });
