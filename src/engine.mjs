@@ -494,7 +494,7 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
 }
 function mainPlatform(m){return m.stage.platforms[0]}
 function respawn(m,p){let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
-function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,W-15),clamp(p.y,15,H-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
+function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,H-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
 function cpu(m,p,o,level){
@@ -557,6 +557,7 @@ function cpu(m,p,o,level){
  return b}
 function updatePlayer(m,p,input){
  if(p.dead){if(p.dead<9999&&!--p.dead)respawn(m,p);return}
+ const coursePrevX=p.x,coursePrevY=p.y;if(p.wallKickLock>0)p.wallKickLock--;
  if(p.lives<=0)return;
  for(const k of ['relayLock','buildLock','auraLock','limitLock'])if(p[k]>0)p[k]--;
  if(p.aura>0)p.aura--;
@@ -584,7 +585,8 @@ function updatePlayer(m,p,input){
  }
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){
   if(x&&p.ground)p.face=sign(x);
-  if(pressed('jump')&&(p.jumps>0||p.coyote>0)){let jumpDir=consume('jump');
+  if(courseWallKick(m,p,consume)){}
+  else if(pressed('jump')&&(p.jumps>0||p.coyote>0)){let jumpDir=consume('jump');
    if(p.ground&&p.groundOn&&!p.groundOn.main&&jumpDir.y>.3){p.drop=17;p.dropThrough=p.groundOn;p.ground=false;p.groundOn=null;p.coyote=0;p.jumps=Math.min(p.jumps,p.f.airJumps);p.y+=1.5;p.vy=2;}
    else if(p.jumps>0||p.coyote>0){let fromGround=p.ground||p.coyote>0;p.vy=-(fromGround?p.f.jump:p.f.airJump)*(p.phase==='anchor'?.86:1);p.ground=false;p.groundOn=null;p.jumps=fromGround?Math.min(p.jumps,p.f.airJumps):Math.max(0,p.jumps-1);p.coyote=0;p.jumpCut=9;if(!fromGround&&p.f.role==='relay'&&p.relay===0){p.hover=65;p.vy=-1.5;p.jumpCut=0}p.guard=false;tone(380,.045,'sine',.016)}
   }
@@ -638,6 +640,7 @@ function updatePlayer(m,p,input){
  let maxFall=p.f.fall*(p.phase==='anchor'?1.25:1);if(L?.bounce&&!L.bounced)maxFall=Math.max(maxFall,36);else if(L&&p.vy>maxFall)maxFall=Math.max(maxFall,p.vy*.98);
  p.vy=Math.min(p.vy+gravity+(y>.4&&!p.attack&&!p.stun&&p.vy>0?.43:0),maxFall)}
  let prevX=p.x,prevY=p.y,wasGround=p.ground;p.x+=p.vx;p.y+=p.vy;
+ collideCourseWalls(m,p,coursePrevX,coursePrevY);
  p.ground=false;p.groundOn=null;
  if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough||pl.disabled)continue;if(prevY<=(pl.previousY??pl.y)+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
    p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
@@ -651,7 +654,7 @@ function updatePlayer(m,p,input){
  if(!p.ledge&&!p.ground&&(Math.abs(p.vx)>9||Math.abs(p.vy)>11)){p.trail.push({x:p.x,y:p.y,l:12});if(p.trail.length>10)p.trail.shift()}p.trail=p.trail.filter(t=>--t.l>0);
  if(m.launchTrace?.target===p.i&&!m.launchTrace.done){let trace=m.launchTrace;if(m.frame%2===0&&trace.points.length<100)trace.points.push({x:p.x,y:p.y-24});if(!p.stun||p.dead||trace.points.length>=100)trace.done=true}
  if(m.course&&p.y<56){p.y=56;p.vy=Math.max(0,p.vy)}
- if(p.x<-82||p.x>W+82||p.y>H+83||p.y<-116)ko(m,p);
+ if(p.x<-82||p.x>courseWidth(m)+82||p.y>H+83||p.y<-116)ko(m,p);
  p.prev={...input};ageInput(p);
 }
 function setMorph(m,p,form,manual=true){
@@ -732,26 +735,112 @@ function combat(m){
  if(grabs.length===2){for(const h of grabs){h.p.attack=null;h.p.stun=12;h.p.vx=-h.a.face*4}notify(m,'GRAB CLASH!')}
  for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&(grabs.length===2||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;if(applyHit(m,p,o,a,h)){if(b){if(b.style!=='field')b.life=0;}else if(a.hit)a.hit.add(o.i)}}
  if(hits.length===2&&hits.every(h=>!h.b&&!h.trap)&&hits[0].p===hits[1].o&&hits[1].p===hits[0].o)notify(m,'TRADE!')
- m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<W+60);
+ m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<courseWidth(m)+60);
  for(const p of m.players){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}
 }
 // Solo course shares movement and landing physics, but never counts as a fight.
 const ATHLETIC_COURSES=[
  {name:'断崖の小径',stage:0,points:[[32,432,138],[214,366,96],[389,300,92],[568,246,88],[766,180,136]]},
  {name:'天塔の階段',stage:2,points:[[24,452,136],[218,365,84],[408,285,84],[588,211,90],[780,138,142]]},
- {name:'深淵の跳躍',stage:5,points:[[24,418,116],[200,330,74],[380,396,78],[550,311,80],[709,229,80],[845,148,93]]}
+ {name:'深淵の跳躍',stage:5,points:[[24,418,116],[200,330,74],[380,396,78],[550,311,80],[709,229,80],[845,148,93]]},
+ {name:'灰燼の迷宮',stage:1,width:4120,points:[
+  [0,420,400],[510,390,420],[1020,420,550],[1570,420,480],
+  [2150,380,570],[2720,380,460],[3260,410,340],[3660,370,390]
+ ],walls:[
+  {x:1090,y:55,w:230,h:125},
+  {x:1380,y:0,w:40,h:565,seal:'kick'},
+  {x:1630,y:55,w:240,h:150},
+  {x:2210,y:0,w:130,h:100},
+  {x:2600,y:0,w:40,h:565,seal:'recover'},
+  {x:2820,y:52,w:215,h:132},
+  {x:3480,y:0,w:110,h:105}
+ ],spikes:[[660,390,72],[1755,420,85],[2350,380,82],[3355,410,78]],
+ enemies:[[820,390,770,890],[1930,420,1885,2015],[3010,380,2855,3130],[3860,370,3820,3990]]}
 ];
 function newAthleticMatch(s){
  const index=Number.isInteger(s.course)&&ATHLETIC_COURSES[s.course]?s.course:0,course=ATHLETIC_COURSES[index];
  const m=newMatch({...s,mode:'training',stage:course.stage,gimmicks:false,stocks:1,p2:0});
  m.stage={...m.stage,name:course.name,platforms:course.points.map(([x,y,w],i)=>({x,y,w,h:i===0?20:12,main:i===0,courseGate:i}))};
  const p=m.players[0],start=m.stage.platforms[0];p.x=start.x+start.w*.54;p.y=start.y;p.ground=true;p.groundOn=start;p.inv=0;p.companion.x=p.x-28;p.companion.y=p.y-35;
- m.players[1].dead=9999;m.players[1].lives=0;m.course={index,next:1,total:course.points.length-1,finished:false};notify(m,'光る足場へ！');return m
+ m.players[1].dead=9999;m.players[1].lives=0;m.course={index,next:1,total:course.points.length-1,finished:false};
+ if(course.width){
+  Object.assign(m.course,{width:course.width,walls:course.walls.map(w=>({...w,open:false})),spikes:course.spikes.map(([x,y,w])=>({x,y,w})),
+   enemies:course.enemies.map(([x,y,min,max],i)=>({x,y,min,max,dir:i%2?-1:1,hp:2,hit:0})),falls:0});
+  // Long walkway starts near its left edge. Other courses retain their spawn.
+  p.x=70;p.companion.x=p.x-28;notify(m,'右へ進もう！');
+ }else notify(m,'光る足場へ！');
+ return m
+}
+function courseWidth(m){return m.course?.width||W}
+function courseCamera(m){return m.course?.width?clamp(m.players[0].x-W*.42,0,m.course.width-W):0}
+function courseWallKick(m,p,consume){
+ if(!m.course?.width||p.ground||!p.wallContact||p.wallKickLock>0||!p.buffer.jump)return false;
+ const wall=p.wallContact.wall,side=p.wallContact.side;
+ if(wall.open||Math.abs(p.x-(side<0?wall.x-16:wall.x+wall.w+16))>6)return false;
+ consume('jump');p.vx=side*8.8;p.vy=-Math.max(13,p.f.jump*.9);p.jumpCut=0;p.wallKickLock=18;p.coyote=0;p.ground=false;p.groundOn=null;p.wallContact=null;
+ if(wall.seal==='kick'){wall.open=true;notify(m,'壁キック成功！ 封印解除')}
+ else notify(m,'WALL KICK!');
+ burst(m,p.x,p.y-27,'#9ce8dc',12);return true;
+}
+function collideCourseWalls(m,p,prevX,prevY){
+ if(!m.course?.width)return;
+ p.wallContact=null;
+ const r=16,h=50;
+ for(const wall of m.course.walls){
+  if(wall.open)continue;
+  const left=wall.x-r,right=wall.x+wall.w+r,bottom=wall.y+wall.h,top=wall.y;
+  const overlapsY=Math.max(prevY,p.y)>top&&Math.min(prevY,p.y)-h<bottom;
+  if(overlapsY&&prevX<=left&&p.x>=left){p.x=left;p.vx=Math.min(0,p.vx);p.wallContact={wall,side:-1}}
+  else if(overlapsY&&prevX>=right&&p.x<=right){p.x=right;p.vx=Math.max(0,p.vx);p.wallContact={wall,side:1}}
+  else if(p.x>left&&p.x<right){
+   if(prevY-h>=bottom&&p.y-h<bottom){p.y=bottom+h;p.vy=Math.max(0,p.vy)}
+   else if(prevY<=top&&p.y>=top){p.y=top;p.vy=0}
+  }
+ }
+}
+function hurtCourse(m,p,damage,sourceX){
+ if(p.inv||p.dead)return;
+ p.damage+=damage;p.inv=55;p.stun=16;p.hitFlash=12;p.attack=null;p.guard=false;p.ground=false;p.groundOn=null;
+ p.vx=(p.x<sourceX?-1:1)*Math.min(10,4+p.damage*.04);p.vy=-8;
+ burst(m,p.x,p.y-20,'#ffa67e',14);notify(m,'+'+damage+'%');tone(180,.08,'triangle',.045);
+}
+function updateCourseHazards(m){
+ const course=m.course,p=m.players[0];
+ if(!course?.width||p.dead)return;
+ for(const wall of course.walls){
+  if(wall.seal==='recover'&&!wall.open&&Math.abs(p.x-wall.x)<110&&p.y<280&&p.attack?.kind==='special'&&p.attack.dir==='up'){
+   wall.open=true;notify(m,'上必殺成功！ 封印解除');burst(m,wall.x,p.y,'#ffe09b',18)
+  }
+ }
+ for(const z of course.spikes)if(p.x+14>z.x&&p.x-14<z.x+z.w&&p.y>=z.y-23&&p.y-50<z.y)hurtCourse(m,p,12,z.x+z.w/2);
+ for(const [i,e] of course.enemies.entries()){
+  if(e.hp<=0)continue;
+  if(e.hit>0)e.hit--;
+  e.x+=e.dir*1.25;
+  if(e.x>e.max||e.x<e.min){e.x=clamp(e.x,e.min,e.max);e.dir*=-1}
+  const a=p.attack,key='course-enemy-'+i;
+  let hit=false;
+  if(a&&a.r&&a.t>=a.start&&a.t<a.start+a.active&&!a.hit.has(key)){
+   const box=hitbox(p,a);
+   if(Math.hypot(box.x-e.x,box.y-(e.y-17))<=box.r+16){a.hit.add(key);hit=true}
+  }
+  for(const b of m.bolts)if(b.p===0&&b.life>0&&Math.hypot(b.x-e.x,b.y-(e.y-17))<=(b.r||9)+16){b.life=0;hit=true}
+  if(hit&&!e.hit){e.hp--;e.hit=22;burst(m,e.x,e.y-17,'#ffdb93',12);if(!e.hp)notify(m,'敵を撃退！')}
+  if(e.hp>0&&!e.hit&&Math.abs(p.x-e.x)<30&&Math.abs(p.y-e.y)<36)hurtCourse(m,p,9,e.x)
+ }
+}
+function retryCourseCheckpoint(m){
+ const p=m.players[0],course=m.course,gate=course.next-1;
+ const pl=m.stage.platforms.find(t=>t.courseGate===gate);
+ respawn(m,p);p.x=pl.x+Math.min(45,pl.w*.35);p.y=pl.y;p.ground=true;p.groundOn=pl;p.jumps=p.f.airJumps+1;p.inv=90;p.wallContact=null;p.wallKickLock=0;
+ m.bolts=[];m.traps=[];m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner===undefined);course.falls++;m.frame+=120;notify(m,'チェックポイントから再開 +2秒');
 }
 function advanceAthletic(m){
  if(!m.course||m.over)return;
  const p=m.players[0],course=m.course;
- if(p.dead||m.frame>=180*60){m.over=true;m.winner=-1;m.reason=p.dead?'落下！ 足場を順番に渡ろう':'タイムアップ';return}
+ if(m.frame>=180*60){m.over=true;m.winner=-1;m.reason='タイムアップ';return}
+ if(p.dead&&course.width){retryCourseCheckpoint(m);return}
+ if(p.dead){m.over=true;m.winner=-1;m.reason='落下！ 足場を順番に渡ろう';return}
  if(!p.ground||p.groundOn?.courseGate!==course.next)return;
  course.next++;
  if(course.next>course.total){course.finished=true;m.over=true;m.winner=0;m.reason='全チェックポイント通過！';notify(m,'COURSE CLEAR!')}
@@ -764,9 +853,9 @@ function step(m,inputs){
  updateGrabs(m,inputs);
  for(const def of m.players){let link=def.chainCarry;if(!link)continue;let att=m.players[link.owner],a=att.attack;if(!a?.chainLink||a.chainId!==link.id||a.t>=a.start+a.active||att.dead||def.dead||!def.stun||def.heldBy!==null||Math.hypot(att.x-def.x,att.y-def.y)>90){def.chainCarry=null;continue}let v=chainVelocity(att,def,a);def.vx=v.vx;def.vy=v.vy}
  for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);bumpStageMobs(m);
- if(!m.over)combat(m);if(m.eventTimer>0)m.eventTimer--;m.shake*=.82;
+ if(!m.over){updateCourseHazards(m);combat(m)}if(m.eventTimer>0)m.eventTimer--;m.shake*=.82;
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});if(m.course)advanceAthletic(m);
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.42.0";
+export const GAME_VERSION="0.43.0";

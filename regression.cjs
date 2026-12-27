@@ -219,6 +219,85 @@ test('three solo athletic courses are clearable through ordinary movement for al
   assert(m.course.finished,JSON.stringify({type,course,next:m.course.next,frame:m.frame}));assert.equal(p.stats.ko,0);assert(m.over&&m.winner===0);
  }
 });
+test('long maze is clearable by every fighter using real inputs, with both seals opened',()=>{
+for(let type=0;type<E.FIGHTERS.length;type++){
+ let m=E.newAthleticMatch({p1:type,course:3,seed:7}),p=m.players[0],flight=0,oldNext=1,report=[];
+ for(let tick=0;tick<8000&&!m.over;tick++){
+  let target=m.stage.platforms.find(t=>t.courseGate===m.course.next),b=blank();
+  if(!target)break;
+  let seal=m.course.walls.find(w=>w.seal&&!w.open&&w.x>p.x-20&&w.x<target.x+target.w);
+  // Cross seals before pursuing the following checkpoint.
+  if(seal&&p.x>seal.x-180){
+   b.x=1;
+   if(seal.seal==='kick'){
+    if(p.ground||p.wallContact&&!p.stun&&!p.attack){b.jump=true;b.pulses=['jump']}
+   }else if(Math.abs(p.x-seal.x)<60&&!p.recovery&&!p.attack&&!p.stun){
+    b.x=0;b.y=-1;b.special=true;b.pulses=['special'];
+   }
+  }else{
+   let aim=target.x+Math.min(target.w*.38,70)-p.x-p.vx*4;
+   b.x=Math.abs(aim)>10?Math.sign(aim)*Math.min(1,Math.abs(aim)/30):0;
+   if(p.ground){
+    let on=p.groundOn;
+    if(on.courseGate===m.course.next-1&&p.x<on.x+on.w-22)b.x=1;
+    else {b.jump=true;b.pulses=['jump'];flight=0}
+   } else{
+    flight++;b.jump=flight<10;
+    if(flight>10&&p.vy>=-2&&p.y>target.y-35&&p.jumps>0){b.jump=true;b.pulses=['jump']}
+    if(flight>12&&p.vy>=-2&&p.y>target.y-35&&!p.recovery&&p.jumps===0){b.special=true;b.y=-1;b.pulses=['special']}
+   }
+  }
+  // Anticipate hazards on the path. Normal attacks if close enough to enemies.
+  if(!seal||p.x<seal.x-180){
+   let z=m.course.spikes.find(z=>p.x>=z.x-85&&p.x<z.x+z.w+24&&Math.abs(p.y-z.y)<10);
+   if(z&&p.ground){b.jump=true;b.pulses=['jump'];flight=0;b.x=1}
+   let e=m.course.enemies.find(e=>e.hp>0&&Math.abs(e.x-p.x)<65&&Math.abs(e.y-p.y)<35);
+   if(e&&!p.attack&&!p.stun&&!b.jump){b.attack=true;b.pulses=['attack'];b.x=Math.sign(e.x-p.x)}
+  }
+  step(m,[b,blank()]);
+  if(m.course.next!==oldNext){report.push([m.course.next,m.frame,Math.round(p.x)]);oldNext=m.course.next}
+ }
+ assert(m.course.finished,JSON.stringify({type,next:m.course.next,frame:m.frame,report}));
+ assert(m.course.walls.filter(w=>w.seal).every(w=>w.open));
+ assert(p.x>3600&&p.stats.ko===0&&m.winner===0);
+}
+});
+test('maze walls block crossing, wall kick and up special open only matching seals',()=>{
+ let m=E.newAthleticMatch({p1:0,course:3,seed:15}),p=m.players[0],kick=m.course.walls.find(w=>w.seal==='kick'),recover=m.course.walls.find(w=>w.seal==='recover');
+ p.x=kick.x-25;p.y=310;p.ground=false;p.groundOn=null;p.vx=38;p.vy=0;
+ step(m,[{...blank(),x:1},blank()]);
+ assert.equal(p.x,kick.x-16);assert(!kick.open&&!recover.open&&p.wallContact?.wall===kick);
+ step(m,[{...blank(),jump:true,pulses:['jump']},blank()]);assert(kick.open&&!recover.open&&p.vx<0&&p.vy<0);
+ p.x=recover.x-25;p.y=310;p.vx=38;p.vy=0;p.attack=null;p.wallKickLock=0;
+ step(m,[{...blank(),x:1},blank()]);assert.equal(p.x,recover.x-16);
+ step(m,[{...blank(),jump:true,pulses:['jump']},blank()]);assert(!recover.open);
+ p.x=recover.x-16;p.y=300;p.vx=p.vy=0;p.attack=null;p.recovery=false;
+ for(let i=0;i<25&&!recover.open;i++)step(m,[{...blank(),y:-1,special:i===0,pulses:i===0?['special']:[]},blank()]);
+ assert(recover.open);
+});
+test('maze spikes and enemies damage, invulnerability prevents stacking, defeated enemies stay down',()=>{
+ let m=E.newAthleticMatch({p1:0,course:3,seed:7}),p=m.players[0],z=m.course.spikes[0],e=m.course.enemies[0];
+ p.x=z.x+10;p.y=z.y;p.ground=true;p.groundOn=m.stage.platforms[1];p.vx=p.vy=0;
+ step(m,neutral());assert.equal(p.damage,12);assert(p.inv>0);
+ p.x=z.x+10;p.y=z.y;step(m,neutral());assert.equal(p.damage,12);
+ p.inv=0;p.stun=0;p.x=e.x;p.y=e.y;p.vx=p.vy=0;
+ step(m,neutral());assert.equal(p.damage,21);
+ for(let i=0;i<2;i++){
+  p.inv=10;p.stun=0;p.ground=true;p.groundOn=m.stage.platforms[1];p.x=e.x-35;p.y=e.y;p.vx=p.vy=0;p.face=1;p.attack=move(p,'attack','side',1);p.attack.t=p.attack.start;e.hit=0;
+  step(m,neutral());
+ }
+ assert.equal(e.hp,0);assert.equal(p.stats.ko,0);
+});
+test('maze fall resumes at unlocked checkpoint and adds two seconds; camera follows world',()=>{
+ let m=E.newAthleticMatch({p1:0,course:3,seed:9}),p=m.players[0];m.course.next=4;
+ const gate=m.stage.platforms[3];m.course.walls.find(w=>w.seal==='kick').open=true;
+ p.x=gate.x+40;p.y=650;p.ground=false;p.groundOn=null;let f=m.frame;step(m,neutral());
+ assert(!m.over&&p.groundOn===gate&&p.x>960&&m.course.falls===1&&m.frame===f+121&&p.damage===0);
+ assert(m.course.walls.find(w=>w.seal==='kick').open);
+ context.scrollTest=m;assert(vm.runInContext('courseCamera(scrollTest)',context)>0);
+ vm.runInContext("draw(scrollTest,$('battle').getContext('2d'))",context);
+ delete context.scrollTest;
+});
 test('athletic mode requires sequential landings, stops on falling, and does not earn KO progress',()=>{
  vm.runInContext("changeMode('athletic');$('athleticCourse').value='1';begin()",context);let m=E.getMatch(),p=m.players[0];assert.equal(IDs.game.dataset.athletic,'true');assert(IDs.trainingTools.hidden);
  const place=gate=>{let pl=m.stage.platforms.find(t=>t.courseGate===gate);p.x=pl.x+pl.w/2;p.y=pl.y;p.ground=true;p.groundOn=pl;p.vx=p.vy=0;step(m,neutral())};
