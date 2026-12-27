@@ -441,6 +441,16 @@ function cpu(m,p,o,level){
  if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy!=='cpu')return blank();}
  let pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y,b=blank(),off=!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5),under=p.y>pl.y+10;
  if(off||under){b.x=sign(W/2-p.x);if(p.vy>1&&p.jumps>0&&p.y>pl.y-50&&m.frame%13===0)b.jump=true;if((!p.recovery||p.f.role==='chain'&&p.recoveryUses<2)&&p.y>pl.y-35&&(p.jumps===0||p.y>pl.y+60)){b.y=-1;b.special=true}if(p.ledge){b.jump=true}return b;}
+ if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
+  const remaining=VANISH_START-m.frame%VANISH_CYCLE;
+  if(level===3||remaining<=30){
+   const projectedX=p.x+p.vx*4;
+   if(projectedX<pl.x+32)b.x=1;
+   else if(projectedX>pl.x+pl.w-32)b.x=-1;
+   else{b.y=1;b.jump=true;b.pulses=['jump']}
+   return b;
+  }
+ }
  // Easy CPU deliberately leaves time to punish and stays on the main stage.
  if(level===1){
   if(p.stun)return b;
@@ -669,4 +679,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.28.0";
+export const GAME_VERSION="0.29.0";

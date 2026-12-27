@@ -1,4 +1,4 @@
-# GOROBRAWL 0.28.0
+# GOROBRAWL 0.29.0
 
 - 本番: https://gorobrawl.trombonedaidai.workers.dev/
 - 身内語録: https://miuchi-goroku.versionthree.chatgpt.site/
@@ -76,3 +76,6 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 ## 0.28.0
 - ローカル・ルームの地形プレビューに移動台の可動範囲、消える台の破線、お散歩MOBの位置を表示。
 - 消える台の点滅を残り時間のバーに変更。消失1秒前から台の上でバーが縮む。
+
+## 0.29.0
+- 通常対戦のCPUが消える台に乗っているとき、主床の内側へ寄ってから台をすり抜ける。「むずかしい」は残り1秒、「ふつう」は残り0.5秒で反応する。

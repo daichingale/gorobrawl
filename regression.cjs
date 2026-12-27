@@ -93,6 +93,29 @@ test('stage warnings use snapshot frames and previews distinguish gimmicks only 
   delete context.warningMatch;ctx.fillRect=no;ctx.arc=no;
  }
 });
+test('normal CPU drops from warned platforms via ordinary controls and steers inward from both sides',()=>{
+ for(const seat of [0,1]){
+  const m=make({stage:2,gimmicks:true});
+  const p=m.players[seat],o=m.players[1-seat],pl=m.stage.platforms[seat+1];
+  m.frame=239;step(m,neutral());
+  const place=x=>Object.assign(p,{x,y:pl.y,ground:true,groundOn:pl,vx:0,vy:0});
+  place(seat===0?pl.x+4:pl.x+pl.w-4);
+  const inward=cpu(m,p,o,3);
+  assert.equal(inward.x,seat===0?1:-1);assert(!inward.jump);
+  for(let i=0;i<55&&p.groundOn!==m.stage.platforms[0];i++){
+   const inputs=neutral();inputs[seat]=cpu(m,p,o,3);step(m,inputs);
+  }
+  assert.equal(p.groundOn,m.stage.platforms[0]);
+ }
+ const m=make({stage:5,gimmicks:true}),[p,o]=m.players,pl=m.stage.platforms[1];
+ m.frame=239;step(m,neutral());
+ Object.assign(p,{x:pl.x+pl.w/2,y:pl.y,ground:true,groundOn:pl,vx:0,vy:0});o.x=p.x;
+ const dropping=level=>cpu(m,p,o,level).pulses?.includes('jump');
+ assert(dropping(3));assert(!dropping(2));assert(!dropping(1));
+ m.frame=270;assert(dropping(2));
+ m.s.gimmicks=false;assert(!dropping(3));
+ m.s.gimmicks=true;m.s.mode='training';assert(!dropping(3));
+});
 test('seeded repeatability',()=>{let a=make(),b=make();for(let i=0;i<1000;i++){for(let m of [a,b])step(m,[cpu(m,m.players[0],m.players[1],3),cpu(m,m.players[1],m.players[0],3)])};assert.deepEqual(a.players.map(p=>[p.x,p.y,p.damage,p.lives]),b.players.map(p=>[p.x,p.y,p.damage,p.lives]))});
 let heavyUse=Array(E.FIGHTERS.length).fill(0),games=0,steps=0,wins=E.FIGHTERS.map(()=>0),draws=0,stageWins=E.STAGES.map(()=>E.FIGHTERS.map(()=>0)),seatWins=[0,0],stageDraws=E.STAGES.map(()=>0),pairedOutcomes=new Map();test('all fighter/stage matchups, finite positions and complete matches',()=>{for(let seed=0;seed<2;seed++)for(let stage=0;stage<E.STAGES.length;stage++)for(let p1=0;p1<E.FIGHTERS.length;p1++)for(let p2=0;p2<E.FIGHTERS.length;p2++){let m=make({stage,p1,p2,seed:101+seed*100+stage*25+Math.min(p1,p2)*E.FIGHTERS.length+Math.max(p1,p2)});for(let i=0;i<22000&&!m.over;i++){let [a,b]=m.players;step(m,[cpu(m,a,b,3),cpu(m,b,a,3)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.damage)));steps++}assert(m.over);for(const p of m.players){assert(p.powerMeter>=0&&p.powerMeter<=100);assert(Number.isFinite(p.stats.heavyUsed));heavyUse[p.type]+=p.stats.heavyUsed}if(m.winner<0){draws++;stageDraws[stage]++}else{let winner=m.players[m.winner].type;wins[winner]++;stageWins[stage][winner]++;seatWins[m.winner]++}if(p1!==p2){let key=[seed,stage,Math.min(p1,p2),Math.max(p1,p2)].join('/');let results=pairedOutcomes.get(key)||[];results.push(m.winner<0?-1:m.players[m.winner].type);pairedOutcomes.set(key,results)}games++}});
 test('render entry and controls do not throw',()=>{vm.runInContext("let testM=newMatch({stage:0,p1:0,p2:1,stocks:3,mode:'training',level:2});testM.training.hitboxes=true;draw(testM, $('battle').getContext('2d'));changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('hitboxes').onclick();$('resetTraining').onclick();endToMenu()",context)});
