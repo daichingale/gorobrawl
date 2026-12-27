@@ -43,6 +43,21 @@ test('battle BGM loops once, respects mute and pause, and resets at result and m
  vm.runInContext("match.over=true;match.winner=0;showOverlay(true);syncBattleMusic()",context);assert.equal(pauses,2);assert.equal(vm.runInContext('battleMusic.currentTime',context),0);
  vm.runInContext("endToMenu();battleMusic=null;syncBattleMusic()",context);assert.equal(plays,2);delete context.Audio;
 });
+test('stage BGM has 18 distinct tracks, chooses once per match and falls back on error',()=>{
+ const bank=JSON.parse(vm.runInContext('JSON.stringify(STAGE_MUSIC_BANK)',context));assert.equal(bank.length,E.STAGES.length);assert(bank.every(row=>row.length===3));assert.equal(new Set(bank.flat()).size,18);
+ win.GOROBRAWL_STAGE_MUSIC_BASE='/music/';
+ for(let stage=0;stage<bank.length;stage++)for(let n=0;n<3;n++){
+  const track=vm.runInContext('selectBattleTrack('+stage+','+((n+.5)/3)+')',context);
+  const path=vm.runInContext('battleMusicSource(battleTrack)',context);assert.equal(track.name,bank[stage][n]);assert.equal(path,'/music/'+track.name+'.mp3');
+  const asset=fs.readFileSync(__dirname+'/public'+path);assert(asset.length>50000);assert(asset.subarray(0,3).toString()==='ID3'||asset[0]===255);
+ }
+ const sources=[];context.Audio=class{constructor(src){sources.push(src);this.paused=true;this.events={}}addEventListener(key,fn){this.events[key]=fn}play(){this.paused=false;return Promise.resolve()}pause(){this.paused=true}};
+ vm.runInContext("changeMode('cpu');begin();musicEnabled=true;muted=false;syncBattleMusic();",context);
+ const selected=vm.runInContext('battleTrack.name',context);assert.equal(sources[0],'/music/'+selected+'.mp3');
+ vm.runInContext('togglePause();syncBattleMusic();togglePause();syncBattleMusic();',context);assert.equal(sources.length,1);assert.equal(vm.runInContext('battleTrack.name',context),selected);
+ vm.runInContext('battleMusic.events.error()',context);assert.equal(sources.length,2);assert(sources[1].startsWith('data:audio/mpeg;base64,'));assert(vm.runInContext('battleTrack.fallback',context));
+ vm.runInContext('endToMenu();battleMusic=null',context);delete context.Audio;delete win.GOROBRAWL_STAGE_MUSIC_BASE;
+});
 test('moving platforms carry grounded fighters and their beacons, no base geometry mutation',()=>{
  for(const stage of [0,4]){
   let m=make({stage,gimmicks:true,mode:'training'}),p=m.players[0],pl=m.stage.platforms[1];

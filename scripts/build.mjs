@@ -9,4 +9,4 @@ fs.mkdirSync('src',{recursive:true});fs.writeFileSync('src/engine.mjs',moduleSou
 fs.mkdirSync('public',{recursive:true});
 const endpoint=process.env.ROOM_ENDPOINT||'same-origin';
 if(endpoint!=='same-origin'&&!/^wss:\/\/[a-z0-9.-]+\/room$/.test(endpoint))throw new Error('ROOM_ENDPOINT must be wss://<hostname>/room');
-fs.writeFileSync('public/index.html',html.replace('<script>\n\'use strict\';','<script>\n\'use strict\';\nwindow.GOROBRAWL_ROOM_ENDPOINT='+JSON.stringify(endpoint)+';'));
+fs.writeFileSync('public/index.html',html.replace('<script>\n\'use strict\';','<script>\n\'use strict\';\nwindow.GOROBRAWL_ROOM_ENDPOINT='+JSON.stringify(endpoint)+';\nwindow.GOROBRAWL_STAGE_MUSIC_BASE="/music/";'));
