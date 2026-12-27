@@ -329,8 +329,38 @@ function move(p,kind,dir,face){
    if(dir==='down')Object.assign(a,{start:6,active:12,end:38,r:0,dmg:0,k:0,counter:true,label:'下必殺・影返し'});
   }
  }
+ if(kind==='special'&&dir==='up'&&a.r>0){
+  // Recovery and air-use limits stay unchanged; only contact/launch changes.
+  const multi=role==='wing'||role==='trap'||role==='phase'||role==='chain';
+  if(multi){
+   a.upFinish=true;
+   if(role!=='chain'){
+    const count=3,interval=role==='wing'?6:5;
+    a.repeatEvery=interval;a.active=count*interval;a.chainLink=true;
+    a.dmg=role==='wing'?3.3:role==='trap'?3.7:3.0;
+    a.k=role==='wing'?7.0:role==='trap'?7.6:6.8;a.growth=role==='wing'?.106:role==='trap'?.105:.098;
+   }else{a.k=5.2;a.growth=.075}
+   a.flight='lift';a.angle=-1.36;a.angleHigh=-1.50;
+   a.label+='・多段';
+  }else{
+   a.k=Math.min(10.8,a.k*1.10);
+   a.growth=clamp(a.growth*1.28+.025,.10,.145);
+   a.flight='lift';a.angle=clamp(a.angle,-1.53,-1.23);a.angleHigh=-1.48;
+   a.label+='・単発';
+   if(role==='charge'||role==='morph'&&p.form==='beast'){
+    a.meteor={x:0,y:19,r:role==='charge'?18:21,frames:3,recovery:true};a.label+=' / 下側メテオ';
+   }
+  }
+ }
  if(kind==='attack'&&air){
   a.airMove=({neutral:'neutral',side:'front',dash:'front',back:'back',up:'up',down:'down'})[dir];
+  if(a.airMove==='neutral'||a.airMove==='front'){
+   a.comboStarter=a.airMove;
+   a.label=a.airMove==='neutral'?'空中ニュートラル・浮かせ':'空中前・浮かせ';
+  }
+  if(a.airMove==='up'&&p.f.airJumps>=4){
+   a.comboStarter='up';a.label='空中上・運び';
+  }
   // Rear attacks reward a deliberate turnaround and timing, not low-percent combo spam.
   if(a.airMove==='back'){
    a.bairClean=Math.max(2,Math.ceil(a.active*.6));
@@ -354,13 +384,13 @@ function hitbox(p,a){
 function meteorBox(p,a){let d=a.meteor;if(!d)return null;return {x:p.x+d.x*a.face,y:p.y+d.y,r:d.r}}
 function aerialContact(p,a,o){
  let h=hitbox(p,a),sweet=meteorBox(p,a);
- if(sweet&&a.t<a.start+a.meteor.frames&&o.y-26>=p.y-(a.meteor.front?15:3)&&touches(sweet,o)){
+ if(sweet&&a.t<a.start+a.meteor.frames&&o.y-26>=p.y+(a.meteor.recovery?3:a.meteor.front?-15:-3)&&touches(sweet,o)){
   let m={...a,meteorHit:true,label:a.label+'・メテオ',flight:a.flight==='bounce'?'bounce':'spike',angle:(a.meteor.front?66:80)*Math.PI/180,angleHigh:Math.PI*.49};
   return {a:m,h:sweet}
  }
  if(!touches(h,o))return null;
  if(a.bairClean&&a.t>=a.start+a.bairClean)return {a:{...a,label:'空中後ろ・持続',dmg:a.dmg*.8,k:a.k*.78,growth:a.growth*.65,flight:'arc'},h};
- if(a.meteor&&!a.meteor.front)return {a:{...a,label:a.label+'・かすり',dmg:a.dmg*.68,k:a.k*.62,growth:a.growth*.62,flight:'arc',angle:-.52,angleHigh:-.31},h};
+ if(a.meteor&&!a.meteor.front&&!a.meteor.recovery)return {a:{...a,label:a.label+'・かすり',dmg:a.dmg*.68,k:a.k*.62,growth:a.growth*.62,flight:'arc',angle:-.52,angleHigh:-.31},h};
  return {a,h}
 }
 function hurtbox(p){let h=p.f.style==='heavy'?59:p.f.style==='swift'?53:56,r=p.f.style==='heavy'?20:p.f.style==='swift'?15:17;return {x:p.x,top:p.y-h+r,bottom:p.y-r,r}}
@@ -368,6 +398,10 @@ function touches(h,p){let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
  for(let k of actions)if(input.pulses?.includes(k)||input[k]&&!p.observed[k])p.buffer[k]={ttl:BUFFER,x:input.dirs?.[k]?.x??input.x,y:input.dirs?.[k]?.y??input.y};
+ // Holding the light attack while airborne in hitstun queues one escape attempt.
+ // It does not cancel hitstun, change startup, or auto-repeat in free movement.
+ if(p.stun>0&&p.stun<=BUFFER&&!p.ground&&input.attack&&!p.buffer.attack)
+  p.buffer.attack={ttl:BUFFER,x:input.dirs?.attack?.x??input.x,y:input.dirs?.attack?.y??input.y};
  p.observed={...input};
 }
 function ageInput(p){for(let k of Object.keys(p.buffer))if(--p.buffer[k].ttl<=0)delete p.buffer[k]}
@@ -405,11 +439,22 @@ function updateGrabs(m,inputs){
 function chainLast(a){return a.t>=a.start+a.active-a.repeatEvery}
 function chainVelocity(att,def,a){let up=a.dir==='up',tx=att.x+a.face*(up?9:29),ty=att.y-(up?25:7);return {vx:clamp(att.vx+(tx-def.x)*.28+(def.observed?.x||0)*.7,-13,13),vy:clamp(att.vy+(ty-def.y)*.25+(def.observed?.y||0)*.6,-15,8)}}
 function launchVector(att,def,a){
- if(a.chainLink||a.stopper){let v=a.stopper?{vx:a.face*1.6,vy:-1.05}:chainVelocity(att,def,a),last=a.chainLink&&chainLast(a);return {profile:'scoop',power:Math.hypot(v.vx,v.vy),...v,angle:Math.atan2(v.vy,v.vx),sliding:false,drag:.97,airDrag:1,gravity:.65,bounce:false,bounced:false,stun:a.stopper?11:last?17:12}}
+ if(a.chainLink&&!(a.upFinish&&chainLast(a))||a.stopper){let v=a.stopper?{vx:a.face*1.6,vy:-1.05}:chainVelocity(att,def,a),last=a.chainLink&&chainLast(a);return {profile:'scoop',power:Math.hypot(v.vx,v.vy),...v,angle:Math.atan2(v.vy,v.vx),sliding:false,drag:.97,airDrag:1,gravity:.65,bounce:false,bounced:false,stun:a.stopper?11:last?17:12}}
 
  let profile=a.flight||'arc',f=FLIGHT[profile],percent=def.damage;
  let power=(a.k+a.dmg*.10+percent*(a.growth??.1))/(def.f.weight*(def.f.role==='phase'&&def.phase==='anchor'?1.12:1));power=clamp(power,0,49);
  let angle=lerp(a.angle,a.angleHigh??a.angle,clamp((percent-15)/125,0,1)),face=a.face;
+ // Low/mid-percent aerial starters float close enough for pursuit. The original
+ // curve returns above ~90%, and a clean power-fighter meteor is unaffected.
+ const lift=a.comboStarter&&!a.meteorHit?clamp((percent-8)/12,0,1)*clamp((95-percent)/30,0,1):0;
+ if(lift>0){
+  const neutral=a.comboStarter==='neutral',up=a.comboStarter==='up',weight=def.f.weight*(def.f.role==='phase'&&def.phase==='anchor'?1.12:1);
+  const soft=clamp((a.k+a.dmg*.1)*.86+percent*.032,4.9,up?7.0:neutral?8.3:9)/Math.sqrt(weight);
+  power=lerp(power,soft,lift);
+  angle=lerp(angle,(up?-86:neutral?-76:-59)*Math.PI/180,lift);
+  if(lift>=.5){profile=neutral?'pop':'scoop';f=FLIGHT[profile]}
+  if(neutral&&Math.abs(def.x-att.x)>4)face=sign(def.x-att.x);
+ }
  if(profile==='pull'&&percent<65&&Math.abs(def.x-att.x)>14)face=sign(att.x-def.x);
  let sliding=profile==='slide'&&def.ground&&percent<95&&power<9;
  // Glancing sweeps can skim the floor, while a downward hit bounces once on solid ground.
@@ -417,7 +462,9 @@ function launchVector(att,def,a){
  let baseX=face*Math.cos(angle),baseY=Math.sin(angle),ix=def.observed.x||0,iy=def.observed.y||0;
  let cross=clamp(baseX*iy-baseY*ix,-1,1),theta=Math.atan2(baseY,baseX)+(sliding?0:cross*Math.PI/15);
  let vx=Math.cos(theta)*power,vy=sliding?0:Math.sin(theta)*power;
- return {profile,power,vx,vy,angle:Math.atan2(vy,vx),sliding,drag:f.drag,airDrag:f.airDrag,gravity:f.gravity,bounce:!!f.bounce,bounced:false,stun:Math.round(clamp((9+power*1.3)*f.stun,10,64))};
+ const normalStun=clamp((9+power*1.3)*f.stun,10,64);
+ const floatStun=lift>0?clamp(Math.max(24,a.end-a.start+8)+clamp((percent-15)*.045,0,3),24,34):normalStun;
+ return {profile,power,vx,vy,angle:Math.atan2(vy,vx),sliding,drag:f.drag,airDrag:f.airDrag,gravity:f.gravity,bounce:!!f.bounce,bounced:false,stun:Math.round(lerp(normalStun,floatStun,lift)),comboLift:lift};
 }
 function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  if(a.kind==='grab')return startGrab(m,att,def,a,point);
@@ -433,6 +480,7 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  }
  let trueCombo=def.stun>0&&m.frame-att.lastHit<90;if(a.chain&&att.attack===a)a.confirmed=true;
  def.damage+=a.dmg;if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a),power=L.power;
+ if(L.comboLift>0&&trueCombo&&att.combo>=2)L.stun=Math.max(12,L.stun-Math.round(Math.min(12,(att.combo-1)*3)*L.comboLift));
  def.launch=L;def.vx=L.vx;def.vy=L.vy;def.hover=0;def.chainCarry=a.chainLink&&!chainLast(a)&&att.attack===a?{owner:att.i,id:a.chainId??(a.chainId=m.frame)}:null;
  if(!L.sliding){if(def.ground)def.jumps=Math.min(def.jumps,def.f.airJumps);def.ground=false;def.groundOn=null}
  def.charging=false;def.dropThrough=null;def.drop=0;def.coyote=0;def.jumpCut=0;def.ledge=null;def.attack=null;def.guard=false;def.guardAge=0;def.stun=L.stun;def.hitFlash=9;
@@ -447,7 +495,7 @@ function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
 function cpu(m,p,o,level){
- if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy!=='cpu')return blank();}
+ if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy==='nair'){let b=blank();b.attack=!p.ground&&p.stun>0;return b}if(m.training.dummy!=='cpu')return blank();}
  let pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y,b=blank(),off=!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5),under=p.y>pl.y+10;
  if(off||under){b.x=sign(W/2-p.x);if(p.vy>1&&p.jumps>0&&p.y>pl.y-50&&m.frame%13===0)b.jump=true;if((!p.recovery||p.f.role==='chain'&&p.recoveryUses<2)&&p.y>pl.y-35&&(p.jumps===0||p.y>pl.y+60)){b.y=-1;b.special=true}if(p.ledge){b.jump=true}return b;}
  if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
@@ -688,4 +736,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.33.0";
+export const GAME_VERSION="0.34.0";

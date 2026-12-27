@@ -462,6 +462,73 @@ test('global comments flow in lobby, active players, spectators and individual p
  assert.equal(vm.runInContext('commentNodes.length',context),4);assert.equal(vm.runInContext('commentRows.length',context),4);
  vm.runInContext("toggleDanmaku();appendChat({label:'A',text:'test'})",context);assert.equal(vm.runInContext('commentNodes.length',context),0);assert.equal(vm.runInContext('commentRows.length',context),5);assert.equal(IDs.lobbyToggleDanmaku.textContent,'流れるコメント OFF');vm.runInContext("roomPractice=false;roomState=null;endToMenu()",context)
 });
+test('all fighter aerial starters float opponents at 15 percent and retain high-percent scaling',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++)for(let seat of [0,1])for(let dir of ['neutral','side']){
+  const m=make({p1:seat?1:type,p2:seat?type:1,mode:'training'}),p=m.players[seat],o=m.players[1-seat],face=seat?-1:1;
+  p.ground=false;p.x=480;o.x=480+face*30;o.ground=false;
+  let a=move(p,'attack',dir,face);assert(a.comboStarter);
+  o.damage=15+a.dmg;const lo=E.launchVector(p,o,a);
+  assert(lo.vy<0&&lo.comboLift>=.8&&lo.stun>=22&&Math.abs(lo.vx)<Math.abs(lo.vy),JSON.stringify({type,seat,dir,lo}));
+  o.damage=125;const hi=E.launchVector(p,o,a);assert(hi.comboLift===0&&hi.power>lo.power);
+ }
+});
+test('HAM neutral and forward aerial chain into up aerial at 15 percent with ordinary inputs',()=>{
+ for(const dir of ['neutral','side']){
+  let m=make({p1:0,p2:1,mode:'training'}),[p,o]=m.players;
+  p.x=475;p.y=250;p.ground=false;p.groundOn=null;p.vx=0;p.vy=1;p.face=1;o.x=505;o.y=250;o.ground=false;o.groundOn=null;o.damage=15;
+  for(let i=0;i<75;i++){
+   let b=blank();if(i===0){b.attack=true;b.x=dir==='side'?1:0}
+   else if(p.stats.hits===1&&!p.attack&&!p.landing&&!p.stun){b.y=-1;b.attack=true;b.jump=p.ground||o.y<p.y-60;b.x=Math.abs(o.x-p.x)>12?Math.sign(o.x-p.x)*.7:0;b.pulses=['attack'];if(b.jump)b.pulses.push('jump')}
+   else if(p.stats.hits===1)b.x=Math.abs(o.x-p.x)>12?Math.sign(o.x-p.x)*.7:0;
+   step(m,[b,blank()]);if(p.stats.hits>=2)break;
+  }
+  assert.equal(p.combo,2,dir);assert.equal(m.lastHitInfo.dir,'up');
+ }
+});
+test('air neutral escape cannot cancel hitstun, but holding attack buffers it on the first actionable frame',()=>{
+ const m=make({p1:0,p2:1,mode:'training'}),[p,o]=m.players;
+ p.x=480;p.y=170;p.ground=false;p.groundOn=null;o.x=510;o.y=170;o.ground=false;o.groundOn=null;o.damage=15;
+ const a=move(p,'attack','neutral',1);applyHit(m,p,o,a,{x:o.x,y:o.y-24});p.x=800;m.training.dummy='nair';
+ assert(o.stun>20);let first=false;
+ for(let i=0;i<60;i++){let was=o.stun;const b=cpu(m,o,p,2);step(m,[blank(),b]);if(o.stun>0)assert(!o.attack);if(o.attack){assert(was<=1&&o.stun===0&&o.attack.air&&o.attack.airMove==='neutral');first=true;break}}
+ assert(first);
+ // A missed true-combo window resets the combo counter rather than freezing the victim.
+ o.attack=null;applyHit(m,p,o,a,{x:o.x,y:o.y-24});assert.equal(p.combo,1);
+});
+test('linked recovery strikes connect repeatedly and finish upwards',()=>{
+ for(const [type,count] of [[3,3],[5,3],[9,3],[12,4]])for(let seat of [0,1]){
+  let m=make({p1:seat?1:type,p2:seat?type:1,mode:'training'}),p=m.players[seat],o=m.players[1-seat],face=seat?-1:1;
+  p.x=480;p.y=260;p.ground=false;p.groundOn=null;p.coyote=0;p.face=face;o.x=480+9*face;o.y=212;o.ground=false;o.groundOn=null;o.damage=80;
+  let b=neutral();b[seat]=input('special',{y:-1});step(m,b);for(let i=0;i<40;i++)step(m,neutral());
+  assert.equal(p.stats.hits,count,JSON.stringify({type,seat,hits:p.stats.hits}));assert(m.lastHitInfo.angle<-75&&m.lastHitInfo.angle>-105);assert(!o.chainCarry);
+  let a=move(p,'special','up',face);a.t=a.start;o.damage=15;let low=E.launchVector(p,o,a);o.damage=120;assert.deepEqual(E.launchVector(p,o,a),low);
+  a.t=a.start+a.active-a.repeatEvery;let high=E.launchVector(p,o,a);o.damage=15;assert(high.power>E.launchVector(p,o,a).power+6);
+ }
+});
+test('KZ can carry with two up aerials into up special and a high percent recovery can KO above',()=>{
+ let m=make({p1:9,p2:1,mode:'training'}),[p,o]=m.players;
+ p.x=480;p.y=250;p.ground=false;p.groundOn=null;p.coyote=0;p.vy=-2;o.x=485;o.y=215;o.ground=false;o.groundOn=null;o.damage=15;
+ for(let i=0;i<100;i++){let b=blank();if(i===0){b.y=-1;b.attack=true}
+ else if(p.stats.hits>0&&!p.attack&&!p.landing&&!p.stun){b.y=-1;b.attack=p.stats.hits<2;b.special=p.stats.hits>=2;b.jump=b.attack&&p.y-o.y>35;b.pulses=b.attack?['attack']:['special'];if(b.jump)b.pulses.push('jump')}
+ let dx=o.x-p.x;if(Math.abs(dx)>12)b.x=Math.sign(dx)*.6;step(m,[b,blank()]);if(p.stats.hits>=3)break}
+ assert.equal(p.combo,3);assert.equal(m.lastHitInfo.move,'special');
+ m=make({p1:9,p2:1,mode:'training'});[p,o]=m.players;p.x=480;p.y=260;p.ground=false;p.groundOn=null;p.coyote=0;o.x=489;o.y=212;o.ground=false;o.groundOn=null;o.damage=80;
+ step(m,[input('special',{y:-1}),blank()]);for(let i=0;i<40;i++)step(m,neutral());assert(o.dead&&p.stats.ko===1);
+});
+test('single up specials scale upward and AMA and beast YOD have early downward meteors',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++){
+ const m=make({p1:type,p2:1,mode:'training'}),[p,o]=m.players;let a=move(p,'special','up',1);
+ if(a.upFinish)continue;assert(!a.chainLink&&a.label.includes('単発'));a.t=a.start;o.damage=15;let low=E.launchVector(p,o,a);o.damage=120;let high=E.launchVector(p,o,a);assert(high.vy<low.vy-6&&Math.abs(high.vx)<Math.abs(high.vy));
+ }
+ for(const type of [7,6]){
+ const m=make({p1:type,p2:1,mode:'training'}),[p,o]=m.players;if(type===6){p.energy=100;assert(E.setMorph(m,p,'beast'))}
+ p.ground=false;p.x=480;p.y=180;o.x=480;o.y=229;o.ground=false;o.damage=80;
+ const a=move(p,'special','up',1);assert(a.meteor?.recovery);a.t=a.start;let hit=E.aerialContact(p,a,o);assert(hit?.a.meteorHit);assert(E.launchVector(p,o,hit.a).vy>0);
+ a.t=a.start+3;assert(!E.aerialContact(p,a,o)?.a.meteorHit);
+ o.y=p.y-35;a.t=a.start;hit=E.aerialContact(p,a,o);assert(hit&&!hit.a.meteorHit&&E.launchVector(p,o,hit.a).vy<0);
+ }
+});
+
 (async()=>{
  const token=vm.runInContext('dictionaryToken',context);let calls=0,code=200;context.AbortController=AbortController;context.setTimeout=setTimeout;context.clearTimeout=clearTimeout;context.document.hidden=false;
  context.fetch=async(url,opts)=>{calls++;assert(url.endsWith('/api/gorobrawl/quotes'));assert.equal(opts.headers.Authorization,'Bearer '+token);assert.equal(opts.credentials,'omit');return {status:code,ok:code===200,json:async()=>({phrases:['自動取得']})}};
