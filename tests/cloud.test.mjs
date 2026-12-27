@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import worker,{DailyGate,GameRoom} from '../src/worker.mjs';
+import release from '../package.json' with {type:'json'};
 const RealResponse=globalThis.Response;
 globalThis.Response=class extends RealResponse{constructor(body,init){if(init?.status===101){super(null,{status:200});Object.defineProperty(this,'status',{value:101});this.webSocket=init.webSocket}else super(body,init)}};
 class WS{constructor(){this.readyState=1;this.messages=[];this.bufferedAmount=0}send(msg){this.peer.messages.push(JSON.parse(msg))}serializeAttachment(a){this.attachment=structuredClone(a)}deserializeAttachment(){return structuredClone(this.attachment)}close(){this.readyState=3;this.peer.readyState=3}}
@@ -12,6 +13,8 @@ let checks=0;function pass(n){checks++;console.log('PASS',n)}
 function req(q,origin=env.PAGES_ORIGIN){return new Request('https://example.workers.dev/room'+q,{headers:{Upgrade:'websocket',Origin:origin}})}
 async function send(r,client,m){await r.webSocketMessage(client.peer,JSON.stringify(m))}
 const last=(c,t)=>c.messages.filter(m=>m.type===t).at(-1);
+const health=await worker.fetch(new Request('https://example.workers.dev/health'),env);
+assert.equal((await health.json()).version,release.version);pass('health reports deployed package version');
 const forbidden=await worker.fetch(req('?create=1','https://evil.example'),env);assert.equal(forbidden.status,403);pass('cross-origin request rejected');
 assert.equal((await worker.fetch(req('?code=AAAAAAAAAAAA'),env)).status,404);pass('nonexistent room rejected');
 assert.equal((await worker.fetch(req('?code=BAD'),env)).status,400);pass('invalid room code rejected');

@@ -67,6 +67,32 @@ test('gimmick modes are deterministic and render all stage snapshots without err
  context.gimmickMatch=JSON.parse(JSON.stringify(a));vm.runInContext("draw(gimmickMatch,$('battle').getContext('2d'))",context);}
  vm.runInContext("changeMode('training');$('stage').value='3';$('stageGimmicks').value='on';$('stageGimmicks').onchange();begin()",context);assert(E.getMatch().s.gimmicks);assert(IDs.stageDescription.textContent.includes('MOB'));E.stop();IDs.stageGimmicks.value='off';IDs.stageGimmicks.onchange();
 });
+test('stage warnings use snapshot frames and previews distinguish gimmicks only when enabled',()=>{
+ const bars=[],dots=[];
+ ctx.fillRect=(x,y,w,h)=>bars.push({color:ctx.fillStyle,x,y,w,h});
+ ctx.arc=(x,y,r)=>dots.push({x,y,r});
+ const m=make({stage:5,gimmicks:true,mode:'training'});
+ context.warningMatch=m;
+ try {
+  for(const [frame,ratio] of [[239,0],[240,1],[270,.5],[299,1/60],[300,0],[420,0],[660,1]]){
+   m.frame=frame-1;step(m,neutral());bars.length=0;
+   vm.runInContext("draw(warningMatch,$('battle').getContext('2d'))",context);
+   const meter=bars.filter(b=>b.color==='#ff9a70');
+   assert.equal(meter.length,ratio?1:0);
+   if(ratio)assert.equal(meter[0].w,m.stage.platforms[1].w*ratio);
+  }
+  const preview=(stage,on)=>{
+   bars.length=0;dots.length=0;
+   vm.runInContext(`renderStagePreview(${stage},'testStageMap','testStageLabel',${on})`,context);
+  };
+  preview(0,true);assert.equal(bars.filter(b=>b.color==='#37626a').length,2);
+  preview(4,true);assert(bars.some(b=>b.color==='#37626a'&&b.h>3));
+  preview(5,true);assert(bars.filter(b=>b.color==='#ff9a70').length>1);assert.equal(dots.length,2);
+  preview(5,false);assert(!bars.some(b=>b.color==='#ff9a70'));assert.equal(dots.length,0);
+ } finally {
+  delete context.warningMatch;ctx.fillRect=no;ctx.arc=no;
+ }
+});
 test('seeded repeatability',()=>{let a=make(),b=make();for(let i=0;i<1000;i++){for(let m of [a,b])step(m,[cpu(m,m.players[0],m.players[1],3),cpu(m,m.players[1],m.players[0],3)])};assert.deepEqual(a.players.map(p=>[p.x,p.y,p.damage,p.lives]),b.players.map(p=>[p.x,p.y,p.damage,p.lives]))});
 let heavyUse=Array(E.FIGHTERS.length).fill(0),games=0,steps=0,wins=E.FIGHTERS.map(()=>0),draws=0,stageWins=E.STAGES.map(()=>E.FIGHTERS.map(()=>0)),seatWins=[0,0],stageDraws=E.STAGES.map(()=>0),pairedOutcomes=new Map();test('all fighter/stage matchups, finite positions and complete matches',()=>{for(let seed=0;seed<2;seed++)for(let stage=0;stage<E.STAGES.length;stage++)for(let p1=0;p1<E.FIGHTERS.length;p1++)for(let p2=0;p2<E.FIGHTERS.length;p2++){let m=make({stage,p1,p2,seed:101+seed*100+stage*25+Math.min(p1,p2)*E.FIGHTERS.length+Math.max(p1,p2)});for(let i=0;i<22000&&!m.over;i++){let [a,b]=m.players;step(m,[cpu(m,a,b,3),cpu(m,b,a,3)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.damage)));steps++}assert(m.over);for(const p of m.players){assert(p.powerMeter>=0&&p.powerMeter<=100);assert(Number.isFinite(p.stats.heavyUsed));heavyUse[p.type]+=p.stats.heavyUsed}if(m.winner<0){draws++;stageDraws[stage]++}else{let winner=m.players[m.winner].type;wins[winner]++;stageWins[stage][winner]++;seatWins[m.winner]++}if(p1!==p2){let key=[seed,stage,Math.min(p1,p2),Math.max(p1,p2)].join('/');let results=pairedOutcomes.get(key)||[];results.push(m.winner<0?-1:m.players[m.winner].type);pairedOutcomes.set(key,results)}games++}});
 test('render entry and controls do not throw',()=>{vm.runInContext("let testM=newMatch({stage:0,p1:0,p2:1,stocks:3,mode:'training',level:2});testM.training.hitboxes=true;draw(testM, $('battle').getContext('2d'));changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();$('hitboxes').onclick();$('resetTraining').onclick();endToMenu()",context)});

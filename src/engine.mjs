@@ -112,6 +112,7 @@ const STAGE_GIMMICKS=[
  {label:'左右の台が昇降',moving:{1:[0,46],2:[0,46]}},
  {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
 ];
+const VANISH_CYCLE=420,VANISH_WARNING=240,VANISH_START=300;
 const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}];
 const RANDOM_STAGE=-1;
 function resolveStage(stage,seed){
@@ -146,13 +147,13 @@ function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...S
 function stageGimmickState(m){
  if(!m.s.gimmicks)return;
  const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;
- const wave=Math.sin(m.frame*Math.PI*2/360),phase=m.frame%420;
+ const wave=Math.sin(m.frame*Math.PI*2/360),phase=m.frame%VANISH_CYCLE;
  for(let i=1;i<STAGES[m.s.stage].platforms.length;i++){
   const p=m.stage.platforms[i],base=STAGES[m.s.stage].platforms[i],move=g.moving?.[i],vanish=g.vanishing?.includes(i);
   if(!p||(!move&&!vanish))continue;
   const ox=p.x,oy=p.y;p.stageIndex=i;p.previousY=oy;
   if(move){p.x=base.x+move[0]*wave;p.y=base.y+move[1]*wave;p.moving=true}
-  if(vanish){p.disabled=phase>=300;p.warning=phase>=240&&phase<300}
+  if(vanish){p.disabled=phase>=VANISH_START;p.warning=phase>=VANISH_WARNING&&phase<VANISH_START}
   for(const f of m.players)if(f.groundOn===p&&f.ground){
    if(p.disabled){f.ground=false;f.groundOn=null;f.jumps=Math.min(f.jumps,f.f.airJumps)}
    else{f.x+=p.x-ox;f.y+=p.y-oy}
@@ -668,3 +669,4 @@ function step(m,inputs){
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
+export const GAME_VERSION="0.28.0";

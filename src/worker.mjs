@@ -1,4 +1,4 @@
-import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu} from './engine.mjs';
+import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu,GAME_VERSION} from './engine.mjs';
 import {newLoginKey,accountId,accountStub,accountAction} from './profile.mjs';
 const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=335000;
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
@@ -25,7 +25,7 @@ export default {async fetch(req,env){
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
  }
- if(u.pathname==='/health')return json({service:'GOROBRAWL',version:'0.23.0',transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
+ if(u.pathname==='/health')return json({service:'GOROBRAWL',version:GAME_VERSION,transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:MAX_MATCHES_PER_DAY});
  if(u.pathname!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
