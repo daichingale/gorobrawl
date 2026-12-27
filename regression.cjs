@@ -173,6 +173,36 @@ test('ground jab slides instead of launching, heavy strike sends outward',()=>{l
 test('high percentage changes launch direction and power, weak up remains a combo pop',()=>{let m=make({p1:0,p2:1}),[a,b]=m.players;let k=move(a,'attack','up',1);b.damage=0;let l=E.launchVector(a,b,k);b.damage=120;let h=E.launchVector(a,b,k);assert(h.power>l.power&&Math.abs(h.angle-l.angle)>.005);assert(Math.abs(l.vy)>Math.abs(l.vx)*4);assert(l.drag< E.FLIGHT.drive.drag)});
 test('RIVET weak pull draws opponent inward at low damage and releases outward at high damage',()=>{let m=make({p1:4,p2:1}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'attack','neutral',1);b.damage=0;let low=E.launchVector(a,b,k);assert(low.vx<0);b.damage=120;let high=E.launchVector(a,b,k);assert(high.vx>0);a.x=440;b.x=400;b.damage=0;k=move(a,'attack','neutral',-1);assert(E.launchVector(a,b,k).vx>0)});
 test('ground rebound occurs once; offstage spike continues downward',()=>{let m=make({p1:2,p2:1,mode:'training'}),[a,b]=m.players;a.x=400;b.x=440;let k=move(a,'heavy','down',1);assert.equal(k.flight,'bounce');applyHit(m,a,b,k,{x:b.x,y:b.y-20});assert(b.vy>0&&b.launch.bounce);for(let i=0;i<12;i++)step(m,neutral());assert(b.launch?.bounced&&b.vy<0);assert.equal(m.launchTrace.points.filter(p=>p.bounce).length,1);for(let i=0;i<45;i++)step(m,neutral());assert(m.launchTrace.points.filter(p=>p.bounce).length===1);let n=make({p1:2,p2:1}),[x,y]=n.players;x.ground=false;y.ground=false;y.x=120;y.y=310;y.damage=70;applyHit(n,x,y,move(x,'attack','down',1),{x:y.x,y:y.y});assert(y.launch.profile==='spike'&&y.vy>12);for(let i=0;i<12;i++)step(n,neutral());assert(y.y>310&&!y.launch?.bounced)});
+test('three solo athletic courses are clearable through ordinary movement for all thirteen fighters',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++)for(let course=0;course<3;course++){
+  let m=E.newAthleticMatch({p1:type,course,seed:7}),p=m.players[0];let flight=0;
+  assert(m.players[1].dead===9999&&!m.s.gimmicks&&m.s.mode==='training');
+  for(let i=0;i<1600&&!m.over;i++){
+   let target=m.stage.platforms.find(t=>t.courseGate===m.course.next),b=blank(),dx=target.x+target.w/2-p.x,aim=dx-p.vx*4;
+   b.x=Math.abs(aim)>10?Math.sign(aim)*Math.min(1,Math.abs(aim)/30):0;
+   if(p.ground){let on=p.groundOn;if(on.courseGate===m.course.next-1&&p.x<on.x+on.w-22)b.x=1;else{b.jump=true;b.pulses=['jump'];flight=0}}
+   else{flight++;b.jump=flight<10;if(flight>10&&p.vy>=-2&&p.y>target.y-35&&p.jumps>0){b.jump=true;b.pulses=['jump']}
+    if(flight>12&&p.vy>=-2&&p.y>target.y-35&&!p.recovery&&p.jumps===0){b.special=true;b.y=-1;b.pulses=['special']}}
+   step(m,[b,blank()]);
+  }
+  assert(m.course.finished,JSON.stringify({type,course,next:m.course.next,frame:m.frame}));assert.equal(p.stats.ko,0);assert(m.over&&m.winner===0);
+ }
+});
+test('athletic mode requires sequential landings, stops on falling, and does not earn KO progress',()=>{
+ vm.runInContext("changeMode('athletic');$('athleticCourse').value='1';begin()",context);let m=E.getMatch(),p=m.players[0];assert.equal(IDs.game.dataset.athletic,'true');assert(IDs.trainingTools.hidden);
+ const place=gate=>{let pl=m.stage.platforms.find(t=>t.courseGate===gate);p.x=pl.x+pl.w/2;p.y=pl.y;p.ground=true;p.groundOn=pl;p.vx=p.vy=0;step(m,neutral())};
+ place(m.course.total);assert.equal(m.course.next,1);assert(!m.over);place(1);assert.equal(m.course.next,2);
+ let ko=vm.runInContext('currentKo()',context);p.y=650;p.ground=false;p.groundOn=null;step(m,neutral());assert(m.over&&!m.course.finished);vm.runInContext('trackLocalProgress();showOverlay(true)',context);assert.equal(vm.runInContext('currentKo()',context),ko);assert.equal(IDs.overlayTitle.textContent,'TRY AGAIN');
+ vm.runInContext("begin(true)",context);assert.equal(E.getMatch().course.next,1);assert(!E.getMatch().over);E.stop();assert.equal(IDs.game.dataset.athletic,'false');vm.runInContext("changeMode('cpu')",context);
+});
+test('down air extended reach, longer late contact and early meteor for all fighters',()=>{
+ for(let type=0;type<E.FIGHTERS.length;type++)for(let face of [-1,1]){
+  let m=make({p1:type,p2:1}),[p,o]=m.players;p.x=480;p.y=200;p.ground=o.ground=false;p.face=face;
+  let a=move(p,'attack','down',face);assert(a.active>=7);let h=E.hitbox(p,a);assert(h.y===217&&h.r>20);o.x=p.x+5*face;o.y=h.y+h.r+34;
+  a.t=a.start+a.active-1;let hit=E.aerialContact(p,a,o);assert(hit&&!hit.a.meteorHit&&hit.a.label.includes('かすり'));
+  o.y=p.y+54;a.t=a.start;hit=E.aerialContact(p,a,o);assert(hit?.a.meteorHit);
+ }
+});
 test('recovery drill places every fighter safely outside both edges of each stage and preserves training options',()=>{
  vm.runInContext("changeMode('training');$('opponent').value='1';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin()",context);
  for(let st=0;st<E.STAGES.length;st++)for(let f=0;f<E.FIGHTERS.length;f++)for(const side of ['left','right']){
