@@ -149,9 +149,23 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 .game[data-athletic="true"] .hud .clock{font-size:clamp(12px,3.4vw,19px);white-space:normal;text-align:right}
 .game[data-athletic="true"] .touch-info{display:none}
 @media(max-width:440px){#modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.achievement-lore{font-family:Georgia,'Noto Serif JP',serif;color:#d4c5a8;font-size:13px;line-height:1.65;margin:4px 0;font-style:italic}
+.ceremony[hidden],.achievement-toast[hidden]{display:none!important}
+.ceremony{position:fixed;inset:0;z-index:130;display:grid;place-items:center;background:radial-gradient(ellipse at center,#484056,#171b29 48%,#080a10 85%);padding:12px;overflow:auto}
+.ceremony-card{text-align:center;width:min(95vw,640px);border-block:1px solid #b79d6c;padding:clamp(12px,3vh,36px) 12px;color:#f5e6bd;position:relative;background:linear-gradient(110deg,transparent,#6d57372b,transparent)}
+.ceremony-card canvas{display:block;margin:auto;width:clamp(110px,36vh,245px);height:auto;filter:brightness(0) drop-shadow(0 0 3px #e2d9ca) drop-shadow(0 0 20px #cea7f6);animation:arrival .7s ease-out}
+.ceremony[data-phase="reveal"] canvas{filter:drop-shadow(0 0 24px #f0d28c);animation:reveal-figure 1.25s ease-out}
+.ceremony h2{font-size:clamp(25px,6vw,49px);line-height:1.1;margin:8px 0;color:#fff1bc;text-shadow:0 0 18px #d5ae63a0;font-weight:950;letter-spacing:.04em}
+.ceremony p{font-size:13px;line-height:1.5;color:#d6c9b5;margin:8px 0 16px}.ceremony button{min-height:44px;min-width:160px;background:#e7cc83;color:#211b25}
+@keyframes arrival{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes reveal-figure{0%,20%{filter:brightness(0) drop-shadow(0 0 20px #cea7f6);transform:scale(.94)}45%{filter:brightness(2) drop-shadow(0 0 32px #fff4d3)}100%{filter:drop-shadow(0 0 24px #f0d28c);transform:scale(1)}}
+.achievement-toast{position:fixed;z-index:140;top:max(12px,env(safe-area-inset-top));right:12px;max-width:min(340px,calc(100vw - 24px));padding:11px 15px;background:#202a29;border:1px solid #bda975;border-left:4px solid #e7cc83;border-radius:8px;color:#f9e6b4;box-shadow:0 8px 35px #0008;pointer-events:none;animation:arrival .25s ease-out}.achievement-toast strong{display:block;font-size:16px}.achievement-toast small{color:#d7cab2;font-size:12px}
+@media(max-height:450px){.ceremony-card{padding:5px 10px}.ceremony-card canvas{width:clamp(90px,34vh,160px)}.ceremony h2{font-size:clamp(23px,5vw,35px)}.ceremony p{margin:4px 0 8px}}
+@media(prefers-reduced-motion:reduce){.ceremony-card canvas,.ceremony[data-phase="reveal"] canvas,.achievement-toast{animation:none}}
 </style>
 </head><body><div class="app">
-<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.43.0</div></header>
+<header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku.versionthree.chatgpt.site/">身内語録へ戻る</a><div class="version">PLAYTEST 0.44.0</div></header>
 <main>
 <section class="menu" id="menu">
 <div class="home-progress" id="homeProgress" hidden>
@@ -195,6 +209,8 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 <div class="controlHint">P1 WASD・F/G/H/T/Y/R　　P2 矢印・J/K/L/U/I/O　　方向＋攻撃で技を切替　　Esc 一時停止</div>
 <div class="training-tools" id="trainingTools" hidden><label>相手 <select id="dummy"><option value="idle">停止</option><option value="guard">ガード</option><option value="jump">ジャンプ</option><option value="nair">コンボ抜け（空N）</option><option value="cpu">CPU</option></select></label><label>相手ダメージ <select id="trainDamage"><option>0</option><option>15</option><option>30</option><option>50</option><option>75</option><option>100</option><option>150</option></select></label><button id="hitboxes" aria-pressed="false">判定 OFF</button><button id="trajectory" aria-pressed="true">軌道 ON</button><label>開始位置 <select id="recoveryDrill" aria-label="練習の開始位置"><option value="normal">通常</option><option value="left">左崖外（復帰）</option><option value="right">右崖外（復帰）</option></select></label><button id="resetTraining">位置リセット</button><button id="switchRecoverySide" hidden>反対側で練習</button><span id="recoveryFeedback" role="status" hidden></span><button id="fillPower">強攻撃ゲージ補充</button><span id="frameInfo">技を当てるとデータ表示</span></div><div class="help" id="help"><h3>操作ガイド</h3><table><thead><tr><th>操作</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody><tr><td>移動 / 方向</td><td>WASD</td><td>矢印</td><td>左スティック</td></tr><tr><td>ジャンプ（キャラ別）</td><td>F</td><td>J</td><td>A / ×</td></tr><tr><td>通常攻撃</td><td>G</td><td>K</td><td>X / □</td></tr><tr><td>強攻撃</td><td>H</td><td>L</td><td>Y / △</td></tr><tr><td>必殺技</td><td>T</td><td>U</td><td>B / ○</td></tr><tr><td>ガード / 回避</td><td>Y</td><td>I</td><td>R1</td></tr><tr><td>つかみ・投げ</td><td>R</td><td>O</td><td>L1</td></tr></tbody></table><p>強攻撃はいつでも使用可能。ゲージが多いほど撃墜力が増し、使用時に消費します。弱攻撃の連打より、空中攻撃・ガード成功・つかみ・投げで効率よく貯まります。空振りやガードの押しっぱなしでは貯まりません。方向なし・上・横・下で別々の必殺技。空中通常攻撃は方向なし・前・後・上・下の5種類。走りながら通常攻撃でダッシュ攻撃。スマホは各攻撃ボタンのフリックでも方向指定できます。上＋必殺技で復帰（空中1回、INMは最大2回）。つかみ成功後、方向入力で前・後・上・下投げ、通常攻撃でつかみ打撃。つかまれた側は方向やボタンを連打して脱出。短いジャンプ入力で低く跳べます。下＋ジャンプで足場をすり抜け。ガード＋横で回避、空中ガードで空中回避。ガードを使い続けると壊れます。ダメージが高いほど吹き飛びやすく、場外でストックを失います。</p></div></section>
 </main></div><div class="danmaku-layer" id="danmaku" aria-hidden="true"></div>
+<section id="ceremony" class="ceremony" hidden role="dialog" aria-modal="true" aria-labelledby="ceremonyTitle"><div class="ceremony-card"><canvas id="ceremonyArt" width="270" height="230" aria-hidden="true"></canvas><h2 id="ceremonyTitle"></h2><p id="ceremonyText"></p><button id="ceremonyContinue" type="button"></button></div></section>
+<div id="achievementToast" class="achievement-toast" role="status" aria-live="polite" hidden><small>称号獲得</small><strong id="achievementToastTitle"></strong><small id="achievementToastLore"></small></div>
 <section id="profileDialog" class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle" hidden>
   <div class="profile-sheet">
     <header class="profile-head">
@@ -241,7 +257,7 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
         <div id="profileChallenges" class="profile-list"></div>
       </section>
       <section class="profile-block">
-        <h3>実績</h3>
+        <h3>称号図鑑</h3><p class="profile-intro">勝利だけが伝説ではない。条件を満たした称号を装備できます。</p>
         <div id="profileAchievements" class="profile-list"></div>
       </section>
       <section class="profile-block profile-key-block">
@@ -1626,7 +1642,30 @@ function profileRefreshLocks(){
  for(let id of ['opponent','onlineFighter','practiceFighter','botFighter']){let sel=$(id),canUse=i=>id==='onlineFighter'?(!HIDDEN_FIGHTERS.some(a=>a.id===i)||!!profileData?.unlocked.includes(i)):unlockedFighter(i);if(!sel?.options)continue;for(let opt of sel.options){let i=+opt.value;if(i>=0){let locked=!canUse(i);opt.disabled=locked;opt.hidden=locked}}if(!canUse(+sel.value))sel.value='0'}
  if(!unlockedFighter(selected))choose(0);renderHomeProgress()
 }
-function applyProfile(data){if(!data||!Array.isArray(data.achievements)||!Array.isArray(data.unlocked))return;profileData=data;profileRefreshLocks();$('profileButton').textContent=data.titleName?data.titleName:'プロフィール';$('lobbyProfileButton').textContent='プロフィール';if(!$('profileDialog').hidden)renderProfile()}
+let ceremonyMatch=null,achievementTimer=null;
+function showCeremony(id,phase){
+ if(!FIGHTERS[id]||!match||scene!=='game')return;
+ ceremonyMatch=match;const el=$('ceremony');el.dataset.phase=phase;
+ const art=$('ceremonyArt'),ctx=art.getContext('2d');ctx.clearRect(0,0,270,230);avatar(ctx,fighter(1,id,0,0,1),135,207,2.0,1,0,false);
+ $('ceremonyTitle').textContent=phase==='reveal'?FIGHTERS[id].name+' 参戦！！！':'影より来たる挑戦者';
+ $('ceremonyText').textContent=phase==='reveal'?'新たなファイターが選択可能になりました。':'名もなき影が、あなたの力を試そうとしている。';
+ $('ceremonyContinue').textContent=phase==='reveal'?'続ける':'挑戦する';el.hidden=false;
+ if(phase==='intro'){paused=true;acc=0;clearInput()}
+ $('ceremonyContinue').focus?.();
+}
+function dismissCeremony(){
+ const intro=$('ceremony').dataset.phase==='intro';$('ceremony').hidden=true;ceremonyMatch=null;
+ if(intro&&scene==='game'&&match&&!match.over){paused=false;acc=0;clearInput()}
+}
+$('ceremonyContinue').onclick=dismissCeremony;
+function achievementNotice(earned){
+ if(!earned.length)return;const a=earned[0];
+ $('achievementToastTitle').textContent=a.title+(earned.length>1?' ほか'+(earned.length-1)+'件':'');
+ $('achievementToastLore').textContent=a.lore||a.desc;$('achievementToast').hidden=false;
+ if(achievementTimer!==null&&typeof clearTimeout==='function')clearTimeout(achievementTimer);
+ if(typeof setTimeout==='function')achievementTimer=setTimeout(()=>{$('achievementToast').hidden=true;achievementTimer=null},4500);
+}
+function applyProfile(data){if(!data||!Array.isArray(data.achievements)||!Array.isArray(data.unlocked))return;const old=profileData;if(old&&old.name===data.name){const prior=new Set(old.achievements.filter(a=>a.unlocked).map(a=>a.id));achievementNotice(data.achievements.filter(a=>a.unlocked&&!prior.has(a.id)))}profileData=data;profileRefreshLocks();$('profileButton').textContent=data.titleName?data.titleName:'プロフィール';$('lobbyProfileButton').textContent='プロフィール';if(!$('profileDialog').hidden)renderProfile()}
 function renderProfile(){
  $('profileGuest').hidden=!!profileData;$('profileMember').hidden=!profileData;
  $('profileGuestProgress').hidden=!!profileData;
@@ -1640,7 +1679,7 @@ function renderProfile(){
  let sel=$('profileTitleSelect');sel.textContent='';let none=makeProfileNode('option','称号なし');none.value='';sel.appendChild(none);
  for(let a of unlocked){let o=makeProfileNode('option',a.title);o.value=a.id;sel.appendChild(o)}sel.value=p.title||'';
  const list=$('profileAchievements');list.textContent='';let group='';
- for(let a of p.achievements){if(group!==a.group){group=a.group;list.appendChild(makeProfileNode('h4',group))}let card=makeProfileNode('article',null,'achievement-row'+(a.unlocked?' earned':''));let title=makeProfileNode('b',(a.unlocked?'✓ ':'🔒 ')+a.title);card.appendChild(title);card.appendChild(makeProfileNode('small',a.desc+' · '+Math.min(a.progress,a.target)+'/'+a.target));let meter=makeProfileNode('progress');meter.value=Math.min(a.progress,a.target);meter.max=a.target;meter.setAttribute('aria-label',a.desc);card.appendChild(meter);list.appendChild(card)}
+ for(let a of p.achievements){if(group!==a.group){group=a.group;list.appendChild(makeProfileNode('h4',group))}let card=makeProfileNode('article',null,'achievement-row'+(a.unlocked?' earned':''));let title=makeProfileNode('b',(a.unlocked?'✓ ':'🔒 ')+a.title);card.appendChild(title);if(a.lore)card.appendChild(makeProfileNode('p',a.lore,'achievement-lore'));card.appendChild(makeProfileNode('small',a.desc+' · '+Math.min(a.progress,a.target)+'/'+a.target));let meter=makeProfileNode('progress');meter.value=Math.min(a.progress,a.target);meter.max=a.target;meter.setAttribute('aria-label',a.desc);card.appendChild(meter);list.appendChild(card)}
 }
 function openProfile(){if(scene==='game')return;profileOpener=document.activeElement;$('profileDialog').hidden=false;renderProfile();$('profileClose').focus?.();if(profileKey&&!profileData)profileLoad();else flushPractice()}
 function closeProfile(){$('profileDialog').hidden=true;$('profileKey').textContent='';$('profileKey').hidden=true;profileOpener?.focus?.()}
@@ -1649,9 +1688,9 @@ function profileQueue(action,v={}){let key=profileKey;const job=profileChain.cat
 function randomEvent(){return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():null}
 async function flushPractice(){if(!profileData||practiceSending||!practicePending&&!practiceEvent)return;practiceSending=true;let key=profileKey;try{while((practicePending||practiceEvent)&&profileKey===key){if(!practiceEvent){let id=randomEvent();if(!id)break;let ko=Math.min(100,practicePending);practicePending-=ko;practiceEvent={ko,event:id};persistPractice()}await profileQueue('practice',practiceEvent);practiceEvent=null;persistPractice()}}catch{profileStatus('練習記録の保存を再試行します')}finally{practiceSending=false;if(!$('profileDialog').hidden)renderProfile()}}
 function addLocalKo(n){if(n<=0)return;if(profileData){practicePending+=n;persistPractice();flushPractice()}else{guestProgress.ko+=n;storeGuest();renderHomeProgress()}}
-function trackLocalProgress(){if(!match||mode==='online'||match.course)return;let ko=match.players[0].stats.ko||0;if(ko>localKoSeen){addLocalKo(ko-localKoSeen);localKoSeen=ko}if(challengeId!==null&&match.over&&!challengeFinished){challengeFinished=true;if(match.winner===0){$('rematch').hidden=true;let id=challengeId;
- if(profileData){Promise.resolve(flushPractice()).then(()=>profileQueue('unlock',{fighter:id})).then(()=>{roomSend({type:'account',key:profileKey});$('overlayText').textContent=FIGHTERS[id].name+' 解放！'}).catch(e=>{$('overlayText').textContent='解放の保存に失敗しました。再挑戦してください。'})}
- else{if(!guestProgress.unlocked.includes(id))guestProgress.unlocked.push(id);storeGuest();profileRefreshLocks();$('overlayText').textContent=FIGHTERS[id].name+' 解放！'}
+function trackLocalProgress(){if(!match||mode==='online'||match.course)return;let ko=match.players[0].stats.ko||0;if(ko>localKoSeen){addLocalKo(ko-localKoSeen);localKoSeen=ko}if(challengeId!==null&&match.over&&!challengeFinished){challengeFinished=true;if(match.winner===0){$('rematch').hidden=true;let id=challengeId,wonMatch=match;
+ if(profileData){Promise.resolve(flushPractice()).then(()=>profileQueue('unlock',{fighter:id})).then(()=>{roomSend({type:'account',key:profileKey});if(match===wonMatch&&scene==='game'){ $('overlayText').textContent=FIGHTERS[id].name+' 解放！';showCeremony(id,'reveal')}}).catch(e=>{if(match===wonMatch&&scene==='game')$('overlayText').textContent='解放の保存に失敗しました。再挑戦してください。'})}
+ else{if(!guestProgress.unlocked.includes(id))guestProgress.unlocked.push(id);storeGuest();profileRefreshLocks();$('overlayText').textContent=FIGHTERS[id].name+' 解放！';showCeremony(id,'reveal')}
  }}}
 function challengeCpu(m,p,o){let b=blank(),pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y;
  if(p.x<pl.x+12||p.x>pl.x+pl.w-12||p.y>pl.y+8){b.x=sign(W/2-p.x);if(!p.ground&&p.jumps>0&&p.vy>1&&m.frame%17===0)b.jump=true;if(!p.ground&&!p.recovery&&p.y>pl.y-18&&p.jumps===0){b.y=-1;b.special=true}return b}
@@ -1781,10 +1820,10 @@ document.addEventListener('click',unlockSound,{capture:true});document.addEventL
 document.addEventListener('click',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('keydown',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('visibilitychange',()=>syncBattleMusic(true));
-function begin(reuse=false){clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value,course:+$('athleticCourse').value}};unlockSound();match=mode==='athletic'?newAthleticMatch(settings):newMatch(settings);selectBattleTrack(match.s.stage);$('game').dataset.athletic=String(!!match.course);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.course?'アスレチック / '+match.stage.name:match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c)}
-function endToMenu(){stopBattleMusic(true);challengeId=null;clearDanmaku();$('toggleDanmaku').hidden=true;resetResult();document.body.classList.remove('online-watch','online-playing');$('onlineLobby').hidden=true;scene='menu';paused=false;clearInput();$('game').dataset.athletic='false';$('menu').hidden=false;renderHomeProgress();refreshCourseRecord();$('game').classList.remove('show');document.body.classList.remove('playing');$('overlay').classList.remove('show');window.scrollTo(0,0)}
+function begin(reuse=false){dismissCeremony();clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value,course:+$('athleticCourse').value}};unlockSound();match=mode==='athletic'?newAthleticMatch(settings):newMatch(settings);selectBattleTrack(match.s.stage);$('game').dataset.athletic=String(!!match.course);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.course?'アスレチック / '+match.stage.name:match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c);if(challengeId!==null)showCeremony(challengeId,'intro')}
+function endToMenu(){dismissCeremony();stopBattleMusic(true);challengeId=null;clearDanmaku();$('toggleDanmaku').hidden=true;resetResult();document.body.classList.remove('online-watch','online-playing');$('onlineLobby').hidden=true;scene='menu';paused=false;clearInput();$('game').dataset.athletic='false';$('menu').hidden=false;renderHomeProgress();refreshCourseRecord();$('game').classList.remove('show');document.body.classList.remove('playing');$('overlay').classList.remove('show');window.scrollTo(0,0)}
 function showOverlay(result){stopBattleMusic(result);if(result&&resultShown)return;if(result)resultShown=true;$('overlay').dataset.result=String(result);$('overlay').classList.add('show');$('resume').hidden=result;$('rematch').hidden=result&&mode==='online';$('rematch').textContent='再戦';$('back').hidden=false;$('back').textContent=mode==='online'||roomPractice?'ルームへ':'選択へ';$('overlayTitle').textContent=result&&match.course?(match.course.finished?'COURSE CLEAR!':'TRY AGAIN'):result?(match.winner===-1?'DRAW':(mode==='online'&&match.s.names?.[match.winner]||match.players[match.winner].f.name)+' WIN!'):'PAUSED';$('overlayText').textContent=result?match.reason:'対戦を一時停止しています';$('resultStats').hidden=!result;if(result){$('danmaku').textContent='';if(!match.course||match.course.finished)playResultMusic();if(match.course){const elapsed=(match.frame/60).toFixed(2)+'秒',course=match.course.index,fighter=match.players[0].type;let best=readCourseRecord(course,fighter),updated=false;if(match.course.finished&&(best===null||match.frame<best)){try{localStorage.setItem(courseRecordKey(course,fighter),String(match.frame));best=match.frame;updated=true}catch{}}$('resultStats').textContent='足場 '+Math.min(match.course.next-1,match.course.total)+'/'+match.course.total+' · '+elapsed+(updated?' · 自己ベスト更新':best!==null?' · BEST '+(best/60).toFixed(2)+'秒':'');$('rematch').textContent='再挑戦'}else $('resultStats').textContent=match.players.map(p=>(p.i?'P2':'P1')+' '+p.f.name+'　'+p.stats.ko+' 撃墜 / '+Math.round(p.stats.damage)+'% 与ダメージ / 最大 '+p.stats.maxCombo+' HIT').join('　｜　')}$('pause').textContent=result?'結果':'再開';$('pause').disabled=result;clearInput()}
-function togglePause(){if(mode==='online'||match.over)return;paused=!paused;if(paused)showOverlay(false);else{$('overlay').classList.remove('show');$('pause').textContent='一時停止';clearInput();acc=0}}
+function togglePause(){if(!$('ceremony').hidden||mode==='online'||match.over)return;paused=!paused;if(paused)showOverlay(false);else{$('overlay').classList.remove('show');$('pause').textContent='一時停止';clearInput();acc=0}}
 $('audio').onclick=()=>{muted=!muted;$('audio').textContent=muted?'音 OFF':'音 ON';if(muted){stopResultMusic();stopBattleMusic(false)}else{unlockSound();syncBattleMusic(true)}};
 $('dummy').onchange=e=>{if(match?.s.mode==='training'){match.training.dummy=e.target.value;if(roomPractice)settings.dummy=e.target.value}};
 $('trainDamage').onchange=e=>{if(match?.s.mode==='training'){match.training.damage=+e.target.value;match.players[1].damage=match.training.damage}};

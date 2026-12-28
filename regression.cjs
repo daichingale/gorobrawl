@@ -418,8 +418,10 @@ test('hidden fighters unlock through accessible local challenge, training KO and
  assert.equal(IDs.homeChallenge.hidden,true);assert.equal(IDs.homeLogin.hidden,false);
  vm.runInContext("addLocalKo(1)",context);assert.equal(IDs.homeChallenge.hidden,false);assert.match(IDs.homeChallengeDetail.textContent,/1体/);
  IDs.homeChallengeStart.onclick();let q=E.getMatch();assert(q&&q.s.challenge===6);assert.equal(q.players[1].lives,1);assert.equal(q.players[0].lives,3);
+ assert.equal(IDs.ceremony.hidden,false);assert.equal(IDs.ceremony.dataset.phase,'intro');assert.equal(vm.runInContext('paused',context),true);
+ assert(!IDs.ceremonyTitle.textContent.includes('YOD'));IDs.ceremonyContinue.onclick();assert(IDs.ceremony.hidden);assert.equal(vm.runInContext('paused',context),false);
  let attacks=0;q.players[1].x=q.players[0].x+40;for(let f=1;f<=240;f++){q.frame=f;if(E.challengeCpu(q,q.players[1],q.players[0]).attack)attacks++}assert(attacks<=2);
- q.over=true;q.winner=0;vm.runInContext('trackLocalProgress();',context);assert(vm.runInContext('unlockedFighter(6)',context));E.stop();assert.equal(IDs.homeChallenge.hidden,true);
+ q.over=true;q.winner=0;vm.runInContext('trackLocalProgress();',context);assert(vm.runInContext('unlockedFighter(6)',context));assert.equal(IDs.ceremony.dataset.phase,'reveal');assert.equal(IDs.ceremonyTitle.textContent,'YOD 参戦！！！');IDs.ceremonyContinue.onclick();assert(IDs.ceremony.hidden);E.stop();assert.equal(IDs.homeChallenge.hidden,true);
  vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context)
 });
 test('home challenger and login prompts reflect saved progress, guest separation and multiple candidates',()=>{

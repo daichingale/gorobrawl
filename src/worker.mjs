@@ -50,7 +50,7 @@ export class GameRoom{
 
  }
  electHost(){if([...this.members.values()].some(c=>c.id===this.hostId))return;this.hostId=this.members.values().next().value?.id??null;for(const c of this.members.values())this.persist(c)}
- makeClient(ws,a){return {ws,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,tokens:90,rateTime:Date.now()}}
+ makeClient(ws,a){return {ws,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
  persist(c){c.ws.serializeAttachment({id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
  send(c,msg){try{if(c.ws.readyState===1)c.ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{}}
  error(c,message){this.send(c,{type:'error',message})}
@@ -73,7 +73,7 @@ export class GameRoom{
  stopTimer(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
  recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(!this.seats.every(Boolean))return;const w=this.match.winner;const m=this.match,ids=this.seats.map(c=>c.account);
  if(m.frame>=120&&m.reason&&!/退出|エラー|空になり/.test(m.reason)&&!(ids[0]&&ids[0]===ids[1])){
-  for(let i=0;i<2;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={id:this.matchId,win:i===w,cpu:!!this.seats[1-i].bot,fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats};
+  for(let i=0;i<2;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={id:this.matchId,win:i===w,loss:w>=0&&i!==w,cpu:!!this.seats[1-i].bot,fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats};
    const job=accountStub(this.env,c.account).fetch('https://internal/account/match',{method:'POST',body:JSON.stringify(body)}).then(async res=>{if(res.ok){let profile=await res.json();if(this.members.has(c.ws)&&c.account===ids[i])this.send(c,{type:'account',profile})}}).catch(()=>{});this.ctx.waitUntil?.(job)
   }
  }
@@ -87,7 +87,7 @@ export class GameRoom{
  if(msg.key==null){c.account=null;c.title='';c.unlocked=[];if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)){c.fighter=0}this.persist(c);this.announce();return}
  const id=await accountId(msg.key);if(!id)return this.error(c,'ログインキーが不正です');let response=await accountStub(this.env,id).fetch('https://internal/account/get',{method:'POST',body:'{}'});if(!response.ok)return this.error(c,'ログインできません');const profile=await response.json();
  if(!this.members.has(ws)||this.running()||this.starting)return;
- c.account=id;c.title=profile.titleName;c.unlocked=profile.unlocked;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)&&!c.unlocked.includes(c.fighter))c.fighter=0;this.persist(c);this.announce();this.send(c,{type:'account',profile});return
+ c.account=id;c.chatCount=profile.stats.comments||0;c.title=profile.titleName;c.unlocked=profile.unlocked;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)&&!c.unlocked.includes(c.fighter))c.fighter=0;this.persist(c);this.announce();this.send(c,{type:'account',profile});return
  }
  if(msg.type==='input'){if(this.running()&&c.seat>=0)this.input(c,msg.input);return}
  if(msg.type==='watch'||msg.type==='zone'){
@@ -95,7 +95,12 @@ export class GameRoom{
  if(this.starting||this.running()&&c.seat>=0&&(msg.type==='zone'||'x' in msg||'y' in msg))return this.error(c,'試合中はリングから移動できません');
  this.stand(c);c.zone=z;c.x=coord(msg.x,.09,.91,c.x);c.y=coord(msg.y,.32,.92,c.y);this.persist(c);this.announce();if(z==='watch'&&this.running())this.snapshot(c);return
  }
- if(msg.type==='chat'){if(this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<350)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);return}
+ if(msg.type==='chat'){if(this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<350)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);
+  // Leave chat delivery immediate; persist only eligible authenticated comments.
+  if(c.account&&c.chatCount<300&&now-c.lastChatAward>=1500){c.lastChatAward=now;const account=c.account;
+   const job=accountStub(this.env,account).fetch('https://internal/account/comment',{method:'POST',body:'{}'}).then(async res=>{if(!res.ok)return;let profile=await res.json();if(this.members.has(ws)&&c.account===account){c.chatCount=profile.stats.comments;this.send(c,{type:'account',profile})}}).catch(()=>{});
+   if(this.ctx.waitUntil)this.ctx.waitUntil(job);else await job;
+  }return}
  if(msg.type==='profile'){let changed=false;const idle=!this.running()&&!this.starting;
  if(idle&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
  const name=cleanName(msg.name);if((idle||c.seat<0)&&name!==null){const label=name||autoLabel(c.id);if(c.label!==label){c.label=label;changed=true}}
