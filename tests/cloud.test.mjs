@@ -36,6 +36,12 @@ const exploratory=await profile('create',{name:'探索者'}),ek=exploratory.data
 const athleticEvent=crypto.randomUUID();let er=await profile('athletic',{key:ek,event:athleticEvent});assert.equal(er.data.stats.athletic,1);assert.equal((await profile('athletic',{key:ek,event:athleticEvent})).data.stats.athletic,1);assert.equal((await profile('unlock',{key:ek,fighter:6})).status,200);assert.equal((await profile('unlock',{key:ek,fighter:8})).status,403);assert.equal((await profile('get',{key:ek})).data.achievements.find(a=>a.id==='fighter-6-1').title,'YODの使い手');
 const estub=env.GATE.get('account:'+await (await import('../src/profile.mjs')).accountId(ek));const ep=env.GATE.objects.get('account:'+await (await import('../src/profile.mjs')).accountId(ek));for(let i=0;i<25;i++){let old=await ep.ctx.storage.get('profile');old.lastCommentAt=0;await ep.ctx.storage.put('profile',old);await estub.fetch('https://internal/account/comment',{method:'POST',body:JSON.stringify({like:true})})}
 assert.equal((await profile('get',{key:ek})).data.stats.likes,25);assert.equal((await profile('unlock',{key:ek,fighter:12})).status,200);pass('athletic and like routes unlock via verified alternative conditions, hide fighter titles');
+const expansion=await profile('create',{name:'十影テスト'}),xk=expansion.data.key;
+assert.equal(expansion.data.achievements.find(a=>a.id==='fighter-17-1').title,'？？？の称号');
+assert.equal((await profile('unlock',{key:xk,fighter:17})).status,403);
+await profile('practice',{key:xk,ko:80,event:crypto.randomUUID()});
+for(const id of [6,8,10,11,12,13,14,15,16,17])assert.equal((await profile('unlock',{key:xk,fighter:id})).status,200);
+const ten=await profile('get',{key:xk});assert.equal(ten.data.unlocked.length,10);assert(ten.data.achievements.find(a=>a.id==='unlock-10').unlocked);assert.equal(ten.data.achievements.find(a=>a.id==='fighter-17-1').title,'CHAの使い手');pass('ten hidden fighters unlock and preserve title catalog');
 const a=(await worker.fetch(req('?create=1'),env)).webSocket;const code=last(a,'room').room.code;assert.match(code,/^[A-F0-9]{12}$/);
 const b=(await worker.fetch(req('?code='+code),env)).webSocket,o=(await worker.fetch(req('?code='+code),env)).webSocket;
 let record=env.ROOMS.objects.get(code),r=record.instance;assert.equal(last(o,'room').room.count,3);pass('create and join room via Worker routes');
