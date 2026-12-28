@@ -697,10 +697,10 @@ test('original techniques cover independent recovery curves, no fallback dash, a
  m=make({p1:5});p=m.players[0];p.attack=move(p,'special','side',1);p.attack.t=p.attack.start;combat(m);b=m.bolts[0];b.life=1;combat(m);assert.equal(m.bolts[0].style,'field');assert(m.bolts[0].life>1);
 });
 test('live dictionary feed replaces additions, edits and deletions; no manual presets or truncation',()=>{
- const storage=new Map([['gorobrawl.dictionaryQuotes','["古い"]'],['gorobrawl.quotes','["手動"]']]);context.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+ const storage=new Map([['gorobrawl.dictionarySyncToken','old'],['gorobrawl.dictionaryQuotes','["古い"]'],['gorobrawl.quotes','["手動"]']]);context.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
  const token='v1.'+'a'.repeat(64)+'.'+(Date.now()+60000)+'.'+'b'.repeat(64);
  context.location={hash:'#goroku-sync='+token,pathname:'/',search:'?room=ABC'};let replaced='';context.history={replaceState:(a,b,c)=>{replaced=c;context.location.hash=''}};
- vm.runInContext('initDictionarySync()',context);assert.equal(replaced,'/?room=ABC');assert.equal(storage.get('gorobrawl.dictionarySyncToken'),token);assert(!storage.has('gorobrawl.quotes'));assert(!storage.has('gorobrawl.dictionaryQuotes'));
+ vm.runInContext('initDictionarySync()',context);assert.equal(replaced,'/?room=ABC');assert.equal(storage.get('gorobrawl.dictionarySyncToken.v2'),token);assert(!storage.has('gorobrawl.dictionarySyncToken'));assert.equal(vm.runInContext('dictionaryOrigin',context),'https://miuchi-goroku-migration.trombonedaidai.workers.dev');assert(!storage.has('gorobrawl.quotes'));assert(!storage.has('gorobrawl.dictionaryQuotes'));
  context.feed={phrases:['語録A','語録A','よろしくお願いします！',null,'語'.repeat(100)]};assert(vm.runInContext('applyDictionaryFeed(feed)',context));assert.equal(vm.runInContext('dictionaryPresets.length',context),2);assert(IDs.dictionaryQuoteStatus.textContent.includes('2件'));
  context.feed={phrases:['編集後','新規']};vm.runInContext('applyDictionaryFeed(feed)',context);assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(dictionaryPresets)',context)),['編集後','新規']);context.feed={phrases:[]};vm.runInContext('applyDictionaryFeed(feed)',context);assert.equal(vm.runInContext('dictionaryPresets.length',context),0);
  assert.equal(vm.runInContext("cleanChat('語'.repeat(100)).length",context),100);assert(!fs.readFileSync(process.argv[2],'utf8').includes('id="addPreset"'));
