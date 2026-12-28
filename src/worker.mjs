@@ -20,7 +20,7 @@ export default {async fetch(req,env){
  if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
  let v;try{const raw=await req.text();if(raw.length>4096)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
  if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
- if(!['create','get','title','practice','unlock'].includes(action))return json({error:'Invalid action'},400);
+ if(!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
  const id=await accountId(key);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
@@ -84,10 +84,10 @@ export class GameRoom{
  const now=Date.now(),rate=this.running()&&c.seat>=0?75:5;c.tokens=Math.min(90,c.tokens+(now-c.rateTime)*rate/1000);c.rateTime=now;if(c.tokens<1){ws.close(1008,'Rate limit');return}c.tokens--;let msg;try{msg=JSON.parse(raw)}catch{return}if(!msg||typeof msg.type!=='string')return;
  if(msg.type==='account'){
  if(this.running()||this.starting)return this.error(c,'試合終了後にログインしてください');
- if(msg.key==null){c.account=null;c.title='';c.unlocked=[];if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)){c.fighter=0}this.persist(c);this.announce();return}
+ if(msg.key==null){c.account=null;c.title='';c.unlocked=[];if(HIDDEN_FIGHTERS.some(a=>a.id===c.avatar))c.avatar=0;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)){c.fighter=0}this.persist(c);this.announce();return}
  const id=await accountId(msg.key);if(!id)return this.error(c,'ログインキーが不正です');let response=await accountStub(this.env,id).fetch('https://internal/account/get',{method:'POST',body:'{}'});if(!response.ok)return this.error(c,'ログインできません');const profile=await response.json();
  if(!this.members.has(ws)||this.running()||this.starting)return;
- c.account=id;c.chatCount=profile.stats.comments||0;c.title=profile.titleName;c.unlocked=profile.unlocked;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)&&!c.unlocked.includes(c.fighter))c.fighter=0;this.persist(c);this.announce();this.send(c,{type:'account',profile});return
+ c.account=id;c.chatCount=profile.stats.comments||0;c.title=profile.titleName;c.unlocked=profile.unlocked;if(HIDDEN_FIGHTERS.some(a=>a.id===c.avatar)&&!c.unlocked.includes(c.avatar))c.avatar=0;if(c.seat>=0&&HIDDEN_FIGHTERS.some(a=>a.id===c.fighter)&&!c.unlocked.includes(c.fighter))c.fighter=0;this.persist(c);this.announce();this.send(c,{type:'account',profile});return
  }
  if(msg.type==='input'){if(this.running()&&c.seat>=0)this.input(c,msg.input);return}
  if(msg.type==='watch'||msg.type==='zone'){
@@ -98,18 +98,18 @@ export class GameRoom{
  if(msg.type==='chat'){if(this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<350)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);
   // Leave chat delivery immediate; persist only eligible authenticated comments.
   if(c.account&&c.chatCount<300&&now-c.lastChatAward>=1500){c.lastChatAward=now;const account=c.account;
-   const job=accountStub(this.env,account).fetch('https://internal/account/comment',{method:'POST',body:'{}'}).then(async res=>{if(!res.ok)return;let profile=await res.json();if(this.members.has(ws)&&c.account===account){c.chatCount=profile.stats.comments;this.send(c,{type:'account',profile})}}).catch(()=>{});
+   const job=accountStub(this.env,account).fetch('https://internal/account/comment',{method:'POST',body:JSON.stringify({like:message==='👍'})}).then(async res=>{if(!res.ok)return;let profile=await res.json();if(this.members.has(ws)&&c.account===account){c.chatCount=profile.stats.comments;this.send(c,{type:'account',profile})}}).catch(()=>{});
    if(this.ctx.waitUntil)this.ctx.waitUntil(job);else await job;
   }return}
  if(msg.type==='profile'){let changed=false;const idle=!this.running()&&!this.starting;
- if(idle&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
+ if(idle&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<FIGHTERS.length&&(!HIDDEN_FIGHTERS.some(a=>a.id===msg.avatar)||c.unlocked.includes(msg.avatar))&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
  const name=cleanName(msg.name);if((idle||c.seat<0)&&name!==null){const label=name||autoLabel(c.id);if(c.label!==label){c.label=label;changed=true}}
  if(changed){this.persist(c);this.announce()}return}
  if(msg.type==='lobbyMove'){if(!this.starting&&c.seat<0&&(!this.running()||c.zone!=='watch')&&typeof msg.x==='number'&&typeof msg.y==='number'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){let x=coord(msg.x,.09,.91,c.x),y=coord(msg.y,.32,.92,c.y);if(x!==c.x||y!==c.y){c.x=x;c.y=y;this.persist(c);this.announce()}}return}
  if(this.running()||this.starting){this.error(c,'試合中です');return}
  if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>1||!Number.isInteger(f)||f<0||f>=FIGHTERS.length)return;if(HIDDEN_FIGHTERS.some(a=>a.id===f)&&!c.unlocked.includes(f))return this.error(c,'未解放のファイターです');if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.zone='ring';c.fighter=f;this.seats[i]=c;this.persist(c);this.announce();return}
  if(msg.type==='stage'||msg.type==='rules'){if(c.id!==this.hostId)return this.error(c,'部屋主のみ変更できます');const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=-1&&stage<STAGES.length)this.meta.stage=stage;if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
- if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(![0,1].includes(i))return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const f=validFighter(msg.fighter)?msg.fighter:Math.floor(Math.random()*FIGHTERS.length),level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:'CPU '+FIGHTERS[f].name,bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;await this.saveMeta();this.announce();return}
+ if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(![0,1].includes(i))return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>!HIDDEN_FIGHTERS.some(a=>a.id===i)||c.unlocked.includes(i));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:'CPU '+FIGHTERS[f].name,bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;await this.saveMeta();this.announce();return}
  if(msg.type==='start'){if(c.seat<0||this.seats[c.seat]!==c||!this.seats.every(Boolean))return this.error(c,'リングの2人が揃うと対戦者が開始できます');this.starting=true;
  try{const seats=this.seats.slice(),grant=await gate(this.env).fetch('https://internal/match',{method:'POST'});if(!grant.ok)return this.error(c,'本日の無料対戦枠に達しました。明日また遊べます。');if(!seats.every((v,i)=>this.seats[i]===v))return;
  for(const v of seats){if(!v.bot){v.input=blank();v.pulses={};v.lastInput=Date.now()}}

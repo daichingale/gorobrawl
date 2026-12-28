@@ -113,7 +113,8 @@ const STAGE_GIMMICKS=[
  {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
 ];
 const VANISH_CYCLE=420,VANISH_WARNING=240,VANISH_START=300;
-const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}];
+const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2}].map((a,i)=>({...a,comments:[5,12,22,35,55][i],likes:[3,7,12,18,25][i],athletic:[1,2,3,5,8][i]}));
+function challengeReady(ch,stats){return (stats.totalKo||0)>=ch.ko||(stats.comments||0)>=ch.comments||(stats.likes||0)>=ch.likes||(stats.athletic||0)>=ch.athletic}
 const RANDOM_STAGE=-1;
 function resolveStage(stage,seed){
  if(Number.isInteger(stage)&&stage>=0&&stage<STAGES.length)return stage;
@@ -857,5 +858,5 @@ function step(m,inputs){
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});if(m.course)advanceAthletic(m);
 }
 
-export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, newMatch, step, blank, cpu};
-export const GAME_VERSION="0.44.0";
+export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, challengeReady, newMatch, step, blank, cpu};
+export const GAME_VERSION="0.45.0";
