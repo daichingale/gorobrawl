@@ -9,7 +9,7 @@ export function makeArena(original,{online=true}={}){
  let h=original;
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
- replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.2 · 全25体使用可能</div></header>');
+ replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.3 · 全25体使用可能</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
@@ -24,6 +24,24 @@ export function makeArena(original,{online=true}={}){
  replace(/function normalizeDictionaryQuotes[\s\S]*?(?=function chatPresets)/,'function initDictionarySync(){chatPresets()}\nfunction quoteConnectionUI(){}\n');
  replace(/function applyDictionaryFeed[\s\S]*?(?=const quoteView)/,'function refreshDictionaryQuotes(){}\n');
  h=h.replaceAll('gorobrawl.','brawlarena.');
+ // Automatic lobby avatar follows the chosen fighter unless an explicit override exists.
+ replace("try{const v=Number(localStorage.getItem('brawlarena.avatar'));if(Number.isInteger(v)&&v>=0&&v<FIGHTERS.length)lobbyAvatarChoice=v}catch{}",`function arenaFighterId(raw){if(raw===null||raw===undefined||raw===''||raw==='auto')return null;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<FIGHTERS.length?n:null}
+ function arenaSavedFighter(key){try{return arenaFighterId(localStorage.getItem(key))}catch{return null}}
+ let lobbyAvatarManual=arenaSavedFighter('brawlarena.avatar');
+ function arenaRememberFighter(){try{localStorage.setItem('brawlarena.onlineFighter',String($('onlineFighter').value))}catch{}}
+ function syncArenaAvatar(send=true){const id=lobbyAvatarManual??arenaFighterId($('onlineFighter').value)??selected;lobbyAvatarChoice=id;$('lobbyAvatar').value=lobbyAvatarManual===null?'auto':String(lobbyAvatarManual);lobbyAvatarPaint($('myAvatar'),id);if(send)roomSend({type:'profile',avatar:id});return id}
+ function arenaSeat(i){const f=arenaFighterId($('onlineFighter').value);if(f===null)return;roomSend({type:'seat',seat:i,fighter:f,avatar:syncArenaAvatar(false)})}`);
+ replace("function lobbyAvatarSet(id){if(!Number.isInteger(id)||!FIGHTERS[id]||HIDDEN_FIGHTERS.some(a=>a.id===id)&&!profileData?.unlocked.includes(id))return;lobbyAvatarChoice=id;try{localStorage.setItem('brawlarena.avatar',String(id))}catch{}lobbyAvatarPaint($('myAvatar'),id);roomSend({type:'profile',avatar:id})}",`function lobbyAvatarSet(value){if(value==='auto'){lobbyAvatarManual=null;try{localStorage.removeItem('brawlarena.avatar')}catch{}}else{const id=arenaFighterId(value);if(id===null)return;lobbyAvatarManual=id;try{localStorage.setItem('brawlarena.avatar',String(id))}catch{}}syncArenaAvatar()}`);
+ replace("selected=i;refreshCourseRecord();","selected=i;if($('onlineFighter').options?.length){$('onlineFighter').value=String(i);arenaRememberFighter()}refreshCourseRecord();");
+ replace("FIGHTERS.forEach((f,i)=>{let o=document.createElement('option');o.value=i;o.textContent=brawlDisplayName(f)+' / '+f.type;$('onlineFighter').appendChild(o);let a=document.createElement('option');a.value=i;a.textContent=brawlDisplayName(f);$('lobbyAvatar').appendChild(a)});","const autoAvatarOption=document.createElement('option');autoAvatarOption.value='auto';autoAvatarOption.textContent='対戦キャラに連動（自動）';$('lobbyAvatar').appendChild(autoAvatarOption);FIGHTERS.forEach((f,i)=>{let o=document.createElement('option');o.value=i;o.textContent=brawlDisplayName(f)+' / '+f.type;$('onlineFighter').appendChild(o);let a=document.createElement('option');a.value=i;a.textContent=brawlDisplayName(f);$('lobbyAvatar').appendChild(a)});");
+ replace("$('lobbyAvatar').value=String(lobbyAvatarChoice);lobbyAvatarPaint($('myAvatar'),lobbyAvatarChoice);","$('onlineFighter').value=String(arenaSavedFighter('brawlarena.onlineFighter')??selected);syncArenaAvatar(false);");
+ replace("$('lobbyAvatar').onchange=()=>lobbyAvatarSet(+$('lobbyAvatar').value);","$('lobbyAvatar').onchange=()=>lobbyAvatarSet($('lobbyAvatar').value);");
+ replace("for(let i=0;i<2;i++)$('seat'+i).onclick=()=>roomSend({type:'seat',seat:i,fighter:+$('onlineFighter').value});","for(let i=0;i<2;i++)$('seat'+i).onclick=()=>arenaSeat(i);");
+ replace("$('onlineFighter').onchange=()=>{if(onlineSeat>=0)roomSend({type:'seat',seat:onlineSeat,fighter:+$('onlineFighter').value})};","$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar()};");
+ replace("function openOnline(){refreshDictionaryQuotes();","function openOnline(){syncArenaAvatar(false);refreshDictionaryQuotes();");
+ replace("roomSend({type:'profile',avatar:lobbyAvatarChoice,name:lobbyNameChoice});return","roomSend({type:'profile',avatar:syncArenaAvatar(false),name:lobbyNameChoice});return");
+ replace("$('lobbyAvatar').disabled=r.running;","$('lobbyAvatar').disabled=r.running&&onlineSeat>=0;");
+
  replace("return '/account'","return '/arena/account'");
  replace("location.host+'/room'","location.host+'/arena/room'");
  replace('>ログインして戦績・解放を保存<','>ログインして戦績を保存<');
