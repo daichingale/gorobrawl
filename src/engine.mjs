@@ -999,5 +999,5 @@ function step(m,inputs){
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});if(m.course)advanceAthletic(m);
 }
 
-export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, challengeReady, newMatch, step, blank, cpu};
+export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, challengeReady, newMatch, step, blank, cpu, NORMALS, LAUNCHES, NOVA_BEAST, NOVA_BEAST_NORMALS, NOVA_BEAST_FLIGHT};
 export const GAME_VERSION="0.46.0";

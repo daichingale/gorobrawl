@@ -1,3 +1,4 @@
+import {fighterTuningResponse} from './fighter-tuning.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu,GAME_VERSION} from './engine.mjs';
 import {newLoginKey,accountId,accountStub,accountAction} from './profile.mjs';
 const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=335000;
@@ -14,6 +15,7 @@ const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
 export default {async fetch(req,env){
  const u=new URL(req.url);
+ if(u.pathname==='/fighter-data'&&u.hostname==='brawl.internal'&&req.method==='GET')return fighterTuningResponse();
  if(u.pathname==='/account'){
  const origin=req.headers.get('Origin'),allowed=[u.origin,env.PAGES_ORIGIN].includes(origin);
  const cors={'Access-Control-Allow-Origin':allowed?origin:u.origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
