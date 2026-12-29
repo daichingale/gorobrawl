@@ -110,4 +110,23 @@ const probe={match:{players:[{f:{role:'dual'}}]}},seat={seat:0,input:{},pulses:{
 GameRoom.prototype.input.call(probe,seat,{x:1,y:-1,attack:true,twin:{x:-1,y:1,jump:true,pulses:['jump'],dirs:{jump:{x:9,y:-9}}}});
 GameRoom.prototype.input.call(probe,seat,{x:0,y:0,twin:{}});
 let dual=GameRoom.prototype.take.call(probe,seat);assert(dual.pulses.includes('attack'));assert.deepEqual(dual.twin.pulses,['jump']);assert.equal(dual.twin.dirs.jump.x,1);assert.equal(dual.twin.dirs.jump.y,-1);assert.equal(dual.twin.x,0);seat.lastInput=Date.now()-1000;dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.twin.jump,false);assert.deepEqual(dual.twin.pulses,[]);pass('dual input preserves pulses independently and clears stale controls');
+
+const arenaEnv={PAGES_ORIGIN:env.PAGES_ORIGIN};arenaEnv.GATE=NS(DailyGate,arenaEnv);arenaEnv.ROOMS=NS(GameRoom,arenaEnv);
+const arenaReq=q=>new Request('https://example.workers.dev/arena/room'+q,{headers:{Upgrade:'websocket',Origin:arenaEnv.PAGES_ORIGIN}});
+const arenaA=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+const arenaCode=last(arenaA,'room').room.code;
+assert.equal((await worker.fetch(req('?code='+arenaCode),arenaEnv)).status,404);
+const arenaB=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
+const arenaRoom=arenaEnv.ROOMS.objects.get('arena:'+arenaCode).instance;
+await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6});
+await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17});
+assert.equal(arenaRoom.seats[0].fighter,6);assert.equal(arenaRoom.seats[1].fighter,17);
+await send(arenaRoom,arenaA,{type:'profile',avatar:12});assert.equal(arenaRoom.seats[0].avatar,12);
+assert.equal((await worker.fetch(new Request('https://example.workers.dev/arena/health'),arenaEnv)).status,200);
+const arenaAccount=(path,body)=>worker.fetch(new Request('https://example.workers.dev'+path,{method:'POST',headers:{Origin:'https://example.workers.dev','Content-Type':'application/json'},body:JSON.stringify(body)}),arenaEnv);
+const arenaProfile=await (await arenaAccount('/arena/account',{action:'create',name:'Arena User'})).json();assert(arenaProfile.key);
+assert.equal((await arenaAccount('/account',{action:'get',key:arenaProfile.key})).status,404);
+assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile.key})).status,200);
+pass('Arena room and account isolation, all fighters available for guests');
+
 console.log(JSON.stringify({passed:checks,backend:'local Durable Object API harness (not deployed)'}));
