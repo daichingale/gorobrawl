@@ -129,4 +129,17 @@ assert.equal((await arenaAccount('/account',{action:'get',key:arenaProfile.key})
 assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile.key})).status,200);
 pass('Arena room and account isolation, all fighters available for guests');
 
+await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
+await send(arenaRoom,arenaA,{type:'chat',text:'対戦中よろしく！'});assert.equal(last(arenaB,'chat').text,'対戦中よろしく！');
+await send(arenaRoom,arenaA,{type:'chat',text:'連投'});assert.equal(last(arenaB,'chat').text,'対戦中よろしく！');
+await send(arenaRoom,arenaB,{type:'chat',text:'ありがとう！'});assert.equal(last(arenaA,'chat').text,'ありがとう！');
+pass('Arena seated players can chat during battle, cooldown still applies');
+await arenaRoom.webSocketClose(arenaA.peer,1000,'test');await arenaRoom.webSocketClose(arenaB.peer,1000,'test');
+arenaRoom.meta.emptySince=Date.now()-2*24*60*60*1000;await arenaRoom.saveMeta();
+const arenaBack=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;assert(arenaBack);assert.equal(last(arenaBack,'room').room.code,arenaCode);
+await arenaRoom.webSocketClose(arenaBack.peer,1000,'test');arenaRoom.meta.emptySince=Date.now()-31*24*60*60*1000;await arenaRoom.saveMeta();assert.equal((await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).status,404);
+pass('Arena room rejoin after two days, expires after 30 days');
+
+
 console.log(JSON.stringify({passed:checks,backend:'local Durable Object API harness (not deployed)'}));
+

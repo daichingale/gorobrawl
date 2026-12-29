@@ -7,3 +7,18 @@ const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);asse
 assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
 for(let i=0;i<25;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%25,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,0,2),E.cpu(m,1,2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
 console.log('PASS ARENA: all 25 names, initial access, boot ready, 25 simulated bouts',names.join(' / '));
+// Exercise room chat and rejoin without a real socket.
+const saved=new Map();context.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)};
+context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;
+const socketSends=[];let connectedURL='';
+context.WebSocket=class{constructor(url){connectedURL=url;this.readyState=1}send(v){socketSends.push(JSON.parse(v))}close(){}};
+vm.runInContext("rememberRoom('ABCDEF012345')",context);
+assert.equal(saved.get('brawlarena.lastRoom'),'ABCDEF012345');assert.equal(IDs.arenaRecent.hidden,false);
+vm.runInContext("rejoinLastRoom()",context);
+assert.equal(connectedURL,'wss://example.workers.dev/arena/room?code=ABCDEF012345');
+vm.runInContext("roomState={code:lastRoomCode};scene='game';mode='online';onlineSeat=0;setArenaChat(true)",context);
+assert.equal(IDs.gameChat.hidden,false);assert.equal(IDs.arenaGameChat.hidden,false);
+assert(vm.runInContext("sendChat('対戦よろしく！')",context));assert.equal(socketSends.at(-1).text,'対戦よろしく！');
+assert.equal(vm.runInContext("sendChat('連投')",context),false);
+vm.runInContext("setArenaChat(false)",context);assert.equal(IDs.gameChat.hidden,true);
+console.log('PASS ARENA: room saved, one-tap rejoin uses Arena endpoint, seated chat panel and cooldown');
