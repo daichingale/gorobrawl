@@ -512,7 +512,7 @@ test('gimmick-on same-seed full-roster mirrored matchup sweep',()=>{
  console.log(JSON.stringify({gimmickGames:games,pairedMatchups:pairs,seatWins:w,draws}));
 });
 test('paired same-seed left/right match coverage for every stage',()=>{assert.equal(pairedOutcomes.size,2*E.STAGES.length*E.FIGHTERS.length*(E.FIGHTERS.length-1)/2);assert([...pairedOutcomes.values()].every(v=>v.length===2));assert.equal(seatWins[0]+seatWins[1]+draws,games);assert(stageWins.every((row,i)=>row.reduce((a,b)=>a+b,0)+stageDraws[i]===2*E.FIGHTERS.length**2))});
-test('GOROBRAWL roster names and Yoda transform persist in match and result',()=>{assert.deepEqual(Array.from(E.FIGHTERS,f=>f.name),['HAM','TEM','TKH','KEV','TNK','AOB','YOD','AMA','MNM','KZ','OKD','IKS','INM','GNI','KRS','MMN','YOM','CHA']);assert.deepEqual(Array.from(E.FIGHTERS,f=>f.role),['rush','ranged','power','trap','grappler','phase','morph','charge','command','wing','duet','relay','chain','resonance','martial','glider','trickdog','blood']);assert.equal(E.NOVA_BEAST.name,'YOD');vm.runInContext("changeMode('training');choose(6);$('opponent').value='0';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();match.players[0].energy=100;setMorph(match,match.players[0],'beast');hud()",context);let m=E.getMatch();assert.equal(m.players[0].f.name,'YOD');assert.equal(m.players[0].form,'beast');assert(IDs.n0.textContent.includes('YOD'));assert(m.lastEvent.includes('YOD'));m.winner=0;m.over=true;vm.runInContext('showOverlay(true)',context);assert.equal(IDs.overlayTitle.textContent,'YOD WIN!');assert(IDs.resultStats.textContent.includes('HAM'));E.stop();let html=fs.readFileSync(process.argv[2],'utf8');assert(html.includes('<title>GOROBRAWL — 語録ブロウル</title>'));assert(!html.includes('NOVA / BEAST'))});
+test('GOROBRAWL roster names and Yoda transform persist in match and result',()=>{assert.deepEqual(Array.from(E.FIGHTERS,f=>f.name),['HAM','TEM','TKH','KEV','TNK','AOB','YOD','AMA','MNM','KZ','OKD','IKS','INM','GNI','KRS','MMN','YOM','CHA','GMD','NMD','YMR','OMA','CYO','AOS','OSY']);assert.deepEqual(Array.from(E.FIGHTERS,f=>f.role),['rush','ranged','power','trap','grappler','phase','morph','charge','command','wing','duet','relay','chain','resonance','martial','glider','trickdog','blood','dual','flameform','relic','limitblade','threshold','oath','harvest']);assert.equal(E.NOVA_BEAST.name,'YOD');vm.runInContext("changeMode('training');choose(6);$('opponent').value='0';$('stage').value='0';$('stocks').value='3';$('difficulty').value='2';begin();match.players[0].energy=100;setMorph(match,match.players[0],'beast');hud()",context);let m=E.getMatch();assert.equal(m.players[0].f.name,'YOD');assert.equal(m.players[0].form,'beast');assert(IDs.n0.textContent.includes('YOD'));assert(m.lastEvent.includes('YOD'));m.winner=0;m.over=true;vm.runInContext('showOverlay(true)',context);assert.equal(IDs.overlayTitle.textContent,'YOD WIN!');assert(IDs.resultStats.textContent.includes('HAM'));E.stop();let html=fs.readFileSync(process.argv[2],'utf8');assert(html.includes('<title>GOROBRAWL — 語録ブロウル</title>'));assert(!html.includes('NOVA / BEAST'))});
 
 test('jump reserves, seven aerial jumps, and no additional mid-air jump',()=>{for(let type=0;type<E.FIGHTERS.length;type++){let m=make({p1:type}),p=m.players[0];assert.equal(p.jumps,p.f.airJumps+1);step(m,[input('jump'),blank()]);assert.equal(p.jumps,p.f.airJumps);for(let i=0;i<p.f.airJumps;i++){step(m,neutral());step(m,[input('jump'),blank()]);assert.equal(p.jumps,p.f.airJumps-i-1)}step(m,neutral());let v=p.vy;step(m,[input('jump'),blank()]);assert.equal(p.jumps,0);assert(p.vy>=v)}assert.equal(E.FIGHTERS[9].airJumps,7)});
 test('fall speeds maintain light/weight distinction and sword tip range',()=>{let m=make({p1:8}),[p,o]=m.players;p.ground=true;p.face=1;p.x=400;let a=move(p,'heavy','side',1),h=E.hitbox(p,a);assert(h.x-p.x>135&&a.tip);assert(E.FIGHTERS[0].fall<E.FIGHTERS[2].fall*.7);assert(E.FIGHTERS[9].fall<E.FIGHTERS[2].fall*.6);o.x=h.x;o.y=p.y;assert(E.touches(h,o));o.x=p.x+25;assert(!E.touches(h,o))});
@@ -786,3 +786,25 @@ test('single up specials scale upward and AMA and beast YOD have early downward 
  console.log(JSON.stringify({passed,games,steps,heavyUse,wins,draws,stageWins,stageDraws,seatWins,pairedMatchups:pairedOutcomes.size}));
 
 })().catch(e=>{console.error(e);process.exitCode=1});
+test('GMD independent twin input, hit, stock and respawn',()=>{
+ let m=make({p1:18}),[p,o]=m.players,q=p.twin;q.inv=0;p.x=400;q.x=450;o.x=490;q.y=p.y;q.ground=true;
+ step(m,[{...blank(),twin:input('attack')},blank()]);assert(!p.attack&&q.attack?.kind==='attack');
+ q.attack.t=q.attack.start;combat(m);assert(o.damage>0);assert(p.stats.hits===1);
+ q.x=-200;m.freeze=0;step(m,neutral());assert(q.dead&&p.lives===3);
+ p.x=-200;m.freeze=0;step(m,neutral());assert.equal(p.lives,2);for(let i=0;i<100;i++)step(m,neutral());assert(!p.twin.dead&&p.twin!==q);
+});
+test('new fighter resource consumption, unlock and recharge',()=>{
+ const cast=(m,dir)=>{let p=m.players[0];p.attack=null;p.stun=0;p.prev=blank();p.observed=blank();p.buffer={};m.freeze=0;step(m,[input('special',{x:dir==='side'?1:0,y:dir==='up'?-1:dir==='down'?1:0}),blank()]);return p.attack};
+ let m=make({p1:20}),p=m.players[0];assert.equal(p.relic,6);assert(cast(m,'side').stockCost===2);assert.equal(p.relic,4);p.relic=0;assert(cast(m,'side').action==='empty');assert(!move(p,'special','up',1).stockCost);
+ m=make({p1:21});p=m.players[0];p.limit=100;assert(cast(m,'side').limitSpend);assert.equal(p.limit,0);cast(m,'down');for(let i=0;i<50;i++)step(m,neutral());assert(p.limit>20&&p.limit<=100);
+ m=make({p1:22});p=m.players[0];assert(!move(p,'special','down',1).awakening);p.damage=100;assert(cast(m,'down').awakening);assert(p.awakeLock>0);assert(!move(p,'special','down',1).awakening);
+ m=make({p1:23});p=m.players[0];assert(cast(m,'down').oathSpend);assert.equal(p.oathReady,false);assert(!move(p,'special','down',1).oathSpend);
+ m=make({p1:24});p=m.players[0];p.ore=0;assert(cast(m,'side').action==='empty');cast(m,'down');for(let i=0;i<40;i++)step(m,neutral());assert.equal(p.ore,1);p.ore=3;cast(m,'neutral');for(let i=0;i<25;i++)step(m,neutral());assert(p.forge>0&&p.ore===1);
+});
+test('NMD flame commands recognize both facing directions and double motion',()=>{
+ for(let face of [1,-1])for(let [seq,button,label] of [[[2,3,6],'special','火紋弾'],[[6,2,3],'special','焔昇拳'],[[4,1,2,3,6],'special','灼熱晶弾'],[[2,3,6,2,3,6],'special','双焔陣'],[[2,1,4],'attack','反転蹴']]){
+  let m=make({p1:19}),p=m.players[0];p.face=face;p.x=480;p.cmdHistory=[];p.cmdLast=5;
+  for(let [i,n] of seq.entries()){let q=blank();q.x=((n-1)%3-1)*face;q.y=1-Math.floor((n-1)/3);if(i===seq.length-1){q[button]=true;q.pulses=[button]}step(m,[q,blank()])}
+  assert(p.attack?.label.includes(label),JSON.stringify({seq,face,label:p.attack?.label}));
+ }
+});

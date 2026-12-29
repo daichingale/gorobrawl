@@ -18,7 +18,14 @@ const FIGHTERS=[
 {"name":"KRS","type":"連環武術","role":"martial","desc":"方向入力から必殺技が変化。前向き基準で↓↘→＋必殺、→↓↘＋必殺、←↙↓↘→＋必殺、→↓↘＋弱で精密拳。","color":"#eab888","dark":"#694838","speed":5.0,"acc":0.73,"jump":11.4,"air":5.1,"airAcc":0.48,"gravity":0.46,"fall":15.4,"recover":15.5,"weight":1.02,"reach":1.02,"power":1.0,"style":"balanced","airJumps":2,"airJump":9.2},
 {"name":"MMN","type":"風帆滑空","role":"glider","desc":"空中下必殺で風帆を展開し滑空。下入力で急降下、ガードで中止。着地まで一度。空中ジャンプ5回。","color":"#b0b3ef","dark":"#48445f","speed":5.7,"acc":0.72,"jump":10.8,"air":6.5,"airAcc":0.57,"gravity":0.42,"fall":14,"recover":14.7,"weight":0.8,"reach":1.16,"power":0.92,"style":"swift","airJumps":5,"airJump":6.6},
 {"name":"YOM","type":"影絵の猟犬","role":"trickdog","desc":"非常に軽い影絵犬。跳ねる時限弾と帰還する輪、下必殺は一瞬だけ無敵のすり抜け。","color":"#f0c5a8","dark":"#675165","speed":5.3,"acc":0.67,"jump":11.3,"air":5.9,"airAcc":0.57,"gravity":0.42,"fall":13.9,"recover":15.7,"weight":0.72,"reach":1.0,"power":0.89,"style":"balanced","airJumps":3,"airJump":7.9},
-{"name":"CHA","type":"灰血の誓約","role":"blood","desc":"攻撃するたび自分にも傷を負う。非常に軽いが撃墜力が高く、空振りでも代償がある。","color":"#ff8c92","dark":"#6b3347","speed":5.8,"acc":0.8,"jump":11.7,"air":6.0,"airAcc":0.6,"gravity":0.51,"fall":16.0,"recover":15.3,"weight":0.66,"reach":1.08,"power":1.04,"style":"swift","airJumps":2,"airJump":9.1}
+{"name":"CHA","type":"灰血の誓約","role":"blood","desc":"攻撃するたび自分にも傷を負う。非常に軽いが撃墜力が高く、空振りでも代償がある。","color":"#ff8c92","dark":"#6b3347","speed":5.8,"acc":0.8,"jump":11.7,"air":6.0,"airAcc":0.6,"gravity":0.51,"fall":16.0,"recover":15.3,"weight":0.66,"reach":1.08,"power":1.04,"style":"swift","airJumps":2,"airJump":9.1},
+{"name":"GMD","type":"双人形","role":"dual","desc":"ガニメデ由来。移動共有・二組の技ボタン。B人形は独自のジャンプ・技・ガード、個別ダメージ。Bの撃墜でAのストックは減らず、Aの次ストックで復活。","color":"#c2b8f5","dark":"#474b76","speed":5.2,"acc":0.69,"jump":11.5,"air":5.2,"airAcc":0.51,"gravity":0.46,"fall":14.8,"recover":16,"weight":0.9,"reach":1,"power":0.88,"style":"balanced","airJumps":2,"airJump":8.5,"size":0.88},
+{"name":"NMD","type":"焔式拳法","role":"flameform","desc":"ガニメデ由来。236+B、623+B、41236+Bで発火技。236236+Bで双焔奥義、214+Aで反転蹴り。数値は前向き基準。","color":"#ff9a61","dark":"#7b493d","speed":5.6,"acc":0.77,"jump":11.4,"air":5.5,"airAcc":0.51,"gravity":0.47,"fall":15.2,"recover":15.6,"weight":0.94,"reach":1.0,"power":0.98,"style":"balanced","airJumps":2,"airJump":8.7,"size":1.05},
+{"name":"YMR","type":"遺物の残数","role":"relic","desc":"やめろお前由来。遺物6個を使い分ける。通常・横・下必殺で各1・2・1個消費。残数はストックで回復、復帰は無料。","color":"#9adfc3","dark":"#42675f","speed":4.9,"acc":0.64,"jump":11.5,"air":5.1,"airAcc":0.45,"gravity":0.44,"fall":14.4,"recover":16,"weight":0.93,"reach":1.06,"power":0.97,"style":"balanced","airJumps":2,"airJump":8.4,"size":1.06},
+{"name":"OMA","type":"月鋼の臨界","role":"limitblade","desc":"やめろお前由来。攻守の命中と下必殺で独自の臨界ゲージを蓄積。満タン時の通常・横・上必殺で一回使い切る。","color":"#c6d8fe","dark":"#41516b","speed":5.3,"acc":0.7,"jump":11.5,"air":5.4,"airAcc":0.52,"gravity":0.45,"fall":14.7,"recover":15.9,"weight":0.99,"reach":1.13,"power":1.03,"style":"balanced","airJumps":2,"airJump":8.4,"size":1.12},
+{"name":"CYO","type":"臨死覚醒","role":"threshold","desc":"チャオスよ由来。100%以上で下必殺が絶叫波に変化。連続使用はできず、3秒の再使用間隔。巨大な異界生物。","color":"#b7ec86","dark":"#456341","speed":4.8,"acc":0.63,"jump":12,"air":5.1,"airAcc":0.46,"gravity":0.49,"fall":15.5,"recover":16.5,"weight":1.14,"reach":1.09,"power":1.02,"style":"heavy","airJumps":2,"airJump":9.0,"size":1.22},
+{"name":"AOS","type":"一撃の契約","role":"oath","desc":"チャオスよ由来。一ストック一度、下必殺で契約破り。空振りでも消費。使用後は弱い反撃技に変わる。小型の一頭身。","color":"#f4d786","dark":"#947344","speed":5.8,"acc":0.79,"jump":11.3,"air":5.8,"airAcc":0.58,"gravity":0.42,"fall":14,"recover":15.8,"weight":0.81,"reach":0.91,"power":0.94,"style":"swift","airJumps":3,"airJump":7.8,"size":0.78},
+{"name":"OSY","type":"鉱晶工匠","role":"harvest","desc":"チャオスよ由来。地上下必殺で鉱晶採取、通常必殺で武器強化（2個）、横必殺は晶弾（2個）、空中下必殺で短命足場（1個）。","color":"#9bc9e4","dark":"#4c606e","speed":4.95,"acc":0.67,"jump":11.4,"air":5.1,"airAcc":0.48,"gravity":0.45,"fall":14.8,"recover":16,"weight":0.98,"reach":1.07,"power":0.98,"style":"balanced","airJumps":2,"airJump":8.5,"size":1.0}
 ];
 const RELAY_FORMS=[FIGHTERS[11],{...FIGHTERS[11],color:'#c8b288',dark:'#77634f',style:'balanced',speed:4.25,acc:.54,jump:10.6,air:4.15,airAcc:.34,gravity:.53,fall:16.4,recover:13.3,weight:1.01,reach:.93,power:.87,airJumps:2,airJump:7.7},{...FIGHTERS[11],color:'#93e3e0',dark:'#467985',style:'swift',speed:8.15,acc:1.12,jump:10.6,air:5.7,airAcc:.58,gravity:.48,fall:15.8,recover:13.8,weight:.78,reach:.86,power:.86,airJumps:2,airJump:7.0}];
 const RELAY_NAMES=['霧灯','錆筒','疾輪'];
@@ -83,6 +90,8 @@ NORMALS.push(tuneTable(NORMALS[3],1,.94,1.03,.94),tuneTable(NORMALS[6],1,1.04,1.
 LAUNCHES.push(tuneFlight(LAUNCHES[3],.98),tuneFlight(LAUNCHES[6],1.03),tuneFlight(LAUNCHES[9],.94));
 NORMALS.push(tuneTable(NORMALS[0],1,.90,.89,1.03),tuneTable(NORMALS[4],1,.99,.97,.94),tuneTable(NORMALS[9],2,1.01,1.02,1.07),tuneTable(NORMALS[3],2,.82,.83,.95),tuneTable(NORMALS[2],-1,.91,1.08,.91));
 LAUNCHES.push(tuneFlight(LAUNCHES[0],.89),tuneFlight(LAUNCHES[4],1.01),tuneFlight(LAUNCHES[9],1.03),tuneFlight(LAUNCHES[3],.86),tuneFlight(LAUNCHES[2],1.10));
+NORMALS.push(tuneTable(NORMALS[0],2,.67,.86,.80),tuneTable(NORMALS[4],-1,.94,1.01,.90),tuneTable(NORMALS[3],3,1.02,1.01,.97),tuneTable(NORMALS[6],2,.94,1.14,.97),tuneTable(NORMALS[2],1,.92,1.14,.90),tuneTable(NORMALS[9],1,.91,.84,1.04),tuneTable(NORMALS[7],2,.95,1.06,.95));
+LAUNCHES.push(tuneFlight(LAUNCHES[0],.83),tuneFlight(LAUNCHES[4],.98),tuneFlight(LAUNCHES[3],.95),tuneFlight(LAUNCHES[6],1.04),tuneFlight(LAUNCHES[2],.96),tuneFlight(LAUNCHES[9],.93),tuneFlight(LAUNCHES[7],.97));
 // TKH retains high payoff, but slow commitments are punishable.
 NORMALS[2]=Object.fromEntries(Object.entries(NORMALS[2]).map(([key,v])=>{let d=key.startsWith('h')?4:2;return [key,[v[0]+d,v[1],v[2]+d+2,v[3]*.90,v[4]*.90,v[5]*.91,v[6],v[7]]]}));
 const RELAY_NORMALS=[
@@ -150,7 +159,10 @@ function ledgeSweep(x0,y0,x1,y1,edge,top,side){
   let t0=(min-a)/d,t1=(max-a)/d;low=Math.max(low,Math.min(t0,t1));high=Math.min(high,Math.max(t0,t1));if(low>high)return false
  }return true
 }
-function fighter(i,type,x,y,lives){return {i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,recoveryUses:0,airSideUses:0,relay:0,relayLock:0,hover:0,chainCarry:null,companion:{split:false,x,y:y-35,cool:0,hp:18},item:false,buildLock:0,aura:0,auraLock:0,limitLock:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,spellMenu:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}}}
+function fighter(i,type,x,y,lives,secondary=false){const p={i,type,f:FIGHTERS[type],x,y,vx:0,vy:0,face:i? -1:1,ground:false,groundOn:null,jumps:FIGHTERS[type].airJumps,damage:0,lives,powerMeter:0,recoveryUses:0,airSideUses:0,relay:0,relayLock:0,hover:0,chainCarry:null,companion:{split:false,x,y:y-35,cool:0,hp:18},item:false,buildLock:0,aura:0,auraLock:0,limitLock:0,powerLastMove:null,powerLastMoveFrame:-999,powerRepeat:0,powerGroundStreak:0,powerGroundFrame:-999,inv:100,stun:0,attack:null,shield:100,guard:false,guardDelay:0,dodge:0,recovery:false,airDodge:false,drop:0,dropThrough:null,hold:null,heldBy:null,launch:null,grabImmune:0,charging:false,spell:0,spellMenu:0,energy:['ranged','command'].includes(FIGHTERS[type].role)?100:FIGHTERS[type].role==='phase'||FIGHTERS[type].role==='morph'?55:0,form:'base',morphLock:0,morphFlash:0,phase:"glide",throwAnim:null,ledge:null,ledgeLock:0,prev:blank(),observed:blank(),buffer:{},coyote:0,landing:0,guardAge:0,jumpCut:0,dead:0,aiTick:0,aiPlan:blank(),aiHold:0,hitFlash:0,combo:0,lastHit:0,lastCombo:-999,trail:[],stats:{hits:0,damage:0,blocks:0,parries:0,ko:0,maxCombo:0,heavyUsed:0,powerGained:0}};
+ p.secondary=secondary;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}
+ if(p.f.role==='dual'&&!secondary){p.twin=fighter(i,type,x+(i?38:-38),y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};p.twin.inv=p.inv}
+ return p}
 function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
 function stageGimmickState(m){
  if(!m.s.gimmicks)return;
@@ -162,7 +174,7 @@ function stageGimmickState(m){
   const ox=p.x,oy=p.y;p.stageIndex=i;p.previousY=oy;
   if(move){p.x=base.x+move[0]*wave;p.y=base.y+move[1]*wave;p.moving=true}
   if(vanish){p.disabled=phase>=VANISH_START;p.warning=phase>=VANISH_WARNING&&phase<VANISH_START}
-  for(const f of m.players)if(f.groundOn===p&&f.ground){
+  for(const f of m.players.flatMap(f=>f.twin?[f,f.twin]:[f]))if(f.groundOn===p&&f.ground){
    if(p.disabled){f.ground=false;f.groundOn=null;f.jumps=Math.min(f.jumps,f.f.airJumps)}
    else{f.x+=p.x-ox;f.y+=p.y-oy}
   }
@@ -372,6 +384,61 @@ function move(p,kind,dir,face,command){
   }
  }
  if(role==='martial'&&kind==='attack'&&command==='electric')Object.assign(a,{dir:'side',label:'秘伝・雷環拳',start:4,active:4,end:30,r:35,reachOffset:9,dmg:11,k:7.8,growth:.10,angle:-1.35,angleHigh:-1.48,flight:'lift'});
+ if(kind==='special'&&['dual','flameform','relic','limitblade','threshold','oath','harvest'].includes(role)){
+  const shot=(label,dmg,k,extra={})=>Object.assign(a,{label,start:10,active:1,end:30,r:0,projectile:true,boltSpeed:8,boltRadius:10,boltLife:72,dmg,k,growth:.075,...extra});
+  const blow=(label,start,active,end,r,dmg,k,extra={})=>Object.assign(a,{label,start,active,end,r,dmg,k,growth:.095,projectile:false,...extra});
+  const utility=(label,action,start=12,end=30,extra={})=>blow(label,start,1,end,0,0,0,{action,...extra});
+  const rise=(label,dmg=8,k=7,lift=.92)=>blow(label,6,10,34,36,dmg,k,{recoverMode:'arc',lift,drift:4.7});
+  if(role==='dual'){
+   if(dir==='neutral')shot('通常必殺・糸環',4.5,3.4,{boltSpeed:8,boltStyle:'disc'});
+   if(dir==='side')blow('横必殺・操糸斬',8,6,27,30,5.2,4.4,{reachOffset:12,specialStyle:'blade'});
+   if(dir==='up')rise('上必殺・糸昇り',5,5.4,.92);
+   if(dir==='down')utility('下必殺・糸寄せ','twinRecall',8,24);
+  }
+  if(role==='flameform'){
+   if(dir==='neutral')shot(command==='double'?'秘伝・双焔陣':command==='ember'?'秘伝・灼熱晶弾':command==='orb'?'秘伝・火紋弾':'通常必殺・灯弾',command==='double'?15:command==='ember'?12:command==='orb'?9:6.5,command==='double'?8.8:command==='ember'?7:5.2,{boltStyle:command==='double'?'fieldSeed':'ember',boltRadius:command==='double'?19:command==='ember'?15:9,boltSpeed:command==='double'?6:9,start:command==='double'?17:command==='ember'?13:8});
+   if(dir==='side')blow('横必殺・火輪蹴',8,9,31,38,9,7,{dash:5.7});
+   if(dir==='up')rise(command==='rise'?'秘伝・焔昇拳':'上必殺・火柱拳',command==='rise'?12:8,command==='rise'?9:7,1.04);
+   if(dir==='down')blow('下必殺・残火の構え',7,11,36,0,0,0,{counter:true});
+  }
+  if(role==='relic'){
+   if(dir==='neutral')shot('通常必殺・銀片弾',8,5.6,{stockCost:1,boltStyle:'return'});
+   if(dir==='side')shot('横必殺・封函爆弾',13,8.5,{stockCost:2,boltStyle:'bomb',boltVy:-3,boltGravity:.2,boltLife:65});
+   if(dir==='up')rise('上必殺・遺物の翼',7.4,6.7,1.02);
+   if(dir==='down')shot('下必殺・古灯の陣',4,3.2,{stockCost:1,boltStyle:'fieldSeed',boltSpeed:4,boltVy:2,boltGravity:.13});
+   if(a.stockCost>(p.relic??6))utility(a.label+'・残数なし','empty',5,20,{stockCost:0});
+  }
+  if(role==='limitblade'){
+   const full=(p.limit||0)>=100&&dir!=='down';
+   if(dir==='neutral')shot(full?'臨界・月断波':'通常必殺・月刃弾',full?16:7,full?10:5.2,{boltStyle:'ray',boltSpeed:full?14:9,boltRadius:full?18:8});
+   if(dir==='side')blow(full?'臨界・断月連斬':'横必殺・月裂斬',full?7:9,full?10:6,full?33:31,45,full?17:9,full?10.2:6.4,{reachOffset:full?30:15,specialStyle:'blade'});
+   if(dir==='up')rise(full?'臨界・月昇天':'上必殺・月昇斬',full?14:8,full?9.5:7,full?1.16:.91);
+   if(dir==='down')utility('下必殺・臨界蓄積','limitCharge',8,52);
+   if(full)a.limitSpend=true;
+  }
+  if(role==='threshold'){
+   if(dir==='neutral')shot('通常必殺・異界胞子',7,5,{boltGravity:.15,boltVy:-2,boltStyle:'ember'});
+   if(dir==='side')blow('横必殺・棘殻衝撃',12,7,36,47,10,7,{reachOffset:9});
+   if(dir==='up')rise('上必殺・触腕跳躍',9,7.8,1.02);
+   if(dir==='down'){if(p.damage>=100&&!p.awakeLock)blow('覚醒・虚空絶叫',13,8,43,70,17,12,{awakening:true,growth:.13,angle:-.65});else blow('下必殺・殻の防壁',7,13,39,0,0,0,{counter:true})}
+  }
+  if(role==='oath'){
+   if(dir==='neutral')shot('通常必殺・日輪粒',6,4.5,{boltStyle:'disc'});
+   if(dir==='side')blow('横必殺・星殻回転',7,8,29,31,7.5,6,{specialStyle:'spin',dash:5});
+   if(dir==='up')rise('上必殺・日輪跳ね',7,6.6,.98);
+   if(dir==='down'){if(p.oathReady!==false)blow('契約破り・一閃',16,5,50,49,21,13,{oathSpend:true,growth:.15,specialStyle:'fist',angle:-.42});else blow('下必殺・残響拳',12,5,34,31,5.5,4.5)}
+  }
+  if(role==='harvest'){
+   if(dir==='neutral')utility('通常必殺・晶刃鍛造','forgeOre',12,31,{oreCost:2});
+   if(dir==='side')shot('横必殺・鉱晶弾',9,6.7,{oreCost:2,boltStyle:'ember',boltRadius:13});
+   if(dir==='up')rise('上必殺・晶翼昇降',8,7.2,1.03);
+   if(dir==='down'){if(air)utility('下必殺・鉱晶足場','oreBuild',9,26,{oreCost:1});else utility('下必殺・鉱晶採取','mineOre',17,36)}
+   if(a.oreCost>(p.ore??2))utility(a.label+'・鉱晶不足','empty',5,20,{oreCost:0});
+  }
+ }
+ if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))Object.assign(a,{dir:'side',label:command==='heel'?'秘伝・反転蹴':'秘伝・焔閃拳',start:5,active:4,end:30,r:34,reachOffset:9,dmg:10,k:7.1,growth:.1,angle:-1.25,angleHigh:-1.4,flight:'lift'});
+ if(role==='harvest'&&p.forge>0&&['attack','heavy'].includes(kind)){a.dmg*=1.18;a.k*=1.13;a.growth*=1.10;a.r*=1.13;a.label+='・晶刃'}
+ if(role==='dual'&&p.secondary&&kind==='grab')Object.assign(a,{kind:'attack',start:7,active:5,end:26,r:24,dmg:4,k:3.5,growth:.04,angle:-.8,label:'補助・拘束突き'});
  if(kind==='special'&&dir==='up'&&a.r>0){
   // Recovery and air-use limits stay unchanged; only contact/launch changes.
   const multi=role==='wing'||role==='trap'||role==='phase'||role==='chain';
@@ -440,11 +507,11 @@ function aerialContact(p,a,o){
  if(a.meteor&&!a.meteor.front&&!a.meteor.recovery)return {a:{...a,label:a.label+'・かすり',dmg:a.dmg*.68,k:a.k*.62,growth:a.growth*.62,flight:'arc',angle:-.52,angleHigh:-.31},h};
  return {a,h}
 }
-function hurtbox(p){let h=p.f.style==='heavy'?59:p.f.style==='swift'?53:56,r=p.f.style==='heavy'?20:p.f.style==='swift'?15:17;return {x:p.x,top:p.y-h+r,bottom:p.y-r,r}}
+function hurtbox(p){let h=(p.f.style==='heavy'?59:p.f.style==='swift'?53:56)*(p.f.size||1),r=(p.f.style==='heavy'?20:p.f.style==='swift'?15:17)*(p.f.size||1);return {x:p.x,top:p.y-h+r,bottom:p.y-r,r}}
 function touches(h,p){let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(h.x-b.x,h.y-py)<=h.r+b.r}
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
- if(p.f.role==='martial'){
+ if(['martial','flameform'].includes(p.f.role)){
   p.cmdFrame=(p.cmdFrame||0)+1;p.cmdHistory=(p.cmdHistory||[]).filter(v=>p.cmdFrame-v.t<=29);
   if(!p.cmdHistory.length)p.cmdFace=p.face;
   const x=Math.abs(input.x)>.35?sign(input.x)*p.cmdFace:0,y=Math.abs(input.y)>.35?sign(input.y):0,n=5+x-3*y;
@@ -453,9 +520,9 @@ function captureInput(p,input){
 
  for(let k of actions)if(input.pulses?.includes(k)||input[k]&&!p.observed[k]){
   const q=p.buffer[k]={ttl:BUFFER,x:input.dirs?.[k]?.x??input.x,y:input.dirs?.[k]?.y??input.y};
-  if(p.f.role==='martial'&&['special','attack'].includes(k)&&p.cmdHistory.length){
+  if(['martial','flameform'].includes(p.f.role)&&['special','attack'].includes(k)&&p.cmdHistory.length){
    const seq=p.cmdHistory.map(v=>v.n).join(''),age=p.cmdFrame-p.cmdHistory.at(-1).t;
-   if(age<=5){q.command=k==='attack'&&seq.endsWith('623')&&age<=2?'electric':k==='special'?(seq.endsWith('41236')?'ember':seq.endsWith('623')?'rise':seq.endsWith('236')?'orb':null):null;q.commandFace=p.cmdFace;if(q.command)p.cmdHistory=[]}
+   if(age<=5){q.command=p.f.role==='flameform'&&k==='special'&&seq.endsWith('236236')?'double':p.f.role==='flameform'&&k==='attack'&&seq.endsWith('214')?'heel':k==='attack'&&seq.endsWith('623')&&age<=2?'electric':k==='special'?(seq.endsWith('41236')?'ember':seq.endsWith('623')?'rise':seq.endsWith('236')?'orb':null):null;q.commandFace=p.cmdFace;if(q.command)p.cmdHistory=[]}
   }
  }
  // Holding the light attack while airborne in hitstun queues one escape attempt.
@@ -539,7 +606,10 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
   if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}else{def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,Math.round(clamp(12+a.dmg*.65,14,22)))}return true
  }
  let trueCombo=def.stun>0&&m.frame-att.lastHit<90;if(a.chain&&att.attack===a)a.confirmed=true;
- def.damage+=a.dmg;if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a),power=L.power;
+ def.damage+=a.dmg;
+ if(att.f.role==='limitblade')att.limit=clamp((att.limit||0)+a.dmg*1.4,0,100);
+ if(def.f.role==='limitblade')def.limit=clamp((def.limit||0)+a.dmg*.9,0,100);
+ if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a),power=L.power;
  if(L.comboLift>0&&trueCombo&&att.combo>=2)L.stun=Math.max(12,L.stun-Math.round(Math.min(12,(att.combo-1)*3)*L.comboLift));
  def.launch=L;def.vx=L.vx;def.vy=L.vy;def.hover=0;def.chainCarry=a.chainLink&&!chainLast(a)&&att.attack===a?{owner:att.i,id:a.chainId??(a.chainId=m.frame)}:null;
  if(!L.sliding){if(def.ground)def.jumps=Math.min(def.jumps,def.f.airJumps);def.ground=false;def.groundOn=null}
@@ -550,8 +620,8 @@ function applyHit(m,att,def,a,point){if(!eligible(def))return false;
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
-function ko(m,p){if(p.dead||p.lives<=0)return;m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
+function respawn(m,p){if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=pl.x+pl.w*(p.i?.73:.27);p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'&&p.i===1?m.training.damage:0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.lives=0;p.attack=null;notify(m,'B人形 離脱');return}if(p.twin){p.twin.dead=9999;p.twin.lives=0;p.twin.attack=null;}m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  m.players[1-p.i].stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=m.players[1-p.i].lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
 function cpu(m,p,o,level){
@@ -616,6 +686,7 @@ function updatePlayer(m,p,input){
  if(p.dead){if(p.dead<9999&&!--p.dead)respawn(m,p);return}
  const coursePrevX=p.x,coursePrevY=p.y;if(p.wallKickLock>0)p.wallKickLock--;
  if(p.lives<=0)return;
+ if(p.awakeLock>0)p.awakeLock--;if(p.forge>0)p.forge--;if(p.attack?.action==='limitCharge'&&p.attack.t>=p.attack.start&&p.attack.t<p.attack.end-6&&!p.stun)p.limit=clamp((p.limit||0)+1.45,0,100);
  for(const k of ['relayLock','buildLock','auraLock','limitLock','shadowLock'])if(p[k]>0)p[k]--;
  if(p.aura>0)p.aura--;
  if(p.f.role==='duet'){
@@ -653,12 +724,13 @@ function updatePlayer(m,p,input){
   }else p.guard=false;
   let kind=pressed('grab')&&p.ground?'grab':pressed('special')?'special':pressed('heavy')?'heavy':pressed('attack')?'attack':null;
   if(kind&&!p.dodge&&(!p.guard||kind==='grab')){let q=consume(kind);dir=direction(q.x,q.y);
-   if(q.command)dir=q.command==='rise'?'up':q.command==='electric'?'side':'neutral';
+   if(q.command)dir=q.command==='rise'?'up':['electric','heel'].includes(q.command)?'side':'neutral';
    if(!q.command&&kind==='attack'&&!p.ground&&dir==='side'&&q.x*p.face<0)dir='back';
    if(!q.command&&kind==='attack'&&p.ground&&dir==='side'&&Math.abs(p.vx)>p.f.speed*.72)dir='dash';
    if(q.command)p.face=q.commandFace;else if(q.x&&dir!=='back'&&Math.abs(q.x)>.36&&(p.ground||kind==='special'))p.face=sign(q.x);
    if(!(kind==='special'&&dir==='up'&&p.recovery&&!p.ground&&(p.f.role!=='chain'||p.recoveryUses>=2))&&!(kind==='special'&&dir==='side'&&p.f.role==='chain'&&!p.ground&&p.airSideUses>=2)){
-    p.guard=false;if(p.glide)p.glide=0;p.attack=move(p,kind,dir,p.face,q.command);if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){chargeHeavy(p.attack,p.powerMeter);p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
+    p.guard=false;if(p.glide)p.glide=0;p.attack=move(p,kind,dir,p.face,q.command);
+    const special=p.attack;if(special.stockCost)p.relic=Math.max(0,p.relic-special.stockCost);if(special.oreCost)p.ore=Math.max(0,p.ore-special.oreCost);if(special.limitSpend)p.limit=0;if(special.awakening)p.awakeLock=180;if(special.oathSpend)p.oathReady=false;if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){chargeHeavy(p.attack,p.powerMeter);p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
     if(kind==='special'&&dir==='up'){p.hover=0;p.ground=false;p.groundOn=null;p.recovery=true;p.recoveryUses++;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.jumps=0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
     if(kind==='special'&&dir==='down'&&p.attack.dropSlam&&p.ground){p.ground=false;p.groundOn=null;p.vy=-6.5;p.jumps=Math.min(p.jumps,p.f.airJumps)}else if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action&&!p.attack.counter)p.vy=p.attack.dropSlam?1:9;
@@ -727,6 +799,11 @@ function setMorph(m,p,form,manual=true){
 }
 function executeAction(m,p,a){
  switch(a.action){
+ case 'twinRecall':{const owner=m.players[p.i],q=owner.twin;if(q&&!q.dead&&!q.stun&&!q.attack){q.vx=clamp((owner.x-q.x)*.13,-8,8);q.vy=Math.min(q.vy,-4);}break}
+ case 'limitCharge':notify(m,'臨界蓄積');break;
+ case 'mineOre':if(p.ground){p.ore=Math.min(8,p.ore+1);notify(m,'鉱晶 +1');burst(m,p.x,p.y-10,p.f.color,8)}break;
+ case 'forgeOre':p.forge=480;notify(m,'晶刃・8秒');break;
+ case 'oreBuild':{if(!p.ground&&!p.buildLock){const x=p.x-42,y=p.y+12;if(!m.stage.platforms.some(t=>x<t.x+t.w&&x+84>t.x&&Math.abs(t.y-y)<20)){m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);m.stage.platforms.push({x,y,w:84,h:9,tempOwner:p.i,life:120});p.buildLock=180;notify(m,'鉱晶足場')}}break}
  case 'glide':if(!p.ground&&!p.glideUsed){p.glide=110;p.glideUsed=true;p.vy=1;notify(m,'風帆展開')}break;
  case 'shadow':if(!p.shadowLock){p.shadowLock=150;p.inv=Math.max(p.inv,14);p.vx=a.face*8;notify(m,'影抜け')}break;
  case 'split':{let q=p.companion;if(q.cool){notify(m,'灯霊 回復中');break}q.split=!q.split;q.x=p.x+p.face*46;q.y=p.y-39;notify(m,q.split?'灯霊分離':'灯霊合流');break}
@@ -777,12 +854,13 @@ function combat(m){
    let own=p.attack;if(own?.kind==='attack'&&own.t>=own.start+2&&own.t<own.start+own.active+2&&!own.echoed&&eligible(o)&&touches({x:q.x,y:q.y,r:24},o)){own.echoed=true;hits.push({p,o,a:{kind:'special',remote:true,dir:'neutral',face:sign(o.x-q.x),dmg:3.1,k:2.8,growth:.025,angle:-.85,label:'灯霊追撃'},h:{x:q.x,y:q.y,r:24}})}
   }
  }
- for(const p of m.players){let a=p.attack;if(p.dead||p.heldBy!==null||p.hold||!a||a.t<a.start||a.t>=a.start+a.active)continue;let o=m.players[1-p.i];
+ for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){let a=p.attack;if(p.dead||p.heldBy!==null||p.hold||!a||a.t<a.start||a.t>=a.start+a.active)continue;let o=m.players[1-p.i];
   if(a.action&&!a.spawned){a.spawned=true;executeAction(m,p,a)}
   if(a.projectile&&!a.spawned){a.spawned=true;if(a.throwItem)p.item=false;let q=a.fromCompanion&&p.companion&&!p.companion.cool?p.companion:null;m.bolts.push({x:q?q.x+a.face*12:p.x+a.face*27,y:q?q.y:p.y-24,vx:(a.boltSpeed||8.7)*a.face,vy:a.boltVy||0,gravity:a.boltGravity||0,style:a.boltStyle||'',r:a.boltRadius||9,homing:a.homing||0,life:a.boltLife||85,p:p.i,a:{...a,kind:'special',remote:true}});tone(480,.09,'sine',.04)}
   if(a.repeatEvery&&(a.t-a.start)%a.repeatEvery===0)a.hit.clear();
   if(p.i===0&&a.r&&a.dmg>0&&a.kind!=='grab'){hitCourseTargets(m,hitbox(p,a),p.x,p.y-25);let sweet=meteorBox(p,a);if(sweet&&a.t<a.start+a.meteor.frames)hitCourseTargets(m,sweet,p.x,p.y-25)}
   if(a.r&&!a.hit.has(o.i)&&eligible(o)){let contact=aerialContact(p,a,o);if(contact)hits.push({p,o,...contact})}
+  if(a.r&&a.kind!=='grab'&&o.twin&&eligible(o.twin)&&!a.hit.has('twin'+o.i)){let contact=aerialContact(p,a,o.twin);if(contact)hits.push({p,o:o.twin,...contact})}
  }
  // Gather all contacts first; attacks that meet on the same frame can trade.
  // A blocked or parried strike is resolved using the defender state at contact.
@@ -795,14 +873,15 @@ function combat(m){
   if(b.style==='field'){if(b.life>0&&b.life%11===0&&eligible(o)&&touches({x:b.x,y:b.y-22,r:30},o))hits.push({p,o,a:{...b.a,face:sign(o.x-b.x)},h:{x:b.x,y:b.y-22,r:30},b});continue}
   if(b.style==='fieldSeed'&&(terrain||b.life===0||eligible(o)&&touches(h,o))){b.style='field';b.vx=b.vy=b.gravity=0;b.life=45;b.r=29;if(terrain)b.y=terrain.y-3;burst(m,b.x,b.y,p.f.color,12);continue}
   if(terrain){b.life=0;continue}if(b.life>0&&o.f.role==='duet'&&o.companion.split&&!o.companion.cool&&Math.hypot(o.companion.x-clamp(o.companion.x,Math.min(prev,b.x),Math.max(prev,b.x)),o.companion.y-b.y)<b.r+12){let q=o.companion;q.hp-=b.a.dmg;b.life=0;if(q.hp<=0){q.cool=210;q.split=false;notify(m,'灯霊休止')}continue}if(b.life>0&&eligible(o)&&touches(h,o))hits.push({p,o,a:b.a,h,b})
+  else if(b.life>0&&o.twin&&eligible(o.twin)){const ht={...h,x:clamp(o.twin.x,Math.min(prev,b.x),Math.max(prev,b.x))};if(touches(ht,o.twin))hits.push({p,o:o.twin,a:b.a,h:ht,b})}
  }
  // A simultaneous strike beats a grab; simultaneous grabs clash.
  tickTraps(m,hits);let grabs=hits.filter(h=>h.a.kind==='grab');
  if(grabs.length===2){for(const h of grabs){h.p.attack=null;h.p.stun=12;h.p.vx=-h.a.face*4}notify(m,'GRAB CLASH!')}
- for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&(grabs.length===2||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;if(applyHit(m,p,o,a,h)){if(b){if(b.style!=='field')b.life=0;}else if(a.hit)a.hit.add(o.i)}}
+ for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&(grabs.length===2||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;const beforeHits=p.stats.hits,beforeDamage=p.stats.damage;if(applyHit(m,p,o,a,h)){if(b){if(b.style!=='field')b.life=0;}else if(a.hit)a.hit.add(o.secondary?'twin'+o.i:o.i);if(p.secondary){const owner=m.players[p.i];owner.stats.hits+=p.stats.hits-beforeHits;owner.stats.damage+=p.stats.damage-beforeDamage;owner.stats.maxCombo=Math.max(owner.stats.maxCombo,p.stats.maxCombo)}}}
  if(hits.length===2&&hits.every(h=>!h.b&&!h.trap)&&hits[0].p===hits[1].o&&hits[1].p===hits[0].o)notify(m,'TRADE!')
  m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<courseWidth(m)+60);
- for(const p of m.players){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}
+ for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}
 }
 // Solo course shares movement and landing physics, but never counts as a fight.
 const ATHLETIC_COURSES=[
@@ -878,6 +957,7 @@ function newAthleticMatch(s){
   // Long walkway starts near its left edge. Other courses retain their spawn.
   p.x=70;p.companion.x=p.x-28;notify(m,'右へ進もう！');
  }else notify(m,'光る足場へ！');
+ if(p.twin){p.twin.x=p.x-25;p.twin.y=p.y;p.twin.ground=true;p.twin.groundOn=p.groundOn;p.twin.inv=0}
  return m
 }
 function courseHeight(m){return m.course?.height||H}
@@ -969,7 +1049,7 @@ function updateCourseHazards(m){
 function retryCourseCheckpoint(m){
  const p=m.players[0],course=m.course,gate=course.next-1;
  const pl=course.targets?m.stage.platforms.find(t=>t.courseId===course.checkpoint.id):m.stage.platforms.find(t=>t.courseGate===gate);
- respawn(m,p);p.x=course.targets?clamp(course.checkpoint.x,pl.x+12,pl.x+pl.w-12):pl.x+Math.min(45,pl.w*.35);p.y=pl.y;p.ground=true;p.groundOn=pl;p.jumps=p.f.airJumps+1;p.inv=90;p.wallContact=null;p.wallKickLock=0;
+ respawn(m,p);p.x=course.targets?clamp(course.checkpoint.x,pl.x+12,pl.x+pl.w-12):pl.x+Math.min(45,pl.w*.35);p.y=pl.y;p.ground=true;p.groundOn=pl;p.jumps=p.f.airJumps+1;p.inv=90;p.wallContact=null;p.wallKickLock=0;if(p.twin){p.twin.x=p.x-25;p.twin.y=p.y;p.twin.ground=true;p.twin.groundOn=pl;p.twin.inv=p.inv}
  m.bolts=[];m.traps=[];m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner===undefined);course.falls++;m.frame+=120;notify(m,'チェックポイントから再開 +2秒');
 }
 function advanceAthletic(m){
@@ -988,16 +1068,17 @@ function advanceAthletic(m){
  if(course.next>course.total){course.finished=true;m.over=true;m.winner=0;m.reason='全チェックポイント通過！';notify(m,'COURSE CLEAR!')}
  else{notify(m,'CHECKPOINT '+(course.next-1)+' / '+course.total);burst(m,p.x,p.y-10,'#ffe09b',10)}
 }
+function twinInput(input){return {...blank(),...(input.twin||input),x:input.x,y:input.y,twin:undefined}}
 function step(m,inputs){
- if(m.over)return;for(let i=0;i<2;i++)captureInput(m.players[i],inputs[i]);if(m.count>0){m.count--;for(const p of m.players)ageInput(p);return}if(m.freeze){m.freeze--;return}m.frame++;
+ if(m.over)return;for(let i=0;i<2;i++){const p=m.players[i];captureInput(p,inputs[i]);if(p.twin&&!p.twin.dead)captureInput(p.twin,twinInput(inputs[i]));}if(m.count>0){m.count--;for(const p of m.players){ageInput(p);if(p.twin)ageInput(p.twin)}return}if(m.freeze){m.freeze--;return}m.frame++;
  if(m.s.mode!=='training'&&--m.left<=0){let a=m.players[0],b=m.players[1];m.winner=a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage!==b.damage?(a.damage<b.damage?0:1):-1;m.over=true;m.reason='タイムアップ';return}
  m.stage.platforms=m.stage.platforms.filter(pl=>pl.tempOwner===undefined||--pl.life>0);stageGimmickState(m);updateTargetPlatforms(m);
  updateGrabs(m,inputs);
  for(const def of m.players){let link=def.chainCarry;if(!link)continue;let att=m.players[link.owner],a=att.attack;if(!a?.chainLink||a.chainId!==link.id||a.t>=a.start+a.active||att.dead||def.dead||!def.stun||def.heldBy!==null||Math.hypot(att.x-def.x,att.y-def.y)>90){def.chainCarry=null;continue}let v=chainVelocity(att,def,a);def.vx=v.vx;def.vy=v.vy}
- for(let i=0;i<2;i++)updatePlayer(m,m.players[i],inputs[i]);bumpStageMobs(m);
+ for(let i=0;i<2;i++){const p=m.players[i];updatePlayer(m,p,inputs[i]);if(p.twin&&!p.dead&&!p.twin.dead)updatePlayer(m,p.twin,twinInput(inputs[i]));}bumpStageMobs(m);
  if(!m.over){updateCourseHazards(m);combat(m)}if(m.eventTimer>0)m.eventTimer--;m.shake*=.82;
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});if(m.course)advanceAthletic(m);
 }
 
 export {FIGHTERS, STAGES, HIDDEN_FIGHTERS, challengeReady, newMatch, step, blank, cpu, NORMALS, LAUNCHES, NOVA_BEAST, NOVA_BEAST_NORMALS, NOVA_BEAST_FLIGHT};
-export const GAME_VERSION="0.46.0";
+export const GAME_VERSION="0.47.0";
