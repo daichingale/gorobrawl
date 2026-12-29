@@ -113,6 +113,12 @@ let dual=GameRoom.prototype.take.call(probe,seat);assert(dual.pulses.includes('a
 
 const arenaEnv={PAGES_ORIGIN:env.PAGES_ORIGIN};arenaEnv.GATE=NS(DailyGate,arenaEnv);arenaEnv.ROOMS=NS(GameRoom,arenaEnv);
 const arenaReq=q=>new Request('https://example.workers.dev/arena/room'+q,{headers:{Upgrade:'websocket',Origin:arenaEnv.PAGES_ORIGIN}});
+// Fill the legacy counters before using ARENA: public edition must not depend on them.
+const arenaLegacyGate=arenaEnv.GATE.get('daily-utc');
+for(let i=0;i<40;i++)assert((await arenaLegacyGate.fetch('https://internal/create',{method:'POST'})).ok);
+for(let i=0;i<30;i++)assert((await arenaLegacyGate.fetch('https://internal/match',{method:'POST'})).ok);
+assert.equal((await arenaLegacyGate.fetch('https://internal/create',{method:'POST'})).status,429);
+assert.equal((await arenaLegacyGate.fetch('https://internal/match',{method:'POST'})).status,429);
 const arenaA=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
 const arenaCode=last(arenaA,'room').room.code;
 assert.equal((await worker.fetch(req('?code='+arenaCode),arenaEnv)).status,404);
@@ -134,6 +140,14 @@ await send(arenaRoom,arenaA,{type:'chat',text:'対戦中よろしく！'});asser
 await send(arenaRoom,arenaA,{type:'chat',text:'連投'});assert.equal(last(arenaB,'chat').text,'対戦中よろしく！');
 await send(arenaRoom,arenaB,{type:'chat',text:'ありがとう！'});assert.equal(last(arenaA,'chat').text,'ありがとう！');
 pass('Arena seated players can chat during battle, cooldown still applies');
+
+// Repeated matches continue beyond the previous 30/day threshold without a daily gate.
+arenaRoom.finish(0,'test');
+for(let i=0;i<34;i++){await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running(), 'Arena rematch '+(i+1));arenaRoom.stopTimer();arenaRoom.finish(i%2,'test')}
+const arenaHealth=await(await worker.fetch(new Request('https://example.workers.dev/arena/health'),arenaEnv)).json();
+assert.equal(arenaHealth.publicMatchCap,null);assert.equal(arenaHealth.publicRoomCap,null);
+pass('Arena supports creation and 35 matches with legacy daily gates exhausted');
+
 await arenaRoom.webSocketClose(arenaA.peer,1000,'test');await arenaRoom.webSocketClose(arenaB.peer,1000,'test');
 arenaRoom.meta.emptySince=Date.now()-2*24*60*60*1000;await arenaRoom.saveMeta();
 const arenaBack=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;assert(arenaBack);assert.equal(last(arenaBack,'room').room.code,arenaCode);
