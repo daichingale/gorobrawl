@@ -124,8 +124,9 @@ const arenaCode=last(arenaA,'room').room.code;
 assert.equal((await worker.fetch(req('?code='+arenaCode),arenaEnv)).status,404);
 const arenaB=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
 const arenaRoom=arenaEnv.ROOMS.objects.get('arena:'+arenaCode).instance;
-await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6});
-await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17});
+await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6,avatar:6});
+await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17,avatar:0});
+assert.equal(arenaRoom.seats[0].avatar,6);assert.equal(arenaRoom.seats[1].avatar,0);
 assert.equal(arenaRoom.seats[0].fighter,6);assert.equal(arenaRoom.seats[1].fighter,17);
 await send(arenaRoom,arenaA,{type:'profile',avatar:12});assert.equal(arenaRoom.seats[0].avatar,12);
 assert.equal((await worker.fetch(new Request('https://example.workers.dev/arena/health'),arenaEnv)).status,200);
@@ -135,7 +136,12 @@ assert.equal((await arenaAccount('/account',{action:'get',key:arenaProfile.key})
 assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile.key})).status,200);
 pass('Arena room and account isolation, all fighters available for guests');
 
+const arenaWatcher=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
 await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
+await send(arenaRoom,arenaWatcher,{type:'profile',avatar:24});assert.equal(arenaRoom.members.get(arenaWatcher.peer).avatar,24);
+await send(arenaRoom,arenaA,{type:'profile',avatar:3});assert.equal(arenaRoom.seats[0].avatar,12);
+await arenaRoom.webSocketClose(arenaWatcher.peer,1000,'test');
+pass('Arena automatic and manual avatar sync, spectator changes during battle');
 await send(arenaRoom,arenaA,{type:'chat',text:'対戦中よろしく！'});assert.equal(last(arenaB,'chat').text,'対戦中よろしく！');
 await send(arenaRoom,arenaA,{type:'chat',text:'連投'});assert.equal(last(arenaB,'chat').text,'対戦中よろしく！');
 await send(arenaRoom,arenaB,{type:'chat',text:'ありがとう！'});assert.equal(last(arenaA,'chat').text,'ありがとう！');
