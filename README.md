@@ -1,8 +1,8 @@
 # BRAWL ARENA
 
-GOROBRAWLとは別の一般向けエディションです。公開先は既存Workerの `/arena/`。ルームとログインキーのデータを別名前空間に分けています。全25体をゲストのまま選択でき、元版の解放条件や連携トークンは不要です。CPU、ローカル2人対戦、練習、アスレチック、オンライン・観戦が利用できます。無料枠の利用量制限は元版と共有し、追加の有料サービスは使いません。
+GOROBRAWLとは別の一般向けエディションです。公開先は既存Workerの `/arena/`。ルームとログインキーのデータを別名前空間に分けています。全25体をゲストのまま選択でき、元版の解放条件や連携トークンは不要です。CPU、ローカル2人対戦、練習、アスレチック、オンライン・観戦が利用できます。Arenaだけ日次の部屋作成・対戦回数制限を撤廃しました。Cloudflare Workers Freeのプラットフォーム上限は別途適用されます。課金登録・有料プランへの変更は行いません。
 
-ビルド: `npm run build`（`public/arena/index.html`生成）。検証: `node tests/arena-smoke.cjs public/arena/index.html`、`node tests/cloud.test.mjs`。
+ビルド: `npm run build`（`public/arena/index.html`生成）。検証: `node tests/arena-smoke.cjs public/arena/index.html`、`node tests/cloud.test.mjs`。横画面のブラウザ検証（Chromiumが必要）: `node tests/arena-landscape.cjs`。
 
 # GOROBRAWL 0.31.0
 
