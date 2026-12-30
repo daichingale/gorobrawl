@@ -1,8 +1,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const no=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:no})},{get:(o,p)=>p==='roundRect'?undefined:p in o?o[p]:no,set:(o,p,v)=>(o[p]=v,true)});
-let el=()=>({style:{setProperty:no},dataset:{},classList:{toggle:no,add:no,remove:no,contains:()=>false},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},setAttribute:no,appendChild:no,querySelector:()=>el(),getContext:()=>ctx,value:'0',getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:no});
+let el=()=>({style:{setProperty:no},dataset:{},classList:{toggle:no,add:no,remove:no,contains:()=>false},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},setAttribute:no,appendChild:no,querySelector:()=>el(),getContext:()=>ctx,value:'0',getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:no,open:false,showModal(){this.open=true},close(){this.open=false}});
 let touchButtons=['attack','heavy','special','jump','guard','grab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
-assert.equal(E.FIGHTERS.length,25);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);
+assert.equal(E.FIGHTERS.length,25);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
 const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,25);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
 assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
 for(let i=0;i<25;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%25,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,0,2),E.cpu(m,1,2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
@@ -31,3 +31,14 @@ assert.equal(socketSends.at(-1).avatar,0);assert.equal(saved.get('brawlarena.ava
 vm.runInContext("$('lobbyAvatar').value='auto';$('lobbyAvatar').onchange();onlineSeat=0;$('onlineFighter').value='24';$('onlineFighter').onchange()",context);
 assert.equal(saved.has('brawlarena.avatar'),false);assert.deepEqual(socketSends.at(-1),{type:'seat',seat:0,fighter:24,avatar:24});assert.equal(saved.get('brawlarena.onlineFighter'),'24');
 console.log('PASS ARENA: automatic avatar, explicit fighter 0 override, return to automatic and seat synchronization');
+
+vm.runInContext("scene='menu';pickArenaFighter(18)",context);
+assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'双葉');assert(IDs.fighterDetail.textContent.includes('B人形'));assert.equal(IDs.moveGuide.open,false);assert(IDs.moveTable.innerHTML.includes('<table>'));
+vm.runInContext("closeArenaFighter();scene='lobby';$('onlineFighter').value='13';$('onlineFighter').onchange()",context);
+assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'響');assert.equal(IDs.fighterDetail.textContent,vm.runInContext('FIGHTERS[13].desc',context));
+vm.runInContext("closeArenaFighter();$('arenaOnlineFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'響');
+vm.runInContext("closeArenaFighter();$('practiceFighter').value='9';$('arenaPracticeFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterTitle.textContent,'蒼羽');assert.equal(IDs.arenaFighterDialog.open,true);
+vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);assert.equal(IDs.arenaFighterDialog.open,false);
+vm.runInContext("scene='menu'",context);
+for(let i=0;i<25;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
+console.log('PASS ARENA: all 25 fighter detail dialogs, roster and online access, move guide, close and game guard');
