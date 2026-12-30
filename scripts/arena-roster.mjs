@@ -1,0 +1,87 @@
+// Append-only Arena roster. The first 25 IDs remain stable for saves and rooms.
+// The same transform feeds the browser and the authoritative online engine.
+const b=(label,start,active,end,r,dmg,k,extra={})=>({label,start,active,end,r,dmg,k,projectile:false,growth:.075,angle:-.45,flight:'arc',...extra});
+const shot=(label,start,end,speed,dmg,k,extra={})=>b(label,start,1,end,0,dmg,k,{projectile:true,boltSpeed:speed,boltLife:65,boltRadius:9,...extra});
+const up=(label,r,dmg,k,lift,drift,extra={})=>b(label,5,10,33,r,dmg,k,{recoverMode:'arc',lift,drift,angle:-1.4,...extra});
+const down=(label,action,start=8,end=30)=>b(label,start,1,end,0,0,0,{action});
+const counter=(label,start=6,active=12,end=38)=>b(label,start,active,end,0,0,0,{counter:true});
+const list=[
+ // [name, role, type, description, colors, base, statistic overrides, normal tuning, four specials]
+ ['夜鈴','cat','猫・暗殺機動','素早い爪の連撃と横必殺の飛びかかり。下必殺は身を隠し、一瞬だけ無敵になる（再使用2.5秒）。軽量で短いリーチ。','#bfd3df','#4d596f',0,{size:.80,speed:7.2,acc:1.04,air:6.6,weight:.73,reach:.88,airJumps:3},[-1,.88,.90,.91],[b('鈴爪乱舞',4,12,23,30,2.5,2.8,{repeatEvery:4,growth:.03,specialStyle:'spin'}),b('月影飛び',6,10,27,33,8.3,6.3,{spinDash:true,spinSpeed:10.7}),up('屋根駆け',30,6.5,5.6,.92,6.1),down('夜陰隠れ','shadow',5,32)]],
+ ['羽音','parrot','オウム・反響射撃','声の反響弾と帰還する羽根。空中ジャンプ6回、下必殺で滑空（一着地一度）。軽く空中戦を得意とする。','#80cdbb','#356a68',9,{size:.82,speed:5.15,air:7.0,gravity:.35,weight:.74,airJumps:6,airJump:5.7},[1,.97,.91,.95],[shot('反響の声',9,25,10,6.8,5,{boltStyle:'ray',boltRadius:8}),shot('帰り羽',11,30,10,6,5.3,{boltStyle:'return',boltLife:82}),up('羽ばたき',32,6.2,5.2,.77,5.5),down('風渡り','glide',4,20)]],
+ ['虎珀','tiger','虎・突進強撃','長い爪と高い突進力。咆哮で周囲を払い、横必殺で一直線に突進。下必殺は飛び上がりから強襲。動き出しと後隙は大きい。','#e8b878','#925431',2,{size:1.10,speed:5.75,acc:.76,air:5.0,weight:1.12,reach:1.15,airJumps:2,gravity:.57,fall:17},[-1,.94,.97,.97],[b('暁の咆哮',18,9,43,63,13,9.4,{specialStyle:'fist'}),b('猛虎駆け',10,13,37,44,13.5,8.9,{spinDash:true,spinSpeed:10.8}),up('牙突き上げ',40,10,7.5,.92,3.4),b('虎落とし',10,19,45,47,12,8.9,{dropSlam:true,angle:1.25})]],
+ ['熊守','bear','クマ・鉄壁怪力','重く吹っ飛びにくい。長い溜めの爪撃と横必殺の地上突進つかみ。下必殺で強打ゲージを溜める。空中移動と復帰は弱い。','#c8a27f','#604a42',2,{size:1.22,speed:4.0,acc:.52,air:3.7,weight:1.36,reach:1.14,airJumps:1,gravity:.67,fall:20,recover:13.8},[3,1.07,1.03,1.03],[b('巨掌',24,7,52,62,19,11.1,{specialStyle:'fist'}),b('抱き締め',12,8,42,35,9,7,{dash:8,groundGrab:true}),up('山越え',45,9,7,.89,2.6),b('守りの誓い',12,34,63,0,0,0,{action:'limit'})]],
+ ['長鼻','anteater','アリクイ・長舌制圧','舌の長い間合いを生かす中距離型。横必殺は伸びる舌の先で攻撃。下必殺は地面から飛び出す舌弾。近距離の小技は遅い。','#b6bdb0','#454b49',8,{size:1.01,speed:4.55,acc:.62,air:4.65,reach:1.25,weight:.98,airJumps:2},[1,.91,1.13,.89],[b('長舌払い',13,7,34,33,9,6.2,{reachOffset:47,tip:true}),b('舌の槍',16,5,41,28,11,7.8,{reachOffset:91,tip:true}),up('木登り跳ね',36,7,6.1,.98,4),shot('地走りの舌',15,38,7,8,5.5,{boltStyle:'fieldSeed',boltVy:3,boltGravity:.15})]],
+ ['眠樹','sloth','ナマケモノ・待ち伏せ','足は極めて遅いが、長い腕と重い一撃。下必殺で構えて反撃。横必殺は長腕、上必殺は枝に飛びつくようなゆっくり浮上。','#bdb5a4','#675c50',4,{size:1.02,speed:3.25,acc:.39,air:4.15,gravity:.36,fall:11.5,weight:1.12,reach:1.22,airJumps:3,airJump:6.8},[3,1.11,1.13,1.03],[b('まどろみの掌',20,10,47,52,15,9.6,{specialStyle:'fist'}),b('梢の振り子',15,9,40,36,12,8.1,{reachOffset:55}),up('枝渡り',38,8,6.4,.59,4,{recoverMode:'float',active:17,end:40}),counter('静かな拒絶',8,18,48)]],
+ ['疾鼬','weasel','イタチ・風刃連撃','低い姿勢と素早い旋回。横必殺は長く続く回転斬り、通常必殺は風刃、下必殺は一瞬のすり抜け（再使用2.5秒）。','#d4b58e','#876c4c',0,{size:.78,speed:7.65,acc:1.10,air:6.4,weight:.70,reach:.86,airJumps:2},[-1,.81,.91,.88],[shot('鎌風',7,23,13,5.5,4.5,{boltStyle:'disc',boltRadius:7,boltLife:39}),b('旋風走り',5,17,34,31,2.8,2.5,{spinDash:true,spinSpeed:12.1,repeatEvery:6,growth:.023,specialStyle:'spin'}),up('風跳び',31,6,5.5,1.0,5.8),down('風隠れ','shadow',6,34)]],
+ ['小麦','mouse','ネズミ・罠と奇襲','小さな身体で軽快。下必殺で感応罠を置き、横必殺で起爆。通常必殺は小さな木の実爆弾。吹っ飛ばされやすい。','#d6c1ad','#725d61',3,{size:.69,speed:6.15,acc:.90,air:6.05,weight:.64,reach:.82,airJumps:3,airJump:8.4},[-2,.81,.84,.84],[shot('木の実弾',8,27,6.5,7,5.1,{boltStyle:'bomb',boltVy:-4.4,boltGravity:.22,boltLife:63}),down('仕掛け起爆','detonate',8,25),up('壁蹴り',28,5,4.8,1.08,5.4),down('小さな仕掛け','placeTrap',9,27)]],
+ ['歯車','automaton','からくり人形・機構制圧','自ら巻いたゼンマイで戦う。通常必殺の歯車は帰還し、横必殺は高速回転。下必殺で強打ゲージ充填。重量級寄り。','#c7b088','#726049',7,{size:1.02,speed:4.75,acc:.63,air:4.65,weight:1.13,gravity:.48,airJumps:2},[1,1.04,1,.98],[shot('帰還歯車',11,32,8,8.4,6.1,{boltStyle:'return',boltRadius:12,boltLife:85}),b('機関回転',10,16,41,39,3.6,3.2,{repeatEvery:6,spinDash:true,spinSpeed:8.2,specialStyle:'spin',growth:.032}),up('ばね跳躍',36,8,7,1.07,3.5,{recoverMode:'rocket'}),b('ゼンマイ巻き',13,34,65,0,0,0,{action:'limit'})]],
+ ['翠助','goblin','ゴブリン・道具と反撃','廃材の棍棒と跳ねる手製爆弾。横必殺で棍棒を振り、下必殺の受け流しで反撃。標準的な性能で扱いやすい。','#9ac78b','#49664c',4,{size:.88,speed:5.5,acc:.75,air:5.1,weight:.92,reach:1.04,airJumps:2},[0,.91,1.03,.95],[shot('廃材爆弾',10,31,6,9,6.3,{boltStyle:'bomb',boltVy:-5,boltGravity:.22,boltLife:75}),b('勇気の棍棒',10,7,32,43,10,7.5,{reachOffset:12,specialStyle:'blade'}),up('荷袋跳ね',34,7.2,6.2,1.0,4.7),counter('仲間を庇う構え',6,13,39)]],
+ ['燐','demon','レッサーデーモン・魔火','小さな翼と火炎弾。横必殺は地を這う火、上必殺は翼による上昇。下必殺は空から炎をまとい急降下する。軽めの攻撃型。','#df9791','#743d4e',13,{size:.92,speed:5.8,acc:.82,air:6.15,weight:.85,reach:1.05,airJumps:4,airJump:6.7},[0,1.05,1,1.02],[shot('燐火',11,30,8,8,5.8,{boltStyle:'ember',boltVy:-2,boltGravity:.10,boltLife:82}),shot('地獄の小火',13,36,7.3,10,7.2,{boltStyle:'fieldSeed',boltVy:2.3,boltGravity:.15,boltLife:60}),up('黒翼昇火',36,9,7.4,.87,5.2,{recoverMode:'flare'}),b('火の抱擁',11,15,41,43,12,8.5,{dropSlam:true,angle:1.22,specialStyle:'fist'})]]
+];
+export const ARENA_LEGACY_COUNT=25;
+export const newArenaNames=list.map(x=>x[0]);
+export function expandedArenaEngine(source){
+ const marker='const RELAY_FORMS=';
+ if(!source.includes(marker))throw Error('roster marker missing');
+ const data=list.map(([name,role,type,desc,color,dark,base,stats,tuning,specials])=>({name,role,type,desc,color,dark,base,stats,tuning,specials}));
+ let h=source.replace(marker,'const ARENA_ADDITIONS='+JSON.stringify(data)+';\nfor(const x of ARENA_ADDITIONS)FIGHTERS.push({...FIGHTERS[x.base],...x.stats,name:x.name,role:x.role,type:x.type,desc:x.desc,color:x.color,dark:x.dark,arenaNew:true});\n'+marker);
+ h=h.replace('const SPELLS=[','for(const x of ARENA_ADDITIONS){NORMALS.push(tuneTable(NORMALS[x.base],...x.tuning));LAUNCHES.push(tuneFlight(LAUNCHES[x.base],1));}\nconst SPELLS=[');
+ h=h.replace(" if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))",` if(kind==='special'&&p.f.arenaNew){const data=ARENA_ADDITIONS[p.type-25],slot=({neutral:0,side:1,up:2,down:3})[dir];if(data&&slot!==undefined){Object.assign(a,data.specials[slot]);a.label=['通常必殺・','横必殺・','上必殺・','下必殺・'][slot]+a.label;if(a.groundGrab&&!air)Object.assign(a,{kind:'grab',r:30,grabRange:47,dmg:0,k:0});if(dir==='up'&&a.r>0)a.angle=-1.4;}}\n if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))`);
+ // Fail builds rather than silently ship a different roster or missing specials.
+ if(!h.includes('for(const x of ARENA_ADDITIONS){NORMALS.push')||!h.includes('data.specials[slot]'))throw Error('Arena fighter rules missing');
+ return h;
+}
+export function expandedArenaArt(source){
+ const marker=' switch(f.role){';
+ if(!source.includes(marker))throw Error('avatar marker missing');
+ return source.replace('scale*=p.f?.size||p.size||1;','scale*=p.f?.size||p.size||1;if(p.f?.arenaNew&&p.type==null&&c.canvas?.width)scale=Math.min(scale,(y-4)/101,(x-4)/64,(c.canvas.width-x-4)/64);').replace(marker,` if(f.arenaNew){
+  const species=f.role,fur=G(-83,0,f.color,f.dark,'#222a32'),light=G(-84,-35,'#ebdeca',f.color,f.dark),t=f.dark,eye='#f2d9a1';
+  const ellipse=(x,y,w,h,col,st=edge,th=2)=>E(x,y,w,h,col,st,th);
+  const tail=(d,col,th=10)=>{trace(d,edge,th+3);trace(d,col,th)};
+  const cheek=(r=15)=>{E(6,-57,r,8,'#e3cead');E(14,-61,5,3,edge);D(14,-58,16,-55,edge,1.2)};
+  const pupil=(x,y)=>{E(x,y,4.5,5.5,eye);E(x+1,y,1.8,3,edge,null,0)};
+  const ears=(round=false)=>{if(round){E(-17,-79,9,11,f.dark);E(16,-79,9,11,f.dark);E(-17,-80,5,7,f.color);E(16,-80,5,7,f.color)}else{S([['M',-22,-65],['L',-23,-91],['L',-3,-76],['Z']],fur);S([['M',9,-76],['L',25,-90],['L',24,-63],['Z']],fur);S([['M',-19,-84],['L',-18,-72],['L',-9,-76],['Z']],'#b88c87',null);S([['M',15,-76],['L',22,-83],['L',20,-69],['Z']],'#b88c87',null)}};
+  const scarf=(col='#a7865c')=>{S([['M',-20,-48],['Q',-2,-42,17,-50],['L',19,-41],['Q',0,-34,-20,-42],['Z']],col);S([['M',-14,-45],['L',-34-walk,-33],['L',-39-walk,-39],['L',-17,-49],['Z']],col);gem(8,-42,3,'#d9c28b')};
+  if(species==='cat'||species==='tiger'||species==='weasel'||species==='mouse'||species==='bear'||species==='sloth'||species==='anteater'){
+   const large=species==='bear'||species==='tiger',long=species==='anteater'||species==='weasel';
+   if(species==='cat')tail([['M',-15,-18],['Q',-45,-18,-41,-42],['Q',-40,-58,-25,-53]],f.dark,8);
+   if(species==='tiger'){tail([['M',-18,-16],['Q',-53,-9,-47,-37],['Q',-39,-51,-30,-42]],'#bd8049',10);D(-46,-34,-52,-35,edge,5);D(-38,-44,-40,-49,edge,5)}
+   if(species==='mouse')tail([['M',-13,-15],['Q',-43,-6,-43,-28],['Q',-46,-40,-54,-35]],'#bc8b8c',4);
+   if(species==='weasel')tail([['M',-15,-20],['Q',-45,-19,-49,-34],['Q',-56,-37,-50,-45]],f.dark,13);
+   if(species==='anteater')S([['M',-19,-43],['Q',-62,-54,-58,-12],['Q',-47,0,-17,-13],['Z']],G(-50,-5,'#aca69a','#4a504d'));
+   if(species==='bear')E(-25,-12,10,10,f.dark);
+   legs(t,large?10:long?6:7);
+   E(0,-29,large?29:long?25:21,large?29:24,fur);E(3,-28,large?15:12,18,light,null,0);
+   if(species==='sloth'){limb(-18,-44,-30,-10,f.dark,11);E(-30,-10,7,7,f.color);for(let j=0;j<3;j++)D(-35+j*4,-8,-37+j*4,0,'#e4ded0',2)}
+   else limb(-15,-39,-20,-18,t,large?11:6);
+   let [hx,hy]=hand(large?21:15,-39,fur,large?12:8);
+   if(active)for(let j=0;j<3;j++)D(hx+3,hy-5+j*4,hx+10+ext*4,hy-5+j*4,'#eadac4',2.5);
+   if(species==='mouse'){E(-17,-76,15,15,f.dark);E(15,-76,15,15,f.dark);E(-17,-76,10,10,'#bc8e91');E(15,-76,10,10,'#bc8e91');E(1,-62,20,19,light);E(19,-56,5,4,edge);pupil(-7,-65);pupil(10,-65);D(15,-54,29,-51,'#eadaca');D(16,-58,31,-61,'#eadaca')}
+   else if(species==='anteater'){E(-7,-77,7,8,f.dark);E(10,-77,7,8,f.dark);S([['M',-20,-69],['Q',-16,-86,6,-79],['Q',16,-73,19,-64],['L',36+ext*12,-53],['Q',35,-44,25,-46],['L',-8,-51],['Z']],fur);E(35+ext*12,-51,5,4,edge);pupil(5,-69);S([['M',-23,-43],['L',-8,-43],['L',17,-13],['L',2,-7],['Z']],'#464a4c');if(active&&a?.kind==='special'){tail([['M',37,-52],['Q',55,-47,63+ext*31,-57]],'#c88988',3)}}
+   else if(species==='sloth'){E(0,-65,24,22,fur);E(0,-64,19,17,'#e0d3b5');E(-9,-64,9,7,'#7a6757',null,0,-.4);E(9,-64,9,7,'#7a6757',null,0,.4);pupil(-9,-64);pupil(9,-64);E(0,-55,4,3,edge);D(-5,-51,5,-51,'#5b4942',1.5);if(active)for(let j=0;j<3;j++)D(hx+4,hy-5+j*4,hx+13,hy+j*4,'#e4ded0',2)}
+   else {ears(large);E(0,-64,large?27:22,22,fur);if(species==='bear'){E(4,-57,16,12,'#bca38a');E(11,-61,7,5,edge);D(10,-56,13,-51,edge,2)}else cheek(species==='tiger'?17:13);pupil(-8,-66);pupil(10,-66);
+    if(species==='tiger'){for(let j=0;j<3;j++){D(-23,-73+j*8,-12,-69+j*7,edge,3.2);D(23,-74+j*8,15,-70+j*7,edge,3.2)}D(-4,-84,0,-74,edge,3);D(4,-84,4,-76,edge,3);D(-18,-28,-9,-23,edge,4);D(19,-31,10,-25,edge,4)}
+    if(species==='cat'){D(16,-58,32,-61,'#d9d4c8');D(15,-55,32,-51,'#d9d4c8');D(-15,-59,-30,-61,'#d9d4c8');D(-15,-55,-29,-51,'#d9d4c8')}
+    if(species==='weasel'){S([['M',-20,-72],['Q',-12,-77,-3,-69],['L',-4,-61],['L',-16,-62],['Z']],'#5b493c',null);E(0,-54,14,8,'#e6d4ad',null,0)}
+   }
+   scarf(species==='cat'?'#6c7d91':species==='mouse'?'#9c7448':species==='tiger'?'#9b5c42':'#7d725c');
+  }else if(species==='parrot'){
+   S([['M',-7,-28],['L',-37,-7],['L',-18,-36],['L',-45,-17],['L',-20,-52],['Z']],'#3e7581');legs('#ba9b69',5);
+   E(0,-34,21,28,fur);E(6,-31,14,19,'#b8c79a');E(2,-67,22,22,fur);
+   S([['M',-14,-80],['L',-7,-99],['L',0,-82],['L',8,-96],['L',13,-78],['Z']],f.color);E(13,-67,12,11,'#e1dfbb');pupil(15,-69);
+   S([['M',19,-67],['Q',42,-69,31,-51],['L',22,-58],['Z']],'#d1a560');S([['M',-15,-50],['Q',-37-ext*12,-35,-30-ext*15,-15],['L',-4,-27],['Z']],G(-52,-10,'#7ca8af','#2f5465'));for(let j=0;j<3;j++)D(-18,-32+j*5,-29-ext*12,-22+j*3,'#c5d3bc',1.3);limb(12,-43,active?ax:19,active?ay:-20,f.dark,9);scarf('#876b4b');
+  }else if(species==='automaton'){
+   legs('#967c5b',7);S([['M',-22,-51],['L',21,-51],['L',25,-13],['L',-22,-13],['Z']],gold);
+   E(0,-32,13,13,'#2b343c');for(let j=0;j<8;j++){let q=j*Math.PI/4;D(Math.cos(q)*10,-32+Math.sin(q)*10,Math.cos(q)*15,-32+Math.sin(q)*15,'#c3a676',4)}gem(0,-32,6,'#bde2dc');
+   S([['M',-24,-76],['L',0,-87],['L',23,-76],['L',22,-50],['L',-21,-50],['Z']],metal);E(-8,-65,7,7,'#34404a');E(8,-65,7,7,'#34404a');E(-8,-65,3,3,'#a6ddd5',null,0);E(8,-65,3,3,'#a6ddd5',null,0);D(-9,-53,10,-53,'#343438',2);D(-27,-32,-39,-32,'#cab080',5);E(-44,-32,6,12,gold);limb(-23,-40,-28,-19,metal,7);hand(20,-40,metal,8);
+  }else if(species==='goblin'){
+   legs('#53534c',7);cloak(G(-50,-4,'#9c8b69','#534841'),'#beac89',23);E(0,-31,21,23,fur);S([['M',-14,-66],['L',-42,-78],['L',-25,-55],['L',-16,-51],['Z']],fur);S([['M',13,-66],['L',42,-78],['L',26,-55],['L',16,-50],['Z']],fur);E(0,-65,24,22,fur);S([['M',3,-65],['L',19,-57],['L',4,-56],['Z']],f.dark);eyes(-9,-66,10,-66,'#f2deac',4);E(-7,-52,3,4,'#dad1b4');D(-7,-51,10,-50,edge,1.6);scarf('#99714e');let [hx,hy]=hand(17,-36,f.color,8);c.save();c.translate(hx,hy);c.rotate(active?aim:-.85);D(0,0,36,0,'#624a38',8);E(32,0,14,8,'#897455');D(29,-6,29,6,'#c8b184',3);c.restore();
+  }else{
+   tail([['M',-16,-16],['Q',-45,-12,-45,-36],['L',-35,-47]],'#9a5c63',6);S([['M',-36,-55],['L',-28,-44],['L',-48,-43],['Z']],f.color);
+   S([['M',-8,-48],['L',-44-ext*10,-77],['L',-40,-38],['L',-24,-48],['L',-15,-23],['Z']],G(-76,-20,'#986174','#3e3043'));S([['M',10,-48],['L',42+ext*10,-76],['L',38,-38],['L',24,-47],['L',14,-24],['Z']],G(-76,-20,'#986174','#3e3043'));legs(f.dark,6);E(0,-31,20,25,fur);gem(0,-35,6,'#f5bc85');E(0,-66,23,23,fur);S([['M',-18,-78],['L',-25,-96],['L',-4,-85],['Z']],bone);S([['M',9,-84],['L',27,-97],['L',21,-76],['Z']],bone);eyes(-9,-66,9,-66,'#ffe1a6',5);E(6,-54,8,3,'#4e3545');E(11,-53,2,3,'#e9d5b7');let [hx,hy]=hand(17,-38,f.color,7);if(active)E(hx+7,hy-3,7+ext*5,9+ext*6,'#e99a6b','#ffdf96');
+  }
+  c.restore();return;
+ }
+ switch(f.role){`);
+}

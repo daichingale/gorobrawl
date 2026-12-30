@@ -25,7 +25,18 @@ export function createExpeditionKernel(){
  ['月刃','六手の鍛造公','六手の鍛造公の鎚は、空席の七人目を呼ぶように脈打つ。','slam'],
  ['轟','死境の角獣','死境の角獣は、轟が三度死んだことを覚えている。','rush'],
  ['誓','無誓の執行騎士','無誓の執行騎士は、請願の内容を誰にも明かさない。','slam'],
- ['鉱太','暦層の晶巨人','暦層の晶巨人の胸には、世界が始まる前の日付がある。','slam']];
+ ['鉱太','暦層の晶巨人','暦層の晶巨人の胸には、世界が始まる前の日付がある。','slam'],
+ ['夜鈴','白面の猫狩り','白面の猫狩りとの決着をつけ、朝を取り戻す。','rush'],
+ ['羽音','無音の鳥籠侯','無音の鳥籠侯との決着をつけ、朝を取り戻す。','rain'],
+ ['虎珀','鉄鎖の虎将ラガ','鉄鎖の虎将ラガとの決着をつけ、朝を取り戻す。','rush'],
+ ['熊守','氷牙の徴収官','氷牙の徴収官との決着をつけ、朝を取り戻す。','slam'],
+ ['長鼻','蟻塚の疫病王','蟻塚の疫病王との決着をつけ、朝を取り戻す。','rain'],
+ ['眠樹','枯枝の伐採公','枯枝の伐採公との決着をつけ、朝を取り戻す。','slam'],
+ ['疾鼬','風狩りの鎌騎士','風狩りの鎌騎士との決着をつけ、朝を取り戻す。','rush'],
+ ['小麦','穀倉の鼠喰い','穀倉の鼠喰いとの決着をつけ、朝を取り戻す。','rush'],
+ ['歯車','無心の歯車卿','無心の歯車卿との決着をつけ、朝を取り戻す。','slam'],
+ ['翠助','翠角の略奪王','翠角の略奪王との決着をつけ、朝を取り戻す。','fire'],
+ ['燐','獄炎の序列侯','獄炎の序列侯との決着をつけ、朝を取り戻す。','fire']];
  const king='永夜王・エルディアス',raid='第七鐘の王骸';
  const forms=[['人型・空席の王','knight',650,54],['獣型・飢えた王','beast',900,73],['異形・永夜の化身','abyss',1350,110]];
  const names=foes.map(f=>f[0]),validFighter=n=>Number.isInteger(n)&&n>=0&&n<names.length;
@@ -45,3 +56,4 @@ export function createExpeditionKernel(){
  for(const h of s.hazards){if(--h.t===0)for(const p of s.players)if(Math.abs(p.x-h.x)<68)hit(p,25)}s.hazards=s.hazards.filter(h=>h.t>0);if(s.players.every(p=>p.down)){s.status='lost';s.event='全滅'}return s}
  return {foes,names,king,raid,forms,validFighter,blank,cleanInput,make,step}
 }
+

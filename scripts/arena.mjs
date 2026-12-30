@@ -1,3 +1,4 @@
+import {expandedArenaEngine,expandedArenaArt} from './arena-roster.mjs';
 import {applyArenaOnlinePicker} from './arena-online-picker.mjs';
 import {applyArenaPresentation,applyArenaAtmosphere} from './arena-presentation.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
@@ -17,7 +18,7 @@ export function independentTwinEngine(source){
  return source.replace(marker,'function twinInput(input){const q=input.twin||input;return {...blank(),...q,x:Number.isFinite(q.x)?q.x:input.x,y:Number.isFinite(q.y)?q.y:input.y,twin:undefined}}');
 }
 export function makeArena(original,{online=true}={}){
- let h=independentTwinEngine(original);
+ let h=expandedArenaArt(expandedArenaEngine(independentTwinEngine(original)));
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
  replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">2.0 · 永夜の巡礼</div></header>');
