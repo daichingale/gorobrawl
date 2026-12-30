@@ -42,3 +42,18 @@ vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);
 vm.runInContext("scene='menu'",context);
 for(let i=0;i<25;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
 console.log('PASS ARENA: all 25 fighter detail dialogs, roster and online access, move guide, close and game guard');
+
+// A scroll gesture must not activate a roster card; a fresh tap still selects it.
+vm.runInContext("scene='menu';choose(0);closeArenaFighter()",context);
+IDs.roster.handlers.pointerdown[0]({pointerType:'touch',pointerId:1,clientX:50,clientY:200});
+IDs.roster.handlers.pointermove[0]({pointerId:1,clientX:50,clientY:120});
+vm.runInContext("arenaRosterTap(12,{detail:1})",context);assert.equal(vm.runInContext('selected',context),0);assert.equal(IDs.arenaFighterDialog.open,false);
+IDs.roster.handlers.pointerdown[0]({pointerType:'touch',pointerId:2,clientX:50,clientY:200});
+IDs.roster.handlers.pointerup[0]({pointerId:2,clientX:52,clientY:202});
+vm.runInContext("arenaRosterTap(12,{detail:1})",context);assert.equal(vm.runInContext('selected',context),12);assert.equal(IDs.arenaFighterTitle.textContent,'飛燕');
+vm.runInContext("closeArenaFighter()",context);
+IDs.roster.handlers.pointerdown[0]({pointerType:'touch',pointerId:3,clientX:50,clientY:200});
+IDs.roster.handlers.pointercancel[0]({pointerId:3});
+vm.runInContext("arenaRosterTap(2,{detail:1})",context);assert.equal(vm.runInContext('selected',context),12);assert.equal(IDs.arenaFighterDialog.open,false);
+vm.runInContext("arenaRosterTap(2,{detail:0})",context);assert.equal(vm.runInContext('selected',context),2);
+console.log('PASS ARENA: scroll and cancelled touches ignored; new tap and keyboard select exactly one fighter');
