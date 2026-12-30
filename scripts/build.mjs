@@ -16,3 +16,5 @@ fs.writeFileSync('public/index.html',html.replace('<script>\n\'use strict\';','<
 fs.mkdirSync('public/arena',{recursive:true});
 fs.writeFileSync('public/arena/index.html',makeArena(html));
 
+const victoryDir=new URL('../assets/victory/',import.meta.url);
+if(fs.existsSync(victoryDir))fs.cpSync(victoryDir,'public/arena/victory',{recursive:true});

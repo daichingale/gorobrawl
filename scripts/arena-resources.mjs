@@ -11,7 +11,7 @@ function resourceBuild(m,p,ore){
  if(p.ground||p.buildLock||(ore?!p.ore:!(p.stepsLeft??3)))return;
  const w=ore?68:78,h=ore?58:8,x=p.x-w/2,y=p.y+1;
  const overlap=t=>x<t.x+t.w&&x+w>t.x;
- if(y<45||m.stage.platforms.some(t=>overlap(t)&&!t.disabled&&y<t.y+Math.max(10,t.h||0)&&y+h>t.y+2))return;
+ if(y<45||m.stage.platforms.some(t=>overlap(t)&&!t.disabled&&y<t.y+Math.max(10,t.h||0)-.05&&y+h>t.y+2))return;
  if(ore&&m.players.some(q=>q!==p&&Math.abs(q.x-p.x)<w/2+13&&q.y>y&&q.y-46<y+h))return;
  if(ore){
   p.ore--;p.buildLock=24;
