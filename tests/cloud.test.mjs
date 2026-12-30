@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import worker,{DailyGate,GameRoom} from '../src/worker.mjs';
+import worker,{DailyGate,GameRoom,RaidRoom} from '../src/worker.mjs';
 import release from '../package.json' with {type:'json'};
 const RealResponse=globalThis.Response;
 globalThis.Response=class extends RealResponse{constructor(body,init){if(init?.status===101){super(null,{status:200});Object.defineProperty(this,'status',{value:101});this.webSocket=init.webSocket}else super(body,init)}};
@@ -172,3 +172,21 @@ pass('Arena room rejoin after two days, expires after 30 days');
 
 console.log(JSON.stringify({passed:checks,backend:'local Durable Object API harness (not deployed)'}));
 
+
+env.RAIDS=NS(RaidRoom,env);
+const raidReq=q=>new Request('https://example.workers.dev/arena/raid'+q,{headers:{Upgrade:'websocket',Origin:'https://example.workers.dev'}});
+const raidA=(await worker.fetch(raidReq('?create=1'),env)).webSocket;
+assert(raidA);const raidCode=last(raidA,'room').room.code;
+const raidClients=[raidA];for(let i=0;i<3;i++){const res=await worker.fetch(raidReq('?code='+raidCode),env);assert.equal(res.status,101);raidClients.push(res.webSocket)}
+assert.equal(last(raidA,'room').room.members.length,4);
+assert.equal((await worker.fetch(raidReq('?code='+raidCode),env)).status,409);
+const raidRoom=env.RAIDS.objects.get('raid:'+raidCode).instance;
+await send(raidRoom,raidClients[1],{type:'start',hard:true});assert.equal(raidRoom.state,null);
+for(let i=0;i<4;i++)await send(raidRoom,raidClients[i],{type:'fighter',fighter:i});
+await send(raidRoom,raidA,{type:'start',hard:true});raidRoom.stop();
+assert.equal(raidRoom.state.players.length,4);assert.equal(raidRoom.state.hard,true);assert(last(raidClients[3],'snapshot').state.boss.hp>10000);
+raidRoom.state.intro=0;const p=raidRoom.state.players[1],px=p.x;
+await send(raidRoom,raidClients[1],{type:'input',input:{x:1}});raidRoom.tick();assert(p.x>px);
+for(const c of raidClients){raidRoom.webSocketClose(c.peer);c.close()}
+assert.equal(raidRoom.timer,null);
+pass('Raid 4-client route, cap, host start, hard HP, independent input and cleanup');

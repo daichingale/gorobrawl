@@ -73,3 +73,12 @@ const twinMatch=E.newMatch({mode:'cpu',p1:18,p2:0,stage:0,gimmicks:false,stocks:
 for(let i=0;i<15;i++)E.step(twinMatch,[{...E.blank(),x:1,twin:{...E.blank(),x:-1}},E.blank()]);
 assert(twinMatch.players[0].x>aStart+20&&twinMatch.players[0].twin.x<bStart-20);
 console.log('PASS ARENA: simultaneous independent sticks, directional B attack, release isolation, keyboard, and independent engine movement');
+
+vm.runInContext("scene='menu';$('expStoryOpen').onclick()",context);
+assert.equal(IDs.expedition.hidden,false);assert.equal(IDs.expStorySetup.hidden,false);
+IDs.expHero.value='18';IDs.expHero.onchange();assert(IDs.expRouteBoss.textContent.includes('人形師'));
+IDs.expStoryStart.onclick();assert.equal(IDs.expGame.hidden,false);
+assert.equal(vm.runInContext('scene',context),'expedition-game');
+IDs.expBattleLeave.onclick();assert.equal(IDs.expSetup.hidden,false);IDs.expLeave.onclick();assert.equal(IDs.menu.hidden,false);
+IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert.equal(connectedURL,'wss://example.workers.dev/arena/raid?create=1');
+IDs.expLeave.onclick();console.log('PASS ARENA: story and raid navigation, hero lore, start and exit');
