@@ -1,6 +1,7 @@
 const ui=`<div class="ringModes"><label>対戦形式<select id="ringMode"><option value="duel">1対1</option><option value="multi">みんなで対戦（3〜4人）</option></select></label><label>試合後の交代<select id="rotation"><option value="loser">負け抜け</option><option value="winner">勝ち抜け</option><option value="fixed">同じメンバーで連戦</option></select></label></div><small id="rotationHint"></small>`;
 const queue=`<section id="waitBench"><div><strong>対戦待ち</strong><button id="joinQueue">列に並ぶ</button></div><p id="waitLine"></p></section>`;
 const css=`
+#hostTools .bot-actions button[hidden]{display:none!important}
 #ringHall[data-multi=true] .ring{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #ringHall[data-multi=true] .ring-vs,#ringHall .ring button[hidden],#game #battleQueue[hidden]{display:none!important}
 #ringHall .ring #seat2{--seat:#ffdf80}#ringHall .ring #seat3{--seat:#b5eb9b}
@@ -35,7 +36,7 @@ function renderBench(r,host,ready){
  for(let i=0;i<4;i++){
   const b=$('seat'+i),p=r.seats[i],ok=!!(p?.bot||p?.ready);
   b.hidden=i>=r.seats.length;b.dataset.confirmed=String(ok);
-  const state=!p?'':r.running?'対戦中':p.bot?'CPU':ok?'✓ 準備完了':'○ 未準備';
+  const state=!p?'':r.running?'対戦中':p.bot?('CPU '+(['','やさしい','ふつう','強い','最強'][p.level]||'')):ok?'✓ 準備完了':'○ 未準備';
   $('confirm'+i).textContent=state;
   if(p)b.setAttribute('aria-label','P'+(i+1)+' '+p.label+' '+state)
  }
@@ -62,6 +63,9 @@ export function ringLobby(h){
  patch('<label for="onlineStage">',ui+'<label for="onlineStage">');
  patch('<p class="location-line">',queue+'<p class="location-line">');
  patch('<button id="stInGame"', '<button id="battleQueue" hidden>対戦待ちに入る</button><button id="stInGame"');
+ patch('<button id="bot1">P2にCPU追加</button>',[1,2,3].map(i=>'<button id="bot'+i+'"'+(i>1?' hidden':'')+'>P'+(i+1)+'にCPU追加</button>').join(''));
+ patch("for(let i=0;i<2;i++){let v=r.seats[i],b=$('bot'+i);","for(let i=0;i<4;i++){let v=r.seats[i],b=$('bot'+i);b.hidden=i>=r.seats.length;");
+ patch("for(let i=0;i<2;i++)$('bot'+i).onclick","for(let i=0;i<4;i++)$('bot'+i).onclick");
  const seat=h.match(/<button id="seat1".*?<\/button>/)[0];
  patch(seat,seat+[2,3].map(i=>seat.replace(/(seat|ringAvatar|seatName|seatFighter|seatRecord)1/g,'$1'+i).replace('id="seat'+i+'"','id="seat'+i+'" hidden').replaceAll('P2','P'+(i+1))).join(''));
  for(let i=0;i<4;i++)patch('<small class="seat-record" id="seatRecord'+i+'"','<strong class="ringConfirm" id="confirm'+i+'"></strong><small class="seat-record" id="seatRecord'+i+'"');
