@@ -154,3 +154,15 @@ changeDamage('trainSelfDamage',0);assert.equal(damagePair(),'0,75');
 vm.runInContext("mode='cpu'",context);changeDamage('trainSelfDamage',150);
 assert.equal(damagePair(),'0,75');
 console.log('PASS independent training damage, recovery reset, respawn and mode guard');
+// A long touch sustains special for directional choices. A released gesture's timer must not reactivate it.
+const specialBtn=touchButtons.find(b=>b.dataset.act==='special'),holdTimers=[];
+context.setTimeout=fn=>holdTimers.push(fn);
+vm.runInContext('clearInput()',context);
+specialBtn.handlers.pointerdown[0](pointer(510,42,42));
+assert(!vm.runInContext('touch.special',context));holdTimers.shift()();
+assert(vm.runInContext('touch.special',context));
+specialBtn.handlers.pointerup[0](pointer(510,42,42));assert(!vm.runInContext('touch.special',context));
+specialBtn.handlers.pointerdown[0](pointer(511,42,42));
+specialBtn.handlers.pointerup[0](pointer(511,42,42));holdTimers.shift()();
+assert(!vm.runInContext('touch.special',context));
+console.log('PASS sustained touch and cancelled timer isolation');
