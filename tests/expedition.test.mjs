@@ -45,3 +45,10 @@ for(let i=0;i<36;i++){
  assert(Number.isFinite(st.players[0].x));assert(Number.isFinite(st.boss.x))
 }
 console.log('PASS 36 story duels, three king HP forms, raid stocks, respawn, shared HP, contact and hit stop');
+for(const [id,damage] of [[4,15],[28,18],[29,10],[22,12]]){
+ const st=K.make([{id:'a',fighter:id}],'raid');st.intro=0;st.players[0].x=st.boss.x-99;
+ const hp=st.boss.hp;
+ for(let t=0;t<40;t++)K.step(st,{a:{special:t===2,x:t===2&&id!==22?1:0}});
+ assert.equal(hp-st.boss.hp,damage);assert(!st.players[0].hold)
+}
+console.log('PASS unthrowable raid targets receive finisher damage once');
