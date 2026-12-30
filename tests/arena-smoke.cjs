@@ -3,6 +3,18 @@ const no=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:no})},{ge
 let el=()=>({style:{setProperty:no},dataset:{},classList:{toggle:no,add:no,remove:no,contains:()=>false},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},setAttribute:no,appendChild:no,querySelector:()=>el(),getContext:()=>ctx,value:'0',getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:no,open:false,showModal(){this.open=true},close(){this.open=false}});
 let touchButtons=['attack','heavy','special','jump','guard','grab','battack','bheavy','bspecial','bjump','bguard','bgrab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
 assert.equal(E.FIGHTERS.length,25);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
+// The standalone title is a navigation layer; legacy battle and room paths remain intact.
+assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
+IDs.arenaTitleBattle.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.menu.hidden,false);
+vm.runInContext('choose(18)',context);assert.equal(IDs.arenaPreviewName.textContent,'双葉');assert(IDs.arenaPreviewLore.textContent);
+IDs.arenaPreviewDetail.onclick();assert.equal(IDs.arenaFighterDialog.open,true);IDs.arenaFighterClose.onclick();
+IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
+IDs.arenaTitleStory.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.expStorySetup.hidden,false);
+IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
+IDs.arenaTitleRaid.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.arenaTitleHome.onclick();
+IDs.arenaTitleOnline.onclick();assert.equal(IDs.onlineLobby.hidden,false);IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
+IDs.arenaTitleBattle.onclick();vm.runInContext('choose(0)',context);
+console.log('PASS ARENA: title navigation, selected fighter art and lore, direct entry to each mode, safe return to title');
 const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,25);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
 assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
 for(let i=0;i<25;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%25,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,0,2),E.cpu(m,1,2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
@@ -82,3 +94,4 @@ assert.equal(vm.runInContext('scene',context),'expedition-game');
 IDs.expBattleLeave.onclick();assert.equal(IDs.expSetup.hidden,false);IDs.expLeave.onclick();assert.equal(IDs.menu.hidden,false);
 IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert.equal(connectedURL,'wss://example.workers.dev/arena/raid?create=1');
 IDs.expLeave.onclick();console.log('PASS ARENA: story and raid navigation, hero lore, start and exit');
+

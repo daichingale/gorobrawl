@@ -1,0 +1,213 @@
+// Arena-only front-end. No battle-engine or combat-HUD rules are changed.
+export function applyArenaPresentation(html,{online=true}={}){
+ let h=html;
+ function replace(from,to){if(!h.includes(from))throw Error('Presentation marker missing: '+from.slice(0,100));h=h.replace(from,to)}
+ replace('2.0 · 永夜の巡礼','2.1 · 永夜の巡礼');
+ replace('<div class="version">2.1 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.1 · 永夜の巡礼</div></div></header>');
+ replace('<section class="menu" id="menu">',`<section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
+ <div class="title-scene" aria-hidden="true"></div>
+ <div class="title-content">
+  <div class="title-heading">
+   <div class="title-seal" aria-hidden="true"><i></i></div>
+   <h1 id="arenaTitleLogo"><span>BRAWL</span><span>ARENA</span></h1>
+   <p class="title-chapter">永夜の巡礼</p>
+  </div>
+  <nav class="title-nav" aria-label="ゲームモード">
+   <button class="title-route" id="arenaTitleBattle" type="button"><span>対戦</span><small>CPU・2人対戦・練習</small><i aria-hidden="true"></i></button>
+   <button class="title-route" id="arenaTitleStory" type="button"><span>ストーリーモード</span><small>25の伝承、永夜王への巡礼</small><i aria-hidden="true"></i></button>
+   <button class="title-route" id="arenaTitleOnline" type="button"${online?'':' hidden'}><span>オンライン対戦</span><small>対戦・観戦・交流</small><i aria-hidden="true"></i></button>
+   <button class="title-route" id="arenaTitleRaid" type="button"${online?'':' hidden'}><span>レイドバトル</span><small>最大4人で巨大なボスに挑む</small><i aria-hidden="true"></i></button>
+  </nav>
+  <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
+ </div>
+ <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.1</span></footer>
+ </section><section class="menu" id="menu">`);
+ replace('<div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">対戦アクション</div><h1>BRAWL<br><span>ARENA</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>',`<div class="visual arena-preview">
+ <canvas id="cover" width="660" height="500" hidden aria-hidden="true"></canvas>
+ <div class="preview-halo" aria-hidden="true"></div>
+ <div class="preview-top"><span>選択中のファイター</span><b id="arenaPreviewNumber"></b></div>
+ <canvas id="arenaPreviewArt" width="320" height="300" aria-hidden="true"></canvas>
+ <div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
+ </div>`);
+ replace('selected=i;if($(\'onlineFighter\').options?.length)',"selected=i;refreshArenaPreview(i);if($('onlineFighter').options?.length)");
+ replace("function endToMenu(){closeArenaFighter();","function endToMenu(){setArenaTitle(false);closeArenaFighter();");
+ replace("function begin(reuse=false){","function begin(reuse=false){setArenaTitle(false);");
+ replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
+ replace('</style>',`\n${presentationCSS}\n</style>`);
+ return h;
+}
+function refreshArenaPreview(i){
+ const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;
+ const name=brawlDisplayName(f),record=typeof arenaLore==='undefined'?null:arenaLore[name];
+ $('arenaPreviewNumber').textContent=String(i+1).padStart(2,'0')+' / '+FIGHTERS.length;
+ $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';
+ const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
+}
+function setArenaTitle(open){
+ const title=$('arenaTitle');if(!title)return;
+ if(open&&scene!=='menu')return;
+ title.hidden=!open;document.body.classList.toggle('arena-title-open',open);
+ if(open){$('menu').hidden=true;$('arenaTitleRecent').hidden=typeof location==='undefined'||location.protocol==='file:'||!/^[A-F0-9]{12}$/.test(lastRoomCode);window.scrollTo?.(0,0)}
+ else if(scene==='menu')$('menu').hidden=false;
+}
+function arenaPresentationClient(){
+ $('arenaTitleBattle').onclick=()=>{setArenaTitle(false);window.scrollTo?.(0,0)};
+ $('arenaTitleStory').onclick=()=>{setArenaTitle(false);$('expStoryOpen').onclick();window.scrollTo?.(0,0)};
+ $('arenaTitleOnline').onclick=()=>{setArenaTitle(false);openOnline();window.scrollTo?.(0,0)};
+ $('arenaTitleRaid').onclick=()=>{setArenaTitle(false);$('expRaidOpen').onclick();window.scrollTo?.(0,0)};
+ $('arenaTitleProfile').onclick=()=>openProfile();
+ $('arenaTitleRecent').onclick=()=>{setArenaTitle(false);rejoinLastRoom()};
+ $('arenaPreviewDetail').onclick=()=>openArenaFighter(selected);
+ $('arenaTitleHome').onclick=()=>{
+  if(scene==='game'||scene==='expedition-game')return;
+  if(scene==='lobby')leaveOnlineRoom();
+  else if(scene==='expedition-menu')$('expLeave').onclick();
+  if(scene==='menu')setArenaTitle(true);
+ };
+ refreshArenaPreview(selected);
+ // Invite URL initialization runs before this function. Do not cover the room.
+ if(scene==='menu')setArenaTitle(true);
+}
+const presentationCSS=`
+/* The dark-fantasy palette is scoped to non-combat surfaces. */
+body:not(.playing):not(.expedition-playing){background:radial-gradient(ellipse at 80% -5%,#1c2630 0,transparent 45%),#101419;color:#e7e0d1}
+body:not(.playing):not(.expedition-playing) .app>header{border-bottom:1px solid #77694b66;padding-bottom:13px;margin-bottom:26px}
+body:not(.playing):not(.expedition-playing) .app>header .brand{font:500 21px/1 Georgia,"Times New Roman",serif;letter-spacing:.13em;color:#f0e8d8;font-style:normal}
+body:not(.playing):not(.expedition-playing) .app>header .brand em{color:#c6ac78}
+.arena-header-right{display:flex;gap:12px;align-items:center;justify-content:flex-end}
+#arenaTitleHome{font-size:12px;border:0;background:none;color:#cbb88f;padding:7px 0;white-space:nowrap}
+body.playing #arenaTitleHome,body.expedition-playing #arenaTitleHome{display:none}
+#arenaTitle[hidden],#arenaTitle [hidden]{display:none!important}
+body.arena-title-open .app{max-width:none;padding:0}
+body.arena-title-open .app>header{display:none}
+#arenaTitle{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vh,95px) max(7vw,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(8vw,env(safe-area-inset-left,0px));background:#10151e;color:#eee7da}
+.title-scene{position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#0a0d13f5 0%,#0a0d13b0 39%,#0a0d1320 72%,#0a0d1330 100%),linear-gradient(0deg,#0a0d13f0 0%,transparent 35%),url("./eternal-night.webp") center center/cover no-repeat,radial-gradient(ellipse at 78% 25%,#454b54,#101722 52%,#0a0d13 80%)}
+#arenaTitle:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;box-shadow:inset 0 0 130px #070a0dbc;background:linear-gradient(180deg,#0a0d1340,transparent 24%,transparent 70%,#0a0d1360)}
+.title-content{position:relative;width:min(100%,490px);max-width:100%;margin:0;animation:title-appear .65s ease-out both}
+@keyframes title-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.title-heading{text-align:left;margin-bottom:clamp(28px,5vh,55px)}
+.title-seal{position:relative;width:34px;height:34px;border:1px solid #c8b178a0;border-radius:50%;margin:0 0 20px 4px;transform:rotate(45deg)}
+.title-seal:before,.title-seal:after{content:"";position:absolute;inset:6px;border:1px solid #ceb981;transform:rotate(45deg)}
+.title-seal:after{inset:12px;background:#d9c292;box-shadow:0 0 10px #eacc80}
+.title-seal i{position:absolute;left:50%;top:-7px;height:46px;border-left:1px solid #c8b178a0}
+#arenaTitleLogo{font:400 clamp(58px,9vw,118px)/.79 Georgia,"Times New Roman",serif;letter-spacing:.025em;margin:0;text-shadow:0 2px 3px #000,0 0 28px #a5b0c02b;color:#f8f2e5}
+#arenaTitleLogo span{display:block}
+#arenaTitleLogo span:last-child{font-size:.47em;letter-spacing:.41em;margin-top:15px;color:#d6bc8b}
+.title-chapter{margin:23px 0 0;color:#d9d0bf;letter-spacing:.48em;font:500 15px/1.3 "Yu Mincho","Hiragino Mincho ProN",serif}
+.title-nav{display:flex;flex-direction:column;gap:0;border-top:1px solid #b3a07b68;width:min(100%,390px)}
+#arenaTitle .title-route{position:relative;display:grid;grid-template-columns:1fr 14px;grid-template-rows:auto auto;align-items:center;text-align:left;gap:3px 12px;min-height:67px;padding:12px 17px 12px 15px;border:0;border-left:2px solid transparent;border-bottom:1px solid #b3a07b38;border-radius:0;background:linear-gradient(90deg,#10151c99,transparent);font-weight:500;color:#f1e9d8;transition:background .16s,border-color .16s}
+#arenaTitle .title-route span{font:600 clamp(17px,2.3vw,22px)/1.15 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.09em}
+#arenaTitle .title-route small{font-size:11px;font-weight:400;color:#a9afa9;grid-column:1;line-height:1.25}
+#arenaTitle .title-route i{grid-column:2;grid-row:1/3;display:block;width:7px;height:7px;transform:rotate(45deg);border-top:1px solid #bda97f;border-right:1px solid #bda97f}
+#arenaTitle .title-route:is(:hover,:focus-visible,:active){background:linear-gradient(90deg,#8a714141,#25252640 75%,transparent);border-left-color:#e3c890;outline:none;color:#fff8e6}
+#arenaTitle .title-route:focus-visible{box-shadow:inset 0 0 0 1px #cbb17e}
+.title-secondary{display:flex;flex-wrap:wrap;gap:11px 20px;margin-top:21px}
+#arenaTitle .title-secondary button{color:#c4c0b4;font-size:12px;font-weight:500;padding:8px 0;background:none;border:0;border-radius:0;border-bottom:1px solid #93836360}
+#arenaTitle .title-secondary button:hover{color:#e5c99b;border-color:#cbb17e}
+.title-footer{position:absolute;bottom:max(13px,env(safe-area-inset-bottom,0px));left:max(8vw,env(safe-area-inset-left,0px));right:max(7vw,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;gap:10px;color:#b3ac9c;font:11px Georgia,serif;letter-spacing:.12em;pointer-events:none}
+
+/* Preparation, roster, lobby, expedition setup and profile share the same materials. */
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog){--menu-gold:#cdb483;--menu-border:#625941;--menu-dim:#b7b0a1;color:#e6e0d4}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog) :is(button,select,input){border:1px solid #585544;background:#23282c;color:#e9e2d5;border-radius:5px;box-shadow:none}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog) :is(button,select,input):focus-visible{outline:2px solid #d8b981;outline-offset:2px}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog) button:not(:disabled):hover{border-color:#bea77a}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog) button.primary{background:linear-gradient(105deg,#b39967,#d5be90);color:#181b1c;font-weight:800;border:1px solid #d0b88a}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog,#arenaFighterDialog) :is(h2,h3){font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;color:#eee1c7;letter-spacing:.05em}
+:is(#menu,#onlineLobby,#expSetup,#profileDialog) label{color:#c6bcaa;font-weight:600}
+#menu{grid-template-columns:minmax(245px,.78fr) minmax(0,1.25fr);align-items:start;gap:clamp(18px,3.2vw,42px)}
+#menu[hidden]{display:none}
+#menu .arena-preview{position:sticky;top:14px;min-height:470px;border:1px solid #6d6249;border-radius:3px;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,#0d151b80,#10151b40 42%,#10151bf5 96%),url("./eternal-night.webp") 72% center/cover no-repeat,#182129;box-shadow:0 18px 35px #0003}
+#menu #cover{display:none}
+.preview-top{position:absolute;top:0;left:0;right:0;padding:19px 19px 13px;display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px;letter-spacing:.08em;color:#d3c5a7;background:linear-gradient(#14161bc0,transparent)}
+.preview-top b{font-weight:500;white-space:nowrap;color:#d3bc90;font-variant-numeric:tabular-nums}
+#menu .arena-preview #arenaPreviewArt{width:100%;height:68%;position:absolute;top:8%;bottom:auto;object-fit:contain;filter:drop-shadow(0 8px 13px #000b);z-index:-1}
+.preview-halo{position:absolute;z-index:-1;inset:12% 6% auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#d0b4842a 0%,transparent 64%)}
+.preview-copy{padding:20px 21px 24px;background:linear-gradient(0deg,#14191df0 30%,#14191d00);position:relative;z-index:1}
+.preview-copy #arenaPreviewName{font-size:clamp(34px,4vw,50px);line-height:1.1;font-weight:600;margin:5px 0 6px}
+.preview-copy #arenaPreviewLore{color:#d8bb86;font-size:13px;letter-spacing:.13em;margin:0}
+.preview-copy #arenaPreviewType{color:#bdb5a6;font-size:13px;margin:0 0 16px}
+#arenaPreviewDetail{font-size:12px;font-weight:500;min-height:37px;background:#1b2024d0;color:#e2d6bd;padding:7px 13px}
+#menu .menu-top{border-bottom:1px solid #62594188;margin-bottom:13px;padding:0 0 10px}
+#menu .menu-top h2{font-size:25px}
+#menu #profileButton{background:transparent;color:#c9bb9e;font-size:12px}
+#menu .seg{padding:0;background:none;border:0;gap:5px}
+#menu .seg button{font-size:13px;font-weight:600;min-height:40px;background:#1d2327;border:1px solid #504d40;border-radius:3px;color:#c9c4b8}
+#menu .seg button[aria-pressed=true]{background:linear-gradient(120deg,#403927,#292a26);color:#f5dfad;border:1px solid #bca474;box-shadow:inset 0 -2px #c4a777}
+#menu .exp-entry{margin:3px 0 13px}
+#menu .exp-entry button{background:linear-gradient(120deg,#252a2d,#191d20);border-color:#675c46;padding:10px 12px;border-radius:3px}
+#menu .exp-entry b{color:#e6c894;font-family:"Yu Mincho",serif;font-size:15px}
+#menu .exp-entry small{color:#b6b4aa}
+#menu .section>label{color:#d4c9b1;letter-spacing:.065em}
+#menu .roster{gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#menu .roster .fighter{padding:3px;border:1px solid #414846;background:linear-gradient(145deg,#232a2f,#191e22);border-radius:3px;min-width:0}
+#menu .roster .fighter canvas{background:radial-gradient(ellipse,#56617035,transparent 70%),#141a20;aspect-ratio:1.65;height:auto;width:100%;object-fit:contain}
+#menu .roster .fighter span{font-size:15px;font-weight:700;padding:3px 5px 0;color:#eee5d3;line-height:1.2}
+#menu .roster .fighter small{font-size:10px;line-height:1.2;padding:3px 5px 6px;color:#b4b1a6;overflow-wrap:anywhere}
+#menu .roster .fighter.active,#menu .roster .fighter.active:hover{border-color:#e8c384;box-shadow:inset 0 0 0 1px #d6b678;background:linear-gradient(145deg,#3b3728,#252b2c)}
+#menu .roster .fighter.active canvas{background:radial-gradient(ellipse,#a4915b3b,transparent 72%),#1d2528}
+#menu .roster .fighter:not(.active):hover{border-color:#b39a68}
+#menu .menu-actions{background:#181c20f5;border-color:#605641}
+#menu .menu-actions .start{border-radius:3px}
+#onlineLobby{max-width:1050px}
+#onlineLobby .online-top{border-bottom:1px solid #665b46;padding-bottom:10px;align-items:center}
+#onlineLobby .online-top h2{margin:0 auto 0 0;font-size:clamp(20px,4vw,29px)}
+#onlineLobby #onlineEntry{max-width:680px;margin:25px auto;padding:clamp(16px,3vw,30px);border:1px solid #6f634b;background:linear-gradient(140deg,#232a2d,#161b1f);border-radius:4px;box-shadow:0 14px 32px #0003}
+#onlineLobby :is(.lobby-ring,.lobby-side,.chat-box,.lobby-zone,.practice-zone,.ready-strip,.invite-panel,.room-tools,.lobby-toolbar){border-color:#645b46;background-color:#1c2226;border-radius:4px}
+#onlineLobby .lobby-floor{border-color:#625c4d;background-color:#252c32}
+#onlineLobby .lobby-ring-title,#onlineLobby .spectator-label{color:#d4c3a0;letter-spacing:.045em}
+#onlineLobby .ring>button{background:radial-gradient(ellipse at 50% 35%,#444c5060,transparent 65%),#171e23;border-color:#6a5c44;border-radius:3px}
+#onlineLobby .ring>button[data-occupied=true]{border-color:#bc9d68}
+#onlineLobby .ready-strip[data-ready=true]{border-color:#bba16d}
+#onlineLobby .ready-strip[data-ready=true] #readyTitle{color:#e6c894}
+#expSetup .exp-top{padding-bottom:12px;border-bottom:1px solid #625941}
+#expSetup .exp-top h2{font-size:clamp(27px,5vw,39px)}
+#expSetup .exp-chapter{background:linear-gradient(140deg,#242b2d,#1b2024);border-color:#6b5d44;border-radius:4px;padding:clamp(14px,3vw,24px)}
+#expSetup .exp-route{border-top-color:#655d49}
+#expSetup .exp-route p,#expSetup .exp-chapter p{color:#d0c8ba}
+#arenaFighterDialog,#profileDialog .profile-sheet{background:linear-gradient(145deg,#252a2c,#161d22);border:1px solid #857454;border-radius:5px;box-shadow:0 20px 65px #000b;color:#e7dfcd}
+#arenaFighterDialog .arena-fighter-head{border-bottom-color:#6b604b}
+#arenaFighterDialog #arenaLore{background:linear-gradient(130deg,#312b22,#20262b);border-color:#76664b;border-radius:3px}
+#arenaFighterDialog #fighterDetail{border-left-color:#b89b69;color:#d4ccbd}
+#profileDialog .profile-sheet .profile-head{background:#20262a;border-color:#6b6049}
+#profileDialog .profile-block{background:#1c2327;border-color:#605743;border-radius:4px}
+@media (max-width:800px){
+ body:not(.playing):not(.expedition-playing) .app>header{margin-bottom:13px;padding-bottom:9px}
+ body:not(.playing):not(.expedition-playing) .app>header .brand{font-size:16px;letter-spacing:.09em}
+ .arena-header-right{gap:8px}.arena-header-right .version{font-size:10px}
+ #arenaTitle{padding:clamp(30px,6vh,58px) max(23px,env(safe-area-inset-right,0px)) max(43px,env(safe-area-inset-bottom,0px)) max(23px,env(safe-area-inset-left,0px));justify-content:center}
+ .title-scene{background:linear-gradient(180deg,#0a0d1380,#0a0d1350 30%,#0a0d13ce 59%,#0a0d13f5 100%),linear-gradient(90deg,#0a0d1380,transparent 95%),url("./eternal-night.webp") 65% center/cover no-repeat,#182029}
+ .title-heading{margin-bottom:27px}.title-seal{margin-bottom:13px}
+ #arenaTitleLogo{font-size:clamp(64px,13vw,86px)}
+ .title-chapter{margin-top:18px;font-size:13px}
+ .title-content{max-width:380px}.title-nav{width:100%}
+ #arenaTitle .title-route{min-height:61px;padding:11px 10px}
+ #arenaTitle .title-route span{font-size:18px}#arenaTitle .title-route small{font-size:11px}
+ .title-secondary{margin-top:14px}
+ .title-footer{left:23px;right:23px;font-size:10px}
+ #menu{grid-template-columns:1fr;gap:14px}
+ #menu .arena-preview{position:relative;top:auto;min-height:170px;height:170px}
+ #menu .arena-preview #arenaPreviewArt{width:51%;height:135%;left:auto;right:1%;top:-17%;object-fit:contain}
+ .preview-halo{inset:0 0 auto auto;width:50%}
+ .preview-top{padding:9px 12px;font-size:10px}.preview-copy{padding:25px 12px 12px;max-width:64%;background:none}
+ .preview-copy #arenaPreviewName{font-size:30px;margin:4px 0}
+ .preview-copy #arenaPreviewLore{font-size:10px;letter-spacing:.06em}
+ .preview-copy #arenaPreviewType{font-size:11px;margin:0 0 7px}
+ #arenaPreviewDetail{font-size:10px;padding:6px 8px;min-height:34px}
+ #menu .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ #menu .roster .fighter span{font-size:14px}
+ #menu .roster .fighter small{font-size:9px;padding:2px 3px 5px}
+ #menu .roster .fighter canvas{height:auto}
+ #menu .menu-top h2{font-size:21px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #arenaTitle{padding:14px max(5vw,env(safe-area-inset-right,0px)) max(25px,env(safe-area-inset-bottom,0px)) max(5vw,env(safe-area-inset-left,0px));justify-content:center}
+ .title-content{width:min(100%,800px);max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:30px}
+ .title-heading{margin:0}.title-seal{margin-bottom:12px;width:25px;height:25px}.title-seal i{height:37px}.title-seal:after{inset:9px}
+ #arenaTitleLogo{font-size:clamp(48px,8vw,75px)}.title-chapter{margin:12px 0 0;font-size:11px}
+ #arenaTitle .title-route{min-height:46px;padding:6px 9px}
+ #arenaTitle .title-route span{font-size:15px}#arenaTitle .title-route small{font-size:10px}
+ .title-secondary{grid-column:2;margin:8px 0 0;gap:12px}.title-secondary button{padding:3px 0}
+ .title-footer{bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){.title-content{animation:none}#arenaTitle .title-route{transition:none}}
+`;
