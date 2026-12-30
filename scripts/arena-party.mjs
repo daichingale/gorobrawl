@@ -82,7 +82,7 @@ function partyBot(m,p){
  if(p.dead)return blank();
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
  const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
- if(target&&p.ground&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
+ if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
   input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false
  }
  return input

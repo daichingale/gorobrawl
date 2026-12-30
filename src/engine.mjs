@@ -250,7 +250,7 @@ function partyBot(m,p){
  if(p.dead)return blank();
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
  const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
- if(target&&p.ground&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
+ if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
   input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false
  }
  return input
@@ -1192,70 +1192,165 @@ function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.live
   p.dead=p.lives?85:9999;p.inv=0;return
  }
  closest(m,p).stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=closest(m,p).lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}
-function cpu(m,p,o,level){
- if(m.s.arena!==false&&!p.dead&&!p.stun&&!p.hold&&p.heldBy==null&&!(m.s.mode==='training'&&m.training.dummy!=='cpu')){
-  const a=p.attack;
-  if(a?.holdMax&&!a.released)return {...blank(),special:(a.held||0)<(Math.abs(o.x-p.x)>145?42:12)};
-  if(a?.series<3&&a.t===8)return {...blank(),special:true,pulses:['special'],y:o.y<p.y-20?-1:0};
-  if(!a&&p.ground&&level>=2&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(b=>b.p!==p.i&&b.style!=='field'&&(p.x-b.x)*b.vx>0&&Math.abs(p.y-25-b.y)<46&&Math.abs(b.x-p.x)<125))return {...blank(),special:true};
- }
- if(p.hold){let b=blank();if(p.hold.age>=10&&p.hold.phase==='hold'){b.x=p.face;b.grab=true}return b}if(p.heldBy!==null){let b=blank();if(m.s.mode==='training'&&m.training.dummy!=='cpu')return b;if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}return b}if(m.s.mode==='training'){if(m.training.dummy==='guard'){let b=blank();b.guard=true;return b}if(m.training.dummy==='jump'){let b=blank();b.jump=p.ground&&m.frame%70===0;return b}if(m.training.dummy==='nair'){let b=blank();b.attack=!p.ground&&p.stun>0;return b}if(m.training.dummy!=='cpu')return blank();}
- let pl=mainPlatform(m),dx=o.x-p.x,dy=o.y-p.y,b=blank(),off=!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5),under=p.y>pl.y+10;
- if(off||under){b.x=sign(W/2-p.x);if(p.vy>1&&p.jumps>0&&p.y>pl.y-50&&m.frame%13===0)b.jump=true;if((!p.recovery||p.f.role==='chain'&&p.recoveryUses<2)&&p.y>pl.y-35&&(p.jumps===0||p.y>pl.y+60)){b.y=-1;b.special=true}if(p.ledge){b.jump=true}return b;}
- // Public levels 3/4 preserve the previous 2/3 AI exactly.
- const novice=level===2;level=level>=3?Math.min(3,level-1):1;
- if((level>=2||novice)&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
-  const remaining=VANISH_START-m.frame%VANISH_CYCLE;
-  if(level===3||remaining<=(novice?18:30)){
-   const projectedX=p.x+p.vx*4;
-   if(projectedX<pl.x+32)b.x=1;
-   else if(projectedX>pl.x+pl.w-32)b.x=-1;
-   else{b.y=1;b.jump=true;b.pulses=['jump']}
-   return b;
-  }
- }
- // Easy CPU deliberately leaves time to punish and stays on the main stage.
- if(level===1){
-  if(p.stun)return b;
-  if(p.ledge){b.jump=true;return b}
-  const inside=o.x>pl.x+36&&o.x<pl.x+pl.w-36;
-  if(inside&&Math.abs(dx)>(novice?49:65))b.x=sign(dx)*(novice?.76:.58);
-  if(p.x<pl.x+36||p.x>pl.x+pl.w-36)b.x=sign(W/2-p.x)*.7;
-  if(dy<-62&&p.ground&&m.frame%(novice?46:70)===0&&inside)b.jump=true;
-  if(!p.attack&&m.frame%(novice?22:42)===0&&inside){
-   if(Math.abs(dx)<85&&Math.abs(dy)<65){
-    b.x=sign(dx);
-    if(novice){b.y=dy<-28?-1:dy>32?1:0;const r=rng(m);if(o.guard&&p.ground&&Math.abs(dx)<52&&r<.28)b.grab=true;else if(o.attack&&o.attack.t<o.attack.start&&r<.16){b.guard=true;p.aiHold=5}else if(p.powerMeter>=85&&o.damage>=85&&r<.15)b.heavy=true;else b.attack=true}
-    else b.attack=true;
-   }
-   else if((p.f.role==='ranged'||p.f.role==='trap')&&Math.abs(dx)<280&&Math.abs(dy)<45){b.x=sign(dx);b.special=true;b.dirs={special:{x:0,y:0}}}
-  }
-  if(novice&&p.aiHold>0){p.aiHold--;b.guard=true;b.x=0}
+function recoverCPU(m,p,pl,level){
+ const b=blank(),inward=sign(pl.x+pl.w/2-p.x),depth=p.y-pl.y;
+ b.x=inward;
+ if(p.stun||p.dodge||p.landing)return b;
+ if(p.ledge){b.jump=true;b.pulses=['jump'];return b}
+ if(p.attack)return b;
+ const skilled=level>=3,falling=p.vy>=0;
+ if(p.jumpCut>0&&p.vy<0){b.jump=true;return b}
+ if(p.jumps>0&&falling&&depth>(skilled?-66:-36)&&depth<72){
+  if(skilled||m.frame%10===0){b.jump=true;b.pulses=['jump']}
   return b
  }
- if(p.f.role==='chain'&&p.attack?.chain&&p.attack.confirmed&&!p.ground&&p.attack.t>=p.attack.start+p.attack.active&&!p.stun){if(dy<-24&&p.recoveryUses<2){b.x=sign(dx);b.y=-1;b.special=true;b.pulses=['special'];return b}if(Math.abs(dx)<145&&p.airSideUses<2){b.x=sign(dx);b.special=true;b.pulses=['special'];return b}}
- if(p.hover>0&&dy>22)b.y=1;let interval=[0,15,9,5][level];b.x=Math.abs(dx)>46?sign(dx):0;if(p.stun>0){b.x=sign(W/2-p.x);return b}
- if(dy<-48&&p.jumps>0&&m.frame%23===0)b.jump=true;
- if(p.ground&&p.groundOn&&!p.groundOn.main&&dy>70&&Math.abs(dx)<90){b.y=1;if(m.frame%23===0)b.jump=true}
- if(m.frame%interval===0&&!p.attack){let d=Math.abs(dx),role=p.f.role,near=Math.abs(dy)<55;
- if(p.ground&&d>105&&d<300&&rng(m)<.18&&((role==='duet'&&!p.companion.split&&!p.companion.cool)||(role==='relay'&&!p.relayLock&&(p.relay===0?d>180:p.relay===1?d<150:d>230))||(role==='power'&&p.powerMeter<40&&!p.limitLock)||(role==='wing'&&!p.auraLock)||(role==='charge'&&!p.item))){b.y=1;b.special=true;return b}
- if(role==='relay'&&p.relay===1&&near&&d>110&&d<300&&rng(m)<.38){b.x=sign(dx);b.dirs={special:{x:0,y:0}};b.special=true;return b}
- if(role==='relay'&&p.relay===2&&p.ground&&near&&d>85&&d<210&&o.x>pl.x+90&&o.x<pl.x+pl.w-90&&rng(m)<.55){b.x=sign(dx);b.special=true;return b}
- if(role==='duet'&&near&&d>110&&d<330&&rng(m)<.4){b.x=sign(dx);b.dirs={special:{x:p.companion.split?b.x:0,y:0}};b.special=true;return b}
- if(role==='chain'&&!p.ground&&p.recoveryUses<2&&dy<-35&&d<110&&rng(m)<.3){b.y=-1;b.special=true;return b}
- if(role==='charge'&&near&&d>125&&d<460&&(!p.charging&&p.energy<1||p.energy>=65||p.energy>20&&d<180)){b.x=sign(dx);b.dirs={special:{x:0,y:0}};b.special=true;return b}
- if(role==='command'&&near&&d>135&&d<380){if(p.energy>=SPELLS[p.spell].cost&&rng(m)<.55){b.x=sign(dx);b.dirs={special:{x:0,y:0}};b.special=true;return b}if(p.energy>55&&rng(m)<.15){b.x=0;b.y=1;b.special=true;return b}}
- if(role==='command'&&near&&d>94&&d<170&&rng(m)<.55){b.x=sign(dx);b.attack=true;return b}
- if(role==='trap'&&near&&p.ground&&d>70&&rng(m)<.48){let traps=m.traps.filter(t=>t.owner===p.i);if(traps.some(t=>t.arm<=0&&Math.hypot(t.x-o.x,t.y-o.y)<68)){b.x=sign(dx);b.special=true;return b}if(traps.length<2&&d<260){b.x=0;b.y=1;b.special=true;return b}}
- if(role==='ranged'&&p.ground&&near&&p.energy<24&&d>115){b.x=0;b.y=1;b.special=true;return b}
- if((role==='ranged'||role==='trap')&&near&&d>100&&d<420&&rng(m)<.45){b.x=p.face!==sign(dx)?sign(dx):0;b.y=0;b.special=true;b.dirs={special:{x:0,y:0}};return b}
- if(role==='morph'&&p.form==='base'&&p.energy>=60&&!p.morphLock&&p.ground&&d>100&&d<320&&(o.damage>45||p.energy>85)&&rng(m)<.48){b.x=0;b.y=1;b.special=true;return b}
- if(role==='phase'&&p.energy>50&&p.phase==='glide'&&o.damage>62&&rng(m)<.3){b.y=1;b.special=true;return b}
- if(role==='grappler'&&p.ground&&near&&d<115&&rng(m)<.35){b.x=sign(dx);if(d<55)b.grab=true;else b.special=true;return b}
- if(d<94&&Math.abs(dy)<90){b.x=sign(dx);b.y=dy<-30?-1:dy>34?1:0;let r=rng(m);if(o.guard&&r<.7)b.grab=true;else if(o.attack&&o.attack.t<o.attack.start&&r<.35*level){b.guard=true;p.aiHold=9}else if((p.powerMeter>=70||p.powerMeter>=38&&o.damage>80)&&r<.32+level*.07)b.heavy=true;else if(p.ground&&Math.abs(dy)<43&&d<50&&r<.17)b.grab=true;else if(r<.36&&role!=='relay'){b.special=true;if(role==='trap'&&b.y===0&&!m.traps.some(t=>t.owner===p.i&&t.arm<=0&&Math.hypot(t.x-o.x,t.y-o.y)<65))b.dirs={special:{x:0,y:0}}}else b.attack=true;}
- else if(d<240&&Math.abs(dy)<45&&(p.f.role==='ranged'||p.f.role==='trap')&&rng(m)<.25)b.special=true}
- if(p.aiHold>0){p.aiHold--;b.guard=true;b.x=0}
- return b}
+ const usable=!p.recovery||p.f.role==='chain'&&p.recoveryUses<2;
+ if(usable&&(falling||depth>64&&p.vy>-3)&&depth>(skilled?-42:-12)){
+  // Equal x/y maps to side special. Keep full drift, aim strictly upward.
+  b.y=-1;b.special=true;b.dirs={special:{x:inward*.65,y:-1}};b.pulses=['special']
+ }
+ return b
+}
+function fightCPU(m,p,o,lv){
+ const b=blank(),pl=mainPlatform(m),left=pl.x,right=left+pl.w;
+ const dx=o.x-p.x,dy=o.y-p.y,d=Math.abs(dx),dir=sign(dx)||p.face,high=lv>=3;
+ const role=p.f.role,edge=dir>0?right-p.x:p.x-left;
+ const near=Math.abs(dy)<54,finish=o.damage>=85||o.damage>=60&&edge<138;
+ const safe=o.x>left+25&&o.x<right-25;
+ const act=(key,x=0,y=0)=>{
+  b[key]=true;b.pulses=[key];b.dirs={[key]:{x,y}};
+  return b
+ };
+ if(p.stun){if(high)b.x=sign(W/2-p.x);return b}
+ if(p.aiHold>0){p.aiHold--;b.guard=true;return b}
+ if(d>34)b.x=dir*[0,.57,.79,1,1][lv];
+ if(edge<(high?31:55)&&!safe)b.x=edge<19?-dir:0;
+ if(p.attack){
+  if(role==='chain'&&p.attack.chain&&p.attack.confirmed&&!p.ground&&p.attack.t>=p.attack.start+p.attack.active){
+   if(dy<-24&&p.recoveryUses<2)return act('special',dir*.55,-1);
+   if(d<145&&p.airSideUses<2&&edge>105)return act('special',dir)
+  }
+  if(p.attack.ride&&edge<95)b.x=-dir;
+  return b
+ }
+ if(p.landing||p.dodge)return b;
+ if(!p.ground&&p.jumpCut>0&&p.vy<0&&dy<0)b.jump=true;
+ const tick=[0,42,21,9,5][lv];
+ if(m.frame%(p.ground?tick:[0,15,9,5,3][lv])!==0)return b;
+ if(!p.ground){
+  const y=dy+(o.vy-p.vy)*4;
+  if(d<81&&Math.abs(y)<78){
+   if(y<-31)return act('attack',0,-1);
+   if(y>38){
+    if(p.vy<0||dy>104)return b;
+    return act('attack',0,1)
+   }
+   if(d<34&&!finish&&rng(m)<.6)return act('attack');
+   return act('attack',dir)
+  }
+  if(high&&p.jumps&&dy<-86&&p.vy>0&&safe&&d<128&&o.vy<0)return act('jump');
+  return b
+ }
+ if(!p.groundOn?.main&&dy>65&&d<110)return act('jump',0,1);
+ const threat=o.attack&&o.attack.t<o.attack.start+o.attack.active&&near&&d<94;
+ if(d<55&&near&&o.guard&&rng(m)<[0,.32,.61,.91,.98][lv])return act('grab',dir);
+ if(threat&&lv>1&&rng(m)<[0,0,.12,.32,.48][lv]){
+  if(role==='blood')return act('special');
+  if(move(p,'special','down',dir).counter)return act('special',0,1);
+  b.x=0;p.aiHold=7;b.guard=true;return b
+ }
+ if(dy<-44&&d<81&&dy>-118){
+  if(p.powerMeter>=66&&finish)return act('heavy',0,-1);
+  if(high&&edge>85&&rng(m)<.46)return act('special',dir*.48,-1);
+  if(dy>-69&&rng(m)<.45)return act('attack',0,-1);
+  return act('jump')
+ }
+ if(dy<-62&&safe&&d<168&&o.vy<2&&rng(m)<.38)return act('jump');
+ if(!near||d>420||(!safe&&edge<48&&d>74))return b;
+ b.x=dir;
+ const r=rng(m);
+ if(d<72&&finish&&p.powerMeter>=62&&r<.84)return act('heavy',dir);
+ if(d<51&&r<(role==='grappler'?.5:finish?.35:.21))return act('grab',dir);
+ if(d<75&&p.powerMeter>=84&&r<.52)return act('heavy',dir);
+ if(d>31&&d<144&&safe&&r>[0,.94,.89,.87,.86][lv]){
+  b.shortHop=true;return act('jump',dir)
+ }
+ // Inspect the actual kit, including transformations and available resources.
+ const neutral=move(p,'special','neutral',dir),side=move(p,'special','side',dir),down=move(p,'special','down',dir);
+ const ready=a=>a.action!=='empty'&&(!a.cost||p.energy>=a.cost);
+ if(role==='charge'&&p.charging){
+  if(p.energy>=65||d<138)return act('special');
+  return b
+ }
+ if(role==='limitblade'&&p.limit>=100&&d<135)return act('special',0,1);
+ if(role==='automaton'&&p.wind===3&&d<188&&edge>132)return act('special',dir);
+ if(role==='ranged'&&p.energy<24&&d>110)return act('special',0,1);
+ if(role==='trap'&&m.traps.some(t=>t.owner===p.i&&t.arm<=0&&Math.hypot(t.x-o.x,t.y-o.y)<68))return act('special',dir);
+ const setup=d>103&&d<310&&(
+  role==='automaton'&&p.wind<3&&!p.anchorClock||
+  role==='command'&&p.energy>55||role==='trap'&&m.traps.filter(t=>t.owner===p.i).length<2||
+  role==='duet'&&!p.companion.split&&!p.companion.cool||role==='relay'&&!p.relayLock||
+  role==='morph'&&p.form==='base'&&p.energy>=60&&!p.morphLock||
+  role==='power'&&p.powerMeter<40&&!p.limitLock||role==='wing'&&!p.auraLock||
+  role==='charge'&&!p.item||role==='harvest'&&p.ore<2||role==='phase'&&p.energy>50&&p.phase==='glide');
+ if(setup&&r<(role==='automaton'?.65:.2))return act('special',0,1);
+ if(d>74&&r>.66)return b;
+ const choices=[];
+ if(ready(neutral)&&!neutral.ward&&neutral.action!=='revenge'&&
+   (neutral.projectile||neutral.chargeFire||neutral.action==='chargeStart'||d<(neutral.pull||84)))choices.push([0,0]);
+ const drive=side.ride||side.dash||side.seek||side.spinDash||side.warp;
+ if(ready(side)&&(side.projectile||d<(drive?177:side.grabRange||106))&&
+    (!drive||edge>(side.ride||side.spinDash?176:97)))choices.push([dir,0]);
+ if(ready(down)&&!down.counter&&(down.projectile||d<77&&(down.dmg||down.dropSlam||down.radial)))choices.push([0,1]);
+ if(choices.length&&(d>74||rng(m)<(finish?.61:.49))){
+  const [x,y]=choices[Math.floor(rng(m)*choices.length)];
+  return act('special',x,y)
+ }
+ if(d<79)return dy<-22?act('attack',0,-1):act('attack',dir);
+ if(!safe&&edge<48)b.x=0;
+ return b
+}
+function cpu(m,p,o,level){
+ const b=blank(),pl=mainPlatform(m);
+ level=[1,2,3,4].includes(Number(level))?Number(level):2;
+ if(p.dead||m.count||m.over)return b;
+ if(m.s.mode==='training'&&m.training.dummy!=='cpu'){
+  if(p.heldBy!=null)return b;
+  if(m.training.dummy==='guard')b.guard=true;
+  if(m.training.dummy==='jump')b.jump=p.ground&&m.frame%70===0;
+  if(m.training.dummy==='nair')b.attack=!p.ground&&p.stun>0;
+  return b
+ }
+ if(p.heldBy!=null){
+  if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}
+  return b
+ }
+ if(p.hold){
+  if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<8)return b;
+  const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
+  const combo=v.damage<48&&level>1&&Math.abs(p.x-mid)<pl.w*.32;
+  const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
+  return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
+ }
+ if(p.ledge||!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5||p.y>pl.y+10))return recoverCPU(m,p,pl,level);
+ if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
+  const remaining=VANISH_START-m.frame%VANISH_CYCLE;
+  if(level===4||remaining<=(level===2?18:30)){
+   const x=p.x+p.vx*4;
+   if(x<pl.x+32)b.x=1;
+   else if(x>pl.x+pl.w-32)b.x=-1;
+   else{b.y=1;b.jump=true;b.pulses=['jump']}
+   return b
+  }
+ }
+ if(m.s.arena!==false&&!p.stun){
+  const a=p.attack;
+  if(a?.holdMax&&!a.released)return {...b,special:(a.held||0)<(Math.abs(o.x-p.x)>145?42:12)};
+  if(a?.series<3&&a.t===8)return {...b,special:true,pulses:['special'],y:o.y<p.y-20?-1:0};
+  if(!a&&p.ground&&level>=2&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(z=>z.p!==p.i&&z.style!=='field'&&(p.x-z.x)*z.vx>0&&Math.abs(p.y-25-z.y)<46&&Math.abs(z.x-p.x)<125))return {...b,special:true}
+ }
+ return fightCPU(m,p,o,level)
+}
 function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  if(p.dead){if(p.dead<9999&&!--p.dead)respawn(m,p);return}
  if(!p.legacyArena)statusTick(m,p);

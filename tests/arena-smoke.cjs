@@ -15,7 +15,7 @@ IDs.arenaTitleBattle.onclick();vm.runInContext('choose(0)',context);
 console.log('PASS ARENA: title navigation, selected fighter art and lore, direct entry to each mode, safe return to title');
 const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,36);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
 assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
-for(let i=0;i<36;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%36,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,0,2),E.cpu(m,1,2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
+for(let i=0;i<36;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%36,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,m.players[0],m.players[1],2),E.cpu(m,m.players[1],m.players[0],2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
 console.log('PASS ARENA: all 36 names, initial access, boot ready, 36 simulated bouts',names.join(' / '));
 // Verify all new directional specials, including non-damaging utility actions.
 const newSpecials=vm.runInContext("ARENA_ADDITIONS.flatMap((_,i)=>['neutral','side','up','down'].map(dir=>move(fighter(0,25+i,300,400,3),'special',dir,1)))",context);

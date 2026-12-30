@@ -1,3 +1,4 @@
+import {installCPU} from './cpu.mjs';
 function autoThrow(m,p,v,h){
  const a=h.finish,u=Math.min(1,h.age/a.frames),arc=Math.sin(Math.PI*u);
  const side=p.face;
@@ -682,13 +683,7 @@ function hitbox(p,a){
    if(!b[key]&&eligible(o)&&touches(h,o)){b[key]=true;hits.push({p,o,a:{...b.a,face:sign(b.vx)||b.a.face},h,b})}continue
   }`);
  hook("if(b.style!=='field')b.life=0;","if(b.style!=='field'&&!b.a.wingReturn)b.life=0;");
- hook('function cpu(m,p,o,level){',`function cpu(m,p,o,level){
- if(m.s.arena!==false&&!p.dead&&!p.stun&&!p.hold&&p.heldBy==null&&!(m.s.mode==='training'&&m.training.dummy!=='cpu')){
-  const a=p.attack;
-  if(a?.holdMax&&!a.released)return {...blank(),special:(a.held||0)<(Math.abs(o.x-p.x)>145?42:12)};
-  if(a?.series<3&&a.t===8)return {...blank(),special:true,pulses:['special'],y:o.y<p.y-20?-1:0};
-  if(!a&&p.ground&&level>=2&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(b=>b.p!==p.i&&b.style!=='field'&&(p.x-b.x)*b.vx>0&&Math.abs(p.y-25-b.y)<46&&Math.abs(b.x-p.x)<125))return {...blank(),special:true};
- }`);
+ h=installCPU(h);
  if(!h.includes('function renderMoveGuide('))return h;
  hook("let a=move(p,kind,dir,1);if(kind==='heavy')", "let a=move(p,kind,dir,1);if(a.finish)a={...a,...a.finish,label:a.label};if(kind==='heavy')");
  hook('  if(p.hold){let v=m.players[p.hold.target];line(c,','  if(p.hold&&!p.hold.finish){let v=m.players[p.hold.target];line(c,');
