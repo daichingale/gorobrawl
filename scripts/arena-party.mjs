@@ -1,0 +1,142 @@
+// Shared by browser CPU matches and the authoritative room simulation.
+function partyMatch(s){
+ const m=newMatch({arena:true,mode:'party',stage:3,stocks:3,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
+ const base=m.stage.platforms[0];
+ m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
+ m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
+ m.players=s.seats.map(({type,team,bot,label},i)=>{
+  const x=[192,768,384,576][i],p=fighter(i,type,x,388,3);
+  Object.assign(p,{team:s.party==='team'?team:i,bot,label,score:0,spawnX:x,face:x<480?1:-1});
+  if(p.twin)p.twin.face=p.face;
+  return p
+ });
+ return m
+}
+function rivals(m,p,onlyEnemy=false){
+ if(!m.rule)return [m.players[1-p.i]];
+ const owner=m.players[p.i];
+ return m.players.filter(o=>o!==owner&&o.lives>0&&!o.dead&&(o.team!==owner.team||!onlyEnemy&&m.friendly))
+}
+function closest(m,p,point=p){
+ if(!m.rule)return m.players[1-p.i];
+ const d=o=>(o.x-point.x)**2+(o.y-25-point.y)**2;
+ return rivals(m,p,point===p).sort((a,b)=>d(a)-d(b))[0]||m.players.find(o=>o.team!==m.players[p.i].team)
+}
+function exchangeTarget(m,p){
+ if(m.course||m.s.arena===false||p.swapLock)return null;
+ const distance=o=>(p.x-o.x)**2+(p.y-o.y)**2;
+ return rivals(m,p,true).filter(o=>!o.hpBoss&&eligible(o)&&!o.hold&&o.heldBy===null&&!o.ledge).sort((a,b)=>distance(b)-distance(a))[0]
+}
+function exchange(m,p,a,input){
+ if(!input.special){a.cancelSwap=true;delete a.mark;return}
+ if(a.cancelSwap||a.t<6||a.t>18)return;
+ const o=exchangeTarget(m,p);a.mark=o?.i;
+ if(!o||a.t!==18)return;
+ delete a.mark;p.swapLock=480;
+ for(const key of ['x','y']) [p[key],o[key]]=[o[key],p[key]];
+ for(const q of [p,o]){
+  q.ground=false;q.groundOn=q.ledge=q.dropThrough=null;q.coyote=0;q.warpEdge=0;
+  burst(m,q.x,q.y-25,'#bea4ff',24)
+ }
+ notify(m,'影替え')
+}
+function partyDrop(m,x,y,count){
+ for(let i=0;i<count&&m.coins.length<45;i++){
+  m.coins.push({x:clamp(x,94,866),y:clamp(y,75,355),vx:(i-(count-1)/2)*2.4,vy:-4-i%2*2,age:0})
+ }
+}
+function partyScore(m){
+ if(m.rule==='coins'){
+  if(m.frame===1)for(const x of [280,480,680])partyDrop(m,x,215,1);
+  if(m.frame%82===0)partyDrop(m,130+(m.frame/82*277)%700,140,1);
+  m.coins=m.coins.filter(q=>{
+   q.x+=q.vx;q.vx*=.97;q.y+=q.vy;q.vy+=.35;
+   if(q.y>371){q.y=371;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
+   if(q.x<90||q.x>870)q.vx*=-1;
+   if(++q.age>10){
+    const d=p=>Math.hypot(p.x-q.x,p.y-24-q.y);
+    const p=m.players.filter(p=>!p.dead&&d(p)<33).sort((a,b)=>d(a)-d(b))[0];
+    if(p){p.score++;burst(m,q.x,q.y,'#ffdb70',6);return false}
+   }
+   return q.age<600
+  })
+ }else if(m.rule==='throne'){
+  m.zone=[480,215,745][Math.floor(m.frame/720)%3];
+  const on=m.players.filter(p=>!p.dead&&Math.abs(p.x-m.zone)<=80&&p.y>=300&&p.y<=389);
+  m.crown=on.length===1?on[0].i:-1;
+  if(m.crown>=0)on[0].score++
+ }
+}
+function partyEnd(m){
+ const timed=m.rule==='coins'||m.rule==='throne';
+ const sides=[...new Set(m.players.map(p=>p.team))].map(id=>{
+  const ps=m.players.filter(p=>p.team===id);
+  const sum=fn=>ps.reduce((s,p)=>s+fn(p),0);
+  return {id,value:timed?ps[0].score:sum(p=>p.lives),damage:timed?0:sum(p=>p.lives?p.damage:0)}
+ }).sort((a,b)=>b.value-a.value||a.damage-b.damage);
+ if(m.left>0&&(timed||sides[1].value>0))return;
+ const [a,b]=sides;m.over=true;m.winner=a.value===b.value&&a.damage===b.damage?-1:a.id;
+ m.reason=m.winner<0?'引き分け':(m.rule==='team'?['蒼組','紅組'][a.id]:'P'+(a.id+1)+' '+m.players[a.id].label)+' の勝利'
+}
+function partyBot(m,p){
+ if(p.dead)return blank();
+ const o=closest(m,p),input=cpu(m,p,o,2);
+ const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
+ if(target&&p.ground&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
+  input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false
+ }
+ return input
+}
+export function partyEngine(source){
+ let h=source;
+ const hook=(a,b)=>{if(!h.includes(a))throw Error(a);h=h.replace(a,()=>b)};
+ const defs=[partyMatch,rivals,closest,exchangeTarget,exchange,partyDrop,partyScore,partyEnd,partyBot].join('\n');
+ hook('function newMatch(s){',"\nfunction newMatch(s){if(s.party)return partyMatch(s);");
+ hook('function statusTick(m,p){','function statusTick(m,p){if(p.swapLock)p.swapLock--;');
+ hook("if(a.pick)pickMove", "if(p.f.role==='cat'&&a.action==='shadow')exchange(m,p,a,input);if(a.pick)pickMove");
+ hook('function respawn(m,p){','function respawn(m,p){p.swapLock=0;');
+ hook('p.x=pl.x+pl.w*(p.i?.73:.27)','p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27))');
+ hook('m.players[1-p.i].stats.ko++;p.lives--',`if(m.rule){
+  if(m.rule==='stock'||m.rule==='team')p.lives--;
+  p.dead=p.lives?85:9999;p.inv=0;return
+ }
+ m.players[1-p.i].stats.ko++;p.lives--`);
+ hook("if(m.s.mode!=='training'&&--m.left", "if(m.rule){m.left--;partyScore(m)}else if(m.s.mode!=='training'&&--m.left");
+ hook('if(m.course)advanceAthletic(m);','if(m.course)advanceAthletic(m);if(m.rule)partyEnd(m);');
+ h=h.replaceAll('for(let i=0;i<2;i++){const p=m.players[i];','for(let i=0;i<m.players.length;i++){const p=m.players[i];');
+ hook('function step(m,inputs){',`function step(m,inputs){
+ if(m.rule&&!m.over)inputs=m.players.map((p,i)=>p.bot?partyBot(m,p):inputs[i]||blank());`);
+ hook('if(a.r&&!a.hit.has(o.i)',"for(const o of rivals(m,p)){if(a.r&&(!m.rule||a.kind!=='grab'||!hits.some(z=>z.p===p&&z.a.kind==='grab'))&&!a.hit.has(o.i)");
+ hook('// Gather all contacts first','}\n // Gather all contacts first');
+ hook('o=m.players[1-b.p]',"o=closest(m,m.players[b.p],b)");
+ hook('o=m.players[1-t.owner]',"o=closest(m,p,t)");
+ hook("if(a.sticky){def.defuse", "if(a.sticky){def.bombOwner=att.i;def.defuse");
+ hook("applyHit(m,m.players[1-p.i],p,{kind:'special',remote:true,face:p.bombDir","applyHit(m,m.players[p.bombOwner]||closest(m,p),p,{kind:'special',remote:true,face:p.bombDir");
+ hook('function applyHit(m,att,def,a,point){',`function applyHit(m,att,def,a,point){
+ if(m.rule&&!m.friendly&&m.players[att.i].team===m.players[def.i].team)return false;`);
+ hook('def.damage+=a.dmg;\n if(att.f.role',`def.damage+=a.dmg;
+ if(m.rule==='coins'&&a.dmg>0)partyDrop(m,def.x,def.y-35,Math.min(4,Math.ceil(a.dmg/6)));
+ if(att.f.role`);
+ // Spread area effects to each eligible recipient, while one-shot projectiles stay single-hit.
+ hook('tickTraps(m,hits);let grabs=',`tickTraps(m,hits);
+ if(m.rule)for(const hit of hits.slice()){
+  const {p,o,a,h,b,trap}=hit;
+  if(!trap&&!(b&&(b.style==='field'||h.r>=45)))continue;
+  for(const other of rivals(m,p))if(other!==o&&eligible(other)&&touches(h,other))hits.push({...hit,o:other,a:{...a,face:sign(other.x-h.x)||a.face}})
+ }
+ let grabs=`);
+ hook('if(grabs.length===2){','if(m.rule)grabs=grabs.filter(g=>grabs.some(h=>g.p===h.o&&g.o===h.p));if(grabs.length===2||m.rule&&grabs.length>2){');
+ hook("a.kind==='grab'&&(grabs.length===2||","a.kind==='grab'&&((m.rule?grabs.includes(hit):grabs.length===2)||");
+ h=h.replaceAll('m.players[1-p.i]','closest(m,p)');
+ hook('function newMatch(s){',defs+'\nfunction newMatch(s){');
+ hook('if(p.aura>0&&p.aura%24===0&&eligible(o)', 'for(const o of rivals(m,p))if(p.aura>0&&p.aura%24===0&&eligible(o)');
+ hook('if(arenaIntercept(m,b,o,h))continue;', 'if(m.rule?rivals(m,p).some(q=>arenaIntercept(m,b,q,{...h,x:clamp(q.x,Math.min(prev,b.x),Math.max(prev,b.x))})):arenaIntercept(m,b,o,h))continue;');
+ if(h.includes('function arenaFX(')){
+  hook('function arenaFX(c,p,m){',`function arenaFX(c,p,m){
+   if(p.attack?.mark!=null&&m.players[p.attack.mark]){
+    const q=m.players[p.attack.mark];circle(c,q.x,q.y-28,38,'#cf7aff22','#ecd3ff',2);line(c,p.x,p.y-25,q.x,q.y-28,'#d6a6ff9b',1)
+   }`);
+  hook("if(p.f.role==='cat')return", "if(p.swapLock)return ['影替 '+Math.ceil(p.swapLock/60)+'秒',100-p.swapLock/4.8];if(p.f.role==='cat')return");
+ }
+ return h
+}

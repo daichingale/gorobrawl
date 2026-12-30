@@ -29,14 +29,15 @@ export default {async fetch(req,env){
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
  }
- if(arena&&route==='/raid'){
+ if(arena&&(route==='/raid'||route==='/party')){
+ const party=route==='/party';
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  if(req.headers.get('Origin')!==u.origin)return new Response('Origin not allowed',{status:403});
  const create=u.searchParams.get('create')==='1',code=create?roomCode():u.searchParams.get('code');
  if(!/^[A-F0-9]{12}$/.test(code||''))return new Response('Invalid room code',{status:400});
- const room=env.RAIDS.get(env.RAIDS.idFromName('raid:'+code));
- if(create){const init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code})});if(!init.ok)return init}
- const internal=new URL('https://internal/connect');for(const k of ['fighter','resume']){const v=u.searchParams.get(k);if(v!==null)internal.searchParams.set(k,v)}
+ const room=env.RAIDS.get(env.RAIDS.idFromName((party?'party:':'raid:')+code));
+ if(create){const init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code,party})});if(!init.ok)return init}
+ const internal=new URL('https://internal/connect');for(const k of ['fighter','resume','name']){const v=u.searchParams.get(k);if(v!==null)internal.searchParams.set(k,v)}
  return room.fetch(new Request(internal,req));
  }
  if(route==='/health')return json({service:arena?'BRAWL ARENA':'GOROBRAWL',version:GAME_VERSION,transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:arena?null:MAX_MATCHES_PER_DAY,publicRoomCap:arena?null:MAX_ROOMS_PER_DAY});

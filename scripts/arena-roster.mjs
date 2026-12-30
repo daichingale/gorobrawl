@@ -1,3 +1,4 @@
+import {partyEngine} from "./arena-party.mjs";
 import {resources} from "./arena-resources.mjs";
 import {specials} from './arena-specials.mjs';
 // Append-only Arena roster. The first 25 IDs remain stable for saves and rooms.
@@ -34,7 +35,7 @@ export function expandedArenaEngine(source){
  if(!h.includes('for(const x of ARENA_ADDITIONS){NORMALS.push')||!h.includes('data.specials[slot]'))throw Error('Arena fighter rules missing');
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
- return resources(specials(h));
+ return partyEngine(resources(specials(h)));
 }
 export function expandedArenaArt(source){
  const marker=' switch(f.role){';
