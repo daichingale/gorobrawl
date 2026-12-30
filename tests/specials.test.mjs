@@ -56,3 +56,39 @@ init(10,1,280);run(20,S);assert(p.x>375&&p.companion.split);
 init(34,1,90);run(1,D);run(45);assert(o.fuse);
 for(let i=0;i<3;i++){p.x=o.x-37;p.y=o.y;p.vx=p.vy=0;p.stun=0;p.inv=0;p.dead=0;run(1,{}, {attack:true});run(27)}
 assert(!o.fuse&&o.defuse===3);
+// Kazanagi: preserve tap jumps, bank a dive, pull up, and spend flight time only in the air.
+function glideTrial(dive){
+ init(15,1,330);p.x=250;const hold={jump:true,x:1};
+ run(10,hold);assert(!p.glide);run(10,hold);assert(p.glide);
+ const start=p.y;run(16,{...hold,y:dive?1:0});const lift=p.windLift;
+ run(24,{...hold,y:-1});const end=p.y,remaining=p.sailLeft;
+ run(1);assert(!p.glide&&p.windLift===0);
+ run(12,{jump:true,x:-1});assert(p.glide&&p.sailLeft<remaining);
+ return {lift,climb:start-end}
+}
+const flat=glideTrial(false),bank=glideTrial(true);
+assert.equal(flat.lift,0);assert(bank.lift>12&&bank.climb>45&&bank.climb>flat.climb+60);
+init(15);run(3,{jump:true});run(13);assert(!p.glide);
+init(15);p.y=100;p.ground=false;p.sailLeft=2;p.sailHold=12;
+run(3,{jump:true});assert(!p.glide&&p.sailLeft===0);
+run(70);assert(p.ground&&p.sailLeft===120);
+for(const offset of [-45,50]){
+ init(15,1,offset);run(1,D);assert(p.attack.cyclone);run(55);
+ assert.equal(p.stats.hits,4);assert(o.damage>13&&m.lastHitInfo.angle<-60);assert(!p.glide);
+}
+init(15);p.y=o.y=180;p.ground=o.ground=false;run(1,D);run(54);assert.equal(p.stats.hits,4);
+init(15);m.s.arena=false;run(1,D);assert.equal(p.attack.action,'glide');
+console.log('PASS jump hold, pull-up, flight budget, grounded and aerial four-hit cyclone, legacy isolation');
+for(const dir of [-1,1])for(const index of [0,1]){
+ init(25);const pl=m.stage.platforms[index],edge=dir<0?pl.x:pl.x+pl.w;
+ Object.assign(p,{x:edge-dir*2,y:pl.y,ground:true,groundOn:pl,vx:dir*6});
+ o.x=480;
+ run(1,{special:true,x:dir});run(40,{x:dir});
+ assert.equal(p.x,edge-dir);assert.equal(p.groundOn,pl);assert.equal(p.vx,0);
+ run(1);run(1,{jump:true});run(3,{jump:true});run(1,{special:true,x:dir});run(8,{x:dir});
+ assert((p.x-edge)*dir>60);assert(!p.ground);
+}
+init(25);const lip=m.stage.platforms[0].x+m.stage.platforms[0].w;
+p.x=lip-65;o.x=lip+7;run(1,S);run(10);
+assert.equal(p.x,lip-1);assert.equal(p.face,1);assert(o.damage>0);
+console.log('PASS grounded warp stays on both edges and upper platforms, airborne warp clears edge, outward hit faces target');
