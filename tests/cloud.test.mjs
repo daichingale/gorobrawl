@@ -145,6 +145,12 @@ assert.equal((await arenaAccount('/account',{action:'get',key:arenaProfile.key})
 assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile.key})).status,200);
 pass('Arena room and account isolation, all fighters available for guests');
 
+// New IDs must be usable by actual authoritative Arena room seats and avatars.
+for(let i=25;i<36;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
+await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:25,avatar:25});
+await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();assert.equal(arenaRoom.match.players[0].type,35);assert.equal(arenaRoom.match.players[1].type,25);arenaRoom.finish(0,'new roster test');
+await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6,avatar:12});await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17,avatar:0});
+pass('All 11 new fighters accepted by Arena room and authoritative battle engine');
 const arenaWatcher=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
 await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
 await send(arenaRoom,arenaWatcher,{type:'profile',avatar:24});assert.equal(arenaRoom.members.get(arenaWatcher.peer).avatar,24);
