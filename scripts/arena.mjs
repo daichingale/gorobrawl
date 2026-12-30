@@ -9,7 +9,7 @@ export function makeArena(original,{online=true}={}){
  let h=original;
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
- replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.4 · 全25体使用可能</div></header>');
+ replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.5 · 全25体使用可能</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
@@ -127,6 +127,46 @@ export function makeArena(original,{online=true}={}){
   body.playing .game.show:not(:has(>#trainingTools:not([hidden])))>.arena{order:1;width:min(100%,calc((100vh - var(--arena-strip) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.7777778));width:min(100%,calc((100dvh - var(--arena-strip) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.7777778));height:auto;aspect-ratio:16/9;margin:0 auto;align-self:center;flex-shrink:0}
   body.playing .game.show:not(:has(>#trainingTools:not([hidden])))>.touch{top:32px;bottom:0;height:auto}
  }
+ </style>`);
+ // A single fighter detail dialog is shared by the roster and online selection.
+ replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details>', '');
+ replace('</main></div><div class="danmaku-layer"', `</main></div><dialog id="arenaFighterDialog" aria-labelledby="arenaFighterTitle" aria-describedby="fighterDetail"><div class="arena-fighter-sheet"><div class="arena-fighter-head"><canvas id="arenaFighterArt" width="130" height="120" aria-hidden="true"></canvas><div><h2 id="arenaFighterTitle"></h2><p id="arenaFighterType"></p><span id="arenaFighterJumps"></span></div><button id="arenaFighterClose" type="button" aria-label="キャラ詳細を閉じる" autofocus>×</button></div><div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details><button id="arenaFighterDone" class="primary" type="button">閉じる</button></div></dialog><div class="danmaku-layer"`);
+ replace('<select id="onlineFighter"></select>', '<div class="arena-fighter-select"><select id="onlineFighter"></select><button id="arenaOnlineFighterInfo" type="button" aria-label="対戦ファイターの詳細">詳細</button></div>');
+ replace('<select id="practiceFighter"></select>', '<div class="arena-fighter-select"><select id="practiceFighter"></select><button id="arenaPracticeFighterInfo" type="button" aria-label="練習相手の詳細">詳細</button></div>');
+ replace("function choose(i){",`function closeArenaFighter(){const d=$('arenaFighterDialog');if(d.open)d.close()}
+ function openArenaFighter(value){const i=arenaFighterId(value);if(i===null||scene==='game')return;const f=FIGHTERS[i],d=$('arenaFighterDialog');$('arenaFighterTitle').textContent=brawlDisplayName(f);$('arenaFighterType').textContent=f.type;$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;renderMoveGuide(i);lobbyAvatarPaint($('arenaFighterArt'),i);if(!d.open)d.showModal();d.scrollTop=0}
+ function pickArenaFighter(i){choose(i);openArenaFighter(i)}
+ $('arenaFighterClose').onclick=$('arenaFighterDone').onclick=closeArenaFighter;
+ $('arenaFighterDialog').addEventListener('click',e=>{const d=$('arenaFighterDialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeArenaFighter()});
+ function choose(i){`);
+ replace("$('fighterDetail').textContent=FIGHTERS[i].desc+' 空中ジャンプ：'+FIGHTERS[i].airJumps+'回。';renderMoveGuide(i);","");
+ replace("b.onclick=()=>choose(i);","b.onclick=()=>pickArenaFighter(i);");
+ replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar()};","$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};$('arenaOnlineFighterInfo').onclick=()=>openArenaFighter($('onlineFighter').value);$('arenaPracticeFighterInfo').onclick=()=>openArenaFighter($('practiceFighter').value);");
+ replace("function endToMenu(){","function endToMenu(){closeArenaFighter();");
+ replace("function enterOnlineMatch(){","function enterOnlineMatch(){closeArenaFighter();");
+ replace("function startRoomPractice(){","function startRoomPractice(){closeArenaFighter();");
+ replace('</style>',`
+ #arenaFighterDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(450px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 32px);max-height:min(85dvh,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));padding:0;border:1px solid #526179;border-radius:16px;background:#161e2d;color:#f3f6fb;box-shadow:0 16px 65px #0009;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+ #arenaFighterDialog:not([open]){display:none}
+ #arenaFighterDialog::backdrop{background:#060a13b8;backdrop-filter:blur(3px)}
+ body:has(#arenaFighterDialog[open]){overflow:hidden}
+ .arena-fighter-sheet{padding:18px;display:grid;gap:14px;min-width:0}
+ .arena-fighter-head{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0}
+ .arena-fighter-head canvas{display:block;width:104px;height:96px;background:radial-gradient(ellipse at center,#344055,#1a2331 75%);border-radius:12px;border:1px solid #39465c}
+ .arena-fighter-head h2{font-size:27px;line-height:1.15;margin:0 0 5px;font-weight:900;overflow-wrap:anywhere}
+ .arena-fighter-head p{color:var(--lime);font-size:13px;font-weight:700;margin:0 0 6px}
+ #arenaFighterJumps{font-size:12px;color:#b7c5d8}
+ #arenaFighterClose{align-self:start;min-width:40px;min-height:40px;padding:4px;font-size:21px;line-height:1}
+ #arenaFighterDialog .fighter-detail{min-height:0;margin:0;padding:6px 0 6px 12px;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+ #arenaFighterDialog .move-guide{margin:0;min-width:0}
+ #arenaFighterDialog .move-guide summary{font-size:14px;min-height:38px;padding:9px 0}
+ #arenaFighterDialog #moveTable{overflow-x:auto;max-width:100%}
+ #arenaFighterDialog .move-guide table{min-width:300px}
+ #arenaFighterDone{min-height:46px;width:100%;font-size:15px}
+ .arena-fighter-select{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+ .arena-fighter-select select{min-width:0;flex:1;width:100%}
+ .arena-fighter-select button{flex:0 0 auto;white-space:nowrap;min-height:40px;font-size:12px;padding:6px 9px}
+ @media (max-width:480px){.arena-fighter-sheet{padding:14px;gap:12px}.arena-fighter-head{grid-template-columns:90px minmax(0,1fr) auto;gap:10px}.arena-fighter-head canvas{width:90px;height:84px}.arena-fighter-head h2{font-size:24px}.arena-fighter-select button{padding:5px 7px}}
  </style>`);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
