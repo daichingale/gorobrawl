@@ -231,3 +231,24 @@ const old=(await worker.fetch(raidReq('?code='+lateCode),env)).webSocket;assert(
 await lateRoom.webSocketClose(old.peer);old.close();
 lateRoom.meta.emptySince=Date.now()-31*86400000;assert.equal((await worker.fetch(raidReq('?code='+lateCode),env)).status,404);
 pass('Raid late joining retains progress, private-token reconnection preserves stocks, damage and identity, paused empty raid and 30-day room TTL');
+
+const partyReq=q=>new Request('https://example.workers.dev/arena/party'+q,{headers:{Upgrade:'websocket',Origin:'https://example.workers.dev'}});
+const firstParty=(await worker.fetch(partyReq('?create=1&fighter=25'),env)).webSocket;
+const partyCode=last(firstParty,'room').code,pr=env.RAIDS.objects.get('party:'+partyCode).instance;
+const partyUsers=[firstParty];
+for(let i=1;i<4;i++)partyUsers.push((await worker.fetch(partyReq('?code='+partyCode+'&fighter='+i),env)).webSocket);
+assert.equal((await worker.fetch(partyReq('?code='+partyCode),env)).status,409);
+await send(pr,partyUsers[1],{type:'start'});assert(!pr.party.running);
+await send(pr,firstParty,{type:'rules',party:'team',size:4,seconds:60,friendly:true});
+await send(pr,firstParty,{type:'start'});clearInterval(pr.party.timer);
+assert.equal(pr.party.match.friendly,true);pr.party.match.count=0;
+const partyPlayer=pr.party.match.players[3],oldX=partyPlayer.x;
+await send(pr,partyUsers[3],{type:'input',input:{x:-1}});pr.party.tick();assert.ok(partyPlayer.x<oldX);
+assert.equal(last(firstParty,'frame').state.players[3].type,3);
+await pr.webSocketClose(partyUsers[1].peer);assert.equal(pr.party.match.players[1].bot,true);
+assert.equal((await worker.fetch(partyReq('?code='+partyCode),env)).status,409);
+pr.party.match.left=1;pr.party.tick();assert.ok(last(firstParty,'frame').state.over);
+await send(pr,firstParty,{type:'rules',party:'coins',seconds:120,size:4});await send(pr,firstParty,{type:'start'});clearInterval(pr.party.timer);
+assert.equal(pr.party.match.rule,'coins');assert.ok(pr.party.match.players[3].bot);
+for(const u of partyUsers)await pr.webSocketClose(u.peer);
+assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, disconnect CPU, rematch and cleanup');
