@@ -2,8 +2,8 @@
 export function applyArenaPresentation(html,{online=true}={}){
  let h=html;
  function replace(from,to){if(!h.includes(from))throw Error('Presentation marker missing: '+from.slice(0,100));h=h.replace(from,to)}
- replace('2.0 · 永夜の巡礼','2.5 · 永夜の巡礼');
- replace('<div class="version">2.5 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.5 · 永夜の巡礼</div></div></header>');
+ replace('2.0 · 永夜の巡礼','2.6 · 永夜の巡礼');
+ replace('<div class="version">2.6 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.6 · 永夜の巡礼</div></div></header>');
  replace('<section class="menu" id="menu">',`<section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
  <div class="title-content">
@@ -20,7 +20,7 @@ export function applyArenaPresentation(html,{online=true}={}){
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.5</span></footer>
+ <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.6</span></footer>
  </section><section class="menu" id="menu">`);
  replace('<div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">対戦アクション</div><h1>BRAWL<br><span>ARENA</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>',`<div class="visual arena-preview">
  <canvas id="cover" width="660" height="500" hidden aria-hidden="true"></canvas>
@@ -41,7 +41,7 @@ function refreshArenaPreview(i){
  const name=brawlDisplayName(f),record=typeof arenaLore==='undefined'?null:arenaLore[name];
  $('arenaPreviewNumber').textContent=String(i+1).padStart(2,'0')+' / '+FIGHTERS.length;
  $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';$('arenaPreviewQuote').textContent=record?.[3]||'';
- const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
+ const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);if(['morph','relay','dual'].includes(f.role))arenaPortrait(ctx,i,320,256);else avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
 }
 function setArenaTitle(open){
  const title=$('arenaTitle');if(!title)return;
