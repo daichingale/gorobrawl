@@ -141,3 +141,16 @@ IDs.expRaidBack.onclick();IDs.expRecent.onclick();assert(connectedURL.includes('
 console.log('PASS ARENA: raid QR, private resume token, previous room shortcut');
 IDs.expLeave.onclick();console.log('PASS ARENA: story and raid navigation, hero lore, start and exit');
 
+vm.runInContext("mode='training';scene='game';settings={mode,p1:22,p2:0,stocks:3,stage:0};match=newMatch(settings)",context);
+const changeDamage=(id,n)=>IDs[id].onchange({target:{value:String(n)}});
+const damagePair=()=>vm.runInContext("match.players.map(p=>p.damage).join(',')",context);
+changeDamage('trainDamage',75);changeDamage('trainSelfDamage',100);
+assert.equal(damagePair(),'100,75');
+vm.runInContext("match.players[0].damage=137;resetTrainingPosition('left')",context);
+assert.equal(damagePair(),'100,75');
+vm.runInContext('respawn(match,match.players[0]);respawn(match,match.players[1])',context);
+assert.equal(damagePair(),'100,75');
+changeDamage('trainSelfDamage',0);assert.equal(damagePair(),'0,75');
+vm.runInContext("mode='cpu'",context);changeDamage('trainSelfDamage',150);
+assert.equal(damagePair(),'0,75');
+console.log('PASS independent training damage, recovery reset, respawn and mode guard');

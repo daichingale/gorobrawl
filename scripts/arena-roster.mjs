@@ -31,6 +31,8 @@ export function expandedArenaEngine(source){
  h=h.replace(" if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))",` if(kind==='special'&&p.f.arenaNew){const data=ARENA_ADDITIONS[p.type-25],slot=({neutral:0,side:1,up:2,down:3})[dir];if(data&&slot!==undefined){Object.assign(a,data.specials[slot]);a.label=['通常必殺・','横必殺・','上必殺・','下必殺・'][slot]+a.label;if(a.groundGrab&&!air)Object.assign(a,{kind:'grab',r:30,grabRange:47,dmg:0,k:0});if(dir==='up'&&a.r>0)a.angle=-1.4;}}\n if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))`);
  // Fail builds rather than silently ship a different roster or missing specials.
  if(!h.includes('for(const x of ARENA_ADDITIONS){NORMALS.push')||!h.includes('data.specials[slot]'))throw Error('Arena fighter rules missing');
+ h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
+    .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
  return specials(h);
 }
 export function expandedArenaArt(source){
