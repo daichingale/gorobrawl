@@ -74,6 +74,20 @@ export function makeArena(original,{online=true}={}){
  replace("$('start').disabled=false","$('start').disabled=false;$('quickStart').disabled=false;$('quickStart').onclick=()=>$('start').click()");
  replace('</style>','\n.menu-top{flex-wrap:wrap}.menu-top h2{margin-right:auto}.brand{letter-spacing:-.5px}.roster{grid-template-columns:repeat(5,minmax(0,1fr))}.fighter span{white-space:normal}.hero-copy .tiny{font-size:12px}.visual{min-height:350px}@media(max-width:640px){.roster{grid-template-columns:repeat(4,minmax(0,1fr))}.visual{min-height:180px}.hero-copy h1{font-size:42px}.menu-top{gap:6px}.menu-top button{font-size:12px;padding:8px}.menu-top h2{font-size:20px}}\n</style>');
  // Training settings can be collapsed to use the same large landscape field.
+ // Damage settings are independent starting values, not live damage locks.
+ const percentages=[0,10,15,20,30,40,50,60,70,75,80,90,99,100,110,120,130,140,150,175,200,250,300]
+  .map(n=>`<option value="${n}">${n}%</option>`).join('');
+ replace(/<label>相手ダメージ <select id="trainDamage">.*?<\/select><\/label>/,
+  `<label>自分の％ <select id="trainSelfDamage">${percentages}</select></label><label>相手の％ <select id="trainDamage">${percentages}</select></label>`);
+ replace("$('trainDamage').value='0';","$('trainSelfDamage').value=$('trainDamage').value='0';");
+ replace(/\$\('trainDamage'\)\.onchange=.*?;?$/m,`for(const [id,index,key] of [['trainSelfDamage',0,'selfDamage'],['trainDamage',1,'damage']]){
+  $(id).onchange=e=>{
+   if(mode!=='training'||match?.s.mode!=='training'||match.course)return;
+   const value=Number(e.target.value);
+   match.training[key]=value;match.players[index].damage=value;hud();
+  };
+ }`);
+ replace("match.players[1].damage=t.damage;","match.players[0].damage=t.selfDamage;match.players[1].damage=t.damage;");
  replace('<button id="manual">操作</button>', '<button id="manual">操作</button> <button id="arenaTraining" type="button" hidden aria-controls="trainingTools" aria-expanded="false">練習設定</button>');
  replace("$('trainingTools').hidden=mode!=='training';", "$('arenaTraining').hidden=mode!=='training';$('trainingTools').hidden=mode!=='training'||!!window.matchMedia?.('(orientation:landscape) and (max-height:550px)').matches;$('arenaTraining').setAttribute('aria-expanded',String(!$('trainingTools').hidden));");
  replace("$('trainingTools').hidden=true;$('help').classList.remove('show');", "$('trainingTools').hidden=true;$('arenaTraining').hidden=true;$('help').classList.remove('show');");
@@ -114,6 +128,9 @@ export function makeArena(original,{online=true}={}){
  #arenaOptionsToggle{display:none}
  #arenaGameOptions{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
  #arenaGameOptions button[hidden]{display:none!important}
+ @media (orientation:landscape) and (max-height:550px){
+  body.playing #game.show>#trainingTools:not([hidden]){position:fixed;inset:calc(88px + env(safe-area-inset-top,0px)) 0 auto;z-index:24;margin:0 auto;width:min(620px,90vw);max-height:calc(100dvh - 100px - env(safe-area-inset-top,0px));overflow:auto;box-shadow:0 10px 32px #0009;justify-content:center;touch-action:pan-y}
+ }
  @media (orientation:landscape) and (max-height:550px){
   body.playing .app{max-width:none;padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}
   body.playing .game.show:not(:has(>#trainingTools:not([hidden]))){--arena-strip:32px;--arena-tools:76px;position:relative;display:flex;flex-direction:column;width:100%;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
