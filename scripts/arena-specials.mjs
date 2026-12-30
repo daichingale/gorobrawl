@@ -1,3 +1,115 @@
+function autoThrow(m,p,v,h){
+ const a=h.finish,u=Math.min(1,h.age/a.frames),arc=Math.sin(Math.PI*u);
+ const side=p.face;
+ v.buffer={};p.buffer={};
+ switch(a.style){
+  case 'wheel':v.x=p.x+side*42*Math.cos(Math.PI*u);v.y=p.y-8-arc*54;break;
+  case 'crush':v.x=p.x+side*(27+10*u);v.y=p.y-9-arc*68;break;
+  case 'spit':v.x=p.x+side*(34-28*arc);v.y=p.y-5-arc*13;break;
+  case 'sling':v.x=p.x+side*(h.reach*(1-u)+26*u);v.y=p.y-4-34*u*u;break
+ }
+ if(h.age<a.frames)return;
+ releaseGrab(m,p);p.throwAnim={dir:a.dir,t:13};p.landing=a.lag;v.inv=0;
+ applyHit(m,p,v,a,{x:v.x,y:v.y-26});
+ burst(m,v.x,v.y-24,a.color,22);m.freeze=Math.max(m.freeze,6);notify(m,a.label)
+}
+function grabArt(p,a){
+ const r=p.f.role;
+ const data={
+  grappler:['金剛返し','wheel',16,15,12.4,.118,-.54,'back','arc',20,'#ffc068'],
+  bear:['岩盤落とし','crush',19,18,13,.087,1.25,'down','bounce',24,'#ffb083'],
+  threshold:['深淵の咆哮','spit',14,12,11.7,.125,-.21,'forward','drive',18,'#a9f778'],
+  anteater:['舌の投石機','sling',13,10,8.4,.078,-1.43,'up','lift',12,'#ffa5cb']
+ }[r];
+ if(!data)return a;
+ const [label,style,frames,dmg,k,growth,angle,dir,flight,lag,color]=data;
+ a.label=(a.dir==='neutral'?'通常':'横')+'必殺・'+label;
+ a.finish={label,style,frames,dmg,k,growth,angle,dir,flight,lag,color,kind:'throw',face:a.face*(dir==='back'?-1:1)};
+ return a
+}
+function pickMove(p,a,input){
+ if(!a.pick||a.picked)return;
+ if(!input.special&&a.t<a.start-1){a.picked=true;return}
+ if(a.t<a.start-1)return;
+ const x=input.x,y=input.y;
+ if(a.pick==='relay'){
+  if(y<-.4)a.choice=0;
+  else if(Math.abs(x)>.42)a.choice=x<0?1:2
+ }else if(a.pick==='fire'&&Math.abs(y)>.4)a.choice=y<0?0:1;
+ else if(a.pick==='silver'&&Math.abs(x)>.4)a.choice=x<0?0:1;
+ if(input.special&&(a.wait||0)<100){
+  a.wait=(a.wait||0)+1;a.t--;return
+ }
+ a.picked=true;
+ if(a.pick==='fire'){
+  if(a.choice===0)Object.assign(a,{label:'火乃・天火',boltVy:-7,boltSpeed:4.8,boltGravity:.24,boltLife:68,blast:68,dmg:12,k:8,angle:-1.1});
+  if(a.choice===1)Object.assign(a,{label:'火乃・地火',boltVy:0,boltSpeed:11,boltGravity:0,boltLife:39,blast:38,burn:true,dmg:5,k:5})
+ }
+ if(a.pick==='silver'){
+  if(a.choice===0)Object.assign(a,{label:'遺月・双月',splitFire:true,boltStyle:'disc',boltSpeed:8,boltLife:27,dmg:6,k:5});
+  if(a.choice===1)Object.assign(a,{label:'遺月・銀槍',boltStyle:'ray',boltSpeed:16,boltRadius:6,boltLife:42,dmg:11,k:7.8})
+ }
+}
+function motionCode(p,k,q){
+ // Keep the pre-motion facing direction even if the stick crosses behind.
+ const history=p.cmdHistory,face=p.cmdFace;
+ let seq=history.map(v=>v.n).join('');
+ const end=5+(Math.abs(q.x)>.32?sign(q.x)*face:0)-3*(Math.abs(q.y)>.32?sign(q.y):0);
+ if(end!==5&&!seq.endsWith(String(end)))seq+=end;
+ if(p.cmdFrame-history.at(-1).t>16)return;
+ seq=seq.replace(/(.)\1+/g,'$1');
+ const flame=p.f.role==='flameform',special=k==='special';
+ let command;
+ if(special&&flame&&/2[23]*6[63]*2[23]*6$/.test(seq))command='double';
+ else if(special&&/4[41]*2[23]*6$/.test(seq))command='ember';
+ else if(!special&&flame&&/2[21]*4$/.test(seq))command='heel';
+ else if(/6[63]*2[23]*$/.test(seq))command=special?'rise':'electric';
+ else if(special&&/2[23]*6$/.test(seq))command='orb';
+ if(command){q.command=command;q.commandFace=face}
+ p.cmdHistory=[]
+}
+function choiceFX(c,p,t){
+ const a=p.attack,h=p.hold,x=p.x,y=p.y-30;
+ if(h?.finish){
+  const f=h.finish,u=h.age/f.frames;
+  c.save();c.translate(x,y);c.scale(p.face,1);
+  if(f.style==='sling')line(c,0,0,h.reach*(1-u)+26*u,-34*u*u,f.color,7);
+  else if(f.style==='spit')for(let j=0;j<3;j++)circle(c,16,0,6+(u*60+j*12)%36,null,f.color,2);
+  else{c.beginPath();c.arc(0,0,53,-Math.PI*u-.7,-Math.PI*u+.7);c.strokeStyle=f.color;c.lineWidth=6;c.stroke()}
+  c.restore()
+ }
+ if(a?.mound&&a.t>=4&&a.t<a.start+a.active){
+  const j=Math.max(0,Math.floor((a.t-a.start)/7)),X=x+a.face*(40+j*57),Y=p.y;
+  circle(c,X,Y-2,18,null,'#ffc17a',2);
+  if(a.t>=a.start){const H=41+14*Math.sin((a.t-a.start)%7*.49);path(c,[[X-26,Y],[X-13,Y-21],[X-9,Y-H],[X+1,Y-H-9],[X+15,Y-19],[X+26,Y]],'#985439','#ffda93',2);line(c,X-5,Y-8,X,Y-H,'#ffb16d',4)}
+ }
+ if(!a?.wait||a.picked)return;
+ c.save();c.translate(clamp(x,78,882),y<172?y+104:y-130);
+ const fire=a.pick==='fire',relay=a.pick==='relay';
+ const nodes=fire?[[0,-23],[0,23]]:relay?[[0,-24],[-49,9],[49,9]]:[[-34,0],[34,0]];
+ for(const [[dx,dy],i] of nodes.map((n,i)=>[n,i])){
+  const sel=a.choice===i,ink=sel?'#ffdc82':'#a9cfed';
+  c.save();c.translate(dx,dy);
+  if(sel){c.shadowColor=ink;c.shadowBlur=10}
+  if(fire)circle(c,0,0,19,sel?'#683425':'#161925',ink,sel?3:1.5);
+  else if(relay)path(c,[[-20,-10],[0,-22],[20,-10],[20,10],[0,22],[-20,10]],sel?'#354054':'#101527',ink,sel?3:1.5);
+  else path(c,[[0,-24],[24,0],[0,24],[-24,0]],sel?'#4b364c':'#18152b',ink,sel?3:1.5);
+  c.shadowBlur=0;
+  if(fire){
+   c.beginPath();c.moveTo(-12,6);c.quadraticCurveTo(-3,i?4:-24,11,i?6:2);c.strokeStyle=ink;c.lineWidth=2;c.stroke();circle(c,10,i?6:2,5,'#ff8843');
+   path(c,[[-6,i?20:-20],[0,i?26:-26],[6,i?20:-20]],ink)
+  }else if(relay){
+   if(i===0){for(let k=-1;k<=1;k++)line(c,-10+k*3,6*k,9+k*3,6*k,ink,3)}
+   if(i===1){line(c,-9,4,10,-6,ink,8);circle(c,-5,7,5,'#0a0d17',ink,2)}
+   if(i===2){circle(c,0,0,11,null,ink,3);for(let k=0;k<3;k++){c.rotate(2.094);line(c,0,0,0,10,ink,2)}}
+  }else{
+   if(i===0){line(c,-11,0,11,0,ink,2);for(const side of [-1,1])path(c,[[side*13,0],[side*5,-6],[side*5,6]],ink)}
+   else path(c,[[-13,-2],[4,-2],[0,-7],[15,0],[0,7],[4,2],[-13,2]],ink)
+  }
+  c.restore()
+ }
+ c.restore()
+}
 function tactics(p,a,d,set){
  const r=p.f.role,s=d==='side',down=d==='down';
  if(!s&&!down)return a;
@@ -190,27 +302,28 @@ function tacticalFX(c,p,t){
 // Shared by the Arena page and room simulation. No client-supplied ability state.
 const tips={
  rush:'横必殺「疾風三連」から必殺をあと2回。追加入力の上で打ち上げ、下で叩き落とし、横で撃墜。上必殺は1〜5F無敵。',
- ranged:'通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。',
+ ranged:'通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。',
  power:'通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。',
  trap:'通常必殺で飛び道具を反射（3〜19F）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は足場を作る。',
- grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。横必殺は突進つかみ。',
+ grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。地上横必殺は相手を頭上で回し、背後へ投げる「金剛返し」（15％）。',
  phase:'通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。',
  morph:'通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。',
  wing:'通常必殺のブーメランは貫通し、行きと帰りで各1回ヒット。横必殺は回転攻撃。空中ジャンプ7回。',
  resonance:'通常必殺の共鳴核が命中すると音符を1つ獲得。横必殺で全消費し、音符ごとに追撃が1回増える。最大3つ。被ダメージで吹っ飛ばしも増加。',
- martial:'通常必殺を長押しして掌底。最大溜めで放すと出始め6F無敵。右向きで ↓↘→＋必殺は気弾、→↓↘＋必殺は無敵付きの昇り拳。左向きは左右反転。',
+ martial:'通常必殺を長押しして掌底。最大溜めで放すと出始め6F無敵。右向きで ↓↘→＋必殺は気弾、→↓↘＋必殺は無敵付きの昇り拳。簡易入力は↓→＋必殺で気弾、→↓＋必殺で昇り拳、←↓→＋必殺で灼熱弾。→↓＋弱で精密拳。左向きは左右反転。',
  glider:'通常必殺を長押しで弓を引く。上下で狙い、離して射る。長く引くほど高速・高威力。ジャンプ長押しで滑空。斜め下で加速して上に引くと上昇。離すと解除。着地まで合計2秒。下必殺「旋風四連」は周囲を巻き込んで打ち上げる。',
  trickdog:'通常必殺で影分身を残す。3秒間、分身がその場から通常攻撃を少し遅れて再現。横必殺は帰還輪、下必殺は影抜け。',
  blood:'通常必殺の構え中（4〜21F）に攻撃を受けると、ダメージを半減して次の一撃を最大2倍に。つかみには無効。攻撃時の自傷に注意。',
- threshold:'通常必殺で正面を吸い込み、地上で近づいた相手を捕獲。方向入力で投げる。空中は吸引のみ。100%以上で下必殺が覚醒。',
+ threshold:'通常必殺で正面を吸い込み、地上で近づいた相手を捕獲。捕獲後は自動で正面へ低く吐き出す（12％）。空中は吸引のみ。100%以上で下必殺が覚醒。',
  bear:'通常必殺は小さく跳んでヒップドロップ。落下中の直撃と着地時の衝撃波がある。横必殺は地上突進つかみ、下必殺で強打蓄力。',
  cat:'横必殺で前方に瞬間移動して斬る。地上では足場の端で止まり、空中では崖外へも転移できる（着地まで1回）。近くの相手には背後から斬りかかる。下必殺で影抜け。',
  demon:'通常必殺で敵の飛び道具を吸収し、威力に応じて最大12%回復。横必殺は地を這う火、下必殺は急降下。空中ジャンプ4回。',
  automaton:'下必殺でゼンマイを1段巻く（最大3）。横必殺で全段を使い回転時間と速度を強化。通常必殺は戻る歯車。',
- anteater:'地上の横必殺は舌を伸ばし、ガード中の相手も捕獲。方向入力で投げる。空中では舌の先で突く。通常必殺は中距離を払う。',
+ anteater:'通常必殺は手前から奥へ3か所を順に突き上げる「蟻塚崩し」。地上横必殺は舌で絡め取り、自動で真上へ投げる（10％）。空中横必殺は舌先で突く。',
  goblin:'通常必殺は跳ねる爆弾。起爆前にもう一度通常必殺を押すと即爆発。横必殺は棍棒、下必殺で反撃。'
 };
 Object.assign(tips,{
+ relay:'下必殺を短く押すと順に交代。長押し中に上で霧灯（浮遊）、左で錆筒（射撃）、右で疾輪（回転）を選び、離して交代。交代直後は再使用待ち。',
  power:tips.power+' 横必殺は突進の出始めが強力。ガード成功後24F以内にガードを離して下必殺で盾返し。通常の下必殺はゲージ充填。',
  trap:tips.trap+' 2基同時に起爆すると間を光線が貫く。',
  wing:'通常必殺は往復するブーメラン。横必殺は引き込み多段斬り。下必殺は下へ叩きつけ、自分は着地まで一度浮き上がる。空中ジャンプ7回。',
@@ -219,12 +332,12 @@ Object.assign(tips,{
  martial:tips.martial+' 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。',
  glider:tips.glider+' 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。',
  blood:tips.blood+' 横必殺を当てると7％回復。',
- flameform:'下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。236・623・41236・236236の必殺コマンドにも対応。',
- relic:'遺物は各ストック6個。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
+ flameform:'下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・昇拳・灼熱弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。',
+ relic:'遺物は各ストック6個。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
  harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場生成。',
  parrot:'横必殺の雷羽で相手を23Fしびれさせる。空中下必殺は3〜9Fに敵弾を受けると、左右入力方向へ跳び、弾を逆方向へ弾く。空中ジャンプ6回。',
  tiger:'横必殺の突進中、逆方向を入力すると一度だけ反転。足元の火花が青、橙、桃の順に強くなる。下必殺は向かい合う敵をひるませる。背を向ければ硬直を軽減。',
- bear:'通常必殺はヒップドロップ。横必殺は地上突進つかみ。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。',
+ bear:'通常必殺はヒップドロップ。地上横必殺は抱えて叩きつけ、床で跳ね返す（18％）。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。',
  sloth:'横必殺は蔓を伸ばして引き寄せる。地上で下必殺を出すと冬眠し最大12％回復。眠っている間は無防備。',
  weasel:'横必殺は上下にうねる突進。逆方向へ一度だけ反転可能。下必殺で印を置き、3秒以内に再入力すると元の位置に戻る。アスレチックでは帰還不可。',
  mouse:'横必殺で木の実を当て、4秒以内につなぐと3個目で破裂。下必殺で周囲を28F感電させる。通常必殺は木の実爆弾。',
@@ -237,6 +350,10 @@ function arenaMove(p,a,command){
   return {kind:'special',dir:d,air:a.air,face:a.face,t:0,hit:new Set(),spawned:false,
    label:(n?'通常':s?'横':u?'上':'下')+'必殺・'+label,start,active,end,r,dmg,k,angle:-.45,growth:.09,flight:'arc',...extra}
  }
+ if(role==='anteater'&&n)return set('蟻塚崩し',10,21,48,29,8,6,{mound:true,angle:-1.15});
+ if(role==='ranged'&&n&&a.projectile)a.pick='fire';
+ if(role==='relic'&&n&&a.stockCost)a.pick='silver';
+ if(role==='relay'&&d==='down'&&!p.relayLock)a.pick='relay';
  if(role==='rush'&&s)return set('疾風三連・初段',5,5,28,38,4,2.4,{series:1,dash:6,growth:.01,angle:-.16});
  if(role==='rush'&&u||role==='martial'&&u&&command==='rise')a.safe=role==='rush'?5:7;
  if(role==='ranged'&&n&&a.projectile)Object.assign(a,{label:'通常必殺・炸裂火球',blast:53,boltLife:45});
@@ -279,6 +396,7 @@ function arenaTick(m,p,input){
  const a=p.attack,o=m.players[1-p.i];
  if(p.ground)p.wingKick=p.warpUsed=p.rideUsed=false;
  if(!a||p.stun)return;
+ if(a.pick)pickMove(p,a,input);
  if(a.ward==='vault'&&Math.abs(input.x)>.35)a.aimX=input.x;
  if(a.action==='companionShift'&&a.t>=13&&input.special&&p.companion.split&&!p.companion.cool){
   const q=p.companion,x=q.x-p.x,y=q.y+35-p.y;a.tether=true;
@@ -358,7 +476,7 @@ function arenaEcho(m,p,hits){
  if(eligible(o)&&touches(h,o))hits.push({p,o,h,a:{kind:'special',remote:true,face:q.face,dir:q.dir,label:'影の追撃',dmg:5,k:4,growth:.045,angle:-.62}})
 }
 function arenaFX(c,p,m){
- tacticalFX(c,p,m.frame);
+ tacticalFX(c,p,m.frame);choiceFX(c,p,m.frame);
  const a=p.attack,col=p.f.color,x=p.x,y=p.y-28;
  if(p.echo){c.save();c.globalAlpha=.42;avatar(c,{...p,attack:null,face:p.echo.face},p.echo.x,p.echo.y,.92,p.echo.face,m.frame);c.restore()}
  if(!a)return;
@@ -393,17 +511,19 @@ function arenaMeter(p){
 export function specials(source){
  let h=source;
  function hook(from,to){if(!h.includes(from))throw Error('special hook '+from);h=h.replace(from,()=>to)}
- const library=[sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
+ const library=[autoThrow,grabArt,pickMove,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
  hook('function move(p,kind,dir,face,command){',library+'\nfunction move(p,kind,dir,face,command){');
- hook(' return a\n}\nfunction hitbox(p,a){',` return kind==='special'&&!p.legacyArena?arenaMove(p,a,command):a
+ hook(' return a\n}\nfunction hitbox(p,a){',` if(kind==='special'&&!p.legacyArena){const skill=arenaMove(p,a,command);return skill.kind==='grab'?grabArt(p,skill):skill}
+ return a
 }
 function hitbox(p,a){
+ if(a.mound)return {x:p.x+a.face*(40+57*clamp(Math.floor((a.t-a.start)/7),0,2)),y:p.y-24,r:a.r};
  if(a.radial)return {x:p.x,y:p.y-(a.landed?6:27),r:a.r};`);
  hook(' if(p.glide){p.glide--;',` if(!p.legacyArena&&p.f.role==='glider'&&sailStep(p,input)){/* sailStep owns flight velocity */}
  else if(p.glide){p.glide--;`);
  hook('if(p.hold||p.heldBy!==null){p.hover=0;', 'if(p.hold||p.heldBy!==null){if(!p.legacyArena&&p.f.role==="glider")p.sailHold=p.glide=p.windLift=0;p.hover=0;');
  hook("p.glide=0;p.glideUsed=false;p.ledge={","p.glide=0;p.glideUsed=false;p.sailLeft=120;p.sailHold=p.windLift=0;p.ledge={");
- hook('function respawn(m,p){','function respawn(m,p){p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
+ hook('function respawn(m,p){','function respawn(m,p){p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
  hook('function updatePlayer(m,p,input){','function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;');
  hook('    const special=p.attack;', '    const special=p.attack;if(!p.legacyArena)arenaStart(m,p,special);');
  hook(' if(!p.guard)p.guardAge=0;', ' if(!p.legacyArena)arenaTick(m,p,input);\n if(!p.guard)p.guardAge=0;');
@@ -451,6 +571,14 @@ function hitbox(p,a){
  hook("def.shield-a.dmg*1.55","def.shield-a.dmg*(a.crush?4.5:1.55)");
  hook(' if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){',` if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){`);
+ hook("p.hold={target:o.i,age:0,", "p.hold={target:o.i,age:0,finish:a.finish,reach:Math.abs(p.x-o.x),");
+ hook("  if(h.phase==='throw'){if(++h.throwT", "  if(h.finish){autoThrow(m,p,v,h);continue}\n  if(h.phase==='throw'){if(++h.throwT");
+ hook("notify(m,'GRAB!');return true","notify(m,a.finish?.label||'GRAB!');return true");
+ hook(" if(a.kind==='grab')return startGrab", " if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);\n if(a.kind==='grab')return startGrab");
+ hook("p.relay=(p.relay+1)%3;", "p.relay=a.choice??((p.relay+1)%3);");
+ hook("p.cmdFrame-v.t<=29","p.cmdFrame-v.t<=(p.legacyArena?29:52)");
+ hook("  if(!p.cmdHistory.length)p.cmdFace=p.face;", "  if(!p.legacyArena&&p.cmdHistory.length&&p.cmdFrame-p.cmdHistory.at(-1).t>24)p.cmdHistory=[];\n  if(!p.cmdHistory.length)p.cmdFace=p.face;");
+ hook('   if(age<=5){q.command=', '   if(!p.legacyArena)motionCode(p,k,q);else if(age<=5){q.command=');
  hook('function launchVector(att,def,a){',`function launchVector(att,def,a){
  if(((a.spin||a.chord||a.vortex||a.cyclone)&&!a.finalSpin)||a.series&&a.series<3){
   const vx=clamp((att.x+(a.spin||a.cyclone?sign(def.x-att.x)*25:a.face*36)-def.x)*.14,-6,6);
@@ -487,11 +615,14 @@ function hitbox(p,a){
   if(!a&&p.ground&&level>=2&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(b=>b.p!==p.i&&b.style!=='field'&&(p.x-b.x)*b.vx>0&&Math.abs(p.y-25-b.y)<46&&Math.abs(b.x-p.x)<125))return {...blank(),special:true};
  }`);
  if(!h.includes('function renderMoveGuide('))return h;
+ hook("let a=move(p,kind,dir,1);if(kind==='heavy')", "let a=move(p,kind,dir,1);if(a.finish)a={...a,...a.finish,label:a.label};if(kind==='heavy')");
+ hook('  if(p.hold){let v=m.players[p.hold.target];line(c,','  if(p.hold&&!p.hold.finish){let v=m.players[p.hold.target];line(c,');
  hook('function renderMoveGuide(i){',`const arenaTips=${JSON.stringify(tips)};
  for(const f of FIGHTERS)if(arenaTips[f.role])f.desc=arenaTips[f.role];
  ${arenaMeter.toString()}
  ${mountFX.toString()}
  ${tacticalFX.toString()}
+ ${choiceFX.toString()}
  ${arenaFX.toString()}
  function renderMoveGuide(i){`);
  hook('  if(p.hover>0){c.save();','  arenaFX(c,p,m);\n  if(p.hover>0){c.save();');

@@ -92,3 +92,32 @@ init(25);const lip=m.stage.platforms[0].x+m.stage.platforms[0].w;
 p.x=lip-65;o.x=lip+7;run(1,S);run(10);
 assert.equal(p.x,lip-1);assert.equal(p.face,1);assert(o.damage>0);
 console.log('PASS grounded warp stays on both edges and upper platforms, airborne warp clears edge, outward hit faces target');
+// Captures finish even with no throw input. Buffered attacks cannot turn them into pummels.
+for(const [id,dist,damage,label] of [[4,64,15,'金剛返し'],[28,64,18,'岩盤落とし'],[29,100,10,'舌の投石機'],[22,120,12,'深淵の咆哮']]){
+ init(id,0,dist);run(1,id===22?N:S);
+ for(let i=0;i<35&&!p.hold;i++)run(1);
+ assert(p.hold?.finish);run(3,{attack:true,y:1},{grab:true,x:-1});
+ for(let i=0;i<30&&p.hold;i++)run(1);
+ assert(!p.hold&&o.heldBy===null);assert.equal(o.damage,damage);assert.equal(m.lastHitInfo.label,label);
+ if(id===4)assert(o.vx<0);if(id===28)assert(m.lastHitInfo.vy>0&&o.launch.bounced&&o.vy<0);
+ if(id===29)assert(o.vy<0&&Math.abs(o.vy)>Math.abs(o.vx));if(id===22)assert(o.vx>0&&Math.abs(o.vy)<o.vx);
+}
+init(4,0,45);run(1,{grab:true});run(14);assert(p.hold&&!p.hold.finish);
+init(29,0,155);run(1,N);run(30);assert.equal(o.damage,8);assert(!p.hold);
+init(29,0,90);run(1,S,{guard:true});run(35,{},{guard:true});assert.equal(o.damage,10);
+for(const [id,dir,index] of [[1,8,0],[1,2,1],[11,8,0],[11,4,1],[11,6,2],[20,4,0],[20,6,1]]){
+ init(id,0,330);run(20,id===11?D:N);const a=p.attack;assert(a.wait);assert(!m.bolts.length);
+ run(3,{special:true,x:dir===4?-1:dir===6?1:0,y:dir===8?-1:dir===2?1:0});run(2);
+ assert.equal(a.choice,index);assert(a.picked);
+ if(id===11)assert.equal(p.relay,index);
+ if(id===20){assert.equal(p.relic,5);assert.equal(m.bolts.length,index===0?2:1)}
+ if(id===1)assert(index===0?m.bolts[0].vy<-5:m.bolts[0].a.burn)
+}
+init(11);run(1,D);run(14);assert.equal(p.relay,1);
+for(const face of [1,-1])for(const [id,motion,name,key='special'] of [[14,'26','環拳弾'],[14,'62','昇環拳'],[14,'623','昇環拳'],[14,'426','灼紋弾'],[14,'62','雷環拳','attack'],[19,'24','反転蹴','attack'],[19,'2626','双焔陣'],[19,'236236','双焔陣'],[19,'41236','灼熱晶弾']]){
+ init(id,0,260);p.face=face;p.x=480;
+ for(const n of motion)run(5,{x:face*(n==='4'||n==='1'?-1:n==='2'?0:1),y:Number(n)<=3?1:0});
+ run(8);run(1,{[key]:true});assert(p.attack.label.includes(name),motion+' '+p.attack.label);assert.equal(p.attack.face,face)
+}
+init(14);run(1,{y:1});run(1,{x:1});run(18);run(1,N);assert(p.attack.palm);
+console.log('PASS four forced throws, normal grab, mound, seven icon options, mirrored simplified and full motions');
