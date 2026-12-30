@@ -18,7 +18,8 @@
       "/arena/raid",
       "/goro/room",
       "/goro/party",
-      "/goro/raid"
+      "/goro/raid",
+      "/ness/*"
     ]
   },
   "durable_objects": {

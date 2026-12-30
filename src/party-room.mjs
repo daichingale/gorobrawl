@@ -1,9 +1,10 @@
+import {recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {newMatch,step,blank,FIGHTERS,HIDDEN_FIGHTERS} from './engine.mjs';
 const keys=['jump','attack','heavy','special','grab','guard'];
 const axis=x=>Number.isFinite(x)?Math.min(1,Math.max(-1,x)):0;
 function clean(i,twin=true){
- const out={x:axis(i?.x),y:axis(i?.y),dirs:{},pulses:[]};
+ const out={shortHop:i?.shortHop===true,x:axis(i?.x),y:axis(i?.y),dirs:{},pulses:[]};
  for(const k of keys){
   out[k]=i?.[k]===true;
   if(Array.isArray(i?.pulses)&&i.pulses.includes(k))out.pulses.push(k);
@@ -18,7 +19,8 @@ function visible(p){
  return data
 }
 class PartyRoom{
- constructor(ctx,code){
+ constructor(ctx,code,ness=false){
+  this.ness=ness;
   this.ctx=ctx;this.code=code;this.people=new Map();this.rules={party:'stock',seconds:180,friendly:false,size:4};
   for(const ws of ctx.getWebSockets()){
    const a=ws.deserializeAttachment();if(!a?.partyMember)continue;
@@ -57,7 +59,7 @@ class PartyRoom{
    }
    return
   }
-  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||!HIDDEN_FIGHTERS.some(h=>h.id===data.id)||p.allowed.includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
+  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||!(this.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===data.id)||p.allowed.includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
   if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
@@ -71,12 +73,12 @@ class PartyRoom{
    const seats=[...this.people.values()].map(({label,type,team},i)=>({label,type,team}));
    while(seats.length<this.rules.size){
     const team=Number(seats.filter(p=>p.team===0).length>seats.length/2);
-    seats.push({type:Math.floor(Math.random()*FIGHTERS.length),team,bot:true,label:'CPU'})
+    seats.push({type:Math.floor(Math.random()*(this.ness?6:FIGHTERS.length)),team,bot:true,label:'CPU'})
    }
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return
    }
-   this.match=newMatch({...this.rules,seats});this.slots=new Map();
+   this.match=newMatch({...this.rules,seats});if(this.ness)this.match.ness=true;this.slots=new Map();
    for(const [peer,x] of this.people){x.input=blank();this.slots.set(peer,this.slots.size)}
    this.broadcast();this.timer=setInterval(()=>this.tick(),1000/30)
   }

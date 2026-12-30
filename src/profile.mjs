@@ -1,3 +1,4 @@
+import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
@@ -72,16 +73,24 @@ catalog.push(
   lore:s.name+['に初めて勝者の足跡が残った。','の夜風は、戦士の帰還を告げる。','の地図には、王の名が刻まれた。'][j]
  })))
 );
+const nessTitles=nessCatalog(catalog,FIGHTERS);
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
-function count(p,stat){if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
-function profileView(p,arena){let achievements=(arena?arenaCatalog:catalog).map(a=>{const mystery=!arena&&a.stat.startsWith('fighter:')&&HIDDEN_FIGHTERS.some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...p.stats,totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
+function count(p,stat){if(stat==='rounds')return nessStats(p.stats).rounds;if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
+function profileView(p,arena){let achievements=(p.ness?nessTitles:arena?arenaCatalog:catalog).map(a=>{const mystery=!arena&&a.stat.startsWith('fighter:')&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 export async function accountAction(ctx,req){
  const action=new URL(req.url).pathname.slice('/account/'.length);let v;try{v=await req.json()}catch{return reply({error:'無効なリクエスト'},400)}
  const view=p=>profileView(p,v.arena===true);
  return ctx.storage.transaction(async tx=>{
  let p=await tx.get('profile');
- if(action==='create'){if(p)return reply({error:'既に登録済み'},409);p={name:cleanName(v.name)||'PLAYER',title:'',stats:stats(),unlocked:[],recent:[]};await tx.put('profile',p);return reply(view(p))}
+ if(action==='import'&&v.ness){
+  if(p)return reply(view(p));
+  if(!v.legacy?.stats||!Array.isArray(v.legacy.revealed))return reply({error:'旧データがありません'},404);
+  p={ness:true,name:cleanName(v.legacy.name)||'PLAYER',stats:stats(),recent:[]};
+  importLegacy(p,v.legacy);await tx.put('profile',p);return reply(view(p))
+ }
+ if(action==='delete'&&v.ness){await tx.delete('profile');await tx.delete('passes');return reply({ok:true})}
+ if(action==='create'){if(p)return reply({error:'既に登録済み'},409);p={...(v.ness?{ness:true}:{}),name:cleanName(v.name)||'PLAYER',title:'',stats:stats(),unlocked:[],recent:[]};await tx.put('profile',p);return reply(view(p))}
  if(!p)return reply({error:'ログインキーが見つかりません'},404);
  p.stats={...stats(),...p.stats}; // migrate old profiles without resetting existing counters
  // One-use grants keep durable login keys out of WebSocket URLs.
@@ -98,20 +107,27 @@ export async function accountAction(ctx,req){
  }
  if(action==='get')return reply(view(p));
  if(action==='title'){const title=typeof v.title==='string'?v.title:'';if(title&&!view(p).achievements.some(a=>a.id===title&&a.unlocked))return reply({error:'未取得の称号です'},403);p.title=title}
+ else if(action==='round'&&p.ness){
+  if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な対戦記録'},400);
+  if(p.recent.includes(v.event))return reply(view(p));
+  p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.localMatches=(p.stats.localMatches||0)+1
+ }
  else if(action==='practice'){// Local practice progression is intentionally separate from verified online statistics.
   if(!Number.isInteger(v.ko)||v.ko<1||v.ko>100||typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な練習記録'},400);
   if(p.recent.includes(v.event))return reply(view(p));p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.practiceKo+=v.ko
- }else if(action==='unlock'){const challenge=HIDDEN_FIGHTERS.find(a=>a.id===v.fighter);if(!challenge||!challengeReady(challenge,{...p.stats,totalKo:count(p,'totalKo')}))return reply({error:'挑戦条件を満たしていません'},403);if(!p.unlocked.includes(challenge.id))p.unlocked.push(challenge.id)}
+ }else if(action==='unlock'){const challenge=(p.ness?recruits:HIDDEN_FIGHTERS).find(a=>a.id===v.fighter);
+  const ready=ch=>p.ness?nessReady(ch,{...nessStats(p.stats),totalKo:count(p,'totalKo')}):challengeReady(ch,{...p.stats,totalKo:count(p,'totalKo')});
+  if(!challenge||!ready(challenge))return reply({error:'挑戦条件を満たしていません'},403);if(!p.unlocked.includes(challenge.id))p.unlocked.push(challenge.id)}
  else if(action==='athletic'){
   if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効なアスレチック記録'},400);
   if(p.recent.includes(v.event))return reply(view(p));p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.athletic++;
  }
  else if(action==='comment'){ // internal room-only action; never publicly accepted
   const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
-  if((p.stats.comments>=300&&(v.like!==true||p.stats.likes>=100))||now-(p.lastCommentAt||0)<1500)return reply(view(p));
+  if((!p.ness&&p.stats.comments>=300&&(v.like!==true||p.stats.likes>=100))||now-(p.lastCommentAt||0)<1500)return reply(view(p));
   if(p.commentDay!==day){p.commentDay=day;p.commentDaily=0}
   if((p.commentDaily||0)>=120)return reply(view(p));
-  p.lastCommentAt=now;p.commentDaily=(p.commentDaily||0)+1;p.stats.comments++;if(v.like===true)p.stats.likes++;
+  p.lastCommentAt=now;p.commentDaily=(p.commentDaily||0)+1;p.stats.comments++;if(p.ness&&v.quote)p.stats.quotes=(p.stats.quotes||0)+1;if(v.like===true)p.stats.likes++;
  }
  else if(action==='match'){if(typeof v.id!=='string'||p.recent.includes(v.id))return reply(view(p));p.recent.push(v.id);p.recent=p.recent.slice(-256);let t=p.stats,st=v.stats||{},n=k=>Math.max(0,Math.min(10000,Math.floor(Number(st[k])||0)));
   if(v.loss===true&&!v.win)t.losses++;if(v.cpu){t.cpuMatches++;t.cpuKo+=n('ko');if(v.win)t.cpuWins++}

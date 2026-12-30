@@ -408,3 +408,29 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  }
  pass('Goro: unlock, account continuity, queue, 4 ready, avatars, raid and party access')
 }
+{
+ const origin='https://brawl.internal';
+ const request=(route,body)=>worker.fetch(new Request(origin+'/ness/'+route,body?
+  {method:'POST',headers:{Origin:origin},body:JSON.stringify(body)}:
+  {headers:{Origin:origin,Upgrade:'websocket','X-Ness-Quotes':encodeURIComponent('["おいすー"]')}}),env);
+ const key='c'.repeat(64);
+ const account=(action,args={})=>request('account',{key,action,...args});
+ const legacy={name:'旅人',stats:{match:3,ko:5,quote:0},revealed:[10,14],title:'challenger'};
+ const imported=await (await account('import',{legacy})).json();
+ assert.deepEqual(imported.unlocked,[13,17]);
+ assert.equal(imported.titleName,'影門の覇者');
+ assert.equal(imported.achievements.find(a=>a.id==='fighter-7-1').title,'？？？の称号');
+ assert.equal((await profile('get',{key})).status,404);
+ assert.equal((await account('unlock',{fighter:7})).status,403);
+ assert.equal((await request('raid?create=1&fighter=7')).status,403);
+ const host=(await request('room?create=1')).webSocket;
+ const room=env.ROOMS.objects.get('ness:'+last(host,'room').room.code).instance;
+ assert.equal(room.cpuName(13),'CPU 傷刻響刃');
+ await send(room,host,{type:'account',key});
+ await send(room,host,{type:'chat',text:'おいすー'});
+ assert.equal((await account('unlock',{fighter:7})).status,200);
+ const passKey=(await (await account('pass')).json()).pass;
+ assert.equal((await request('raid?create=1&fighter=7&pass='+passKey)).status,101);
+ assert.equal((await request('party?create=1&fighter=7&pass='+passKey)).status,403);
+ pass('Ness: isolated account, legacy IDs, quote trigger, locked titles, one-time raid ticket');
+}

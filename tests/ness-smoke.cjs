@@ -1,0 +1,54 @@
+const {fs,vm,assert,context,IDs,E}=require('./arena-harness.cjs');
+assert.match(fs.readFileSync(process.argv[2],'utf8'),/ネス窓BRAWL/);
+const run=src=>vm.runInContext(src,context);
+assert.equal(IDs.start.disabled,false);
+assert.equal(E.FIGHTERS.length,36);
+assert.equal(E.HIDDEN_FIGHTERS.length,30);
+assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),6);
+assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);
+const text=i=>run('arenaLore[FIGHTERS['+i+'].name][1]');
+const name=i=>E.FIGHTERS[i].name;
+assert(text(18).includes(name(10)+'の灯'));
+assert(text(3).includes('硝晶'));
+assert(text(17).includes(name(23)+'に'));
+assert(text(19).includes(name(1)+'の'));
+assert(text(12).includes(name(12)+'は'));
+assert.equal(new Set(E.FIGHTERS.map(f=>f.name)).size,36);
+for(const f of E.FIGHTERS)assert.match(f.name,/^\p{Script=Han}{1,5}$/u);
+for(const ch of E.HIDDEN_FIGHTERS){
+ for(const k of ['rounds','quotes','totalKo']){
+  for(const n of [ch.target-1,ch.target])assert.equal(run('challengeReady('+JSON.stringify(ch)+','+JSON.stringify({[k]:n})+')'),k===ch.event&&n===ch.target);
+ }
+}
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[0])'),/対戦/);
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/隣/);
+run('guestProgress.unlocked=[8]');
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/語録/);
+run('guestProgress.unlocked=[]');
+const opts=()=>E.FIGHTERS.map((_,i)=>({value:String(i)}));
+IDs.onlineFighter.options=opts();IDs.expHero.options=opts();
+run('profileRefreshLocks()');
+assert.equal(IDs.onlineFighter.options[12].textContent,'？？？');
+IDs.arenaTitleStory.onclick();assert.equal(IDs.expHero.options[12].disabled,true);
+IDs.arenaTitleHome.onclick();IDs.arenaTitleBattle.onclick();
+run("guestProgress.ko=6;profileRefreshLocks();startChallenge(12)");
+assert.equal(run('match.players[1].lives'),1);
+assert.equal(run('match.players[0].lives'),3);
+assert.equal(IDs.ceremonyTitle.textContent,'挑戦者が現れました。');assert(run('paused'));
+IDs.ceremonyContinue.onclick();assert(!run('paused'));assert(IDs.ceremony.hidden);
+run('match.over=true;match.winner=1;trackLocalProgress()');assert(!run('unlockedFighter(12)'));
+run('begin(true)');assert.equal(IDs.ceremony.dataset.phase,'intro');IDs.ceremonyContinue.onclick();
+run('match.over=true;match.winner=0;trackLocalProgress()');
+assert.equal(IDs.ceremony.dataset.phase,'reveal');assert.equal(IDs.ceremonyTitle.textContent,name(12)+'参戦！！');
+assert(run('unlockedFighter(12)'));assert(!run('roomAllowed(12)'));
+run('endToMenu();choose(12)');
+assert.equal(IDs.arenaPreviewName.textContent,E.FIGHTERS[12].name);
+run("guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()");
+for(let i=0;i<36;i++){
+ run('choose('+i+');openArenaFighter('+i+')');
+ assert.equal(IDs.arenaPreviewName.textContent,E.FIGHTERS[i].name);
+ assert(IDs.arenaLoreText.textContent.length>50);IDs.arenaFighterClose.onclick();
+}
+IDs.arenaTitleHome.onclick();IDs.arenaTitleStory.onclick();
+assert.equal(IDs.expRouteName.textContent,E.FIGHTERS[35].name+'の物語');
+console.log('PASS Ness 36 profiles, lore, 30 locks, neighbor hints, 3 vs 1, loss, retry and reveal');
