@@ -1,3 +1,5 @@
+import {createExpeditionKernel} from '../src/expedition.mjs';
+import {setupExpedition} from './expedition-client.mjs';
 // Standalone public edition generated from the same battle engine.
 const names=Object.freeze({
  HAM:'疾風',TEM:'火乃',TKH:'玄武',KEV:'晶',TNK:'金剛',AOB:'浮月',YOD:'獣牙',AMA:'光莉',MNM:'紫苑',KZ:'蒼羽',
@@ -8,11 +10,11 @@ const names=Object.freeze({
 // Original, deliberately incomplete records from the same fallen realm.
 const lore=Object.freeze({
  '疾風':['鐘楼なき伝令','第七鐘が鳴るより前に、王都を出た最後の伝令。携えた封書には宛名も命令もなく、ただ明日の日付が刻まれていた。彼が今も走り続けるのは、その明日が一度も訪れていないからだという。','北門の番兵日誌'],
- '火乃':['消えぬ炉の番人','火乃が守った炉は、もとは死者の名を焼くためのものだった。逆暁の夜、炉からは火ではなく聞き覚えのない子守歌が漏れた。彼が持ち出した最後の燠には、王の名だけが残っていた。','旧炉院の灰帳'],
+ '火乃':['消えぬ炉の番人','火乃が守った炉は、もとは死者の名を焼くためのものだった。永夜の夜、炉からは火ではなく聞き覚えのない子守歌が漏れた。彼が持ち出した最後の燠には、王の名だけが残っていた。','旧炉院の灰帳'],
  '玄武':['門を背負う者','東の大門は王都の滅亡とともに倒れたとされる。だが、その夜の名簿には門衛玄武の名だけが、今も「勤務中」と記されている。鎧の裏には、内側から何者かが打ち続けた無数の傷がある。','東門の引継簿'],
  '晶':['硝子墓の庭師','王都で最も静かな墓地に、花に似た結晶を植え続けた庭師。花は埋葬された者の声に反応して育つ。名のない墓から育った結晶だけが、なぜか同じ日を繰り返し告げている。','硝子墓苑の採集記'],
  '金剛':['鎖を持たぬ獄吏','地下獄の処刑記録には、彼の手によって「解放」とされた囚人が七名いる。釈放された者の足跡は一つも外に出ていない。金剛が掴んでいるのは、肉体なのか、それとも逃げ去ろうとする何かの名なのか。','地下獄の欠頁'],
- '浮月':['天井に眠る巡礼者','重力の定まらぬ聖堂で、浮月は月の裏側へ祈っていた。逆暁の夜、聖堂の床にだけ満月が映ったという。彼女が起き上がるたび、誰かの眠る棺がひとつ軽くなる。','逆さ聖堂の巡礼譜'],
+ '浮月':['天井に眠る巡礼者','重力の定まらぬ聖堂で、浮月は月の裏側へ祈っていた。永夜の夜、聖堂の床にだけ満月が映ったという。彼女が起き上がるたび、誰かの眠る棺がひとつ軽くなる。','逆さ聖堂の巡礼譜'],
  '獣牙':['二つの獣相','王狩りの森に住む獣を討った英雄は、帰還の際に二人分の影を連れていた。褒賞の銀貨は一人分だけ受け取り、残りを誰もいない森へ投げた。王の獣の記録には、英雄と同じ傷が描かれている。','王狩りの獣譜'],
  '光莉':['光をたたえる器','夜明けを貯蔵するために造られた、最後の灯器の守り手。塔の灯は何年も前に尽きたが、彼女の器だけが満ちてゆく。光を放つたび、誰かの記憶の中から同じ日の朝がひとつ消えるという。','灯器院の観測帳'],
  '紫苑':['紫の書を閉じた魔導師','禁書の末尾には、まだ存在しない呪文を記すための白紙が一枚あった。紫苑が書を閉じた日から、その白紙に触れた者はすべて同じ夢を見る。夢の登場人物のうち、一人だけが頁の外を見つめている。','紫書庫の禁帯出札'],
@@ -20,7 +22,7 @@ const lore=Object.freeze({
  '灯狐':['二つの灯心','夜の市に迷い込んだ者を、二つの灯で導くという旅人。ひとつの灯は生者を、もうひとつは帰らぬ者を照らす。双葉の人形師が残した工房の絵には、狐の灯が一つだけ描かれていた。','宵市の道標'],
  '三雲':['三つの名を持つ使者','王座への謁見を許された使者は三人。しかし門番は、一人しか通さなかったと記している。三つの証言はすべて異なる時代の言葉で語られ、ただ最後の一文だけが一致する。「王は、まだいない」。','謁見簿・焼損写し'],
  '飛燕':['翼なき墓荒らし','高塔の葬窟から、翼のない者が夜ごと飛び立つという。飛燕が盗み出すのは宝ではなく、死者の足元に置かれた小さな鈴であった。七つ目の鈴を見つけた者は、彼を見なくなった。','鐘楼守の噂話'],
- '響':['傷に宿る合唱','逆暁の夜、崩れた礼拝堂でただ一人、合唱の残響を聞き続けた者。古い傷ほど大きく鳴り、新たな傷ほど古い声を歌う。彼の胸の傷からは、まだ起きていない事件の祈りが響く。','無声礼拝堂の楽譜'],
+ '響':['傷に宿る合唱','永夜の夜、崩れた礼拝堂でただ一人、合唱の残響を聞き続けた者。古い傷ほど大きく鳴り、新たな傷ほど古い声を歌う。彼の胸の傷からは、まだ起きていない事件の祈りが響く。','無声礼拝堂の楽譜'],
  '烈拳':['百手断ちの徒弟','刃を持つことを禁じられた修道院で、百の型を学んだ最後の徒弟。師の教えには九十九の型しか記されていない。最後の型を放つ相手の名は、師の墓碑から削り取られていた。','石拳院の型目録'],
  '風凪':['帆を折られた空渡り','雲海の上を帆で渡り、海のない王国に塩を運んだという空渡り。最後の航海で船は戻ったが、帆に描かれた星座は地上のどの空にも存在しなかった。彼の翼が向く先には、常に風がない。','雲海商会の航海誌'],
  '影丸':['影犬の遺言','王都の処刑人が飼っていた犬は、主人の死後もその影を追い続けた。いつしか犬の影だけが書き記した遺言は、王の失踪を翌日の出来事としている。影丸が追う足跡には、いつも足音が二つある。','煤壁の落書き'],
@@ -28,7 +30,7 @@ const lore=Object.freeze({
  '双葉':['片方の葬儀','人形師は、葬儀のたびに一体の人形を作った。双葉の記録だけは、二体の人形に対して一人分の死亡証明しか残っていない。どちらが先に作られたかを尋ねると、工房の奥で灯狐の鈴が鳴ったという。','人形工房の台帳'],
  '焔':['拳に刻む火印','火を放つことさえ禁じられた獄の中で、囚人たちは指の動きだけで焔の型を伝えた。正しく結んだ印が燃え上がるのは、火乃の炉から逃げ出した火が宿るためだとされる。最後の印だけは、看守の手にも刻まれていた。','獄壁の手印図'],
  '遺月':['拾い遺された聖遺物','月が砕けた夜の破片を、遺月は小袋に集めて回った。破片にはそれぞれ、未だ生まれていない者の名前が刻まれていた。最後の一片を拾うことを拒んだ理由は、どの記録にもない。','月片商の覚書'],
- '月刃':['欠けることのない剣','月鋼工房に遺された剣は、打ち手の数だけ脈打つという。逆暁の夜、剣の完成を見届けた者は七人いたはずだが、炉の名簿には六人しかいない。刃が限界まで光るとき、空席の名が浮かび上がる。','月鋼鍛造の銘文'],
+ '月刃':['欠けることのない剣','月鋼工房に遺された剣は、打ち手の数だけ脈打つという。永夜の夜、剣の完成を見届けた者は七人いたはずだが、炉の名簿には六人しかいない。刃が限界まで光るとき、空席の名が浮かび上がる。','月鋼鍛造の銘文'],
  '轟':['死境の角笛','国境に立つ最後の角笛持ちは、三度死んで三度帰ったと伝わる。角笛は命が尽きかけたときにだけ、王都からの返答を奏でる。轟の耳に届くその返答は、戦ではなく、まだ鳴っていない葬鐘への合図だった。','国境の戦詩'],
  '誓':['ただ一度の請願','空席の玉座に膝をつき、一生に一度だけの請願を許された者。王の応えはなかった。それでも彼の拳に刻まれた誓約には、紅蓮の記したものと同じ欠けた印が残る。請願の内容だけは、誰も覚えていない。','無王座の奉納簿'],
  '鉱太':['地底の暦を掘る者','王国の鉱脈を掘り進めた先に、鉱太は未来の日付が刻まれた鉱石の層を見つけた。最も深い層には、世界がまだ始まっていないと記されていた。月鋼の鉱脈だけは、掘るほど地上に近づくという。','廃鉱の測量碑']
@@ -43,7 +45,7 @@ export function makeArena(original,{online=true}={}){
  let h=independentTwinEngine(original);
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
- replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.8 · 全25体使用可能</div></header>');
+ replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">2.0 · 永夜の巡礼</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
@@ -222,7 +224,7 @@ export function makeArena(original,{online=true}={}){
  </style>`);
  // Readable fictional lore fragments; real fighter mechanics remain separate.
  replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide"', '<div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section><details id="moveGuide"');
- replace("function openArenaFighter(value){","const arenaLore="+JSON.stringify(lore)+";\nfunction openArenaFighter(value){");
+ replace("function openArenaFighter(value){","const arenaLore="+JSON.stringify(Object.fromEntries(Object.entries(lore).map(([name,v])=>[name,[v[0],v[1]+' '+(createExpeditionKernel().foes.find(f=>f[0]===name)?.[2]||''),v[2]]])))+";\nfunction openArenaFighter(value){");
  replace("$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;","$('fighterDetail').textContent=f.desc;const record=arenaLore[brawlDisplayName(f)];$('arenaLore').hidden=!record;if(record){$('arenaLoreTitle').textContent=record[0];$('arenaLoreText').textContent=record[1];$('arenaLoreSource').textContent='— '+record[2]}$('moveGuide').open=false;");
  replace('</style>',`
  #arenaLore{margin:0;padding:13px 14px;border:1px solid #66594a;border-left:2px solid #b19b70;border-radius:8px;background:linear-gradient(135deg,#292722,#1e242c 78%);color:#e1d7c3;min-width:0}
@@ -278,6 +280,28 @@ export function makeArena(original,{online=true}={}){
   body.playing #game.dual-controls .touch .arena-sticks .stick{width:clamp(58px,28dvh,110px);height:clamp(58px,28dvh,110px);margin:0;opacity:.9}
  }
  </style>`);
+ // Original story and raid modes use a shared deterministic boss battle simulation.
+ replace('<div class="menu-top"><h2>対戦準備</h2>', '<div class="menu-top"><h2>対戦準備</h2>');
+ replace('<div id="roster" class="roster"></div>', '<div class="exp-entry"><button id="expStoryOpen" type="button"><b>ストーリー</b><small>永夜の巡礼</small></button><button id="expRaidOpen" type="button"><b>レイドバトル</b><small>最大4人協力</small></button></div><div id="roster" class="roster"></div>');
+ replace('</main></div><dialog id="arenaFighterDialog"',`<section id="expedition" hidden><div id="expSetup"><div class="exp-top"><div><small>CHRONICLE / 第七鐘</small><h2 id="expHomeTitle"></h2></div><button id="expLeave" type="button" aria-label="戻る">×</button></div><div class="exp-pick"><label>ファイター<select id="expHero"></select></label><label>難易度<select id="expHard"><option value="normal">巡礼 / NORMAL</option><option value="hard">深淵 / ABYSS</option></select></label></div><div id="expStorySetup"><div class="exp-chapter"><small id="expRecord"></small><h3 id="expRouteName"></h3><div class="exp-route"><span>第一章　宿敵</span><b id="expRouteBoss"></b><p id="expRouteText"></p></div><div class="exp-route"><span>終章　王座・三連戦</span><b id="expKingName"></b><p>人型・獣型・巨大な異形。三つの姿を討ち、永夜の真相へ。</p></div><button id="expStoryStart" class="primary" type="button">巡礼を始める</button></div></div><div id="expRaidSetup" hidden><div class="exp-chapter"><h3>第七鐘の王骸</h3><p>最大4人で巨大な王骸に挑む。人数に応じて体力が増加します。</p><button id="expCreate" class="primary" type="button">部屋を作る</button><div class="exp-join"><input id="expCode" maxlength="12" placeholder="ルームコード" aria-label="ルームコード"><button id="expJoin" type="button">参加</button></div></div><div id="expRoom" class="exp-chapter" hidden><div class="exp-top"><b id="expRoomCode"></b><span id="expCount"></span></div><ul id="expMembers"></ul><div class="exp-join"><input id="expInvite" readonly aria-label="招待URL"><button id="expCopy" type="button">コピー</button></div><button id="expRaidStart" class="primary" type="button">討伐開始</button><button id="expRaidBack" type="button">退室</button></div></div><p id="expStatus" role="status"></p></div><div id="expGame" hidden><div class="exp-hud"><div class="exp-boss"><div><b id="expBossName"></b><small id="expBossHP"></small></div><div class="exp-hp"><i id="expBossFill"></i></div></div><span id="expTime"></span><button id="expBattleLeave" type="button" aria-label="対戦を終了">×</button><div id="expPartyHP"></div></div><div class="exp-field"><canvas id="expCanvas" width="960" height="540" aria-label="ボス戦"></canvas><div id="expEvent" aria-live="polite"></div><div id="expResult" hidden><h2 id="expResultTitle"></h2><p id="expResultText"></p><button class="primary" id="expNext" type="button">王座へ進む</button><button id="expRetry" type="button">再挑戦</button><button id="expReturn" type="button">戻る</button></div></div><div id="expTouch"><div class="stick" id="expStick" aria-label="移動"><div class="knob" id="expKnob"></div></div><div class="touch-buttons"><button data-exp-act="guard">ガード</button><button data-exp-act="jump">ジャンプ</button><button data-exp-act="grab">つかみ</button><button data-exp-act="special">必殺技</button><button data-exp-act="attack">攻撃</button><button data-exp-act="heavy">強攻撃</button></div></div></div></section></main></div><dialog id="arenaFighterDialog"`);
+ replace('</style>',`
+ .exp-entry{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0 12px}
+ .exp-entry button{background:linear-gradient(135deg,#382b29,#1a2638);border:1px solid #9e805d;text-align:left;padding:12px}.exp-entry button:nth-child(2){background:linear-gradient(135deg,#283744,#231e35);border-color:#64778c}
+ .exp-entry b,.exp-entry small{display:block}.exp-entry b{font-size:16px;color:#f2d6a4}.exp-entry small{font-size:11px;color:#bfc8d5;margin-top:4px}
+ #expedition[hidden],#expedition [hidden]{display:none!important}
+ #expedition{max-width:820px;margin:auto;color:#dfe8f4}.exp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}.exp-top h2{font-size:28px;margin:3px 0;color:#e8c991}.exp-top small{font-size:11px;letter-spacing:.07em;color:#b7a68e}
+ .exp-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.exp-pick label{min-width:0;color:#b9c6d7;font-size:12px}.exp-pick select{width:100%;margin-top:4px;font-size:14px;padding:10px}
+ .exp-chapter{padding:16px;border:1px solid #526074;border-radius:12px;background:#1c2534;margin:12px 0;display:grid;gap:10px}.exp-chapter h3{margin:0;color:#f0d3a2;font-size:20px}.exp-chapter p{margin:0;line-height:1.6;color:#c9d2df;font-size:14px}.exp-chapter small{color:#aac18e}.exp-route{display:grid;gap:4px;padding:12px 0;border-top:1px solid #45506a}.exp-route span{font-size:11px;color:#b9a788}.exp-route b{font-size:17px}.exp-chapter button{min-height:43px}.exp-join{display:flex;gap:6px;min-width:0}.exp-join input{flex:1;min-width:0;width:100%;background:#101824;color:#f3f5fb;border:1px solid #4c5d73;border-radius:8px;padding:10px;font-size:14px}.exp-join button{flex:none}
+ #expMembers{padding-left:20px;margin:0;line-height:1.8}#expStatus{color:#f4c58d;font-size:13px}
+ body.expedition-playing .app{max-width:none;padding:8px}body.expedition-playing .app>header{display:none}body.expedition-playing #expedition{max-width:1200px;position:relative}
+ #expGame{position:relative}.exp-hud{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 8px;margin-bottom:5px}.exp-boss>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:6px}.exp-boss b{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4d7a5}.exp-boss small{font-size:11px;white-space:nowrap}.exp-hp{height:8px;background:#353944;border-radius:4px;overflow:hidden}.exp-hp i{display:block;height:100%;background:#d6666b}.exp-hud button{min-width:30px;padding:4px 7px}.exp-hud #expTime{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}#expPartyHP{grid-column:1/-1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#beeadb}
+ .exp-field{position:relative;aspect-ratio:16/9;width:100%;margin:auto;overflow:hidden;border:1px solid #43536b;border-radius:8px;background:#101824;touch-action:none}.exp-field canvas{width:100%;height:100%;display:block}.exp-field #expEvent{position:absolute;top:4px;left:50%;transform:translateX(-50%);color:#ffe4ae;background:#151b27c9;padding:3px 8px;border-radius:5px;font-size:12px;white-space:nowrap;pointer-events:none}.exp-field #expEvent:empty{display:none}
+ #expResult{position:absolute;inset:0;background:#0a101ae8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;z-index:10;color:#f0dcc2}#expResult h2{font-size:clamp(22px,5vw,40px);margin:0}#expResult p{margin:0;font-size:13px}#expResult button{min-width:150px;min-height:38px}
+ #expTouch{display:none;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;touch-action:none}#expTouch button[data-exp-act=attack]{background:#dfff64;color:#171c23;border-color:#e8ffb5}#expTouch button[data-exp-act=special]{background:#268cbd}#expTouch button[data-exp-act=heavy]{background:#9e4555}
+ @media (any-pointer:coarse),(max-width:850px){#expTouch{display:flex}#expTouch .stick{width:110px;height:110px}}
+ @media (orientation:landscape) and (max-height:550px){body.expedition-playing .app{padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}#expGame{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.exp-hud{height:36px;gap:2px 7px;margin:0 0 2px}.exp-boss b{font-size:11px}.exp-boss small{font-size:10px}.exp-hp{height:5px}#expPartyHP{font-size:10px;line-height:1}.exp-field{width:min(100%,calc((100dvh - 38px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.77778));border:0}#expTouch{position:absolute;inset:38px 3px 3px;align-items:flex-end;pointer-events:none;padding:0;z-index:5}#expTouch .stick,#expTouch .touch-buttons{pointer-events:auto;opacity:.86}#expTouch .stick{width:clamp(72px,29dvh,120px);height:clamp(72px,29dvh,120px)}#expTouch .knob{width:43%;height:43%}#expTouch .touch-buttons{grid-template-columns:repeat(3,clamp(38px,14dvh,58px));grid-auto-rows:clamp(38px,14dvh,58px)}#expTouch .touch-buttons button{font-size:10px}#expGame:has(#expResult:not([hidden])) #expTouch{display:none}}
+ </style>`);
+ replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+createExpeditionKernel.toString()+')(),'+JSON.stringify(online)+');\n</script></body></html>');
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');
