@@ -9,7 +9,7 @@ export function makeArena(original,{online=true}={}){
  let h=original;
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
- replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.5 · 全25体使用可能</div></header>');
+ replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.6 · 全25体使用可能</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
@@ -167,6 +167,24 @@ export function makeArena(original,{online=true}={}){
  .arena-fighter-select select{min-width:0;flex:1;width:100%}
  .arena-fighter-select button{flex:0 0 auto;white-space:nowrap;min-height:40px;font-size:12px;padding:6px 9px}
  @media (max-width:480px){.arena-fighter-sheet{padding:14px;gap:12px}.arena-fighter-head{grid-template-columns:90px minmax(0,1fr) auto;gap:10px}.arena-fighter-head canvas{width:90px;height:84px}.arena-fighter-head h2{font-size:24px}.arena-fighter-select button{padding:5px 7px}}
+ </style>`);
+ // Touch scrolling must not make a second fighter look selected or activate a card.
+ replace("b.onclick=()=>pickArenaFighter(i);","b.onclick=e=>arenaRosterTap(i,e);");
+ replace("function pickArenaFighter(i){choose(i);openArenaFighter(i)}",`let arenaRosterGesture=null;
+ function trackArenaRosterMove(e){const g=arenaRosterGesture;if(g&&g.id===e.pointerId&&Math.hypot(e.clientX-g.x,e.clientY-g.y)>10)g.cancelled=true}
+ $('roster').addEventListener('pointerdown',e=>{arenaRosterGesture=e.pointerType==='touch'||e.pointerType==='pen'?{id:e.pointerId,x:e.clientX,y:e.clientY,cancelled:false}:null},{passive:true});
+ $('roster').addEventListener('pointermove',trackArenaRosterMove,{passive:true});
+ $('roster').addEventListener('pointerup',trackArenaRosterMove,{passive:true});
+ $('roster').addEventListener('pointercancel',e=>{if(arenaRosterGesture?.id===e.pointerId)arenaRosterGesture.cancelled=true},{passive:true});
+ function arenaRosterTap(i,e){if(e?.detail!==0&&arenaRosterGesture?.cancelled)return;pickArenaFighter(i)}
+ function pickArenaFighter(i){choose(i);openArenaFighter(i)}`);
+ replace('</style>',`
+ #roster,#roster .fighter{touch-action:pan-y pinch-zoom}
+ #roster .fighter{border:1px solid #3b465c}
+ #roster .fighter:not(.active):hover{border-color:#708098}
+ #roster .fighter.active,#roster .fighter.active:hover{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+ #roster .fighter:focus-visible{outline:2px solid #8fa7c5;outline-offset:2px}
+ @media (hover:none),(pointer:coarse){#roster .fighter:not(.active):hover,#roster .fighter:not(.active):active{border-color:#3b465c;box-shadow:none}}
  </style>`);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
