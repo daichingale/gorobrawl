@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const no=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:no})},{get:(o,p)=>p==='roundRect'?undefined:p in o?o[p]:no,set:(o,p,v)=>(o[p]=v,true)});
 let el=()=>({style:{setProperty:no},dataset:{},classList:{toggle:no,add:no,remove:no,contains:()=>false},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},setAttribute:no,appendChild:no,querySelector:()=>el(),getContext:()=>ctx,value:'0',getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:no,open:false,showModal(){this.open=true},close(){this.open=false}});
-let touchButtons=['attack','heavy','special','jump','guard','grab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
+let touchButtons=['attack','heavy','special','jump','guard','grab','battack','bheavy','bspecial','bjump','bguard','bgrab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
 assert.equal(E.FIGHTERS.length,25);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
 const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,25);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
 assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
@@ -58,3 +58,18 @@ IDs.roster.handlers.pointercancel[0]({pointerId:3});
 vm.runInContext("arenaRosterTap(2,{detail:1})",context);assert.equal(vm.runInContext('selected',context),12);assert.equal(IDs.arenaFighterDialog.open,false);
 vm.runInContext("arenaRosterTap(2,{detail:0})",context);assert.equal(vm.runInContext('selected',context),2);
 console.log('PASS ARENA: scroll and cancelled touches ignored; new tap and keyboard select exactly one fighter');
+
+// Two analog sticks can be held simultaneously in opposite directions.
+vm.runInContext("closeArenaFighter();mode='cpu';scene='game';match=newMatch({mode:'cpu',p1:18,p2:0,stage:0,gimmicks:false,stocks:3,seed:123});match.count=0;clearInput()",context);
+const pointer=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',preventDefault:no});
+IDs.stick.handlers.pointerdown[0](pointer(11,90,50));
+IDs.twinStick.handlers.pointerdown[0](pointer(12,10,10));
+let twinInputValue=vm.runInContext('inputFor(0)',context);assert(twinInputValue.x>.9&&twinInputValue.twin.x<-.6&&twinInputValue.twin.y<-.6);
+const bAttack=touchButtons.find(b=>b.dataset.act==='battack');bAttack.handlers.pointerdown[0](pointer(13,50,50));bAttack.handlers.pointerup[0](pointer(13,50,50));
+twinInputValue=vm.runInContext('inputFor(0)',context);assert.equal(twinInputValue.attack,false);assert.equal(twinInputValue.twin.attack,true);assert(twinInputValue.twin.dirs.attack.x<-.6);
+IDs.twinStick.handlers.pointercancel[0](pointer(12,10,10));twinInputValue=vm.runInContext('inputFor(0)',context);assert(twinInputValue.x>.9);assert.equal(twinInputValue.twin.x,0);assert.equal(twinInputValue.twin.y,0);
+vm.runInContext("clearInput();keys.add('KeyD');keys.add('KeyZ')",context);twinInputValue=vm.runInContext('inputFor(0)',context);assert.equal(twinInputValue.x,1);assert.equal(twinInputValue.twin.x,-1);
+const twinMatch=E.newMatch({mode:'cpu',p1:18,p2:0,stage:0,gimmicks:false,stocks:3,seed:123});twinMatch.count=0;const aStart=twinMatch.players[0].x,bStart=twinMatch.players[0].twin.x;
+for(let i=0;i<15;i++)E.step(twinMatch,[{...E.blank(),x:1,twin:{...E.blank(),x:-1}},E.blank()]);
+assert(twinMatch.players[0].x>aStart+20&&twinMatch.players[0].twin.x<bStart-20);
+console.log('PASS ARENA: simultaneous independent sticks, directional B attack, release isolation, keyboard, and independent engine movement');

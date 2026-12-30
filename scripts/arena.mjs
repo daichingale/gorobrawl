@@ -33,11 +33,17 @@ const lore=Object.freeze({
  '誓':['ただ一度の請願','空席の玉座に膝をつき、一生に一度だけの請願を許された者。王の応えはなかった。それでも彼の拳に刻まれた誓約には、紅蓮の記したものと同じ欠けた印が残る。請願の内容だけは、誰も覚えていない。','無王座の奉納簿'],
  '鉱太':['地底の暦を掘る者','王国の鉱脈を掘り進めた先に、鉱太は未来の日付が刻まれた鉱石の層を見つけた。最も深い層には、世界がまだ始まっていないと記されていた。月鋼の鉱脈だけは、掘るほど地上に近づくという。','廃鉱の測量碑']
 });
+// Shared server engine accepts distinct twin axes, with legacy/shared input as fallback.
+export function independentTwinEngine(source){
+ const marker='function twinInput(input){return {...blank(),...(input.twin||input),x:input.x,y:input.y,twin:undefined}}';
+ if(!source.includes(marker))throw Error('Twin engine marker missing');
+ return source.replace(marker,'function twinInput(input){const q=input.twin||input;return {...blank(),...q,x:Number.isFinite(q.x)?q.x:input.x,y:Number.isFinite(q.y)?q.y:input.y,twin:undefined}}');
+}
 export function makeArena(original,{online=true}={}){
- let h=original;
+ let h=independentTwinEngine(original);
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
- replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.7 · 全25体使用可能</div></header>');
+ replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">1.8 · 全25体使用可能</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
@@ -224,6 +230,53 @@ export function makeArena(original,{online=true}={}){
  #arenaLoreTitle{font-size:15px;color:#d9be87;font-family:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.035em;font-weight:700;line-height:1.45;margin:0 0 8px}
  #arenaLoreText{font-size:13px;line-height:1.85;font-family:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif;white-space:normal;overflow-wrap:anywhere;margin:0}
  #arenaLoreSource{font-size:11px;line-height:1.4;color:#b7a68b;text-align:right;margin:9px 0 0}
+ </style>`);
+ // Dual fighter: independent movement, directional attack input, and stick lifecycles.
+ replace('移動共有・二組の技ボタン。B人形は独自のジャンプ・技・ガード、個別ダメージ。','A・B人形を別々のスティックと技ボタンで操作。移動・ジャンプ・技・ガード・ダメージは個別。');
+ replace('<div class="stick" id="stick" aria-label="移動スティック"><div class="knob" id="knob"></div></div>', '<div class="arena-sticks"><div class="stick" id="stick" aria-label="A人形・移動スティック"><span class="arena-stick-label" aria-hidden="true">A</span><div class="knob" id="knob"></div></div><div class="stick" id="twinStick" aria-label="B人形・移動スティック" hidden><span class="arena-stick-label" aria-hidden="true">B</span><div class="knob" id="twinKnob"></div></div></div>');
+ replace('const twinKeys=',`let twinTouch={x:0,y:0},twinStickId=null,twinTouchId=null,twinCaptured=false;
+ const twinAxes=[{x:['KeyZ','KeyC'],y:['KeyQ','KeyX']},{x:['Comma','Slash'],y:['Period','Semicolon']}];
+ const twinKeys=`);
+ replace("function inputFor(i){if(i===0&&stickId", "function inputFor(i){if(i===0&&twinStickId!==null&&twinCaptured&&typeof $('twinStick').hasPointerCapture==='function'&&!$('twinStick').hasPointerCapture(twinStickId))resetTwinStick();if(i===0&&stickId");
+ replace("q.x=b.x;q.y=b.y;const tk=twinKeys[i];", "const ax=twinAxes[i];q.x=+keys.has(ax.x[1])-+keys.has(ax.x[0]);q.y=+keys.has(ax.y[1])-+keys.has(ax.y[0]);if(g){const gx=g.axes[2]||0,gy=g.axes[3]||0;if(Math.abs(gx)>.2)q.x=gx;if(Math.abs(gy)>.2)q.y=gy}if(i===0&&twinStickId!==null){q.x=twinTouch.x;q.y=twinTouch.y}const tk=twinKeys[i];");
+ replace("...twinKeys.flatMap(k=>Object.values(k))","...twinKeys.flatMap(k=>Object.values(k)),...twinAxes.flatMap(k=>[...k.x,...k.y])");
+ replace("keyQueue.clear();resetStick();","keyQueue.clear();resetStick();resetTwinStick();");
+ replace("// Attack buttons: tap uses the left stick direction;",`// Independent second analog stick, with pointer-capture and touch-end recovery.
+ function resetTwinStick(){const id=twinStickId;twinStickId=null;twinTouchId=null;twinCaptured=false;twinTouch.x=twinTouch.y=0;$('twinKnob').style.transform='';if(id!==null)try{if($('twinStick').hasPointerCapture?.(id))$('twinStick').releasePointerCapture(id)}catch{}}
+ function twinStickMove(e){const r=$('twinStick').getBoundingClientRect();if(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)||r.width<=0||r.height<=0){resetTwinStick();return}const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,R=r.width*.34,n=Math.max(R,Math.hypot(x,y));twinTouch.x=x/n;twinTouch.y=y/n;$('twinKnob').style.transform='translate('+twinTouch.x*R+'px,'+twinTouch.y*R+'px)'}
+ $('twinStick').addEventListener('pointerdown',e=>{if(twinStickId!==null){if(twinCaptured&&$('twinStick').hasPointerCapture&&!$('twinStick').hasPointerCapture(twinStickId))resetTwinStick();else return}e.preventDefault();clearNativeSelection();twinStickId=e.pointerId;try{$('twinStick').setPointerCapture(e.pointerId);twinCaptured=$('twinStick').hasPointerCapture?.(e.pointerId)===true}catch{}twinStickMove(e)});
+ $('twinStick').addEventListener('pointermove',e=>{if(e.pointerId===twinStickId){if(e.pointerType==='mouse'&&e.buttons===0)resetTwinStick();else twinStickMove(e)}});
+ document.addEventListener('pointermove',e=>{if(e.pointerId===twinStickId&&!twinCaptured&&e.target!==$('twinStick')){if(e.pointerType==='mouse'&&e.buttons===0)resetTwinStick();else twinStickMove(e)}},{capture:true,passive:true});
+ function releaseTwinStick(e){if(e.pointerId===twinStickId)resetTwinStick()}
+ for(const ev of ['pointerup','pointercancel','lostpointercapture']){$('twinStick').addEventListener(ev,releaseTwinStick);document.addEventListener(ev,releaseTwinStick,{capture:true,passive:true})}
+ $('twinStick').addEventListener('touchstart',e=>{if(twinTouchId===null&&e.changedTouches?.length)twinTouchId=e.changedTouches[0].identifier},{passive:true});
+ function releaseTwinTouch(e){if(twinStickId===null)return;const touches=Array.from(e.touches||[]);if(!touches.length||twinTouchId!==null&&!touches.some(t=>t.identifier===twinTouchId))resetTwinStick()}
+ for(const ev of ['touchend','touchcancel'])document.addEventListener(ev,releaseTwinTouch,{capture:true,passive:true});
+ function stickForAction(a){return a?.startsWith('b')?twinTouch:touch}
+ // Attack buttons: tap uses the corresponding stick direction;`);
+ replace("function tapDirection(g){let now={x:touch.x,y:touch.y};","function tapDirection(g){const stick=stickForAction(g.act);let now={x:stick.x,y:stick.y};");
+ replace("stick:{x:touch.x,y:touch.y},threshold:","act:a,stick:{x:stickForAction(a).x,y:stickForAction(a).y},threshold:");
+ replace("flick:flickActions.has(a)||(a==='grab'&&!!match?.players[0]?.hold)","flick:flickActions.has(a)||(a==='grab'&&!!match?.players[mode==='online'?onlineSeat:0]?.hold)||(a==='bgrab'&&!!match?.players[mode==='online'?onlineSeat:0]?.twin?.hold)");
+ replace("fire(g,{x:touch.x,y:touch.y})","fire(g,{x:stickForAction(a).x,y:stickForAction(a).y})");
+ replace("$('twinButtons').hidden=!dual;$('game').classList.toggle('dual-controls',!!dual);","$('twinButtons').hidden=!dual;$('twinStick').hidden=!dual;if(!dual&&twinStickId!==null)resetTwinStick();$('game').classList.toggle('dual-controls',!!dual);");
+ replace("+'% · PC 1〜6'","+'%'");
+ replace('id="arenaFighterJumps"></span>','id="arenaFighterJumps"></span><p id="arenaTwinKeyboard" hidden>PC：B移動 Z/C・Q/X、技 1〜6</p>');
+ replace("$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';","$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('arenaTwinKeyboard').hidden=f.role!=='dual';");
+ replace('</style>',`
+ .arena-sticks{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;flex:none;min-width:0;pointer-events:none}
+ .arena-sticks .stick{pointer-events:auto}
+ .arena-stick-label{display:none}
+ #game.dual-controls .arena-stick-label{display:block;position:absolute;top:3px;left:50%;transform:translateX(-50%);z-index:2;color:#e3eafa;font-size:11px;font-weight:900;line-height:1;pointer-events:none}
+ #twinStick[hidden]{display:none!important}
+ #twinStick{border-color:#b984a7;background:radial-gradient(#493348,#281e31)}
+ #twinStick .knob{background:#be8ca9;border-color:#f3c7dc}
+ #arenaTwinKeyboard{font-size:10px;margin:4px 0 0;color:#b7c5d8;line-height:1.35}
+ #game.dual-controls .arena-sticks .stick{width:clamp(64px,17vw,100px);height:clamp(64px,17vw,100px);margin:0;aspect-ratio:1}
+ #game.dual-controls .arena-sticks .knob{width:43%;height:43%}
+ @media (orientation:landscape) and (max-height:550px){
+  body.playing #game.dual-controls .touch .arena-sticks{align-self:flex-end;margin-right:auto;gap:7px}
+  body.playing #game.dual-controls .touch .arena-sticks .stick{width:clamp(58px,28dvh,110px);height:clamp(58px,28dvh,110px);margin:0;opacity:.9}
+ }
  </style>`);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');

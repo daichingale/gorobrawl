@@ -111,6 +111,15 @@ GameRoom.prototype.input.call(probe,seat,{x:1,y:-1,attack:true,twin:{x:-1,y:1,ju
 GameRoom.prototype.input.call(probe,seat,{x:0,y:0,twin:{}});
 let dual=GameRoom.prototype.take.call(probe,seat);assert(dual.pulses.includes('attack'));assert.deepEqual(dual.twin.pulses,['jump']);assert.equal(dual.twin.dirs.jump.x,1);assert.equal(dual.twin.dirs.jump.y,-1);assert.equal(dual.twin.x,0);seat.lastInput=Date.now()-1000;dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.twin.jump,false);assert.deepEqual(dual.twin.pulses,[]);pass('dual input preserves pulses independently and clears stale controls');
 
+// Arena honors B's actual signed axes and pulse direction independently.
+probe.meta={arena:true};seat.input={};seat.pulses={};seat.twinPulses={};
+GameRoom.prototype.input.call(probe,seat,{x:1,y:-1,attack:true,twin:{x:-.75,y:.5,jump:true,attack:true}});
+dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.x,1);assert.equal(dual.twin.x,-.75);assert.equal(dual.twin.y,.5);assert.equal(dual.twin.dirs.jump.x,-.75);assert.equal(dual.twin.dirs.jump.y,.5);assert.equal(dual.dirs.attack.x,1);
+GameRoom.prototype.input.call(probe,seat,{x:1,y:1,twin:{x:0,y:0}});dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.twin.x,0);assert.equal(dual.twin.y,0);
+GameRoom.prototype.input.call(probe,seat,{x:1,y:-1,twin:{x:12,y:-12}});dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.twin.x,1);assert.equal(dual.twin.y,-1);
+probe.meta={arena:false};GameRoom.prototype.input.call(probe,seat,{x:1,y:1,twin:{x:-1,y:-1}});dual=GameRoom.prototype.take.call(probe,seat);assert.equal(dual.twin.x,1);assert.equal(dual.twin.y,1);
+pass('Arena independent twin axes and pulse directions, clamp, neutral and legacy compatibility');
+
 const arenaEnv={PAGES_ORIGIN:env.PAGES_ORIGIN};arenaEnv.GATE=NS(DailyGate,arenaEnv);arenaEnv.ROOMS=NS(GameRoom,arenaEnv);
 const arenaReq=q=>new Request('https://example.workers.dev/arena/room'+q,{headers:{Upgrade:'websocket',Origin:arenaEnv.PAGES_ORIGIN}});
 // Fill the legacy counters before using ARENA: public edition must not depend on them.
