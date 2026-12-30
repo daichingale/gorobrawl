@@ -1,5 +1,5 @@
 import {applyArenaOnlinePicker} from './arena-online-picker.mjs';
-import {applyArenaPresentation} from './arena-presentation.mjs';
+import {applyArenaPresentation,applyArenaAtmosphere} from './arena-presentation.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 import {setupExpedition} from './expedition-client.mjs';
 // Standalone public edition generated from the same battle engine.
@@ -9,34 +9,7 @@ const names=Object.freeze({
  GMD:'双葉',MKG:'双葉',NMD:'焔',BHI:'焔',YMR:'遺月',OSG:'遺月',OMA:'月刃',KKK:'月刃',
  CYO:'轟',NKY:'轟',AOS:'誓',OMY:'誓',OSY:'鉱太',ASI:'鉱太'
 });
-// Original, deliberately incomplete records from the same fallen realm.
-const lore=Object.freeze({
- '疾風':['鐘楼なき伝令','第七鐘が鳴るより前に、王都を出た最後の伝令。携えた封書には宛名も命令もなく、ただ明日の日付が刻まれていた。彼が今も走り続けるのは、その明日が一度も訪れていないからだという。','北門の番兵日誌'],
- '火乃':['消えぬ炉の番人','火乃が守った炉は、もとは死者の名を焼くためのものだった。永夜の夜、炉からは火ではなく聞き覚えのない子守歌が漏れた。彼が持ち出した最後の燠には、王の名だけが残っていた。','旧炉院の灰帳'],
- '玄武':['門を背負う者','東の大門は王都の滅亡とともに倒れたとされる。だが、その夜の名簿には門衛玄武の名だけが、今も「勤務中」と記されている。鎧の裏には、内側から何者かが打ち続けた無数の傷がある。','東門の引継簿'],
- '晶':['硝子墓の庭師','王都で最も静かな墓地に、花に似た結晶を植え続けた庭師。花は埋葬された者の声に反応して育つ。名のない墓から育った結晶だけが、なぜか同じ日を繰り返し告げている。','硝子墓苑の採集記'],
- '金剛':['鎖を持たぬ獄吏','地下獄の処刑記録には、彼の手によって「解放」とされた囚人が七名いる。釈放された者の足跡は一つも外に出ていない。金剛が掴んでいるのは、肉体なのか、それとも逃げ去ろうとする何かの名なのか。','地下獄の欠頁'],
- '浮月':['天井に眠る巡礼者','重力の定まらぬ聖堂で、浮月は月の裏側へ祈っていた。永夜の夜、聖堂の床にだけ満月が映ったという。彼女が起き上がるたび、誰かの眠る棺がひとつ軽くなる。','逆さ聖堂の巡礼譜'],
- '獣牙':['二つの獣相','王狩りの森に住む獣を討った英雄は、帰還の際に二人分の影を連れていた。褒賞の銀貨は一人分だけ受け取り、残りを誰もいない森へ投げた。王の獣の記録には、英雄と同じ傷が描かれている。','王狩りの獣譜'],
- '光莉':['光をたたえる器','夜明けを貯蔵するために造られた、最後の灯器の守り手。塔の灯は何年も前に尽きたが、彼女の器だけが満ちてゆく。光を放つたび、誰かの記憶の中から同じ日の朝がひとつ消えるという。','灯器院の観測帳'],
- '紫苑':['紫の書を閉じた魔導師','禁書の末尾には、まだ存在しない呪文を記すための白紙が一枚あった。紫苑が書を閉じた日から、その白紙に触れた者はすべて同じ夢を見る。夢の登場人物のうち、一人だけが頁の外を見つめている。','紫書庫の禁帯出札'],
- '蒼羽':['墜ちぬ空の葬列','空中に架けた葬列の道を守る、最後の羽衣の騎士。運ばれる棺はどれも空だったが、列が通るたび地上の墓碑が一つ増えた。彼だけが第七鐘の音を下から聞いたと証言している。','凍河の渡葬歌'],
- '灯狐':['二つの灯心','夜の市に迷い込んだ者を、二つの灯で導くという旅人。ひとつの灯は生者を、もうひとつは帰らぬ者を照らす。双葉の人形師が残した工房の絵には、狐の灯が一つだけ描かれていた。','宵市の道標'],
- '三雲':['三つの名を持つ使者','王座への謁見を許された使者は三人。しかし門番は、一人しか通さなかったと記している。三つの証言はすべて異なる時代の言葉で語られ、ただ最後の一文だけが一致する。「王は、まだいない」。','謁見簿・焼損写し'],
- '飛燕':['翼なき墓荒らし','高塔の葬窟から、翼のない者が夜ごと飛び立つという。飛燕が盗み出すのは宝ではなく、死者の足元に置かれた小さな鈴であった。七つ目の鈴を見つけた者は、彼を見なくなった。','鐘楼守の噂話'],
- '響':['傷に宿る合唱','永夜の夜、崩れた礼拝堂でただ一人、合唱の残響を聞き続けた者。古い傷ほど大きく鳴り、新たな傷ほど古い声を歌う。彼の胸の傷からは、まだ起きていない事件の祈りが響く。','無声礼拝堂の楽譜'],
- '烈拳':['百手断ちの徒弟','刃を持つことを禁じられた修道院で、百の型を学んだ最後の徒弟。師の教えには九十九の型しか記されていない。最後の型を放つ相手の名は、師の墓碑から削り取られていた。','石拳院の型目録'],
- '風凪':['帆を折られた空渡り','雲海の上を帆で渡り、海のない王国に塩を運んだという空渡り。最後の航海で船は戻ったが、帆に描かれた星座は地上のどの空にも存在しなかった。彼の翼が向く先には、常に風がない。','雲海商会の航海誌'],
- '影丸':['影犬の遺言','王都の処刑人が飼っていた犬は、主人の死後もその影を追い続けた。いつしか犬の影だけが書き記した遺言は、王の失踪を翌日の出来事としている。影丸が追う足跡には、いつも足音が二つある。','煤壁の落書き'],
- '紅蓮':['灰血の証人','王家の血を継ぐ者を探すため、紅蓮は自らの血を灰に変えた。燃え残った灰は、鏡に映らぬ人物の姿を示す。彼が交わした誓約の署名欄には、誓とは別の筆跡で同じ言葉が刻まれている。','灰血誓約の複本'],
- '双葉':['片方の葬儀','人形師は、葬儀のたびに一体の人形を作った。双葉の記録だけは、二体の人形に対して一人分の死亡証明しか残っていない。どちらが先に作られたかを尋ねると、工房の奥で灯狐の鈴が鳴ったという。','人形工房の台帳'],
- '焔':['拳に刻む火印','火を放つことさえ禁じられた獄の中で、囚人たちは指の動きだけで焔の型を伝えた。正しく結んだ印が燃え上がるのは、火乃の炉から逃げ出した火が宿るためだとされる。最後の印だけは、看守の手にも刻まれていた。','獄壁の手印図'],
- '遺月':['拾い遺された聖遺物','月が砕けた夜の破片を、遺月は小袋に集めて回った。破片にはそれぞれ、未だ生まれていない者の名前が刻まれていた。最後の一片を拾うことを拒んだ理由は、どの記録にもない。','月片商の覚書'],
- '月刃':['欠けることのない剣','月鋼工房に遺された剣は、打ち手の数だけ脈打つという。永夜の夜、剣の完成を見届けた者は七人いたはずだが、炉の名簿には六人しかいない。刃が限界まで光るとき、空席の名が浮かび上がる。','月鋼鍛造の銘文'],
- '轟':['死境の角笛','国境に立つ最後の角笛持ちは、三度死んで三度帰ったと伝わる。角笛は命が尽きかけたときにだけ、王都からの返答を奏でる。轟の耳に届くその返答は、戦ではなく、まだ鳴っていない葬鐘への合図だった。','国境の戦詩'],
- '誓':['ただ一度の請願','空席の玉座に膝をつき、一生に一度だけの請願を許された者。王の応えはなかった。それでも彼の拳に刻まれた誓約には、紅蓮の記したものと同じ欠けた印が残る。請願の内容だけは、誰も覚えていない。','無王座の奉納簿'],
- '鉱太':['地底の暦を掘る者','王国の鉱脈を掘り進めた先に、鉱太は未来の日付が刻まれた鉱石の層を見つけた。最も深い層には、世界がまだ始まっていないと記されていた。月鋼の鉱脈だけは、掘るほど地上に近づくという。','廃鉱の測量碑']
-});
+import {lore} from './arena-lore.mjs';
 // Shared server engine accepts distinct twin axes, with legacy/shared input as fallback.
 export function independentTwinEngine(source){
  const marker='function twinInput(input){return {...blank(),...(input.twin||input),x:input.x,y:input.y,twin:undefined}}';
@@ -225,9 +198,9 @@ export function makeArena(original,{online=true}={}){
  @media (hover:none),(pointer:coarse){#roster .fighter:not(.active):hover,#roster .fighter:not(.active):active{border-color:#3b465c;box-shadow:none}}
  </style>`);
  // Readable fictional lore fragments; real fighter mechanics remain separate.
- replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide"', '<div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section><details id="moveGuide"');
- replace("function openArenaFighter(value){","const arenaLore="+JSON.stringify(Object.fromEntries(Object.entries(lore).map(([name,v])=>[name,[v[0],v[1]+' '+(createExpeditionKernel().foes.find(f=>f[0]===name)?.[2]||''),v[2]]])))+";\nfunction openArenaFighter(value){");
- replace("$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;","$('fighterDetail').textContent=f.desc;const record=arenaLore[brawlDisplayName(f)];$('arenaLore').hidden=!record;if(record){$('arenaLoreTitle').textContent=record[0];$('arenaLoreText').textContent=record[1];$('arenaLoreSource').textContent='— '+record[2]}$('moveGuide').open=false;");
+ replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide"', '<div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreQuote"></p><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section><details id="moveGuide"');
+ replace("function openArenaFighter(value){","const arenaLore="+JSON.stringify(Object.fromEntries(Object.entries(lore).map(([name,v])=>[name,v])))+";\nfunction openArenaFighter(value){");
+ replace("$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;","$('fighterDetail').textContent=f.desc;const record=arenaLore[brawlDisplayName(f)];$('arenaLore').hidden=!record;if(record){$('arenaLoreTitle').textContent=record[0];$('arenaLoreText').textContent=record[1];$('arenaLoreQuote').textContent=record[3];$('arenaLoreSource').textContent='— '+record[2]}$('moveGuide').open=false;");
  replace('</style>',`
  #arenaLore{margin:0;padding:13px 14px;border:1px solid #66594a;border-left:2px solid #b19b70;border-radius:8px;background:linear-gradient(135deg,#292722,#1e242c 78%);color:#e1d7c3;min-width:0}
  #arenaLore[hidden]{display:none}
@@ -307,6 +280,7 @@ export function makeArena(original,{online=true}={}){
  replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+createExpeditionKernel.toString()+')(),'+JSON.stringify(online)+');\n</script></body></html>');
  h=applyArenaPresentation(h,{online});
  h=applyArenaOnlinePicker(h);
+ h=applyArenaAtmosphere(h);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');

@@ -71,7 +71,12 @@ vm.runInContext("closeArenaFighter();$('practiceFighter').value='9';$('arenaPrac
 vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);assert.equal(IDs.arenaFighterDialog.open,false);
 vm.runInContext("scene='menu'",context);
 const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<25;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
-assert.equal(loreTitles.size,25);assert.equal(loreTexts.size,25);console.log('PASS ARENA: 25 unique connected lore records');
+assert.equal(loreTitles.size,25);assert.equal(loreTexts.size,25);
+const records=vm.runInContext('arenaLore',context);
+const endings=new Set();
+for(const name of names){const r=records[name];assert.equal(r.length,6);assert(r[1].length>100);assert(r[3].startsWith('「'));assert(r[4].length>10);assert(r[5].length>10);endings.add(r[5]);}
+assert.equal(endings.size,25);assert(IDs.arenaPreviewQuote.textContent.startsWith('「'));
+console.log('PASS ARENA: 25 unique connected lore records, vows, first chapter outcomes and finale epilogues');
 console.log('PASS ARENA: all 25 fighter detail dialogs, roster and online access, move guide, close and game guard');
 
 // A scroll gesture must not activate a roster card; a fresh tap still selects it.
