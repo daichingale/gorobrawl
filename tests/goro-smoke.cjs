@@ -3,6 +3,7 @@ assert.match(fs.readFileSync(process.argv[2],'utf8'),/<footer class="title-foote
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
 assert.equal(E.FIGHTERS.length,36);
+assert.equal(E.FIGHTERS.slice(25).map(f=>f.name).join(' '),'NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK');
 assert.equal(E.HIDDEN_FIGHTERS.length,28);
 assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),8);
 assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);

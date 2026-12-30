@@ -11,7 +11,7 @@ export const goroNames=Object.freeze({
  疾風:'HAM',火乃:'TEM',玄武:'TKH',晶:'KEV',金剛:'TNK',浮月:'AOB',獣牙:'YOD',光莉:'AMA',紫苑:'MNM',蒼羽:'KZ',
  灯狐:'OKD',三雲:'IKS',飛燕:'INM',響:'GNI',烈拳:'KRS',風凪:'MMN',影丸:'YOM',紅蓮:'CHA',
  双葉:'MKG',焔:'BHI',遺月:'OSG',月刃:'KKK',轟:'NKY',誓:'OMY',鉱太:'ASI',
- 夜鈴:'夜鈴',羽音:'羽音',虎珀:'虎珀',熊守:'熊守',長鼻:'長鼻',眠樹:'眠樹',疾鼬:'疾鼬',小麦:'小麦',歯車:'歯車',翠助:'翠助',燐:'燐'
+ 夜鈴:'NTW',羽音:'TST',虎珀:'MWK',熊守:'DUH',長鼻:'HNZ',眠樹:'KTN',疾鼬:'IKG',小麦:'YKB',歯車:'TSR',翠助:'AYY',燐:'IPK'
 });
 
 const current=Object.fromEntries(Object.entries(goroNames).filter(([name,id])=>name!==id).map(([name,id])=>[id,name]));
