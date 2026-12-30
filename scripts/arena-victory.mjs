@@ -25,13 +25,17 @@ function victoryTheme(id,preview=false){
   resultAudioSource=source;source.onended=done;source.start()
  }).catch(done)
 }
+function victoryFighter(m){
+ if(!m||m.winner===-1||m.winner==null)return;
+ if(m.rule!=='team')return m.players[m.winner];
+ const local=m.players[m.seat];
+ if(local?.team===m.winner)return local;
+ // Same priorities as a stock match at time-out, with seat order as a stable tie-break.
+ return m.players.filter(p=>p.team===m.winner).sort((a,b)=>b.lives-a.lives||a.damage-b.damage||a.i-b.i)[0]
+}
 function playResultMusic(){
- if(!match||match.winner===-1||match.winner==null)return;
- if(match.rule==='team'){
-  const local=match.players[match.seat];
-  const hero=local?.team===match.winner?local:match.players.find(p=>p.team===match.winner&&p.lives)||match.players.find(p=>p.team===match.winner);
-  victoryTheme(hero?.type)
- }else victoryTheme(match.players[match.winner]?.type)
+ const hero=victoryFighter(match);
+ if(hero)victoryTheme(hero.type)
 }
 function airGuide(i){
  const p=fighter(0,i,0,0,3);p.ground=false;
@@ -61,6 +65,7 @@ export function addVictory(h){
  }
  ${reset}
  ${victoryTheme}
+ ${victoryFighter}
  ${playResultMusic}
  ${airGuide}
  $('listenTheme').onclick=()=>{const b=$('listenTheme');if(b.dataset.active)stopResultMusic();else victoryTheme(+b.dataset.id,true)};

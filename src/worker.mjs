@@ -194,19 +194,24 @@ export class GameRoom{
   this.fill()
  }const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=-1&&stage<STAGES.length)this.meta.stage=stage;if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
  if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>(this.meta.arena||i<25)&&(!this.isHidden(a=>a.id===i)||c.unlocked.includes(i)));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:this.cpuName(f),bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;this.resetReady();this.fill();await this.saveMeta();this.announce();return}
- if(msg.type==='start'){
-  if(this.meta.arena){
-   const seats=this.seats.filter(Boolean);
-   if(c.seat<0||this.seats[c.seat]!==c)return this.error(c,'対戦者のみ開始できます');
-   if(seats.length<(this.meta.multi?3:2))return this.error(c,'リングに参加者が揃っていません');
-   c.ready=msg.ready!==false;this.persist(c);
-   if(!seats.every(v=>v.bot||v.ready)){this.announce();return}
+ if(msg.type==='start')return this.startRound(c,msg.ready!==false)
+ }
+ async startRound(c,ready){
+ const lineup=this.seats.filter(Boolean);
+ const seated=c.seat>=0&&this.seats[c.seat]===c;
+ const cpuOnly=this.meta.arena&&lineup.length>0&&lineup.every(v=>v.bot);
+ if(this.meta.arena){
+  if(lineup.length<(this.meta.multi?3:2))return this.error(c,'リングに参加者が揃っていません');
+  if(cpuOnly){
+   if(!ready)return;
+   c.zone='watch';this.persist(c)
+  }else{
+   if(!seated)return this.error(c,'対戦者のみ開始できます');
+   c.ready=ready;this.persist(c);
+   if(!lineup.every(v=>v.bot||v.ready)){this.announce();return}
   }
-  return this.startRound(c)
- }
- }
- async startRound(c){
- if(c.seat<0||this.seats[c.seat]!==c||this.seats.filter(Boolean).length<2)return this.error(c,'リングの2人が揃うと対戦者が開始できます');this.starting=true;
+ }else if(!seated||lineup.length<2)return this.error(c,'リングの2人が揃うと対戦者が開始できます');
+ this.starting=true;
  try{
  this.resetReady();
  const seats=this.seats.filter(Boolean);
@@ -215,7 +220,7 @@ export class GameRoom{
   seats.forEach((v,i)=>{v.seat=i;if(!v.bot)this.persist(v)});this.saveMeta().catch(()=>{})
  }if(!this.meta.arena){const grant=await gate(this.env).fetch('https://internal/match',{method:'POST'});if(!grant.ok)return this.error(c,'本日の無料対戦枠に達しました。明日また遊べます。')}if(!seats.every((v,i)=>this.seats[i]===v))return;
  for(const v of seats){if(!v.bot){v.input=blank();v.pulses={};v.twinPulses={};v.lastInput=Date.now()}}
- this.match=newMatch({...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,gimmicks:this.meta.gimmicks===true,p1:seats[0].fighter,p2:seats[1].fighter,stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]});this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();this.snapshot();this.timer=setInterval(()=>this.tick(),16);
+ this.match=newMatch({...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,gimmicks:this.meta.gimmicks===true,p1:seats[0].fighter,p2:seats[1].fighter,stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]});this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});this.snapshot();this.timer=setInterval(()=>this.tick(),16);
  }catch{this.error(c,'対戦を開始できませんでした。')}finally{this.starting=false}
  }
  tick(){if(!this.running()){this.stopTimer();return}try{const now=Date.now();if(now-this.startedAt>Math.min(MAX_MATCH_MS,this.meta.seconds*1000+35000)){if(this.match.rule){this.match.count=this.match.freeze=0;this.match.left=1;step(this.match,this.match.players.map(()=>blank()));if(this.match.over){this.recordResult();this.snapshot();this.stopTimer();this.rotate();this.announce()}return}const [a,b]=this.match.players;this.finish(a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage===b.damage?-1:a.damage<b.damage?0:1,'タイムアップ');return}

@@ -50,7 +50,19 @@ function renderBench(r,host,ready){
  const missing=pending.map(p=>'P'+(p.seat+1)+' '+p.label).join('・');
  $('ringState').textContent=r.running?'対戦中':ready?'準備完了 '+count:fighters.length+' / '+r.seats.length+' 人';
  $('onlineStatus').textContent=r.running?'試合中':ready?'全員が対戦開始を押すと始まります':(r.multi?'3〜4人':'2人')+'で対戦できます';
- if(ready){
+ if(ready&&!people.length){
+  $('ringState').textContent='CPU '+fighters.length+'人';
+  $('onlineStatus').textContent='部屋の誰でも対戦を開始できます';
+  setText($('readyTitle'),'CPU対戦');
+  setText($('readyDetail'),'誰か1人が押すと開始');
+  $('onlineStart').hidden=false;$('onlineStart').disabled=false;$('onlineStart').textContent='対戦開始'
+ }else if(ready&&people.length===1){
+  $('ringState').textContent='CPU '+(fighters.length-1)+'人';
+  const instruction=me?'あなたが押すと開始':people[0].label+' の開始待ち';
+  $('onlineStatus').textContent=instruction;
+  setText($('readyTitle'),'CPU対戦');setText($('readyDetail'),instruction);
+  $('onlineStart').textContent='対戦開始'
+ }else if(ready){
   setText($('readyTitle'),'準備完了　'+count);
   setText($('readyDetail'),pending.length?'あと'+pending.length+'人　'+missing:'全員準備完了');
   $('onlineStart').textContent=me?.ready?'準備を取り消す':'対戦開始'
@@ -98,6 +110,7 @@ export function ringLobby(h){
  patch("])$(id).onchange=sendRules;","])$(id).onchange=sendRules;$('ringMode').onchange=$('rotation').onchange=sendRules;");
  patch("$('onlineStart').onclick=()=>roomSend({type:'start'})","$('joinQueue').onclick=$('battleQueue').onclick=()=>onlineSeat>=0?roomSend({type:'watch'}):joinBench(benchIndex()<0);$('onlineStart').onclick=()=>roomSend({type:'start',ready:!roomState.seats[onlineSeat]?.ready})");
  patch("arenaSeat(onlineSeat);else syncArenaAvatar()", "arenaSeat(onlineSeat);else if(benchIndex()>=0)joinBench(true);else syncArenaAvatar()");
+ patch("if(msg.type==='snapshot'){let fresh=", "if(msg.type==='spectateStart'){watchPending=true;return}if(msg.type==='snapshot'){let fresh=");
  patch("onlineLatest=msg.match;if(!roomPractice",`onlineLatest=msg.match;if(msg.match.rule){
   msg.match.seat=onlineSeat;
   for(const p of msg.match.players)p.tint=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'][p.i]

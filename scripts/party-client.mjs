@@ -170,6 +170,10 @@ function setupParty(){
   if(mode!=='online'&&m.over&&!$('overlay').classList.contains('show')){
    stopBattleMusic(true);playResultMusic();
    $('overlayTitle').textContent=m.reason;$('overlayText').textContent=m.players.map(p=>'P'+(p.i+1)+' '+(m.rule==='coins'?p.score+'枚':m.rule==='throne'?(p.score/60).toFixed(2)+'秒':p.lives+'機')).join('　');
+   if(m.rule==='team'&&m.winner>=0&&musicEnabled&&!muted){
+    const theme= victoryFighter(m);
+    $('overlayText').textContent+='　♫ '+brawlDisplayName(FIGHTERS[theme.type])+'の勝利曲'
+   }
    $('resume').hidden=true;$('rematch').hidden=!!ws;$('back').textContent='対戦準備へ';$('overlay').classList.add('show')
   }
  };

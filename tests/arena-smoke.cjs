@@ -175,3 +175,15 @@ console.log('PASS sustained touch and cancelled timer isolation');
  for(let i=0;i<4;i++)assert.equal(typeof IDs['bot'+i].onclick,'function');
  console.log('PASS localized Arena help, roster and four CPU controls');
 }
+{
+ const chooseSong=vm.runInContext('victoryFighter',context);
+ const players=[0,1,2,3].map(i=>({i,type:10+i,team:i%2,lives:i===2?2:1,damage:i===0?5:20}));
+ const team={rule:'team',winner:0,players};
+ assert.equal(chooseSong({...team,seat:0}).type,10);
+ assert.equal(chooseSong({...team,seat:2}).type,12);
+ assert.equal(chooseSong({...team,seat:1}).type,12);
+ players[2].lives=1;
+ assert.equal(chooseSong({...team,seat:3}).type,10);
+ assert.equal(chooseSong({...team,winner:-1}),undefined);
+ console.log('PASS team victory music for each winner, opponents and draw');
+}
