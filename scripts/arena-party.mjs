@@ -1,11 +1,11 @@
 // Shared by browser CPU matches and the authoritative room simulation.
 function partyMatch(s){
- const m=newMatch({arena:true,mode:'party',stage:3,stocks:3,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
+ const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
  const base=m.stage.platforms[0];
- m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
+ if(s.mode!=='online')m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
  m.players=s.seats.map(({type,team,bot,label},i)=>{
-  const x=[192,768,384,576][i],p=fighter(i,type,x,388,3);
+  const pl=m.stage.platforms[0],x=pl.x+pl.w*[.14,.86,.38,.62][i],p=fighter(i,type,x,pl.y,s.stocks??3);
   Object.assign(p,{team:s.party==='team'?team:i,bot,label,score:0,spawnX:x,face:x<480?1:-1});
   if(p.twin)p.twin.face=p.face;
   return p

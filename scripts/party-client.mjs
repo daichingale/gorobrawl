@@ -18,7 +18,7 @@ export function partyClient(h){
  <p id="ptStatus" role="status"></p><button id="ptStart" class="primary">CPUと遊ぶ</button></section>
  <div id="ptGrid" hidden></div></dialog>`;
  return h.replace('<div class="seg" id="modes">',entry+'<div class="seg" id="modes">')
- .replace('<div id="onlineEntry">','<div id="onlineEntry">'+entry.replace('openParty','openPartyOnline'))
+ .replace('<div id="onlineEntry">','<div id="onlineEntry">'+entry.replace('openParty','openPartyOnline').replace('みんなで対戦','専用部屋・チーム／コイン等'))
  .replace('</style>',styles+'</style>').replace('<section id="game"',modal+'<section id="game"').replace('</script></body>',()=>';('+setupParty.toString()+')();</script></body>')
  .replace("if(scene==='game'&&match){if(mode==='online')","if(scene==='game'&&match){if(match.rule){window.partyFrame(now,elapsed);return}if(mode==='online')")
  .replace("const seat=mode==='online'?onlineSeat:i;","const seat=match?.rule?match.seat:mode==='online'?onlineSeat:i;")
@@ -67,14 +67,14 @@ function setupParty(){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
   $('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
-  $('ptRules').disabled=$('ptStart').disabled=!host||r.running;
-  $('ptPick').disabled=r.running;$('ptStart').textContent=host?'対戦開始':'主催者の開始を待っています';
+  $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
+  $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();
   r.members.forEach((p,i)=>{
    const item=document.createElement('div'),art=document.createElement('canvas');art.width=130;art.height=120;
    const team=rule.party==='team';item.style.color=colors[team?p.team:i];lobbyAvatarPaint(art,p.type,1,true);
-   item.append(art,'P'+(i+1)+' '+(team?['蒼組','紅組'][p.team]+'　':'')+p.label+(i===r.seat?'（自分）':''));seats.append(item)
-  });if(!r.running)status(r.members.length+'人参加中　・　CPU '+Math.max(0,rule.size-r.members.length)+'人')
+   item.append(art,'P'+(i+1)+' '+(team?['蒼組','紅組'][p.team]+'　':'')+p.label+(i===r.seat?'（自分）':''),document.createElement('br'),r.running?'対戦中':p.ready?'✓ 準備完了':'○ 未準備');seats.append(item)
+  });if(!r.running){const waiting=r.members.flatMap((p,i)=>p.ready?[]:['P'+(i+1)+' '+p.label]);status('あと'+waiting.length+'人　'+waiting.join('・')+'　／　CPU '+Math.max(0,rule.size-r.members.length)+'人')}
  }
  function connect(code){
   if(code&&!/^[0-9A-F]{12}$/.test(code))return status('12桁の部屋コードを確認してください');
@@ -114,7 +114,7 @@ function setupParty(){
   }catch{can.hidden=true;status(invite)}
  };
  $('ptStart').onclick=()=>{
-  unlockSound();if(ws)return send({type:'start'});
+  unlockSound();if(ws)return send({type:'start',ready:!room.members[room.seat].ready});
   const config=rules(),seats=Array.from({length:config.size},(_,i)=>({type:i?Math.floor(Math.random()*FIGHTERS.length):hero,label:i?'CPU':$('ptNick').value||'あなた',team:i%2,bot:!!i}));
   start(newMatch({...config,seats}),0)
  };
@@ -141,7 +141,7 @@ function setupParty(){
  }
  const bar=document.createElement('div');bar.id='partyHud';$('arena').appendChild(bar);
  window.partyFrame=(now,elapsed)=>{
-  if(!match.over&&!paused){
+  if(mode==='online'){onlineTick(now);syncBattleMusic()}else if(!match.over&&!paused){
    if(ws){
     if(now>=nextSend){send({type:'input',input:inputFor(0)});nextSend=now+25;tapQueue.clear();touchDirs={};keyQueue.clear()}
    }else{
@@ -149,7 +149,7 @@ function setupParty(){
     for(let i=0;acc>=dt&&i<5;i++,acc-=dt){step(match,[inputFor(0)]);tapQueue.clear();touchDirs={};keyQueue.clear()}
    }
   }
-  const m=match,local=m.players[m.seat],dual=!!local.twin&&!local.twin.dead;
+  const m=match,local=m.players[m.seat],dual=!!local?.twin&&!local.twin.dead;
   $('twinButtons').hidden=$('twinStick').hidden=!dual;$('game').classList.toggle('dual-controls',dual);
   draw(m,c,true);c.save();
   if(m.zone){
@@ -167,7 +167,7 @@ function setupParty(){
    const extra=meter?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
    cell.style.color=p.tint;cell.textContent=(self?'▼':'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
   }
-  if(m.over&&!$('overlay').classList.contains('show')){
+  if(mode!=='online'&&m.over&&!$('overlay').classList.contains('show')){
    stopBattleMusic(true);playResultMusic();
    $('overlayTitle').textContent=m.reason;$('overlayText').textContent=m.players.map(p=>'P'+(p.i+1)+' '+(m.rule==='coins'?p.score+'枚':m.rule==='throne'?(p.score/60).toFixed(2)+'秒':p.lives+'機')).join('　');
    $('resume').hidden=true;$('rematch').hidden=!!ws;$('back').textContent='対戦準備へ';$('overlay').classList.add('show')
