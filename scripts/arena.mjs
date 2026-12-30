@@ -1,3 +1,4 @@
+import {applyArenaPresentation} from './arena-presentation.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 import {setupExpedition} from './expedition-client.mjs';
 // Standalone public edition generated from the same battle engine.
@@ -302,9 +303,11 @@ export function makeArena(original,{online=true}={}){
  @media (orientation:landscape) and (max-height:550px){body.expedition-playing .app{padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}#expGame{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.exp-hud{height:36px;gap:2px 7px;margin:0 0 2px}.exp-boss b{font-size:11px}.exp-boss small{font-size:10px}.exp-hp{height:5px}#expPartyHP{font-size:10px;line-height:1}.exp-field{width:min(100%,calc((100dvh - 38px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.77778));border:0}#expTouch{position:absolute;inset:38px 3px 3px;align-items:flex-end;pointer-events:none;padding:0;z-index:5}#expTouch .stick,#expTouch .touch-buttons{pointer-events:auto;opacity:.86}#expTouch .stick{width:clamp(72px,29dvh,120px);height:clamp(72px,29dvh,120px)}#expTouch .knob{width:43%;height:43%}#expTouch .touch-buttons{grid-template-columns:repeat(3,clamp(38px,14dvh,58px));grid-auto-rows:clamp(38px,14dvh,58px)}#expTouch .touch-buttons button{font-size:10px}#expGame:has(#expResult:not([hidden])) #expTouch{display:none}}
  </style>`);
  replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+createExpeditionKernel.toString()+')(),'+JSON.stringify(online)+');\n</script></body></html>');
+ h=applyArenaPresentation(h,{online});
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');
  return h;
 }
+
 
