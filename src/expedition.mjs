@@ -1,5 +1,5 @@
 
-export function createExpeditionKernel(){
+export function createExpeditionKernel(E){
  const foes=[
  ['疾風','黒翅の検問官','封書の行方を知る黒翅の検問官だけが、伝令の帰還を禁じた。','rush'],
  ['火乃','熔炉卿ヴァルド','熔炉卿ヴァルドは、最後の燠に刻まれた名を奪いに来るという。','fire'],
@@ -43,17 +43,120 @@ export function createExpeditionKernel(){
  const actions=['jump','attack','heavy','special','guard','grab'],blank=()=>({x:0,y:0,jump:false,attack:false,heavy:false,special:false,guard:false,grab:false});
  const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
  function cleanInput(v){const b=blank();b.x=bound(v?.x);b.y=bound(v?.y);for(const k of actions)b[k]=v?.[k]===true;return b}
- function boss(kind,chapter,form,hard,n,fighter){const personal=foes[fighter]||foes[0],data=kind==='raid'?[raid,'abyss',1400*(1+.65*(n-1)),112]:chapter===0?[personal[1],personal[3],420,55]:forms[form];const hp=Math.round(data[2]*(hard?4.5:1));return {name:kind==='story'&&chapter===1?king+' / '+data[0]:data[0],style:data[1],hp,maxHp:hp,r:data[3],x:720,y:430,phase:1,cd:60,attack:null,serial:0,flash:0}}
- function make(fighters,kind='story',chapter=0,hard=false,stats=[]){const list=fighters.slice(0,4).map((v,i)=>{let f=stats[v.fighter]||{},hp=hard?130:180;return {id:v.id,fighter:validFighter(v.fighter)?v.fighter:0,label:v.label||names[v.fighter]||'PLAYER',x:140+i*95,y:430,vy:0,face:1,hp,maxHp:hp,guard:100,cd:0,inv:0,jumps:0,airJumps:f.airJumps||2,speed:Math.min(9,(f.speed||5)*1.35),power:f.power||1,reach:f.reach||1,prev:blank(),swing:0,down:false}});return {kind,chapter,hard,form:0,players:list,boss:boss(kind,chapter,0,hard,list.length,list[0].fighter),frame:0,remaining:30*(hard?420:260),intro:75,status:'running',event:'戦闘開始',shots:[],hazards:[]}}
- function nextForm(s){s.form++;s.boss=boss(s.kind,s.chapter,s.form,s.hard,s.players.length,s.players[0].fighter);s.intro=90;s.event= ['','第二戦：獣型','第三戦：永夜の化身'][s.form];s.shots=[];s.hazards=[];for(const p of s.players){if(!p.down){p.x=170;p.y=430;p.vy=0;p.inv=90;p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*.25));p.guard=100;p.cd=0}}}
- function hit(p,d){if(p.inv||p.down)return;const blocked=p.block&&p.guard>=14;p.guard=Math.max(0,p.guard-(blocked?24:0));p.hp=Math.max(0,p.hp-Math.round(d*(blocked?.22:1)));p.inv=blocked?9:22;p.down=p.hp<=0}
- function warning(s,b){const p=s.players.filter(p=>!p.down).sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0];if(!p)return;const styles={rush:['rush','floor'],fire:['column','column','floor'],slam:['floor','rush'],rain:['column','floor'],knight:['rush','column','rush'],beast:['rush','floor','rush'],abyss:['column','floor','rush','column']};let type=styles[b.style][b.serial++%styles[b.style].length],x=type==='rush'?p.x:Math.max(70,Math.min(890,p.x));b.attack={type,x,from:b.x,t:s.hard?13:26,total:s.hard?13:26};s.event=type==='floor'?'地面衝撃 — ジャンプ！':type==='column'?'呪柱 — 横へ回避！':'突進 — 離れろ！'}
- function step(s,inputs={}){if(s.status!=='running')return s;s.frame++;const b=s.boss;if(s.intro>0){s.intro--;return s}if(--s.remaining<=0){s.status='lost';s.event='時間切れ';return s}b.flash=Math.max(0,b.flash-1);b.phase=b.hp/b.maxHp<.35?3:b.hp/b.maxHp<.7?2:1;const damage=(n)=>{b.hp=Math.max(0,b.hp-Math.round(n));b.flash=5};
- for(const p of s.players){if(p.down)continue;const i=cleanInput(inputs[p.id]);p.inv=Math.max(0,p.inv-1);p.cd=Math.max(0,p.cd-1);p.swing=Math.max(0,p.swing-1);p.block=i.guard&&p.guard>=6;p.guard=Math.min(100,p.guard+(p.block?-.35:1.2));p.x=Math.max(40,Math.min(920,p.x+i.x*p.speed*(p.block?.45:1)));if(i.x)p.face=Math.sign(i.x);if(i.jump&&!p.prev.jump&&p.jumps<=p.airJumps){p.vy=-14;p.jumps++}p.vy+=.82;p.y=Math.min(430,p.y+p.vy);if(p.y===430){p.vy=0;p.jumps=0}const range=Math.abs(p.x-b.x),height=Math.abs(p.y-b.y);if(!p.cd&&!p.block){if(i.special){p.cd=23;p.swing=9;s.shots.push({x:p.x,y:p.y-30,v:p.face*15,owner:p.id,d:Math.round(17*p.power),ttl:60})}else if(i.heavy||i.attack||i.grab){let heavy=i.heavy,grab=i.grab;p.cd=heavy?19:grab?15:8;p.swing=7;if(range<b.r+(heavy?100:grab?50:72)*p.reach&&height<b.r+50)damage((heavy?37:grab?18:13)*p.power)}}p.prev=i}
- for(const p of s.shots){p.x+=p.v;p.ttl--;if(Math.abs(p.x-b.x)<b.r+14&&Math.abs(p.y-(b.y-b.r))<b.r+30){damage(p.d);p.ttl=0}}s.shots=s.shots.filter(p=>p.ttl>0&&p.x>0&&p.x<960);
- if(b.hp<=0){if(s.kind==='story'&&s.chapter===1&&s.form<2){nextForm(s);return s}s.status='won';s.event='討伐成功';return s}
- if(b.attack){if(--b.attack.t<=0){const a=b.attack,d=(s.hard?30:17)+(b.phase-1)*5+(s.form||0)*4;for(const p of s.players){if(a.type==='floor'&&p.y>376||a.type==='column'&&Math.abs(p.x-a.x)<(b.style==='abyss'?95:65)||a.type==='rush'&&p.y>335&&p.x>=Math.min(a.from,a.x)-b.r&&p.x<=Math.max(a.from,a.x)+b.r)hit(p,d)}if(a.type==='rush')b.x=Math.max(b.r+20,Math.min(940-b.r,a.x));if(s.hard&&b.phase>=2&&a.type!=='floor')s.hazards.push({x:Math.max(70,Math.min(890,960-a.x)),t:12});b.attack=null;b.cd=Math.max(7,(s.hard?22:58)-b.phase*3-s.form*3);s.event=''}}else{const p=s.players.find(p=>!p.down);if(p&&Math.abs(p.x-b.x)>b.r+55)b.x=Math.max(b.r+10,Math.min(950-b.r,b.x+Math.sign(p.x-b.x)*(s.hard?2.3:1.4)*(b.style==='beast'?1.6:1)));if(--b.cd<=0)warning(s,b)}
- for(const h of s.hazards){if(--h.t===0)for(const p of s.players)if(Math.abs(p.x-h.x)<68)hit(p,25)}s.hazards=s.hazards.filter(h=>h.t>0);if(s.players.every(p=>p.down)){s.status='lost';s.event='全滅'}return s}
- return {foes,names,king,raid,forms,validFighter,blank,cleanInput,make,step}
+ // Run a real combat pair per teammate. The HP boss shares pose and health across pairs.
+ function join(s,v,i){
+  const fighter=validFighter(v.fighter)?v.fighter:0;
+  const m=E.newMatch({arena:true,mode:'vs',stage:0,stocks:3,p1:fighter,p2:2,seed:37+i});
+  m.count=0;m.left=1e8;m.stage.platforms=[{x:102,y:388,w:756,h:40}];
+  const [p,q]=m.players;
+  Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:210+78*i,y:388,inv:0,down:false});
+  if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
+  Object.assign(q,{x:728,y:388,inv:0,lives:s.hard?5:3});
+  s.pairs[v.id]=m;s.players.push(p);return p
+ }
+ function spawn(s){
+  const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
+  const [name,style,base,r]=raidMode?[raid,'abyss',1400*(1+.65*(s.players.length-1)),108]:stock?[f[1],f[3],0,48]:forms[s.form];
+  const hp=Math.round(base*(s.hard?4.5:1));
+  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:728,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,attack:null,serial:0,flash:0,variant:i};
+  for(const p of s.players){
+   const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
+   const q=m.players[1];q.f={...q.f,size:r/33,weight:stock?1.13:2};
+   if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:224,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:728,y:388})}
+  }
+  s.intro=s.form?144:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
+ }
+ function make(fighters,kind='story',chapter=0,hard=false){
+  const s={kind,chapter,hard,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
+  fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
+ }
+ function prepare(s,b,target){
+  const patterns={rush:['rush','slash','dive'],fire:['wave','dive','rush'],rain:['fall','rush','fall'],slam:['dive','wave','slash'],knight:['slash','rush','fall'],beast:['dive','rush','wave','rush'],abyss:['fall','wave','dive','fall','rush']};
+  let type=patterns[b.style][b.serial++%patterns[b.style].length];
+  if(type==='slash'&&Math.abs(target.x-b.x)>185)type='rush';
+  const t=(s.hard?30:49)-5*(b.phase-1),dir=target.x>=b.x?1:-1;
+  let x=Math.max(123,Math.min(837,target.x+(type==='rush'?dir*64:0)));
+  if(type==='slash')x=b.x+dir*126;
+  const len={rush:21,slash:16,wave:42,dive:28,fall:24}[type];
+  b.face=dir;b.attack={type,t,total:t,len,age:0,from:b.x,x,hit:[],points:[],lanes:[x,...(b.phase>1?[x-165,x+165]:[])]}
+ }
+ function motion(b,a){
+  const u=a.age/a.len,d=b.face,from=a.from;
+  // Each visible leading edge is also the contact volume.
+  if(a.type==='rush'){b.x=from+(a.x-from)*u;return [[b.x+d*19,348,46]]}
+  if(a.type==='slash'){let t=-1.95+u*2.34;return [56,98,131].map(r=>[from+d*r*Math.cos(t),332+r*Math.sin(t),29])}
+  if(a.type==='wave')return [-1,1].map(k=>[from+k*760*u,369,26]);
+  if(a.type==='fall')return a.lanes.map(x=>[x,8+u*382,36]);
+  b.x=from+(a.x-from)*Math.min(1,u*1.5);b.y=388-178*Math.sin(Math.PI*u);
+  return u<.68?[]:[[b.x,b.y-10,u>.93?78:44]]
+ }
+ function advance(s,inputs={}){
+  if(s.status!=='running')return s;
+  if(s.intro){s.intro--;if(!s.intro)s.event='';return s}
+  if(s.freeze){s.freeze--;return s}
+  if(--s.remaining<=0){s.status='lost';return s}
+  s.frame++;
+  const b=s.boss,alive=s.players.filter(p=>!p.down&&!p.dead);
+  const target=alive.sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0];
+  if(b.flash)b.flash--;
+  b.phase=b.stock?(b.lives===1?2:1):b.hp<b.maxHp*.33?3:b.hp<b.maxHp*.65?2:1;
+  const rival=s.pairs[s.players[0].id].players[1];
+  const free=!b.stock||(!rival.stun&&!rival.dead&&rival.heldBy===null);
+  if(!free)b.attack=null;
+  if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
+  const a=b.attack;
+  if(a){if(a.t>0)a.t--;else if(++a.age<=a.len)a.points=motion(b,a);else{b.attack=null;b.cd=(s.hard?19:47)-4*b.phase;b.y=388}}
+  else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;b.x+=(target.x-b.x-b.face*127)*.014;b.x=Math.max(126,Math.min(834,b.x))}
+  for(const p of s.players){
+   if(p.down)continue;
+   const m=s.pairs[p.id],q=m.players[1],bot=blank(),was=q.damage;
+   if(!b.stock){
+    Object.assign(q,{x:b.x,y:b.y,damage:0,vx:0,vy:0,stun:0,launch:null,inv:0,dead:0,ground:false,heldBy:null});
+    q.grabImmune=2;p.hold=null
+   }else if(free){
+    if(a&&a.age&&['dive','rush'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
+    else if(!a){
+     if(!q.ground&&(q.x<110||q.x>850)){bot.x=q.x<480?1:-1;bot.jump=q.vy>1&&q.y>320&&q.jumps>0;if(!q.jumps&&q.y>404){bot.special=true;bot.y=-1}}
+     else if(target&&Math.abs(q.x-target.x)>100&&(q.x>119||target.x>q.x)&&(q.x<841||target.x<q.x))bot.x=Math.sign(target.x-q.x)*.52
+    }
+   }
+   E.step(m,[cleanInput(inputs[p.id]),bot]);
+   if(!b.stock){
+    if(q.damage>0){b.hp=Math.max(0,b.hp-q.damage);b.flash=7}
+    q.x=b.x;q.y=b.y;q.vx=q.vy=0
+   }else{
+    if(q.damage>was){b.flash=7;b.attack=null;b.cd=14}q.f={...q.f,size:b.r/33,weight:1.13};
+    Object.assign(b,{x:q.x,y:q.y,damage:q.damage,lives:q.lives,dead:q.dead,inv:q.inv,stun:q.stun});
+    if(!a)b.face=q.face
+   }
+   if(b.attack&&a.age&&!q.dead&&(!b.stock||!q.stun)){
+    for(const victim of p.twin?[p,p.twin]:[p]){
+     const key=p.id+(victim.secondary?':B':'');
+     if(victim.dead||a.hit.includes(key))continue;
+     const pt=a.points.find(([x,y,r])=>Math.hypot(victim.x-x,victim.y-27-y)<r+18);
+     if(!pt)continue;
+     const dir=['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
+     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:(s.hard?22:14)+b.phase*2,k:a.type==='dive'?9:7,growth:.099,angle:a.type==='dive'?-.99:-.55,label:b.name},{x:victim.x,y:victim.y-27})){
+      a.hit.push(key);m.freeze=Math.max(m.freeze,7)
+     }
+    }
+   }
+   s.freeze=Math.max(s.freeze,m.freeze);m.freeze=0;p.down=p.lives<=0
+  }
+  if(s.players.every(p=>p.down))s.status='lost';
+  else if(b.stock?b.lives<=0:b.hp<=0){
+   if(s.kind==='story'&&s.chapter===1&&s.form<2){s.form++;spawn(s)}else s.status='won'
+  }
+  return s
+ }
+ function snapshot(s){
+  const {pairs,...view}=s;
+  view.players=s.players.map(p=>{
+   const {id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,twin,echo,powerMeter,form}=p;
+   return {notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
+  });
+  view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style})=>({x,y,r,style})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
+  return view
+ }
+ return {foes,names,king,raid,forms,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
 }
-
