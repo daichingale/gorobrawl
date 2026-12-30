@@ -1,3 +1,4 @@
+import {specials} from './arena-specials.mjs';
 // Append-only Arena roster. The first 25 IDs remain stable for saves and rooms.
 // The same transform feeds the browser and the authoritative online engine.
 const b=(label,start,active,end,r,dmg,k,extra={})=>({label,start,active,end,r,dmg,k,projectile:false,growth:.075,angle:-.45,flight:'arc',...extra});
@@ -30,7 +31,7 @@ export function expandedArenaEngine(source){
  h=h.replace(" if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))",` if(kind==='special'&&p.f.arenaNew){const data=ARENA_ADDITIONS[p.type-25],slot=({neutral:0,side:1,up:2,down:3})[dir];if(data&&slot!==undefined){Object.assign(a,data.specials[slot]);a.label=['通常必殺・','横必殺・','上必殺・','下必殺・'][slot]+a.label;if(a.groundGrab&&!air)Object.assign(a,{kind:'grab',r:30,grabRange:47,dmg:0,k:0});if(dir==='up'&&a.r>0)a.angle=-1.4;}}\n if(role==='flameform'&&kind==='attack'&&['electric','heel'].includes(command))`);
  // Fail builds rather than silently ship a different roster or missing specials.
  if(!h.includes('for(const x of ARENA_ADDITIONS){NORMALS.push')||!h.includes('data.specials[slot]'))throw Error('Arena fighter rules missing');
- return h;
+ return specials(h);
 }
 export function expandedArenaArt(source){
  const marker=' switch(f.role){';
