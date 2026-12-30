@@ -1,3 +1,4 @@
+import {startFeats,earnedFeats} from './feats.mjs';
 import {nessNames,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 export {RaidRoom} from './raid-room.mjs';
@@ -146,7 +147,7 @@ export class GameRoom{
  stopTimer(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
  recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(!this.seats.filter(Boolean).length)return;const w=this.match.winner;const m=this.match,ids=this.seats.filter(Boolean).map(c=>c.account);
  if(m.frame>=120&&m.reason&&!/退出|エラー|空になり/.test(m.reason)&&new Set(ids.filter(Boolean)).size===ids.filter(Boolean).length){
-  for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={arena:this.publicArena(),id:this.matchId,win:i===w,loss:w>=0&&i!==w,cpu:this.seats.some(v=>v?.bot),fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats};
+  for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={arena:this.publicArena(),id:this.matchId,win:i===w,loss:w>=0&&i!==w,cpu:this.seats.some(v=>v?.bot),fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats,feats:earnedFeats(m,i)};
    const job=accountStub(this.env,c.account).fetch('https://internal/account/match',{method:'POST',body:JSON.stringify(body)}).then(async res=>{if(res.ok){let profile=await res.json();if(this.members.has(c.ws)&&c.account===ids[i])this.send(c,{type:'account',profile})}}).catch(()=>{});this.ctx.waitUntil?.(job)
   }
  }
@@ -240,7 +241,7 @@ export class GameRoom{
   seats.forEach((v,i)=>{v.seat=i;if(!v.bot)this.persist(v)});this.saveMeta().catch(()=>{})
  }if(!this.meta.arena){const grant=await gate(this.env).fetch('https://internal/match',{method:'POST'});if(!grant.ok)return this.error(c,'本日の無料対戦枠に達しました。明日また遊べます。')}if(!seats.every((v,i)=>this.seats[i]===v))return;
  for(const v of seats){if(!v.bot){v.input=blank();v.pulses={};v.twinPulses={};v.lastInput=Date.now()}}
- this.match=newMatch({...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,gimmicks:this.meta.gimmicks===true,p1:seats[0].fighter,p2:seats[1].fighter,stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]});if(this.meta.ness)this.match.ness=true;this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});this.snapshot();this.timer=setInterval(()=>this.tick(),16);
+ this.match=newMatch({...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,gimmicks:this.meta.gimmicks===true,p1:seats[0].fighter,p2:seats[1].fighter,stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]});if(this.meta.ness)this.match.ness=true;else if(this.meta.goro)startFeats(this.match);this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});this.snapshot();this.timer=setInterval(()=>this.tick(),16);
  }catch{this.error(c,'対戦を開始できませんでした。')}finally{this.starting=false}
  }
  tick(){if(!this.running()){this.stopTimer();return}try{const now=Date.now();if(now-this.startedAt>Math.min(MAX_MATCH_MS,this.meta.seconds*1000+35000)){if(this.match.rule){this.match.count=this.match.freeze=0;this.match.left=1;step(this.match,this.match.players.map(()=>blank()));if(this.match.over){this.recordResult();this.snapshot();this.stopTimer();this.rotate();this.announce()}return}const [a,b]=this.match.players;this.finish(a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage===b.damage?-1:a.damage<b.damage?0:1,'タイムアップ');return}

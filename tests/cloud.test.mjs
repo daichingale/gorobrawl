@@ -406,6 +406,14 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
   await send(game,socket,kind==='party'?{type:'pick',id:35}:{type:'fighter',fighter:35});
   assert.equal(kind==='party'?game.party.people.get(socket.peer).type:game.members.get(socket.peer).fighter,25);
  }
+ // Resolve the actual four-seat room and verify the account received the server award.
+ const engine=await import('../src/engine.mjs'),round=room.match;
+ round.count=0;round.frame=200;
+ for(const player of round.players.slice(1)){player.x=1200;player.lives=1;player.inv=0}
+ engine.step(round,round.players.map(()=>engine.blank()));
+ assert(round.over&&round.winner===0);room.recordResult();
+ await new Promise(resolve=>setTimeout(resolve,10));
+ assert((await profile('get',{key})).data.achievements.find(a=>a.id==='feat-crowd').unlocked);
  pass('Goro: unlock, account continuity, queue, 4 ready, avatars, raid and party access')
 }
 {

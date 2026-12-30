@@ -1,3 +1,4 @@
+import {featCatalog} from './feats.mjs';
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
@@ -74,9 +75,12 @@ catalog.push(
  })))
 );
 const nessTitles=nessCatalog(catalog,FIGHTERS);
+const feats=featCatalog(FIGHTERS);
+const featIds=new Set(feats.map(a=>a.stat.slice(5)));
+catalog.push(...feats);
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
-function count(p,stat){if(stat==='rounds')return nessStats(p.stats).rounds;if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
-function profileView(p,arena){let achievements=(p.ness?nessTitles:arena?arenaCatalog:catalog).map(a=>{const mystery=!arena&&a.stat.startsWith('fighter:')&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
+function count(p,stat){if(stat.startsWith('feat:'))return p.feats?.[stat.slice(5)]===true?1:0;if(stat==='rounds')return nessStats(p.stats).rounds;if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
+function profileView(p,arena){let achievements=(p.ness?nessTitles:arena?arenaCatalog:catalog).map(a=>{const id=a.fighter??(a.stat.startsWith('fighter:')?+a.stat.slice(8):null);const mystery=!arena&&id!==null&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===id)&&!p.unlocked.includes(id);return {...a,...(mystery?{title:'？？？の称号',desc:a.fighter!=null?'解放後に決め技を公開':'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 export async function accountAction(ctx,req){
  const action=new URL(req.url).pathname.slice('/account/'.length);let v;try{v=await req.json()}catch{return reply({error:'無効なリクエスト'},400)}
@@ -130,6 +134,10 @@ export async function accountAction(ctx,req){
   p.lastCommentAt=now;p.commentDaily=(p.commentDaily||0)+1;p.stats.comments++;if(p.ness&&v.quote)p.stats.quotes=(p.stats.quotes||0)+1;if(v.like===true)p.stats.likes++;
  }
  else if(action==='match'){if(typeof v.id!=='string'||p.recent.includes(v.id))return reply(view(p));p.recent.push(v.id);p.recent=p.recent.slice(-256);let t=p.stats,st=v.stats||{},n=k=>Math.max(0,Math.min(10000,Math.floor(Number(st[k])||0)));
+  if(!v.arena&&!p.ness&&Array.isArray(v.feats)){
+   p.feats??={};
+   for(const key of v.feats)if(featIds.has(key))p.feats[key]=true;
+  }
   if(v.loss===true&&!v.win)t.losses++;if(v.cpu){t.cpuMatches++;t.cpuKo+=n('ko');if(v.win)t.cpuWins++}
   else{t.matches++;t.ko+=n('ko');t.parries+=n('parries');t.blocks+=n('blocks');t.combo=Math.max(t.combo,n('maxCombo'));if(v.win){t.wins++;t.streak++;t.bestStreak=Math.max(t.bestStreak,t.streak);t.fighters[v.fighter]=(t.fighters[v.fighter]||0)+1;t.stages[v.stage]=(t.stages[v.stage]||0)+1}else t.streak=0}
  }else return reply({error:'Not found'},404);
