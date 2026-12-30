@@ -2,8 +2,8 @@
 export function applyArenaPresentation(html,{online=true}={}){
  let h=html;
  function replace(from,to){if(!h.includes(from))throw Error('Presentation marker missing: '+from.slice(0,100));h=h.replace(from,to)}
- replace('2.0 · 永夜の巡礼','2.4 · 永夜の巡礼');
- replace('<div class="version">2.4 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.4 · 永夜の巡礼</div></div></header>');
+ replace('2.0 · 永夜の巡礼','2.4.1 · 永夜の巡礼');
+ replace('<div class="version">2.4.1 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.4.1 · 永夜の巡礼</div></div></header>');
  replace('<section class="menu" id="menu">',`<section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
  <div class="title-content">
@@ -20,7 +20,7 @@ export function applyArenaPresentation(html,{online=true}={}){
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.4</span></footer>
+ <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.4.1</span></footer>
  </section><section class="menu" id="menu">`);
  replace('<div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">対戦アクション</div><h1>BRAWL<br><span>ARENA</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>',`<div class="visual arena-preview">
  <canvas id="cover" width="660" height="500" hidden aria-hidden="true"></canvas>
@@ -230,6 +230,8 @@ body:not(.playing):not(.expedition-playing):not(.arena-title-open){background:li
 #menu .menu-actions{box-shadow:0 -8px 35px #090d13a0;background:#12181eee}
 #menu .exp-entry button{background:linear-gradient(100deg,#12191fe0,#22292a80),url("./eternal-night.webp") 80% 52%/cover}
 #onlineLobby #onlineEntry{background:linear-gradient(90deg,#10161be8,#12191dc5),url("./eternal-night.webp") 66% center/cover;padding:clamp(22px,5vw,44px)}
+#onlineLobby #roomCodeLabel,#onlineLobby .lobby-people li.self,#arenaFighterDialog .arena-fighter-head p,#arenaFighterDialog .move-guide summary{color:#dfc48f}
+#onlineLobby #readyStrip[data-ready="true"]{border-color:#bca16d;border-left-color:#e2c58b;box-shadow:0 5px 28px #000c,0 0 15px #c6a66b40}
 #onlineLobby .lobby-hall{border:1px solid #8d795363;border-radius:5px;background:#10161b}
 #onlineLobby .lobby-ring{padding:20px 18px;background:linear-gradient(180deg,#10161cd9,#11171ddd),url("./gathering-hall.webp") center 45%/cover no-repeat,#141b21;border-bottom:1px solid #736344}
 #onlineLobby .lobby-ring-title,#onlineLobby .spectator-label{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.07em;color:#e9d6b2}
@@ -277,6 +279,10 @@ body:not(.playing):not(.expedition-playing):not(.arena-title-open){background:li
  #arenaPreviewQuote{font-size:11px;margin:4px 0 8px;line-height:1.45}
  #menu .roster{grid-template-columns:repeat(4,minmax(0,1fr))}
  #menu .roster .fighter small{font-size:10px}
+ #onlineLobby .online-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+ #onlineLobby .online-top h2{font-size:clamp(14px,4.2vw,20px);white-space:nowrap;letter-spacing:0}
+ #onlineLobby .online-top #lobbyProfileButton{font-size:10px;padding:7px;min-height:36px;white-space:nowrap}
+ #onlineLobby .online-top #onlineExit{min-width:33px;min-height:36px;padding:5px}
  #onlineLobby .lobby-ring{padding:12px 10px}
  #onlineLobby .ring-prep{grid-template-columns:minmax(0,1fr);gap:8px}
  #onlineLobby #ringRules{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:38px;padding:8px;text-align:right}
