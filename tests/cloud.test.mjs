@@ -269,7 +269,14 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  for(const i of [0,1,2])await action(i,'start');
  assert(room.running());room.stopTimer();assert.equal(room.match.players.length,3);
  assert.equal(room.match.players[2].lives,4);assert.equal(room.match.s.stage,2);
- await action(3,'queue',{fighter:15});await action(4,'queue',{fighter:18});await action(5,'queue',{fighter:22});
+ await action(3,'queue',{fighter:15,x:.24,y:.76});await action(4,'queue',{fighter:18});await action(5,'queue',{fighter:22});
+ const queued=()=>last(users[0],'room').room.queue;
+ assert.equal(queued()[0].x,.24);assert.equal(queued()[0].y,.76);
+ const order=queued().map(q=>q.id);
+ await action(3,'lobbyMove',{x:.7,y:.55});await action(4,'lobbyMove',{x:4,y:-1});
+ assert.deepEqual(queued().map(p=>p.id),order);
+ assert.deepEqual(queued().slice(0,2).map(p=>[p.x,p.y]),[[.7,.55],[.91,.32]]);
+ await action(3,'watch');assert.deepEqual(room.roomState().queue.map(p=>p.id),order);
  room.match.count=0;room.match.left=1;room.match.players[0].lives=5;room.last-=30;room.tick();
  assert.equal(room.match.winner,0);assert(!room.running());assert.equal(room.timer,null);
  const ids=()=>room.seats.map(c=>users.indexOf(c?.ws?.peer)),line=()=>room.waiting().map(c=>users.indexOf(c.ws.peer));
@@ -291,6 +298,11 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  await action(0,'start');await action(4,'start');room.stopTimer();room.finish(1,'test');
  assert.deepEqual(ids(),[2,4]);assert.deepEqual(line(),[1,0]);assert(!room.running());
  await action(2,'start');await action(4,'watch');assert(!room.seats[0].ready);assert.deepEqual(ids(),[2,1]);
+ await action(0,'queue',{join:false});
+ await action(2,'watch');await action(3,'queue',{fighter:7,x:.5,y:.6});
+ assert.deepEqual(ids(),[3,1]);assert.deepEqual(line(),[]);assert(!room.running());
+ assert.equal(room.seats[0].fighter,7);assert(!room.seats[0].ready);
+ pass('Walkable waiting area, preserved FIFO while watching and immediate vacant-seat promotion');
  pass('Unanimous start, cancellation, 3/4-player rings, FIFO rotation, fixed seats, disconnect and duel fallback');
 }
 

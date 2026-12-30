@@ -76,7 +76,13 @@ export class GameRoom{
  saveMeta(){this.meta.bots=this.seats.filter(v=>v?.bot&&!v.standin).map(v=>({...v}));return this.ctx.storage.put('meta',this.meta)}
  memberView(c){return {ready:!!c.ready,id:c.id,label:c.label,seat:c.seat,zone:c.seat>=0?'ring':zoneOf(c.zone),fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,bot:!!c.bot,wins:c.wins??0,streak:c.streak??0,level:c.level,title:this.meta.arena?arenaText(c.title||''):c.title||''}}
  waiting(){return [...this.members.values()].filter(c=>c.wait&&c.seat<0).sort((a,b)=>a.wait-b.wait)}
- enqueue(c){c.zone='watch';c.seat=-1;c.wait=Math.max(Date.now(),...this.waiting().map(q=>q.wait+1));this.persist(c)}
+ enqueue(c,point={}){
+  const line=this.waiting();
+  c.zone='watch';c.seat=-1;c.wait=Math.max(Date.now(),...line.map(q=>q.wait+1));
+  c.x=coord(point.x,.09,.91,.15+.23*(line.length%4));
+  c.y=coord(point.y,.32,.92,.55+.31*(Math.floor(line.length/4)%2));
+  this.persist(c)
+ }
  fill(){
   if(!this.meta?.arena||this.running()||this.starting)return;
   for(const c of this.waiting()){
@@ -155,7 +161,7 @@ export class GameRoom{
   else{
    if(!validFighter(msg.fighter))return;
    c.fighter=msg.fighter;if(validFighter(msg.avatar))c.avatar=msg.avatar;
-   if(!c.wait)this.enqueue(c)
+   if(!c.wait)this.enqueue(c,msg)
   }
   this.persist(c);this.fill();this.announce();return
  }
@@ -175,7 +181,7 @@ export class GameRoom{
  if((idle||this.meta.arena&&c.seat<0)&&Number.isInteger(msg.avatar)&&msg.avatar>=0&&msg.avatar<(this.meta.arena?FIGHTERS.length:25)&&(!this.isHidden(a=>a.id===msg.avatar)||c.unlocked.includes(msg.avatar))&&c.avatar!==msg.avatar){c.avatar=msg.avatar;changed=true}
  const name=cleanName(msg.name);if((idle||c.seat<0)&&name!==null){const label=name||autoLabel(c.id);if(c.label!==label){c.label=label;changed=true}}
  if(changed){this.persist(c);this.announce()}return}
- if(msg.type==='lobbyMove'){if(!this.starting&&c.seat<0&&(!this.running()||c.zone!=='watch')&&typeof msg.x==='number'&&typeof msg.y==='number'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){let x=coord(msg.x,.09,.91,c.x),y=coord(msg.y,.32,.92,c.y);if(x!==c.x||y!==c.y){c.x=x;c.y=y;this.persist(c);this.announce()}}return}
+ if(msg.type==='lobbyMove'){if(!this.starting&&c.seat<0&&(!this.running()||c.zone!=='watch'||c.wait)&&typeof msg.x==='number'&&typeof msg.y==='number'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){let x=coord(msg.x,.09,.91,c.x),y=coord(msg.y,.32,.92,c.y);if(x!==c.x||y!==c.y){c.x=x;c.y=y;this.persist(c);this.announce()}}return}
  if(this.running()||this.starting){this.error(c,'試合中です');return}
  if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>=this.seats.length||!Number.isInteger(f)||f<0||f>=(this.meta.arena?FIGHTERS.length:25))return;if(this.isHidden(a=>a.id===f)&&!c.unlocked.includes(f))return this.error(c,'未解放のファイターです');if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.zone='ring';c.fighter=f;if(this.meta.arena&&validFighter(msg.avatar))c.avatar=msg.avatar;this.resetReady();this.seats[i]=c;c.wait=0;this.persist(c);this.fill();this.announce();return}
  if(msg.type==='stage'||msg.type==='rules'){if(c.id!==this.hostId)return this.error(c,'部屋主のみ変更できます');if(this.meta.arena){
