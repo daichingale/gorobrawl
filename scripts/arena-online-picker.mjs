@@ -1,0 +1,98 @@
+// Visual fighter picker for online rooms. The original select retains the
+// authoritative value, so seat messages, stored preferences and avatars agree.
+export function applyArenaOnlinePicker(html){
+ let h=html;
+ function replace(from,to){if(!h.includes(from))throw Error('Online picker marker missing: '+from.slice(0,100));h=h.replace(from,to)}
+ for(const [id,label] of [['onlineFighter','対戦ファイター'],['practiceFighter','練習相手']]){
+  replace('<label for="'+id+'">'+label+'</label>','<label for="'+id+'Pick">'+label+'</label>');
+  replace('<select id="'+id+'"></select>',`<select id="${id}" hidden aria-hidden="true" tabindex="-1"></select><button class="arena-online-pick" id="${id}Pick" type="button" aria-haspopup="dialog" aria-controls="arenaOnlinePicker" aria-label="${label}を選ぶ"><canvas id="${id}Art" width="130" height="120" aria-hidden="true"></canvas><span class="arena-online-pick-copy"><strong id="${id}Name"></strong><small id="${id}Type"></small></span><i aria-hidden="true"></i></button>`);
+ }
+ replace('</dialog><div class="danmaku-layer"',`</dialog><dialog id="arenaOnlinePicker" aria-labelledby="arenaOnlinePickerTitle"><div class="arena-picker-head"><h2 id="arenaOnlinePickerTitle">ファイターを選ぶ</h2><button id="arenaOnlinePickerClose" type="button" aria-label="キャラ選択を閉じる" autofocus>×</button></div><div id="arenaOnlinePickerGrid" class="arena-picker-grid"></div></dialog><div class="danmaku-layer"`);
+ replace("function arenaRememberFighter(){try{","function arenaRememberFighter(){syncArenaOnlinePicker();try{");
+ replace("function syncArenaAvatar(send=true){","function syncArenaAvatar(send=true){syncArenaOnlinePicker();");
+ replace("$('onlineFighter').disabled=r.running&&onlineSeat>=0;","$('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();");
+ replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};","$('onlineFighter').onchange=(showDetail=true)=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();if(showDetail!==false)openArenaFighter($('onlineFighter').value)};");
+ replace('function closeArenaFighter(){','function closeArenaFighter(){closeArenaOnlinePicker();');
+ replace('</script></body></html>', '\n'+syncArenaOnlinePicker.toString()+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
+ replace('</style>',`\n${pickerCSS}\n</style>`);
+ return h;
+}
+function syncArenaOnlinePicker(){
+ for(const id of ['onlineFighter','practiceFighter']){
+  const select=$(id),button=$(id+'Pick'),i=arenaFighterId(select.value)??0,f=FIGHTERS[i],art=$(id+'Art');
+  if(!f||!button||!art)continue;
+  button.disabled=!!select.disabled;
+  if(art.dataset.fighter!==String(i)){
+   art.dataset.fighter=String(i);lobbyAvatarPaint(art,i);
+   $(id+'Name').textContent=brawlDisplayName(f);$(id+'Type').textContent=f.type;
+   button.setAttribute('aria-label',(id==='onlineFighter'?'対戦ファイター':'練習相手')+'を選ぶ：'+brawlDisplayName(f));
+  }
+ }
+ const d=$('arenaOnlinePicker');if(d?.open&&(scene!=='lobby'||$(d.dataset.target).disabled))closeArenaOnlinePicker();
+}
+function closeArenaOnlinePicker(){
+ const d=$('arenaOnlinePicker');if(d?.open)d.close();
+}
+function openArenaOnlinePicker(target){
+ if(scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target)||$(target).disabled)return;
+ closeArenaFighter();
+ const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=arenaFighterId(select.value);
+ d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
+ FIGHTERS.forEach((f,i)=>{
+  const card=document.createElement('button');card.type='button';card.className='arena-picker-card';card.dataset.fighter=String(i);
+  card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);card.disabled=!!select.options?.[i]?.disabled;
+  const art=document.createElement('canvas');art.width=130;art.height=120;art.setAttribute('aria-hidden','true');
+  const name=document.createElement('strong');name.textContent=brawlDisplayName(f);const type=document.createElement('small');type.textContent=f.type;
+  card.appendChild(art);card.appendChild(name);card.appendChild(type);grid.appendChild(card);lobbyAvatarPaint(art,i);
+  card.onclick=e=>selectArenaOnlineFighter(i,e);
+ });
+ grid.dataset.cancelled='false';if(!d.open)d.showModal();d.scrollTop=0;
+}
+function selectArenaOnlineFighter(i,e){
+ const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),target=d.dataset.target;
+ if(!d.open||scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target)||!Number.isInteger(i)||!FIGHTERS[i]||(e?.detail!==0&&grid.dataset.cancelled==='true'))return;
+ const select=$(target);if(select.disabled||select.options?.[i]?.disabled)return;
+ select.value=String(i);closeArenaOnlinePicker();
+ // Reuse the existing change path, omitting the extra details popup.
+ if(typeof select.onchange==='function')select.onchange(false);
+ syncArenaOnlinePicker();$(target+'Pick').focus?.();
+}
+function setupArenaOnlinePicker(){
+ const grid=$('arenaOnlinePickerGrid'),d=$('arenaOnlinePicker');let gesture=null;
+ const move=e=>{if(gesture&&gesture.id===e.pointerId&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>10)grid.dataset.cancelled='true'};
+ grid.addEventListener('pointerdown',e=>{grid.dataset.cancelled='false';gesture=e.pointerType==='touch'||e.pointerType==='pen'?{id:e.pointerId,x:e.clientX,y:e.clientY}:null},{passive:true});
+ grid.addEventListener('pointermove',move,{passive:true});grid.addEventListener('pointerup',move,{passive:true});
+ grid.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)grid.dataset.cancelled='true'},{passive:true});
+ for(const id of ['onlineFighter','practiceFighter'])$(id+'Pick').onclick=()=>openArenaOnlinePicker(id);
+ $('arenaOnlinePickerClose').onclick=closeArenaOnlinePicker;
+ d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeArenaOnlinePicker()});
+ syncArenaOnlinePicker();
+}
+const pickerCSS=`
+#onlineFighter[hidden],#practiceFighter[hidden]{display:none!important}
+#onlineLobby .arena-fighter-select{gap:6px}
+#onlineLobby .arena-online-pick{display:grid;grid-template-columns:50px minmax(0,1fr) 9px;align-items:center;gap:8px;flex:1 1 0;min-width:0;padding:4px 9px 4px 4px;text-align:left;min-height:53px;background:linear-gradient(120deg,#323532,#20262b);border-color:#837453;border-radius:4px;white-space:normal}
+#onlineLobby .arena-online-pick canvas{width:50px;height:46px;object-fit:contain;border-radius:3px;background:radial-gradient(ellipse,#6b6c5a44,#181f25)}
+.arena-online-pick-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.arena-online-pick-copy strong{font-size:16px;line-height:1.15;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;color:#f2e4cb}
+.arena-online-pick-copy small{font-size:10px;line-height:1.2;color:#c4bba9;overflow-wrap:anywhere}
+.arena-online-pick i{width:7px;height:7px;transform:rotate(45deg);border-right:1px solid #cbb886;border-bottom:1px solid #cbb886;align-self:center;margin-top:-3px}
+#arenaOnlinePicker{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(660px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:min(88dvh,calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));padding:0;border:1px solid #93815a;border-radius:5px;color:#f2e6d1;background:linear-gradient(142deg,#272d30,#151c21);box-shadow:0 18px 65px #000b;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+#arenaOnlinePicker:not([open]){display:none}
+#arenaOnlinePicker::backdrop{background:#05080dc0;backdrop-filter:blur(3px)}
+body:has(#arenaOnlinePicker[open]){overflow:hidden}
+.arena-picker-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:#252b2d;border-bottom:1px solid #706044}
+.arena-picker-head h2{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:22px;font-weight:600;color:#eedcc0;letter-spacing:.04em;margin:0}
+#arenaOnlinePickerClose{min-width:37px;min-height:37px;padding:4px;border:1px solid #6b5d48;border-radius:3px;color:#e5d7be;background:#1a2125;font-size:20px;line-height:1}
+.arena-picker-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:12px;touch-action:pan-y pinch-zoom}
+#arenaOnlinePicker .arena-picker-card{position:relative;display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:3px;min-width:0;border:1px solid #4e5045;background:linear-gradient(140deg,#272f33,#1b2024);border-radius:3px;padding:4px 4px 7px;touch-action:pan-y pinch-zoom;overflow:hidden;white-space:normal}
+#arenaOnlinePicker .arena-picker-card canvas{display:block;width:100%;aspect-ratio:1.12;height:auto;object-fit:contain;background:radial-gradient(ellipse,#4b555b66,transparent 75%),#171e23;pointer-events:none}
+#arenaOnlinePicker .arena-picker-card strong{padding:0 3px;font-size:16px;line-height:1.2;color:#ede3d1}
+#arenaOnlinePicker .arena-picker-card small{padding:0 3px;color:#b8b3a8;font-size:10px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
+#arenaOnlinePicker .arena-picker-card[aria-pressed=true]{border-color:#e2bd79;background:linear-gradient(140deg,#3d392c,#292c2b);box-shadow:inset 0 0 0 1px #d8b675}
+#arenaOnlinePicker .arena-picker-card[aria-pressed=true]:after{content:"✓";position:absolute;top:6px;right:6px;background:#d9b973;color:#182023;border-radius:50%;display:grid;place-items:center;width:19px;height:19px;font-size:12px;font-weight:800}
+#arenaOnlinePicker .arena-picker-card:focus-visible{outline:2px solid #dfc18a;outline-offset:1px}
+@media(hover:hover){#arenaOnlinePicker .arena-picker-card:hover{border-color:#d2b479}}
+@media(max-width:520px){.arena-picker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px}.arena-picker-head{padding:9px 12px}.arena-picker-head h2{font-size:19px}#arenaOnlinePicker .arena-picker-card strong{font-size:14px}#arenaOnlinePicker .arena-picker-card small{font-size:9px}#onlineLobby .arena-online-pick{grid-template-columns:42px minmax(0,1fr) 7px;min-height:48px;gap:5px}#onlineLobby .arena-online-pick canvas{width:42px;height:39px}.arena-online-pick-copy strong{font-size:14px}}
+@media(orientation:landscape) and (max-height:550px){.arena-picker-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.arena-picker-head{padding:7px 10px}.arena-picker-head h2{font-size:18px}}
+`;

@@ -1,3 +1,4 @@
+import {applyArenaOnlinePicker} from './arena-online-picker.mjs';
 import {applyArenaPresentation} from './arena-presentation.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 import {setupExpedition} from './expedition-client.mjs';
@@ -305,6 +306,7 @@ export function makeArena(original,{online=true}={}){
  </style>`);
  replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+createExpeditionKernel.toString()+')(),'+JSON.stringify(online)+');\n</script></body></html>');
  h=applyArenaPresentation(h,{online});
+ h=applyArenaOnlinePicker(h);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');

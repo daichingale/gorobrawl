@@ -44,6 +44,24 @@ vm.runInContext("$('lobbyAvatar').value='auto';$('lobbyAvatar').onchange();onlin
 assert.equal(saved.has('brawlarena.avatar'),false);assert.deepEqual(socketSends.at(-1),{type:'seat',seat:0,fighter:24,avatar:24});assert.equal(saved.get('brawlarena.onlineFighter'),'24');
 console.log('PASS ARENA: automatic avatar, explicit fighter 0 override, return to automatic and seat synchronization');
 
+const visualCards=[];IDs.arenaOnlinePickerGrid.appendChild=card=>visualCards.push(card);
+vm.runInContext("closeArenaFighter();scene='lobby';onlineSeat=0;$('onlineFighter').disabled=false;syncArenaOnlinePicker()",context);
+assert.equal(IDs.onlineFighterName.textContent,'鉱太');
+IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);assert.equal(visualCards.length,25);
+assert(visualCards.every((card,i)=>Number(card.dataset.fighter)===i));
+const grid=IDs.arenaOnlinePickerGrid,sendCount=socketSends.length;
+grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:40,clientX:10,clientY:100});
+grid.handlers.pointermove[0]({pointerId:40,clientX:10,clientY:20});
+visualCards[18].onclick({detail:1});assert.equal(socketSends.length,sendCount);assert.equal(IDs.arenaOnlinePicker.open,true);
+grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:41,clientX:10,clientY:100});
+visualCards[18].onclick({detail:1});assert.equal(IDs.onlineFighter.value,'18');assert.equal(IDs.onlineFighterName.textContent,'双葉');assert.equal(IDs.arenaOnlinePicker.open,false);assert.equal(IDs.arenaFighterDialog.open,false);assert.deepEqual(socketSends.at(-1),{type:'seat',seat:0,fighter:18,avatar:18});assert.equal(socketSends.length,sendCount+1);
+IDs.onlineFighterPick.onclick();vm.runInContext("$('onlineFighter').disabled=true;syncArenaOnlinePicker()",context);assert.equal(IDs.onlineFighterPick.disabled,true);assert.equal(IDs.arenaOnlinePicker.open,false);
+IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,false);
+IDs.practiceFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);visualCards.at(-1).onclick({detail:0});assert.equal(IDs.practiceFighter.value,'24');assert.equal(IDs.practiceFighterName.textContent,'鉱太');assert.equal(socketSends.length,sendCount+1);
+vm.runInContext("$('onlineFighter').disabled=false;syncArenaOnlinePicker()",context);
+console.log('PASS ARENA: visual 25-card online picker, scroll guard, one seat message, avatar synchronization, match lock and practice opponent');
+
+
 vm.runInContext("scene='menu';pickArenaFighter(18)",context);
 assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'双葉');assert(IDs.fighterDetail.textContent.includes('B人形'));assert.equal(IDs.arenaLoreTitle.textContent,'片方の葬儀');assert(IDs.arenaLoreText.textContent.includes('灯狐'));assert.equal(IDs.moveGuide.open,false);assert(IDs.moveTable.innerHTML.includes('<table>'));
 vm.runInContext("closeArenaFighter();scene='lobby';$('onlineFighter').value='13';$('onlineFighter').onchange()",context);
