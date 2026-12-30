@@ -33,14 +33,15 @@ assert.equal(saved.has('brawlarena.avatar'),false);assert.deepEqual(socketSends.
 console.log('PASS ARENA: automatic avatar, explicit fighter 0 override, return to automatic and seat synchronization');
 
 vm.runInContext("scene='menu';pickArenaFighter(18)",context);
-assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'双葉');assert(IDs.fighterDetail.textContent.includes('B人形'));assert.equal(IDs.moveGuide.open,false);assert(IDs.moveTable.innerHTML.includes('<table>'));
+assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'双葉');assert(IDs.fighterDetail.textContent.includes('B人形'));assert.equal(IDs.arenaLoreTitle.textContent,'片方の葬儀');assert(IDs.arenaLoreText.textContent.includes('灯狐'));assert.equal(IDs.moveGuide.open,false);assert(IDs.moveTable.innerHTML.includes('<table>'));
 vm.runInContext("closeArenaFighter();scene='lobby';$('onlineFighter').value='13';$('onlineFighter').onchange()",context);
-assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'響');assert.equal(IDs.fighterDetail.textContent,vm.runInContext('FIGHTERS[13].desc',context));
+assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'響');assert.equal(IDs.fighterDetail.textContent,vm.runInContext('FIGHTERS[13].desc',context));assert.equal(IDs.arenaLoreTitle.textContent,'傷に宿る合唱');
 vm.runInContext("closeArenaFighter();$('arenaOnlineFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,'響');
 vm.runInContext("closeArenaFighter();$('practiceFighter').value='9';$('arenaPracticeFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterTitle.textContent,'蒼羽');assert.equal(IDs.arenaFighterDialog.open,true);
 vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);assert.equal(IDs.arenaFighterDialog.open,false);
 vm.runInContext("scene='menu'",context);
-for(let i=0;i<25;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
+const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<25;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
+assert.equal(loreTitles.size,25);assert.equal(loreTexts.size,25);console.log('PASS ARENA: 25 unique connected lore records');
 console.log('PASS ARENA: all 25 fighter detail dialogs, roster and online access, move guide, close and game guard');
 
 // A scroll gesture must not activate a roster card; a fresh tap still selects it.
