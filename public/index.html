@@ -748,7 +748,7 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
 .ringModes label,.ringModes select{min-width:0;width:100%}
 #rotationHint{display:block;line-height:1.6;color:#e7c998;margin:8px 0}
 @media(max-width:720px){#ringHall[data-multi=true] .ring{grid-template-columns:1fr 1fr;padding:6px}#ringHall[data-multi=true] .ring button{min-height:125px;padding:5px;gap:1px}#ringHall[data-multi=true] .ring canvas{height:59px;width:65px}.ringModes{grid-template-columns:1fr}}
-</style>
+.title-footer .goroku-return{pointer-events:auto;color:inherit;letter-spacing:normal;border:none;padding:7px 0;margin:-7px 0}</style>
 </head><body><div class="app">
 <header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.17 · 永夜の巡礼</div></div></header>
 <main>
@@ -768,7 +768,7 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="stOpen" type="button">オプション</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><span> GOROBRAWL </span><span>Version 2.17</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.17</span></footer>
  </section><section class="menu" id="menu">
 <div class="home-progress" id="homeProgress" hidden>
  <div class="home-progress-row challenge" id="homeChallenge" hidden><div class="home-progress-copy" role="status" aria-live="polite"><b>挑戦者が現れた！</b><small id="homeChallengeDetail"></small></div><button id="homeChallengeStart" type="button">挑戦する</button></div>

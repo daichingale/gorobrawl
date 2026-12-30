@@ -1,4 +1,5 @@
-const {vm,assert,context,IDs,E}=require('./arena-harness.cjs');
+const {fs,vm,assert,context,IDs,E}=require('./arena-harness.cjs');
+assert.match(fs.readFileSync(process.argv[2],'utf8'),/<footer class="title-footer"><a class="goroku-return" href="https:\/\/miuchi-goroku[^"]+">身内語録へ戻る<\/a>/);
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
 assert.equal(E.FIGHTERS.length,36);

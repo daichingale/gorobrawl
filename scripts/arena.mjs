@@ -328,7 +328,13 @@ export function makeArena(original,{online=true,goro=false}={}){
  h=ringLobby(h);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
- if(goro)return goroClient(h);
+ if(goro){
+  const back=original.match(/<a class="goroku-return"[^>]*>.*?<\/a>/)?.[0];
+  if(!back)throw Error('Missing dictionary return link');
+  replace('<footer class="title-footer"><span> BRAWL ARENA </span>','<footer class="title-footer">'+back);
+  replace('</style>','.title-footer .goroku-return{pointer-events:auto;color:inherit;letter-spacing:normal;border:none;padding:7px 0;margin:-7px 0}</style>');
+  return goroClient(h);
+ }
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');
  return h;
 }
