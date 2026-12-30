@@ -1,3 +1,4 @@
+import {applyClassicArt} from './arena-classic-art.mjs';
 import {expandedArenaEngine,expandedArenaArt} from './arena-roster.mjs';
 import {applyArenaOnlinePicker} from './arena-online-picker.mjs';
 import {applyArenaPresentation,applyArenaAtmosphere} from './arena-presentation.mjs';
@@ -18,11 +19,13 @@ export function independentTwinEngine(source){
  return source.replace(marker,'function twinInput(input){const q=input.twin||input;return {...blank(),...q,x:Number.isFinite(q.x)?q.x:input.x,y:Number.isFinite(q.y)?q.y:input.y,twin:undefined}}');
 }
 export function makeArena(original,{online=true}={}){
- let h=expandedArenaArt(expandedArenaEngine(independentTwinEngine(original)));
+ let h=applyClassicArt(expandedArenaArt(expandedArenaEngine(independentTwinEngine(original))));
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
  replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">2.0 · 永夜の巡礼</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');
+ replace("function lobbyAvatarPaint(canvas,id,face=1){","function lobbyAvatarPaint(canvas,id,face=1,group=false){if(group&&canvas&&['morph','relay','dual'].includes(FIGHTERS[id]?.role)){const c=canvas.getContext('2d');if(c){const w=canvas.width||130,h=canvas.height||120;c.clearRect(0,0,w,h);arenaPortrait(c,id,w,h,face)}return}");
+
  replace('GORO<br><span>BRAWL</span>','BRAWL<br><span>ARENA</span>');
  replace(/const HIDDEN_FIGHTERS=\[.*?\n/,'const HIDDEN_FIGHTERS=[];\n');
  replace(/const TOKUOMA_EMBED_ORIGINS=[\s\S]*?(?=let stickTouchId)/,
@@ -146,7 +149,7 @@ export function makeArena(original,{online=true}={}){
  replace('<select id="onlineFighter"></select>', '<div class="arena-fighter-select"><select id="onlineFighter"></select><button id="arenaOnlineFighterInfo" type="button" aria-label="対戦ファイターの詳細">詳細</button></div>');
  replace('<select id="practiceFighter"></select>', '<div class="arena-fighter-select"><select id="practiceFighter"></select><button id="arenaPracticeFighterInfo" type="button" aria-label="練習相手の詳細">詳細</button></div>');
  replace("function choose(i){",`function closeArenaFighter(){const d=$('arenaFighterDialog');if(d.open)d.close()}
- function openArenaFighter(value){const i=arenaFighterId(value);if(i===null||scene==='game')return;const f=FIGHTERS[i],d=$('arenaFighterDialog');$('arenaFighterTitle').textContent=brawlDisplayName(f);$('arenaFighterType').textContent=f.type;$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;renderMoveGuide(i);lobbyAvatarPaint($('arenaFighterArt'),i);if(!d.open)d.showModal();d.scrollTop=0}
+ function openArenaFighter(value){const i=arenaFighterId(value);if(i===null||scene==='game')return;const f=FIGHTERS[i],d=$('arenaFighterDialog');$('arenaFighterTitle').textContent=brawlDisplayName(f);$('arenaFighterType').textContent=f.type+(ARENA_EQUIPMENT[f.role]?' / '+ARENA_EQUIPMENT[f.role]:'');$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;renderMoveGuide(i);lobbyAvatarPaint($('arenaFighterArt'),i,1,true);if(!d.open)d.showModal();d.scrollTop=0}
  function pickArenaFighter(i){choose(i);openArenaFighter(i)}
  $('arenaFighterClose').onclick=$('arenaFighterDone').onclick=closeArenaFighter;
  $('arenaFighterDialog').addEventListener('click',e=>{const d=$('arenaFighterDialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeArenaFighter()});

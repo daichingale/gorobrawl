@@ -23,7 +23,7 @@ function syncArenaOnlinePicker(){
   if(!f||!button||!art)continue;
   button.disabled=!!select.disabled;
   if(art.dataset.fighter!==String(i)){
-   art.dataset.fighter=String(i);lobbyAvatarPaint(art,i);
+   art.dataset.fighter=String(i);lobbyAvatarPaint(art,i,1,true);
    $(id+'Name').textContent=brawlDisplayName(f);$(id+'Type').textContent=f.type;
    button.setAttribute('aria-label',(id==='onlineFighter'?'対戦ファイター':'練習相手')+'を選ぶ：'+brawlDisplayName(f));
   }
@@ -43,7 +43,7 @@ function openArenaOnlinePicker(target){
   card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);card.disabled=!!select.options?.[i]?.disabled;
   const art=document.createElement('canvas');art.width=130;art.height=120;art.setAttribute('aria-hidden','true');
   const name=document.createElement('strong');name.textContent=brawlDisplayName(f);const type=document.createElement('small');type.textContent=f.type;
-  card.appendChild(art);card.appendChild(name);card.appendChild(type);grid.appendChild(card);lobbyAvatarPaint(art,i);
+  card.appendChild(art);card.appendChild(name);card.appendChild(type);grid.appendChild(card);lobbyAvatarPaint(art,i,1,true);
   card.onclick=e=>selectArenaOnlineFighter(i,e);
  });
  grid.dataset.cancelled='false';if(!d.open)d.showModal();d.scrollTop=0;

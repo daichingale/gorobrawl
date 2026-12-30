@@ -24,6 +24,16 @@ const newSpecials=vm.runInContext("ARENA_ADDITIONS.flatMap((_,i)=>['neutral','si
 assert.equal(newSpecials.length,44);assert.equal(new Set(newSpecials.map(a=>a.label)).size,44);
 for(const a of newSpecials){assert(a.start>0&&a.active>0&&a.end>=a.start+a.active);assert(Number.isFinite(a.dmg));assert(a.r>0||a.projectile||a.action||a.counter)}
 console.log('PASS ARENA: 44 distinct directional specials, hitboxes, projectiles and utility actions');
+// Visual redesign is an Arena-only layer: exercise every stance/directional pose and form.
+assert.equal(vm.runInContext('Object.keys(ARENA_EQUIPMENT).length',context),25);
+assert.equal(vm.runInContext("FIGHTERS.slice(0,25).every(f=>!!ARENA_EQUIPMENT[f.role])",context),true);
+vm.runInContext(`for(let i=0;i<FIGHTERS.length;i++){
+ const p=fighter(0,i,300,400,3);const c=$('arenaPreviewArt').getContext('2d');
+ for(const dir of ['neutral','side','up','down','back']){p.attack=move(p,'attack',dir,1);p.attack.t=p.attack.start+2;avatar(c,p,300,400,.92,1,10)}
+ for(const dir of ['neutral','side','up','down']){p.attack=move(p,'special',dir,1);p.attack.t=p.attack.start+2;avatar(c,p,300,400,.92,1,12)}
+ p.attack=null;avatar(c,p,300,400);if(p.twin)avatar(c,p.twin,340,400);if(i===6)avatar(c,{...p,f:NOVA_BEAST},300,400);if(i===11)for(let j=0;j<3;j++)avatar(c,{...p,f:RELAY_FORMS[j],relay:j},300,400);arenaPortrait(c,i,130,120);
+}`,context);
+console.log('PASS ARENA: 36 fighter drawings, all directional attacks, twin and alternate forms, equipment labels');
 // Exercise room chat and rejoin without a real socket.
 const saved=new Map();context.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
 context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;
