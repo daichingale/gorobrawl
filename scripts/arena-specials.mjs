@@ -304,7 +304,7 @@ const tips={
  rush:'横必殺「疾風三連」から必殺をあと2回。追加入力の上で打ち上げ、下で叩き落とし、横で撃墜。上必殺は1〜5F無敵。',
  ranged:'通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。',
  power:'通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。',
- trap:'通常必殺で飛び道具を反射（3〜19F）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は足場を作る。',
+ trap:'通常必殺で飛び道具を反射（3〜19F）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は2Fで結晶足場を展開。最大3回、1.5秒で1回分回復。すぐにジャンプして追撃できる。',
  grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。地上横必殺は相手を頭上で回し、背後へ投げる「金剛返し」（15％）。',
  phase:'通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。',
  morph:'通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。',
@@ -318,7 +318,7 @@ const tips={
  bear:'通常必殺は小さく跳んでヒップドロップ。落下中の直撃と着地時の衝撃波がある。横必殺は地上突進つかみ、下必殺で強打蓄力。',
  cat:'横必殺で前方に瞬間移動して斬る。地上では足場の端で止まり、空中では崖外へも転移できる（着地まで1回）。近くの相手には背後から斬りかかる。下必殺で影抜け。',
  demon:'通常必殺で敵の飛び道具を吸収し、威力に応じて最大12%回復。横必殺は地を這う火、下必殺は急降下。空中ジャンプ4回。',
- automaton:'下必殺でゼンマイを1段巻く（最大3）。横必殺で全段を使い回転時間と速度を強化。通常必殺は戻る歯車。',
+ automaton:'下必殺でゼンマイを巻く。3巻きで装甲が金色に変わり、移動・ジャンプ・攻撃が1.2倍。横必殺で全段消費し、巻き込み連撃から大きく吹き飛ばす。3巻きなら突進の開始から2.5秒以内に下必殺で元の位置へ戻れる。通常必殺は戻る歯車。',
  anteater:'通常必殺は手前から奥へ3か所を順に突き上げる「蟻塚崩し」。地上横必殺は舌で絡め取り、自動で真上へ投げる（10％）。空中横必殺は舌先で突く。',
  goblin:'通常必殺は跳ねる爆弾。起爆前にもう一度通常必殺を押すと即爆発。横必殺は棍棒、下必殺で反撃。'
 };
@@ -333,8 +333,9 @@ Object.assign(tips,{
  glider:tips.glider+' 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。',
  blood:tips.blood+' 横必殺を当てると7％回復。',
  flameform:'下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・昇拳・灼熱弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。',
- relic:'遺物は各ストック6個。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
- harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場生成。',
+ limitblade:'攻撃を当てる、攻撃を受ける、下必殺で臨界を蓄積。満タン中は移動・ジャンプ・与ダメージが1.2倍。下必殺で全消費し、周囲を吹き飛ばす「月蝕」を放つ。',
+ relic:'遺物は6個。使い切ると10秒後に全回復。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
+ harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場を作る。相手の横移動を阻むブロックは4秒間残る。',
  parrot:'横必殺の雷羽で相手を23Fしびれさせる。空中下必殺は3〜9Fに敵弾を受けると、左右入力方向へ跳び、弾を逆方向へ弾く。空中ジャンプ6回。',
  tiger:'横必殺の突進中、逆方向を入力すると一度だけ反転。足元の火花が青、橙、桃の順に強くなる。下必殺は向かい合う敵をひるませる。背を向ければ硬直を軽減。',
  bear:'通常必殺はヒップドロップ。地上横必殺は抱えて叩きつけ、床で跳ね返す（18％）。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。',
@@ -373,8 +374,14 @@ function arenaMove(p,a,command){
  if(role==='bear'&&n)return set('山崩し',9,38,59,37,10,7,{dropSlam:true,hip:true,angle:1.32,flight:'spike'});
  if(role==='cat'&&s)return set('月下転移',10,5,33,33,8,6,{warp:true});
  if(role==='demon'&&n)return set('火喰い',4,20,41,0,0,0,{ward:'heal',action:'eat'});
- if(role==='automaton'&&d==='down')return set('ゼンマイ巻き',18,1,40,0,0,0,{action:'wind'});
- if(role==='automaton'&&s){const wind=p.wind||0;Object.assign(a,{wind,active:14+wind*6,end:39+wind*6,spinSpeed:7+wind*1.5})}
+ if(role==='automaton'&&d==='down'){
+  if(p.anchorClock)return set('巻き戻し',2,1,16,0,0,0,{action:'rewind',safe:7});
+  return set('ゼンマイ巻き',14,1,32,0,0,0,{action:'wind'})
+ }
+ if(role==='automaton'&&s){
+  const wind=p.wind||0;
+  return set('機巧輪舞',5,10+5*wind,31+5*wind,44,2,2,{wind,radial:true,repeatEvery:5,chainLink:true,growth:0,spinDash:true,spinSpeed:7+wind,specialStyle:'spin'})
+ }
  if(role==='anteater'&&s&&p.ground)return set('舌絡み',13,5,43,46,0,0,{kind:'grab',grabRange:76});
  if(role==='goblin'&&n)a.remoteBomb=true;
  return tactics(p,a,d,set)
@@ -387,7 +394,10 @@ function arenaStart(m,p,a){
  if(a.crush)p.riposte=0;
  if(a.safe)p.inv=Math.max(p.inv,a.safe);
  if(a.chord!=null)p.notes=0;
- if(a.wind!=null)p.wind=0;
+ if(a.wind!=null){
+  if(a.wind===3)p.anchorClock={x:p.x,y:p.y,left:150};
+  p.wind=0
+ }
  if(a.hip&&p.ground){p.ground=false;p.groundOn=null;p.vy=-8;p.jumps=Math.min(p.jumps,p.f.airJumps)}
  if(a.warp){if(m.course){a.warp=false;a.dash=10}else if(!p.ground&&p.warpUsed){p.attack={...a,warp:false,r:0,end:12};notify(m,'着地で転移回復')}else if(!p.ground)p.warpUsed=true}
  if(a.remoteBomb){const b=m.bolts.find(b=>b.p===p.i&&b.a.remoteBomb);if(b){b.life=1;a.projectile=false;a.end=16}}
@@ -396,6 +406,13 @@ function arenaTick(m,p,input){
  const a=p.attack,o=m.players[1-p.i];
  if(p.ground)p.wingKick=p.warpUsed=p.rideUsed=false;
  if(!a||p.stun)return;
+ if(a.wind!=null&&a.t>=a.start){
+  if(a.hit.size)a.spinSpeed=2.8;
+  if(a.t===a.start+a.active-5){
+   Object.assign(a,{chainLink:false,dmg:7+3*a.wind,k:6.8+1.65*a.wind,growth:.115,angle:-.55,r:47+6*a.wind,spinSpeed:1});
+   burst(m,p.x,p.y-24,'#ffd675',14+6*a.wind)
+  }
+ }
  if(a.pick)pickMove(p,a,input);
  if(a.ward==='vault'&&Math.abs(input.x)>.35)a.aimX=input.x;
  if(a.action==='companionShift'&&a.t>=13&&input.special&&p.companion.split&&!p.companion.cool){
@@ -476,6 +493,16 @@ function arenaEcho(m,p,hits){
  if(eligible(o)&&touches(h,o))hits.push({p,o,h,a:{kind:'special',remote:true,face:q.face,dir:q.dir,label:'影の追撃',dmg:5,k:4,growth:.045,angle:-.62}})
 }
 function arenaFX(c,p,m){
+ if(p.anchorClock||p.wind===3||p.attack?.wind!=null){
+  c.save();
+  const q=p.anchorClock,spin=p.attack?.wind!=null;
+  if(q){c.globalAlpha=.55;circle(c,q.x,q.y-26,23,'#61411955','#ffd77b',2);line(c,q.x,q.y-26,q.x+18*Math.sin(q.left*.042),q.y-26-18*Math.cos(q.left*.042),'#fff5c0',2)}
+  c.translate(p.x,p.y-26);c.rotate(m.frame*(spin?.28:.045));c.globalAlpha=.85;
+  const r=spin?p.attack.r:36;
+  circle(c,0,0,r,'#ffb42b14','#ffdb82',2);
+  for(let i=0;i<12;i++){c.rotate(Math.PI/6);line(c,r-3,0,r+4,0,i%3?'#ffcb69':'#98ffff',spin?7:3)}
+  c.restore()
+ }
  tacticalFX(c,p,m.frame);choiceFX(c,p,m.frame);
  const a=p.attack,col=p.f.color,x=p.x,y=p.y-28;
  if(p.echo){c.save();c.globalAlpha=.42;avatar(c,{...p,attack:null,face:p.echo.face},p.echo.x,p.echo.y,.92,p.echo.face,m.frame);c.restore()}
@@ -504,6 +531,8 @@ function arenaMeter(p){
   return [p.glide?'揚力 '+Math.round(100*(p.windLift||0)/18)+'%':left?'滑空 '+(left/60).toFixed(1)+'s':'着地で回復',left*100/120]
  }
  if(p.f.role==='blood')return ['報復 ×'+(p.revenge||1).toFixed(2),100*((p.revenge||1)-1)];
+ if(p.anchorClock)return ['巻戻し '+(p.anchorClock.left/60).toFixed(1),p.anchorClock.left/1.5];
+ if(p.wind===3)return ['全開 ×1.2',100];
  if(p.f.role==='automaton')return ['巻き '+(p.wind||0)+'/3',(p.wind||0)*100/3];
  if(p.f.role==='resonance')return ['♪'+(p.notes||0)+'/3 ×'+(1+clamp(p.damage,0,150)*.0045).toFixed(2),(p.notes||0)*100/3];
  if(p.f.role==='cat')return [p.warpUsed?'転移待機':'転移可',p.warpUsed?0:100];
@@ -537,6 +566,11 @@ function hitbox(p,a){
  if(m.course)break;
  if(p.trace){p.x=p.trace.x;p.y=p.trace.y;p.vx=p.vy=0;p.ground=false;p.groundOn=null;p.trace=null;burst(m,p.x,p.y-20,'#80ffed',15)}
  else p.trace={x:p.x,y:p.y,life:180};break}
+ case 'rewind':{
+  const q=p.anchorClock;if(!q)break;
+  burst(m,p.x,p.y-25,'#ffd977',16);p.x=q.x;p.y=q.y;p.vx=p.vy=0;p.ground=false;p.groundOn=null;p.anchorClock=null;
+  burst(m,p.x,p.y-25,'#80eaff',16);notify(m,'巻き戻し');break
+ }
  case 'wind':p.wind=Math.min(3,(p.wind||0)+1);notify(m,'巻き '+p.wind+'/3');break;
  case 'echo':p.echo={x:p.x,y:p.y,face:p.face,life:180};break;`);
  hook(' if(p.i===0&&p.aura>0',' arenaEcho(m,p,hits);\n  if(p.i===0&&p.aura>0');
