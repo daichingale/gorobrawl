@@ -32,7 +32,7 @@ export function nessTech(src,client=false){
  patch('const special=p.attack;if(!p.legacyArena)', 'const special=p.attack;if(reverse)special.nessReverse=reverse;if(!p.legacyArena)');
  patch('if(!p.legacyArena)arenaTick(m,p,input);',`if(m.ness){
   const a=p.attack,r=a?.nessReverse;
-  if(r&&!p.ground&&a.t<a.start&&m.frame-r.frame<=4&&p.flick?.frame>r.frame&&p.flick.dir===-a.face){
+  if(r&&!p.ground&&a.t<a.start&&m.frame-r.frame<=4&&p.flick?.frame>=r.frame&&p.flick.dir===-a.face){
    const dir=Math.sign(r.vx)||r.face,turn=r.face!==a.face;
    p.vx=-dir*Math.max(Math.abs(r.vx),Math.abs(p.vx),p.f.air*.6);
    p.face=a.face=-a.face;a.aim=-dir;p.reverseDrift=8;delete a.nessReverse;

@@ -2270,7 +2270,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  }else p.guard=false;
  if(m.ness){
   const a=p.attack,r=a?.nessReverse;
-  if(r&&!p.ground&&a.t<a.start&&m.frame-r.frame<=4&&p.flick?.frame>r.frame&&p.flick.dir===-a.face){
+  if(r&&!p.ground&&a.t<a.start&&m.frame-r.frame<=4&&p.flick?.frame>=r.frame&&p.flick.dir===-a.face){
    const dir=Math.sign(r.vx)||r.face,turn=r.face!==a.face;
    p.vx=-dir*Math.max(Math.abs(r.vx),Math.abs(p.vx),p.f.air*.6);
    p.face=a.face=-a.face;a.aim=-dir;p.reverseDrift=8;delete a.nessReverse;
@@ -4489,7 +4489,7 @@ if(c){$('bootHelp').hidden=true;$('start').textContent='対戦開始';$('start')
  stick.addEventListener('pointerdown',e=>{if(pointer!==null)return;pointer=e.pointerId;stick.setPointerCapture?.(e.pointerId);move(e)});stick.addEventListener('pointermove',move);for(const t of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(t,e=>{if(e.pointerId===pointer){pointer=null;touch.x=touch.y=0;n('expKnob').style.transform=''}});
  for(const b of document.querySelectorAll('#expTouch button[data-exp-act]')){const a=b.dataset.expAct;b.addEventListener('pointerdown',e=>{b.setPointerCapture?.(e.pointerId);touch[a]=true});for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>touch[a]=false)}
  function input(){if(n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return i}
- const skies=['eternal-night','gathering-hall'].map(name=>{if(typeof Image==='undefined')return null;const img=new Image();img.src='./'+name+'.webp';return img});
+ const skies=['eternal-night','gathering-hall'].map(name=>{if(typeof Image==='undefined')return null;const img=new Image();img.src='/brawl/media/arena/'+name+'.webp';return img});
  const tau=Math.PI*2,ink='#0a0c1b',bone='#fff1cb';
  function path(d,fill,stroke,w=1){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}}
  function orb(x,y,r,col,stroke,w=1){c.beginPath();c.arc(x,y,r,0,tau);if(col){c.fillStyle=col;c.fill()}if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke()}}
