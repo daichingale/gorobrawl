@@ -26,8 +26,9 @@ class PartyRoom{
  }
  get running(){return this.match&&!this.match.over}
  send(ws,data){if(ws.readyState===1&&!(ws.bufferedAmount>96000))try{ws.send(data)}catch{}}
+ resetReady(){for(const p of this.people.values())p.ready=false}
  broadcast(){
-  const list=[...this.people.values()],members=list.map(({type,label,team})=>({type,label,team}));
+  const list=[...this.people.values()],members=list.map(({type,label,team,ready})=>({type,label,team,ready}));
   for(const [ws,p] of this.people){
    const seat=list.indexOf(p);
    ws.serializeAttachment({partyMember:true,member:members[seat],rules:this.rules});
@@ -38,7 +39,7 @@ class PartyRoom{
   if(this.running||this.people.size>=4)return new Response('Full or playing',{status:409});
   const [client,server]=Object.values(new WebSocketPair());this.ctx.acceptWebSocket(server);
   const u=new URL(req.url),id=Number(u.searchParams.get('fighter'));
-  this.people.set(server,{label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
+  this.resetReady();this.people.set(server,{label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
   this.broadcast();return new Response(null,{status:101,webSocket:client})
  }
  message(ws,raw){
@@ -55,14 +56,17 @@ class PartyRoom{
    }
    return
   }
-  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]){p.type=data.id;this.broadcast();return}
-  if(data.type==='team'){p.team=1-p.team;this.broadcast();return}
-  if(ws!==this.people.keys().next().value)return;
+  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]){this.resetReady();p.type=data.id;this.broadcast();return}
+  if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
+  if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
    if(!['stock','team','coins','throne'].includes(data.party)||![60,120,180,300].includes(data.seconds)||![2,3,4].includes(data.size))return;
-   this.rules={party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
+   this.resetReady();this.rules={party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){
+   p.ready=data.ready!==false;
+   if(![...this.people.values()].every(v=>v.ready)){this.broadcast();return}
+   this.resetReady();this.broadcast();
    const seats=[...this.people.values()].map(({label,type,team},i)=>({label,type,team}));
    while(seats.length<this.rules.size){
     const team=Number(seats.filter(p=>p.team===0).length>seats.length/2);
@@ -93,7 +97,7 @@ class PartyRoom{
   if(m.over){clearInterval(this.timer);this.broadcast()}
  }
  close(ws){
-  if(!this.people.delete(ws))return;
+  if(!this.people.delete(ws))return;this.resetReady();
   if(this.running){
    const p=this.match.players[this.slots.get(ws)];p.bot=true;p.label='CPU';this.slots.delete(ws);
    if(this.people.size)return;

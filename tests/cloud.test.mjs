@@ -148,7 +148,7 @@ pass('Arena room and account isolation, all fighters available for guests');
 // New IDs must be usable by actual authoritative Arena room seats and avatars.
 for(let i=25;i<36;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
 await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:25,avatar:25});
-await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();assert.equal(arenaRoom.match.players[0].type,35);assert.equal(arenaRoom.match.players[1].type,25);assert.equal(arenaRoom.match.s.arena,true);
+await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();assert.equal(arenaRoom.match.players[0].type,35);assert.equal(arenaRoom.match.players[1].type,25);assert.equal(arenaRoom.match.s.arena,true);
 arenaRoom.match.count=0;arenaRoom.match.players[0].inv=0;
 arenaRoom.input(arenaRoom.seats[0],{special:true});
 const {step:specialStep,blank:specialBlank}=await import('../src/engine.mjs');
@@ -158,7 +158,7 @@ arenaRoom.finish(0,'new roster test');
 await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6,avatar:12});await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17,avatar:0});
 pass('All 11 new fighters accepted by Arena room and authoritative battle engine');
 const arenaWatcher=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
-await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
+await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
 await send(arenaRoom,arenaWatcher,{type:'profile',avatar:24});assert.equal(arenaRoom.members.get(arenaWatcher.peer).avatar,24);
 await send(arenaRoom,arenaA,{type:'profile',avatar:3});assert.equal(arenaRoom.seats[0].avatar,12);
 await arenaRoom.webSocketClose(arenaWatcher.peer,1000,'test');
@@ -170,7 +170,7 @@ pass('Arena seated players can chat during battle, cooldown still applies');
 
 // Repeated matches continue beyond the previous 30/day threshold without a daily gate.
 arenaRoom.finish(0,'test');
-for(let i=0;i<34;i++){await send(arenaRoom,arenaA,{type:'start'});assert(arenaRoom.running(), 'Arena rematch '+(i+1));arenaRoom.stopTimer();arenaRoom.finish(i%2,'test')}
+for(let i=0;i<34;i++){await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running(), 'Arena rematch '+(i+1));arenaRoom.stopTimer();arenaRoom.finish(i%2,'test')}
 const arenaHealth=await(await worker.fetch(new Request('https://example.workers.dev/arena/health'),arenaEnv)).json();
 assert.equal(arenaHealth.publicMatchCap,null);assert.equal(arenaHealth.publicRoomCap,null);
 pass('Arena supports creation and 35 matches with legacy daily gates exhausted');
@@ -240,7 +240,7 @@ for(let i=1;i<4;i++)partyUsers.push((await worker.fetch(partyReq('?code='+partyC
 assert.equal((await worker.fetch(partyReq('?code='+partyCode),env)).status,409);
 await send(pr,partyUsers[1],{type:'start'});assert(!pr.party.running);
 await send(pr,firstParty,{type:'rules',party:'team',size:4,seconds:60,friendly:true});
-await send(pr,firstParty,{type:'start'});clearInterval(pr.party.timer);
+for(const u of partyUsers)if(pr.party.people.has(u.peer))await send(pr,u,{type:'start'});clearInterval(pr.party.timer);
 assert.equal(pr.party.match.friendly,true);pr.party.match.count=0;
 const partyPlayer=pr.party.match.players[3],oldX=partyPlayer.x;
 await send(pr,partyUsers[3],{type:'input',input:{x:-1}});pr.party.tick();assert.ok(partyPlayer.x<oldX);
@@ -248,7 +248,48 @@ assert.equal(last(firstParty,'frame').state.players[3].type,3);
 await pr.webSocketClose(partyUsers[1].peer);assert.equal(pr.party.match.players[1].bot,true);
 assert.equal((await worker.fetch(partyReq('?code='+partyCode),env)).status,409);
 pr.party.match.left=1;pr.party.tick();assert.ok(last(firstParty,'frame').state.over);
-await send(pr,firstParty,{type:'rules',party:'coins',seconds:120,size:4});await send(pr,firstParty,{type:'start'});clearInterval(pr.party.timer);
+await send(pr,firstParty,{type:'rules',party:'coins',seconds:120,size:4});for(const u of partyUsers)if(pr.party.people.has(u.peer))await send(pr,u,{type:'start'});clearInterval(pr.party.timer);
 assert.equal(pr.party.match.rule,'coins');assert.ok(pr.party.match.players[3].bot);
 for(const u of partyUsers)await pr.webSocketClose(u.peer);
 assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, disconnect CPU, rematch and cleanup');
+
+// The regular Arena lobby shares its ring, waiting list and unanimous readiness.
+{
+ const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+ const code=last(host,'room').room.code,room=arenaEnv.ROOMS.objects.get('arena:'+code).instance;
+ const users=[host],action=(i,type,data={})=>send(room,users[i],{type,...data});
+ for(let i=1;i<6;i++)users.push((await worker.fetch(arenaReq('?code='+code),arenaEnv)).webSocket);
+ await action(1,'rules',{multi:true});assert.equal(room.seats.length,2);
+ await action(0,'rules',{multi:true,rotation:'loser',stocks:4,seconds:120,stage:2});
+ for(let i=0;i<3;i++)await action(i,'seat',{seat:i===2?3:i,fighter:i+1});
+ await action(0,'start');await action(0,'start');await action(1,'start');assert(!room.running());
+ assert.deepEqual(room.roomState().seats.map(p=>p?.ready),[true,true,undefined,false]);
+ await action(1,'start',{ready:false});assert(!room.seats[1].ready);
+ await action(0,'rules',{seconds:60});assert(!room.seats[0].ready);
+ for(const i of [0,1,2])await action(i,'start');
+ assert(room.running());room.stopTimer();assert.equal(room.match.players.length,3);
+ assert.equal(room.match.players[2].lives,4);assert.equal(room.match.s.stage,2);
+ await action(3,'queue',{fighter:15});await action(4,'queue',{fighter:18});await action(5,'queue',{fighter:22});
+ room.match.count=0;room.match.left=1;room.match.players[0].lives=5;room.last-=30;room.tick();
+ assert.equal(room.match.winner,0);assert(!room.running());assert.equal(room.timer,null);
+ const ids=()=>room.seats.map(c=>users.indexOf(c?.ws?.peer)),line=()=>room.waiting().map(c=>users.indexOf(c.ws.peer));
+ assert.deepEqual(ids(),[0,4,5,3]);assert.deepEqual(line(),[1,2]);
+ await action(0,'rules',{rotation:'winner'});
+ for(const i of ids())await action(i,'start');room.stopTimer();assert(room.running());
+ assert.equal(room.match.players.length,4);assert.equal(room.match.players[3].type,15);
+ room.match.count=0;
+ for(let i=0;i<90;i++){room.last-=34;room.tick();assert(room.running())}
+ room.finish(3,'test');assert.deepEqual(ids(),[0,4,5,1]);assert.deepEqual(line(),[2,3]);
+ await action(0,'rules',{rotation:'fixed'});
+ for(const i of ids())await action(i,'start');room.stopTimer();room.finish(2,'test');
+ assert.deepEqual(ids(),[0,4,5,1]);assert(!room.running());
+ for(const i of ids())await action(i,'start');room.stopTimer();
+ await room.webSocketClose(users[5].peer,1000,'quit');assert(room.match.players[2].bot);assert(room.running());
+ room.finish(2,'test');assert.deepEqual(ids(),[0,4,2,1]);assert.deepEqual(line(),[3]);
+ await action(3,'queue',{join:false});assert.deepEqual(line(),[]);
+ await action(0,'rules',{multi:false,rotation:'loser'});assert.deepEqual(ids(),[0,4]);assert.deepEqual(line(),[2,1]);
+ await action(0,'start');await action(4,'start');room.stopTimer();room.finish(1,'test');
+ assert.deepEqual(ids(),[2,4]);assert.deepEqual(line(),[1,0]);assert(!room.running());
+ await action(2,'start');await action(4,'watch');assert(!room.seats[0].ready);assert.deepEqual(ids(),[2,1]);
+ pass('Unanimous start, cancellation, 3/4-player rings, FIFO rotation, fixed seats, disconnect and duel fallback');
+}

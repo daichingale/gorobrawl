@@ -1,3 +1,4 @@
+import {ringLobby} from "./arena-ring.mjs";
 import {addSoundTest} from "./arena-sound.mjs";
 import {addVictory} from "./arena-victory.mjs";
 import {adorn} from "./arena-crests.mjs";
@@ -317,6 +318,7 @@ export function makeArena(original,{online=true}={}){
  h=applyArenaPresentation(h,{online});
  h=applyArenaOnlinePicker(h);
  h=addSoundTest(addVictory(adorn(partyClient(polishHall(applyArenaAtmosphere(h))))));
+ h=ringLobby(h);
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(/miuchi-goroku-migration|tokuoma-draft-migration|ガニメデ由来|チャオスよ由来/.test(h))throw Error('External community integration remains');
