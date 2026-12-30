@@ -1,0 +1,73 @@
+// Both atlases have four full-bleed quadrants. Inset sampling prevents colour bleed.
+function realm(c,id,t){
+ if(typeof Image==='undefined'||id<0)return false;
+ const bank=id>>2;
+ if(!realm.images)realm.images=[];
+ if(!realm.images[bank]){
+  const image=new Image();image.decoding='async';image.src='/arena/realm-'+bank+'.webp';realm.images[bank]=image
+ }
+ const img=realm.images[bank];if(!img.naturalWidth)return false;
+ const w=img.naturalWidth/2,h=img.naturalHeight/2;
+ c.save();
+ c.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
+ const tone=c.createLinearGradient(0,0,0,540);
+ tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
+ c.fillStyle=tone;c.fillRect(0,0,960,540);
+ const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+ const mod=(x,n)=>(x%n+n)%n;
+ const sin=Math.sin;
+ c.globalCompositeOperation='lighter';
+ // Wind carries low mist above the distant landscape at three speeds.
+ for(let i=0;i<5;i++){
+  const x=mod(i*397+t*(.23+.14*i)*(id===3?3:1),1540)-290;
+  c.save();c.translate(x,298+i*29+11*sin(t*.013+i));c.scale(1,.22);
+  const g=c.createRadialGradient(0,0,0,0,0,290);g.addColorStop(0,tint+'1b');g.addColorStop(1,tint+'00');
+  c.fillStyle=g;c.fillRect(-290,-290,580,580);c.restore()
+ }
+ if(id===4){
+  for(let j=0;j<60;j++){
+   const x=370+j*10,y=80+33*sin(j*.09+t*.013)+21*sin(j*.17-t*.012);
+   const g=c.createLinearGradient(0,y-112,0,y);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
+   c.fillStyle=g;c.fillRect(x,y-112,10,112)
+  }
+ }
+ const wet=id===0||id===7;
+ for(let i=0;i<(wet?94:54);i++){
+  const z=.45+(i%7)*.14;
+  let x=mod(i*163+(wet?-1.5:id===3?3.7:.3)*z*t,1000)-20;
+  let y=mod(i*i*17+t*z*(wet?8.7:id===4?1.2:id===3?.08:-.69),570)-15;
+  c.globalAlpha=(.28+.16*sin(t*.034+i))*z;c.fillStyle=tint;
+  if(wet||id===3){
+   c.strokeStyle=tint;c.lineWidth=z;c.beginPath();c.moveTo(x,y);c.lineTo(x+(wet?-3:23)*z,y+(wet?16:1)*z);c.stroke()
+  }else{
+   x+=sin(t*.017+i)*23;y+=14*sin(i+t*.027);
+   if(id===5){c.save();c.translate(x,y);c.rotate(i+t*.018);c.fillRect(-z,-4*z,z*2,z*8);c.restore()}
+   else{c.beginPath();c.arc(x,y,z*(id===4?2:1.55),0,Math.PI*2);c.fill()}
+  }
+ }
+ c.restore();return true
+}
+function ornament(c,p,s){
+ if(!p.main)return;
+ const x=p.x,y=p.y,w=p.w;
+ c.save();c.translate(x+w/2,y+21);
+ const glow=c.createLinearGradient(0,-20,0,33);glow.addColorStop(0,s.trim+'44');glow.addColorStop(1,'#020710fa');
+ c.fillStyle=glow;c.fillRect(12-w/2,-18,w-24,41);
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  for(let j=0;j<3;j++){
+   const k=w/2-34-j*16;
+   path(c,[[k,-14],[k+11,-14],[k-5,18],[k-15,22]],s.trim+'69','#121726',1)
+  }
+  line(c,6,0,w/2-85,0,s.trim+'77',1);c.restore()
+ }
+ const n={castle:4,ash:3,grove:7,dunes:10,frost:6,vault:8}[s.theme]||6;
+ circle(c,0,0,22,'#111528','#b89b69',2);
+ for(let j=0;j<n;j++){c.rotate(Math.PI*2/n);path(c,[[0,-19],[4,-7],[0,-3],[-4,-7]],s.trim,'#b2966a',1)}
+ circle(c,0,0,3,'#fff1c9');c.restore()
+}
+export function addRealms(h){
+ const start='function backdrop(c,s,frame,cover=false){',end="line(c,x,y,x+w,y,s.trim,p.main?4:2.7);";
+ if(!h.includes(start)||!h.includes(end))throw Error('landscape hook');
+ return h.replace(start,()=>realm+'\n'+ornament+'\n'+start+'if(realm(c,STAGES.findIndex(v=>v.theme===s.theme),frame))return;').replace(end,end+'ornament(c,p,s);')
+}

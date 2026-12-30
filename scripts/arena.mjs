@@ -1,3 +1,4 @@
+import {addRealms} from "./realms.mjs";
 import {goroClient,goroLore,goroRoster,goroStory} from './goro.mjs';
 import {ringLobby} from "./arena-ring.mjs";
 import {addSoundTest} from "./arena-sound.mjs";
@@ -325,7 +326,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  h=applyArenaPresentation(h,{online});
  h=applyArenaOnlinePicker(h);
  h=addSoundTest(addVictory(adorn(partyClient(polishHall(applyArenaAtmosphere(h))))));
- h=ringLobby(h);
+ h=addRealms(ringLobby(h));
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(goro){

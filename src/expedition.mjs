@@ -58,7 +58,7 @@ export function createExpeditionKernel(E){
   const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
   const [name,style,base,r]=raidMode?[raid,'abyss',1400*(1+.65*(s.players.length-1)),108]:stock?[f[1],f[3],0,48]:forms[s.form];
   const hp=Math.round(base*(s.hard?4.5:1));
-  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:728,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,attack:null,serial:0,flash:0,variant:i};
+  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:728,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:96,attack:null,serial:0,flash:0,variant:i};
   for(const p of s.players){
    const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
    const q=m.players[1];q.f={...q.f,size:r/33,weight:stock?1.13:2};
@@ -71,24 +71,56 @@ export function createExpeditionKernel(E){
   fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
  }
  function prepare(s,b,target){
-  const patterns={rush:['rush','slash','dive'],fire:['wave','dive','rush'],rain:['fall','rush','fall'],slam:['dive','wave','slash'],knight:['slash','rush','fall'],beast:['dive','rush','wave','rush'],abyss:['fall','wave','dive','fall','rush']};
-  let type=patterns[b.style][b.serial++%patterns[b.style].length];
-  if(type==='slash'&&Math.abs(target.x-b.x)>185)type='rush';
-  const t=(s.hard?30:49)-5*(b.phase-1),dir=target.x>=b.x?1:-1;
-  let x=Math.max(123,Math.min(837,target.x+(type==='rush'?dir*64:0)));
+  const patterns={
+   rush:['rush','pounce','slash','rush'],fire:['wave','fall','dive','wheel'],rain:['fall','wheel','rush','fall'],
+   slam:['dive','wave','slash','pounce'],knight:['slash','rush','wheel','slash','dive'],
+   beast:['pounce','rush','dive','pounce','wave'],abyss:['fall','wheel','dive','wave','pounce']
+  };
+  const raid=s.kind==='raid',order=raid?['fall','pounce','wheel','dive','torrent','rush','wave']:patterns[b.style];
+  const index=b.serial++,gap=Math.abs(target.x-b.x);
+  let type=order[(index+(b.stock?b.variant%order.length:0))%order.length];
+  if(type==='slash'&&gap>185)type='rush';
+  if(type==='rush'&&gap<98&&b.style!=='abyss')type=b.style==='beast'?'pounce':'slash';
+  if(b.phase>=2&&type==='fall')type='torrent';
+  if(b.phase===3&&type==='wave')type='wheel';
+  const t=(s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0),dir=target.x>=b.x?1:-1;
+  const clamp=x=>Math.max(123,Math.min(837,x));
+  let x=clamp(target.x+(type==='rush'?dir*76:0));
   if(type==='slash')x=b.x+dir*126;
-  const len={rush:21,slash:16,wave:42,dive:28,fall:24}[type];
-  b.face=dir;b.attack={type,t,total:t,len,age:0,from:b.x,x,hit:[],points:[],lanes:[x,...(b.phase>1?[x-165,x+165]:[])]}
+  const len={rush:24,slash:19,wave:46,dive:35,fall:26,pounce:30,wheel:57,torrent:58}[type];
+  const lanes=[x];
+  if(type==='torrent'){
+   for(const delta of [-148,148,-296,296]){
+    const pos=x+delta;if(pos>=80&&pos<=880)lanes.push(pos)
+   }
+  }else if(type==='fall'&&raid){
+   for(const p of s.players)if(!p.dead&&!p.down&&lanes.every(k=>Math.abs(k-p.x)>118))lanes.push(clamp(p.x))
+  }
+  b.face=dir;b.attack={type,t,total:t,len,age:0,from:b.x,x,hit:[],points:[],lanes,target:target.id}
  }
  function motion(b,a){
-  const u=a.age/a.len,d=b.face,from=a.from;
-  // Each visible leading edge is also the contact volume.
-  if(a.type==='rush'){b.x=from+(a.x-from)*u;return [[b.x+d*19,348,46]]}
-  if(a.type==='slash'){let t=-1.95+u*2.34;return [56,98,131].map(r=>[from+d*r*Math.cos(t),332+r*Math.sin(t),29])}
-  if(a.type==='wave')return [-1,1].map(k=>[from+k*760*u,369,26]);
+  const u=a.age/a.len,d=b.face,from=a.from,ease=u*u*(3-2*u);
+  if(a.type==='rush'){
+   b.x=from+(a.x-from)*ease;return [[b.x+d*19,348,46]]
+  }
+  if(a.type==='slash'){
+   const t=-1.95+ease*2.34;
+   return [56,98,131].map(r=>[from+d*r*Math.cos(t),332+r*Math.sin(t),29])
+  }
+  if(a.type==='wave')return [-1,1].map(k=>[from+k*780*u,369,26]);
+  if(a.type==='wheel'){
+   return [-1,1].map(k=>[from+k*796*u,352-94*Math.abs(Math.sin(u*3*Math.PI)),30])
+  }
   if(a.type==='fall')return a.lanes.map(x=>[x,8+u*382,36]);
-  b.x=from+(a.x-from)*Math.min(1,u*1.5);b.y=388-178*Math.sin(Math.PI*u);
-  return u<.68?[]:[[b.x,b.y-10,u>.93?78:44]]
+  if(a.type==='torrent')return a.lanes.flatMap((x,i)=>{
+   const v=(a.age-i*8)/26;return v>=0&&v<=1?[[x,8+v*v*382,33]]:[]
+  });
+  if(a.type==='pounce'){
+   b.x=from+(a.x-from)*ease;b.y=388-104*4*u*(1-u);
+   return [[b.x+d*18,b.y-35,42]]
+  }
+  b.x=from+(a.x-from)*Math.min(1,ease*1.65);b.y=388-170*4*u*(1-u);
+  return u<.73?[]:[[b.x,b.y-10,u>.93?78:44]]
  }
  function advance(s,inputs={}){
   if(s.status!=='running')return s;
@@ -97,16 +129,24 @@ export function createExpeditionKernel(E){
   if(--s.remaining<=0){s.status='lost';return s}
   s.frame++;
   const b=s.boss,alive=s.players.filter(p=>!p.down&&!p.dead);
-  const target=alive.sort((p,q)=>Math.abs(p.x-b.x)-Math.abs(q.x-b.x))[0];
+  const oldX=b.x;
+  const target=s.kind==='raid'?alive[b.serial%alive.length]:alive[0];
+  if(b.impact&&!--b.impact.life)b.impact=null;
+  if(b.stagger)b.stagger--;
+  if(!b.stock&&s.kind==='raid')b.limit=85+38*s.players.length;
   if(b.flash)b.flash--;
   b.phase=b.stock?(b.lives===1?2:1):b.hp<b.maxHp*.33?3:b.hp<b.maxHp*.65?2:1;
   const rival=s.pairs[s.players[0].id].players[1];
-  const free=!b.stock||(!rival.stun&&!rival.dead&&rival.heldBy===null);
+  const free=!b.stagger&&(!b.stock||(!rival.stun&&!rival.dead&&rival.heldBy===null));
   if(!free)b.attack=null;
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
-  if(a){if(a.t>0)a.t--;else if(++a.age<=a.len)a.points=motion(b,a);else{b.attack=null;b.cd=(s.hard?19:47)-4*b.phase;b.y=388}}
-  else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;b.x+=(target.x-b.x-b.face*127)*.014;b.x=Math.max(126,Math.min(834,b.x))}
+  if(a){if(a.t>0){a.t--;if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{b.attack=null;b.cd=(s.hard?24:48)-4*b.phase;b.y=388;
+    if((b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13}}
+  else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
+   const stride=b.serial===0?.014:b.style==='beast'?.038:.023;
+   b.x+=Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
+   b.y=388-(b.serial>0&&b.style==='abyss'?15+14*Math.sin(s.frame*.065):0);b.x=Math.max(126,Math.min(834,b.x))}
   b.effects=[];
   for(const p of s.players){
    if(p.down)continue;
@@ -115,15 +155,23 @@ export function createExpeditionKernel(E){
     Object.assign(q,{x:b.x,y:b.y,damage:0,vx:0,vy:0,stun:0,launch:null,inv:0,dead:0,ground:false,heldBy:null});
     q.hpBoss=true;q.grabImmune=2;p.hold=null
    }else if(free){
-    if(a&&a.age&&['dive','rush'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
+    if(a&&a.age&&['dive','rush','pounce'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
     else if(!a){
      if(!q.ground&&(q.x<110||q.x>850)){bot.x=q.x<480?1:-1;bot.jump=q.vy>1&&q.y>320&&q.jumps>0;if(!q.jumps&&q.y>404){bot.special=true;bot.y=-1}}
-     else if(target&&Math.abs(q.x-target.x)>100&&(q.x>119||target.x>q.x)&&(q.x<841||target.x<q.x))bot.x=Math.sign(target.x-q.x)*.52
+     else if(target&&q.ground){
+      const gap=Math.abs(q.x-target.x),dir=Math.sign(target.x-q.x);
+      const range={rush:72,fire:175,rain:220,slam:96}[b.style]||120;
+      const move=gap>range+20?dir:gap<range-35?-dir:0;
+      if((move>0&&q.x<812)||(move<0&&q.x>148))bot.x=move*(b.style==='rush'?.94:.62)
+     }
     }
    }
    E.step(m,[cleanInput(inputs[p.id]),bot]);
    if(!b.stock){
-    if(q.damage>0){b.hp=Math.max(0,b.hp-q.damage);b.flash=7}
+    if(q.damage>0){
+     b.hp=Math.max(0,b.hp-q.damage*(b.stagger?1.35:1));b.flash=7;
+     if(!b.stagger)b.poise+=q.damage
+    }
     q.x=b.x;q.y=b.y;q.vx=q.vy=0
    }else{
     if(q.damage>was){b.flash=7;b.attack=null;b.cd=14}q.f={...q.f,size:b.r/33,weight:1.13};
@@ -139,11 +187,16 @@ export function createExpeditionKernel(E){
      if(!pt)continue;
      const dir=['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
      if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:(s.hard?22:14)+b.phase*2,k:a.type==='dive'?9:7,growth:.099,angle:a.type==='dive'?-.99:-.55,label:b.name},{x:victim.x,y:victim.y-27})){
-      a.hit.push(key);m.freeze=Math.max(m.freeze,7)
+      a.hit.push(key);m.freeze=Math.max(m.freeze,7);
+      b.impact={x:victim.x,y:victim.y-28,dir,life:12}
      }
     }
    }
    s.freeze=Math.max(s.freeze,m.freeze);m.freeze=0;p.down=p.lives<=0
+  }
+  b.stride=b.x-oldX;
+  if(!b.stock&&b.hp>0&&b.poise>=b.limit&&!b.stagger){
+   b.stagger=s.hard?64:94;b.poise=0;b.attack=null;b.cd=20;b.y=388;s.freeze=Math.max(s.freeze,8)
   }
   if(s.players.every(p=>p.down))s.status='lost';
   else if(b.stock?b.lives<=0:b.hp<=0){
