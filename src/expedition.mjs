@@ -107,6 +107,7 @@ export function createExpeditionKernel(E){
   const a=b.attack;
   if(a){if(a.t>0)a.t--;else if(++a.age<=a.len)a.points=motion(b,a);else{b.attack=null;b.cd=(s.hard?19:47)-4*b.phase;b.y=388}}
   else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;b.x+=(target.x-b.x-b.face*127)*.014;b.x=Math.max(126,Math.min(834,b.x))}
+  b.effects=[];
   for(const p of s.players){
    if(p.down)continue;
    const m=s.pairs[p.id],q=m.players[1],bot=blank(),was=q.damage;
@@ -129,6 +130,7 @@ export function createExpeditionKernel(E){
     Object.assign(b,{x:q.x,y:q.y,damage:q.damage,lives:q.lives,dead:q.dead,inv:q.inv,stun:q.stun});
     if(!a)b.face=q.face
    }
+   if(q.shock||q.burn||q.fuse||q.blastFX||q.nuts)b.effects.push({shock:q.shock,burn:q.burn,fuse:q.fuse,defuse:q.defuse,blastFX:q.blastFX,nuts:q.nuts});
    if(b.attack&&a.age&&!q.dead&&(!b.stock||!q.stun)){
     for(const victim of p.twin?[p,p.twin]:[p]){
      const key=p.id+(victim.secondary?':B':'');
@@ -153,7 +155,7 @@ export function createExpeditionKernel(E){
   const {pairs,...view}=s;
   view.players=s.players.map(p=>{
    const {id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,twin,echo,powerMeter,form}=p;
-   return {notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
+   return {wall:p.wall,beam:p.beam,trace:p.trace,shock:p.shock,fuse:p.fuse,burn:p.burn,defuse:p.defuse,blastFX:p.blastFX,nuts:p.nuts,companion:p.companion,riposte:p.riposte,linkWindow:p.linkWindow,notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
   });
   view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style})=>({x,y,r,style})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
