@@ -52,3 +52,34 @@ for(const [id,damage] of [[4,15],[28,18],[29,10],[22,12]]){
  assert.equal(hp-st.boss.hp,damage);assert(!st.players[0].hold)
 }
 console.log('PASS unthrowable raid targets receive finisher damage once');
+const group=Array.from({length:4},(_,fighter)=>({id:'r'+fighter,fighter}));
+for(const [serial,type] of ['fall','pounce','wheel','dive','torrent','rush','wave'].entries()){
+ const st=K.make(group,'raid'),b=st.boss;
+ st.intro=0;b.cd=1;b.serial=serial;K.step(st);
+ const attack=b.attack;
+ assert.equal(attack.type,type);assert.equal(attack.target,group[serial%4].id);
+ while(attack.t>0)K.step(st);
+ assert(!attack.points.length);assert(st.players.every(p=>p.damage===0));
+ const xs=[],ys=[],counts=[];
+ for(let i=0;i<attack.len;i++){
+  st.freeze=0;K.step(st);
+  assert(attack.points.flat().every(Number.isFinite));counts.push(attack.points.length);
+  xs.push(b.x);ys.push(b.y)
+ }
+ if(type==='pounce'||type==='dive'){assert(Math.min(...ys)<290);assert.equal(ys.at(-1),388);assert.equal(xs.at(-1),attack.x)}
+ if(type==='wheel')assert(counts.every(n=>n===2));
+ if(type==='torrent'){assert.equal(counts[0],1);assert(Math.max(...counts)>=3)}
+}
+for(const difficult of [true,false]){
+ const st=K.make([{id:'a',fighter:4}],'raid',0,difficult),b=st.boss;
+ st.intro=0;b.cd=1;K.step(st);assert(b.attack);
+ b.poise=b.limit;K.step(st);
+ assert.equal(K.snapshot(st).boss.stagger,difficult?64:94);
+ assert.equal(b.poise,0);assert.equal(b.attack,null);
+ st.freeze=0;st.players[0].x=b.x-99;
+ const hp=b.hp;
+ for(let t=0;t<40;t++)K.step(st,{a:{special:t===2,x:t===2?1:0}});
+ assert(Math.abs(hp-b.hp-15*1.35)<.001);
+ assert(!b.attack)
+}
+console.log('PASS raid target rotation, seven telegraphs, delayed hits, stagger and damage multiplier');
