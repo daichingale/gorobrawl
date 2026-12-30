@@ -255,6 +255,16 @@ export function makeArena(original,{online=true}={}){
  replace("function tapDirection(g){let now={x:touch.x,y:touch.y};","function tapDirection(g){const stick=stickForAction(g.act);let now={x:stick.x,y:stick.y};");
  replace("stick:{x:touch.x,y:touch.y},threshold:","act:a,stick:{x:stickForAction(a).x,y:stickForAction(a).y},threshold:");
  replace("flick:flickActions.has(a)||(a==='grab'&&!!match?.players[0]?.hold)","flick:flickActions.has(a)||(a==='grab'&&!!match?.players[mode==='online'?onlineSeat:0]?.hold)||(a==='bgrab'&&!!match?.players[mode==='online'?onlineSeat:0]?.twin?.hold)");
+ // Give quick flicks priority, then sustain the button until its owning pointer is released.
+ replace("touchGestures.set(e.pointerId,g);",`touchGestures.set(e.pointerId,g);
+  if(a==='special'||a==='bspecial'){
+   const id=e.pointerId;
+   setTimeout(()=>{
+    if(touchGestures.get(id)!==g||g.fired)return;
+    g.flick=false;touch[a]=true;fire(g,g.stick);
+   },110)
+  }`);
+ replace("if(dir)fire(g,dir)});","if(dir){if(a==='special'||a==='bspecial'){g.flick=false;touch[a]=true}fire(g,dir)}});");
  replace("fire(g,{x:touch.x,y:touch.y})","fire(g,{x:stickForAction(a).x,y:stickForAction(a).y})");
  replace("$('twinButtons').hidden=!dual;$('game').classList.toggle('dual-controls',!!dual);","$('twinButtons').hidden=!dual;$('twinStick').hidden=!dual;if(!dual&&twinStickId!==null)resetTwinStick();$('game').classList.toggle('dual-controls',!!dual);");
  replace("+'% · PC 1〜6'","+'%'");
