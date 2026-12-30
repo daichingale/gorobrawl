@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const no=()=>{},ctx=new Proxy({createLinearGradient:()=>({addColorStop:no})},{get:(o,p)=>p==='roundRect'?undefined:p in o?o[p]:no,set:(o,p,v)=>(o[p]=v,true)});
 let el=()=>({style:{setProperty:no},dataset:{},classList:{toggle:no,add:no,remove:no,contains:()=>false},handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},setAttribute:no,appendChild:no,querySelector:()=>el(),getContext:()=>ctx,value:'0',getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture:no,open:false,showModal(){this.open=true},close(){this.open=false}});
-let touchButtons=['attack','heavy','special','jump','guard','grab','battack','bheavy','bspecial','bjump','bguard','bgrab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
+let touchButtons=['attack','heavy','special','jump','guard','grab','battack','bheavy','bspecial','bjump','bguard','bgrab'].map(act=>({...el(),dataset:{act}}));let listeners={},IDs={},win={handlers:{},addEventListener(name,fn){(this.handlers[name]??=[]).push(fn)},scrollTo:no,getSelection:()=>({isCollapsed:true})};let context={window:win,document:{getElementById:i=>IDs[i]??=el(),querySelectorAll:q=>q==='[data-act]'?touchButtons:[],createElement:el,addEventListener:(name,fn)=>{(listeners[name]??=[]).push(fn)},body:el()},navigator:{getGamepads(){throw new Error('Gamepad API denied by permissions policy')}},requestAnimationFrame:no,console,Math,Set,Map};context.location={protocol:'https:',host:'example.workers.dev',search:''};context.TextEncoder=TextEncoder;context.TextDecoder=TextDecoder;context.URL=URL;context.URLSearchParams=URLSearchParams;context.WebSocket=class{};vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[2],'utf8').match(/<script>([\s\S]*)<\/script>/)[1],context);let E=win.RooftopRumble;vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
 assert.equal(E.FIGHTERS.length,25);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
 // The standalone title is a navigation layer; legacy battle and room paths remain intact.
 assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
@@ -23,7 +23,7 @@ console.log('PASS ARENA: all 25 names, initial access, boot ready, 25 simulated 
 const saved=new Map();context.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
 context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;
 const socketSends=[];let connectedURL='';
-context.WebSocket=class{constructor(url){connectedURL=url;this.readyState=1}send(v){socketSends.push(JSON.parse(v))}close(){}};
+let lastSocket;context.WebSocket=class{constructor(url){connectedURL=url;this.readyState=1;lastSocket=this}send(v){socketSends.push(JSON.parse(v))}close(){}};
 vm.runInContext("rememberRoom('ABCDEF012345')",context);
 assert.equal(saved.get('brawlarena.lastRoom'),'ABCDEF012345');assert.equal(IDs.arenaRecent.hidden,false);
 vm.runInContext("rejoinLastRoom()",context);
@@ -92,6 +92,14 @@ IDs.expHero.value='18';IDs.expHero.onchange();assert(IDs.expRouteBoss.textConten
 IDs.expStoryStart.onclick();assert.equal(IDs.expGame.hidden,false);
 assert.equal(vm.runInContext('scene',context),'expedition-game');
 IDs.expBattleLeave.onclick();assert.equal(IDs.expSetup.hidden,false);IDs.expLeave.onclick();assert.equal(IDs.menu.hidden,false);
-IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert.equal(connectedURL,'wss://example.workers.dev/arena/raid?create=1');
+IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert(connectedURL.startsWith('wss://example.workers.dev/arena/raid?create=1&fighter='));
+context.location.origin='https://example.workers.dev';
+const raidToken='1234567890abcdef1234567890abcdef',raidCode='ABCDEF000001';
+lastSocket.onmessage({data:JSON.stringify({type:'welcome',id:'raid-me',resume:raidToken,fighter:2})});
+lastSocket.onmessage({data:JSON.stringify({type:'room',room:{code:raidCode,host:'raid-me',hard:false,running:false,reserved:0,members:[{id:'raid-me',label:'ME',fighter:2}]}})});
+assert.equal(JSON.parse(saved.get('brawlarena.raid.recent')).code,raidCode);assert.equal(IDs.expRecent.hidden,false);
+IDs.expShowQR.onclick();assert.equal(IDs.expInviteDialog.open,true);assert.equal(IDs.expQrURL.value,'https://example.workers.dev/arena/?raid='+raidCode);assert(IDs.expQR.width>100);IDs.expQrClose.onclick();
+IDs.expRaidBack.onclick();IDs.expRecent.onclick();assert(connectedURL.includes('code='+raidCode)&&connectedURL.includes('resume='+raidToken));
+console.log('PASS ARENA: raid QR, private resume token, previous room shortcut');
 IDs.expLeave.onclick();console.log('PASS ARENA: story and raid navigation, hero lore, start and exit');
 

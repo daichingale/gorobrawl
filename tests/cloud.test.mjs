@@ -190,3 +190,32 @@ await send(raidRoom,raidClients[1],{type:'input',input:{x:1}});raidRoom.tick();a
 for(const c of raidClients){raidRoom.webSocketClose(c.peer);c.close()}
 assert.equal(raidRoom.timer,null);
 pass('Raid 4-client route, cap, host start, hard HP, independent input and cleanup');
+
+
+// Late joins preserve the percentage of boss HP and the battle clock; reconnection preserves identity and HP.
+const lateA=(await worker.fetch(raidReq('?create=1&fighter=3'),env)).webSocket;
+const lateCode=last(lateA,'room').room.code,lateRoom=env.RAIDS.objects.get('raid:'+lateCode).instance;
+assert.equal(last(lateA,'welcome').fighter,3);await send(lateRoom,lateA,{type:'start',hard:false});lateRoom.stop();
+lateRoom.state.intro=0;lateRoom.state.remaining=6000;lateRoom.state.boss.hp=700;const lateTime=lateRoom.state.remaining;
+const lateB=(await worker.fetch(raidReq('?code='+lateCode+'&fighter=18'),env)).webSocket;lateRoom.stop();
+const lateBWelcome=last(lateB,'welcome'),lateBState=last(lateB,'snapshot').state;
+assert.equal(lateBState.players.length,2);assert.equal(lateBState.players[1].fighter,18);
+assert.equal(lateBState.boss.hp,1155);assert.equal(lateBState.boss.maxHp,2310);assert.equal(lateBState.remaining,lateTime);
+assert(lateBState.players[1].inv>=90);
+lateRoom.state.players[1].hp=53;lateRoom.state.players[1].x=345;await lateRoom.webSocketClose(lateB.peer);lateB.close();
+assert.equal(lateRoom.state.players[1].hp,53);assert.equal(lateRoom.state.players[1].disconnected,true);
+const resumed=(await worker.fetch(raidReq('?code='+lateCode+'&fighter=0&resume='+lateBWelcome.resume),env)).webSocket;lateRoom.stop();
+assert.equal(last(resumed,'welcome').id,lateBWelcome.id);assert.equal(last(resumed,'welcome').rejoined,true);
+const restoredPlayer=last(resumed,'snapshot').state.players.find(p=>p.id===lateBWelcome.id);assert.equal(restoredPlayer.hp,53);assert.equal(restoredPlayer.fighter,18);assert.equal(restoredPlayer.x,345);assert.equal(restoredPlayer.down,false);
+assert.equal(lateRoom.state.boss.hp,1155);assert.equal(lateRoom.state.remaining,lateTime);
+assert(!JSON.stringify(last(resumed,'room')).includes(lateBWelcome.resume));assert(!JSON.stringify(last(resumed,'snapshot')).includes(lateBWelcome.resume));
+await lateRoom.webSocketClose(lateA.peer);lateA.close();await lateRoom.webSocketClose(resumed.peer);resumed.close();
+assert.equal(lateRoom.timer,null);const heldState=await lateRoom.ctx.storage.get('pausedRaid');assert.equal(heldState.state.remaining,lateTime);
+const raidRestored=(await worker.fetch(raidReq('?code='+lateCode+'&resume='+lateBWelcome.resume),env)).webSocket;lateRoom.stop();assert.equal(last(raidRestored,'snapshot').state.players.find(p=>p.id===lateBWelcome.id).hp,53);
+await lateRoom.webSocketClose(raidRestored.peer);raidRestored.close();
+for(const v of lateRoom.held.values())v.until=Date.now()-1;
+lateRoom.meta.emptySince=Date.now()-2*86400000;
+const old=(await worker.fetch(raidReq('?code='+lateCode),env)).webSocket;assert(old);assert.equal(last(old,'room').room.running,false);
+await lateRoom.webSocketClose(old.peer);old.close();
+lateRoom.meta.emptySince=Date.now()-31*86400000;assert.equal((await worker.fetch(raidReq('?code='+lateCode),env)).status,404);
+pass('Raid late joining retains progress, private-token reconnection preserves HP and identity, paused empty raid and 30-day room TTL');

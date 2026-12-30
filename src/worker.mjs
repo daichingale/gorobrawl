@@ -36,7 +36,8 @@ export default {async fetch(req,env){
  if(!/^[A-F0-9]{12}$/.test(code||''))return new Response('Invalid room code',{status:400});
  const room=env.RAIDS.get(env.RAIDS.idFromName('raid:'+code));
  if(create){const init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code})});if(!init.ok)return init}
- return room.fetch(new Request('https://internal/connect',req));
+ const internal=new URL('https://internal/connect');for(const k of ['fighter','resume']){const v=u.searchParams.get(k);if(v!==null)internal.searchParams.set(k,v)}
+ return room.fetch(new Request(internal,req));
  }
  if(route==='/health')return json({service:arena?'BRAWL ARENA':'GOROBRAWL',version:GAME_VERSION,transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:arena?null:MAX_MATCHES_PER_DAY,publicRoomCap:arena?null:MAX_ROOMS_PER_DAY});
  if(route!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
@@ -137,3 +138,4 @@ export class GameRoom{
  async webSocketClose(ws,code,reason){const c=this.members.get(ws);if(c){if(c.seat>=0){if(this.running())this.finish(1-c.seat,'対戦者が退出しました');this.seats[c.seat]=null}this.members.delete(ws);this.electHost();if(!this.members.size){if(this.running())this.finish(-1,'ルームが空になりました');this.seats=this.seats.map(v=>v?.bot?null:v);this.meta.emptySince=Date.now();await this.saveMeta().catch(()=>{})}this.announce()}try{ws.close(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code)?code:1000,String(reason||'').slice(0,100))}catch{}}
  webSocketError(ws){return this.webSocketClose(ws,1011,'Connection error')}
 }
+
