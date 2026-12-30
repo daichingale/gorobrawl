@@ -146,6 +146,7 @@ export function setupExpedition(K,online){
   const u=s.intro&&s.form?1-s.intro/144:1;
   if(u<.43)monarch(s,{...b,style:K.forms[s.form-1][1],r:K.forms[s.form-1][3],flash:u>.36},bone,t);
   else monarch(s,b,col,t);
+  for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
   if(a?.age)for(let [x,y,r] of a.points){
    c.save();c.translate(x,y);glow(0,0,r*2,col+'bb');
    if(a.type==='fall')path('M-12 -146L0 -87 14 -146 10 -5 0 34 -12 -6Z',bone,col,4);
@@ -174,7 +175,7 @@ export function setupExpedition(K,online){
   }
   for(const m of s.effects||Object.values(s.pairs)){
    for(const z of m.particles)orb(z.x,z.y,z.size,z.color);
-   for(const z of m.bolts){glow(z.x,z.y,z.r*3,'#62f8ffbb');orb(z.x,z.y,z.r,bone,'#6bdaff',2)}
+   for(const z of m.bolts){if(z.style==='cart'){mountFX(c,z.x,z.y+16,t);continue}glow(z.x,z.y,z.r*3,'#62f8ffbb');orb(z.x,z.y,z.r,bone,'#6bdaff',2)}
    for(const z of m.traps)orb(z.x,z.y,9,'#ee8e44',bone);
    for(const z of m.stage?.platforms.slice(1)||[]){c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
   }

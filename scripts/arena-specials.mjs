@@ -1,3 +1,142 @@
+function tactics(p,a,d,set){
+ const r=p.f.role,s=d==='side',down=d==='down';
+ if(!s&&!down)return a;
+ if(down&&r==='parrot'&&!p.ground)return set('風切り返し',3,7,27,0,0,0,{ward:'vault',action:'vault'});
+ if(s&&r==='mouse')return set('木の実の連鎖',7,1,26,0,4,3,{projectile:true,boltStyle:'nut',boltSpeed:9,boltRadius:9,boltLife:40,nut:true});
+ if(down&&r==='relic'&&a.stockCost)return set('鏡の石壁',10,1,34,0,0,0,{action:'wall',stockCost:1});
+ if(down&&r==='power'&&p.riposte)return set('盾返し',4,6,33,55,13,9,{crush:true,angle:-1.14});
+ if(s&&r==='martial'&&p.linkWindow&&p.powerMeter>=20)return set('踏み込み',1,6,9,0,0,0,{advance:true});
+ if(s&&r==='harvest'&&a.oreCost)return set('鉱山トロッコ',6,32,53,36,10,7,{ride:'cart',oreCost:2});
+ if(s&&r==='tiger')return set('虎返し',6,28,52,34,8,6,{ride:'tiger'});
+ if(s&&r==='glider')return set('風乗り',5,22,43,32,7,6,{ride:'kite'});
+ if(s&&r==='power')return set('破城槌',15,16,54,47,14,10,{ride:'ram'});
+ if(s&&r==='parrot')return set('雷鳴の羽',11,1,39,0,4,2,{projectile:true,boltStyle:'spark',boltSpeed:9,boltLife:36,boltRadius:11,shock:23});
+ if(s&&r==='sloth')return set('蔓引き',14,5,45,45,5,3,{reachOffset:62,reel:true});
+ if(s&&r==='goblin')return set('導火線切り',8,5,33,41,8,7,{ignite:true});
+ if(s&&r==='wing')return set('羽根車',6,18,39,46,3,3,{radial:true,repeatEvery:6,vortex:true});
+ if(s&&r==='blood')return set('吸血刃',11,6,44,43,8,6,{dash:7,drain:true});
+ if(s&&r==='weasel')return set('鎌鼬',6,18,37,36,7,6,{ride:'wind'});
+ if(down&&r==='goblin')return set('貼り付き爆弾',10,1,42,0,2,2,{projectile:true,boltStyle:'sticky',boltSpeed:7,boltVy:-2,boltGravity:.14,boltRadius:10,boltLife:44,sticky:true});
+ if(down&&r==='mouse')return set('静電気',9,6,47,64,3,2,{shock:28,radial:true});
+ if(down&&r==='weasel')return set('残風の印',5,1,25,0,0,0,{action:'trace'});
+ if(down&&r==='sloth')return set('冬眠',8,70,101,0,0,0,{action:'nap'});
+ if(down&&r==='wing')return set('吹き下ろし',8,6,33,65,6,6,{radial:true,angle:1.34,flight:'spike',liftOff:true});
+ if(down&&r==='bear'&&p.ground)return set('地割れ',19,5,52,97,12,8,{radial:true,quake:true,angle:-1.44});
+ if(down&&r==='flameform')return set('火走り',13,1,42,0,6,5,{projectile:true,boltSpeed:6,boltLife:56,boltRadius:15,burn:true,splitFire:true});
+ if(down&&r==='chain')return set('燕返し',6,22,46,37,7,5,{dropSlam:true,rebound:true,angle:1.32,flight:'spike'});
+ if(down&&r==='tiger')return set('威嚇',14,5,51,86,5,4,{radial:true,fright:true});
+ if(r==='flameform'&&s){a.burn=true;a.kindle=true}else if(r==='demon')a.burn=true;
+ return a
+}
+function rideStep(m,p,input){
+ const a=p.attack;
+ if(a?.advance&&!p.stun){p.vx=a.t<6?a.face*10:0;return}
+ if(!a?.ride||p.stun||a.t<a.start||a.t>=a.start+a.active)return;
+ const t=a.t-a.start;
+ if(a.ride==='cart'){
+  if(t>1&&p.buffer.jump){delete p.buffer.jump;p.attack=null;p.ground=false;p.groundOn=null;p.vy=-11;p.vx=a.face*4;
+   m.bolts.push({x:p.x,y:p.y-16,vx:a.face*10,vy:0,r:19,life:27,p:p.i,style:'cart',a:{...a,ride:null,remote:true}});return}
+  p.vx=a.face*Math.min(12,5+.36*t)
+ }else if(a.ride==='kite'){
+  a.heading=clamp((a.heading||0)+input.y*.105,-1.15,1.15);
+  p.vx=a.face*10*Math.cos(a.heading);p.vy=10*Math.sin(a.heading);if(p.vy<0){p.ground=false;p.groundOn=null}
+ }else if(a.ride==='ram'){p.vx=a.face*(12-t*.53);a.dmg=15-t*.45}
+ else{
+  if(!a.turned&&t>=5&&input.x*a.face<-.55){p.face=a.face=-a.face;a.turned=true;a.hit.clear();a.boost=a.ride==='tiger'?(t>=17?2:t>=11?1:0):0;a.dmg=6+3*a.boost;a.k+=a.boost*1.7;burst(m,p.x,p.y-22,'#edcd85',10)}
+  p.vx=a.face*(a.ride==='wind'?13:9+2*(a.boost||0));
+  if(a.ride==='wind')p.vy=Math.sin(t*.35)*4
+ }
+}
+function statusTick(m,p){
+ if(p.dead)return;
+ if(p.riposte)p.riposte--;
+ if(p.linkWindow)p.linkWindow--;
+ if(p.wall&&--p.wall.life<=0)p.wall=null;
+ if(p.beam&&--p.beam.life<=0)p.beam=null;
+ if(p.nutLife&&!--p.nutLife)p.nuts=0;
+ if(p.trace&&--p.trace.life<=0)p.trace=null;
+ if(p.shock>0){p.shock--;if(p.shock%5===0)burst(m,p.x,p.y-30,'#83edff',3)}
+ if(p.burn>0){
+  if(p.guard&&p.guardAge>=10){p.burn=0;burst(m,p.x,p.y-24,'#accada',8)}
+  else if(--p.burn%20===0){p.damage+=1.5;m.players[1-p.i].stats.damage+=1.5;burst(m,p.x,p.y-23,'#ff862b',6)}
+ }
+ if(p.fuse>0&&!--p.fuse){
+  burst(m,p.x,p.y-28,'#ff8f34',30);p.blastFX=14;
+  applyHit(m,m.players[1-p.i],p,{kind:'special',remote:true,face:p.bombDir,dir:'side',dmg:13-4*p.defuse,k:9-2*p.defuse,growth:.1,angle:p.quick?-.28:-1.25,label:'時限爆破'},{x:p.x,y:p.y-28})
+ }else if(p.blastFX)p.blastFX--
+}
+function inflict(m,att,def,a){
+ if(att.f.role==='martial'&&a.kind==='attack')att.linkWindow=15;
+ if(att.fuse>0&&a.dmg>0&&a.label!=='時限爆破'){
+  if(++att.defuse>=3){att.fuse=0;notify(m,'爆弾解除！');burst(m,att.x,att.y-25,'#7fffc8',14)}
+ }
+ if(a.sticky){def.defuse=0;def.quick=false;def.fuse=150;def.bombDir=a.face;notify(m,'時限爆弾！')}
+ if(a.ignite&&def.fuse){def.fuse=1;def.quick=true;def.bombDir=a.face}
+ if(a.nut){def.nutLife=240;def.nuts=(def.nuts||0)+1;if(def.nuts>=3){def.nuts=0;burst(m,def.x,def.y-35,'#ffde52',25)}}
+ if(a.burn){def.burn=100;burst(m,def.x,def.y-23,'#ff763a',12)}
+ if(a.shock||a.fright&&def.face===-a.face){
+  const n=a.shock||22;def.stun=def.shock=n;def.vx=def.vy=0;def.launch=null;burst(m,def.x,def.y-25,'#7ceaff',16)
+ }else def.shock=0;
+ if(a.reel){def.vx=clamp((att.x+32*a.face-def.x)*.12,-10,10);def.vy=-2;def.stun=20}
+ if(a.drain)att.damage=Math.max(0,att.damage-7);
+ if(a.rebound){att.vy=-11;att.ground=false;att.groundOn=null;att.attack=null;att.recovery=false;att.recoveryUses=0}
+}
+function mountFX(c,x,y,t){
+ c.save();c.translate(x,y);
+ path(c,[[-32,-25],[32,-25],[23,-4],[-23,-4]],'#5e4550','#efc783',3);
+ line(c,-35,-25,35,-25,'#fcdea1',5);
+ for(let j of [-1,1]){
+  circle(c,j*17,-3,8,'#181526','#dba054',3);
+  line(c,j*17,-3,j*17+5*Math.cos(t*.55),-3+5*Math.sin(t*.55),'white',2)
+ }
+ path(c,[[0,-23],[7,-16],[0,-8],[-7,-16]],'#79f4ff');c.restore()
+}
+function tacticalFX(c,p,t){
+ const x=p.x,y=p.y-27,a=p.attack;
+ c.save();
+ if(p.riposte||p.linkWindow||a?.advance)circle(c,x,y,38,null,p.riposte?'#ffcf6e':'#88ffee',3);
+ if(p.nuts)for(let j=0;j<p.nuts;j++)circle(c,x+j*13-6,y-48,5,'#ffcf51','#ffeeba',1);
+ if(p.wall){let w=p.wall;line(c,w.x,w.y-42,w.x,w.y+42,'#5f9eaf',14);line(c,w.x,w.y-42,w.x,w.y+42,'#cbffff',3);for(let i=0;i<w.hp;i++)circle(c,w.x,w.y+i*20-10,5,'#ffd364')}
+ if(p.beam){const b=p.beam;line(c,b.x,b.y,b.X,b.Y,'#62d5ff77',b.life*2);line(c,b.x,b.y,b.X,b.Y,'#ffffff',4)}
+ if(a?.tether&&p.companion)line(c,x,y,p.companion.x,p.companion.y,'#ffd586',3);
+ if(a?.ride==='tiger'&&!a.turned){const v=a.t-a.start;circle(c,x-a.face*24,y+21,6,v>=17?'#ff6696':v>=11?'#ffae39':'#acefff')}
+ if(p.burn){
+  c.globalCompositeOperation='lighter';
+  for(let j=0;j<9;j++){
+   let u=((t*2+j*13)%45)/45,X=x+Math.sin(j*9+u*4)*19,Y=y+20-u*49;
+   c.globalAlpha=1-u;path(c,[[X-7,Y],[X+7,Y],[X+3,Y-9],[X+Math.sin(t*.2+j)*8,Y-24]],j%2?'#ec4e10':'#ffbc31');circle(c,X,Y,3,'#fff29c')
+  }c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  line(c,x-21,y+31,x-21+.42*p.burn,y+31,'#ff8b36',3)
+ }
+ if(p.shock){
+  c.shadowColor='#38bfff';c.shadowBlur=7;
+  for(let j=0;j<2;j++){
+   c.save();c.translate(x,y);c.rotate(j*3.14+t*.23);
+   for(let i=0;i<6;i++)line(c,i*10-30,Math.sin(i*14+t)*9+24,i*10-20,Math.sin((i+1)*14+t)*9+24,'#b3ffff',3);
+   c.restore()
+  }c.shadowBlur=0;line(c,x-22,y-41,x-22+p.shock*1.6,y-41,'#66ecff',3)
+ }
+ if(p.fuse){
+  const X=x+21,Y=y-26;
+  for(let i=0;i<3-p.defuse;i++)circle(c,X-8+8*i,Y+21,3,'#ffcb66');
+  circle(c,X,Y,14,p.fuse<45&&t%10<5?'#e63627':'#281b26','#ffbd74',2);
+  c.beginPath();c.arc(X,Y,17,-Math.PI/2,Math.PI*(p.fuse/75-.5));c.strokeStyle='#ff7344';c.lineWidth=3;c.stroke();
+  c.fillStyle='white';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText((Math.ceil(p.fuse/6)/10).toFixed(1),X,Y+5)
+ }
+ if(p.blastFX){let r=12+(14-p.blastFX)*5;c.globalAlpha=p.blastFX/14;circle(c,x,y,r,'#ff813566','#ffdf70',5);circle(c,x,y,r*.7,null,'white',3);c.globalAlpha=1}
+ if(p.trace){c.globalAlpha=.7;circle(c,p.trace.x,p.trace.y-18,19,null,'#69ffd5',2);line(c,p.trace.x,p.trace.y-45,p.trace.x,p.trace.y,'#99fff5',3);c.globalAlpha=1}
+ if(a?.ride){
+  if(a.ride==='cart')mountFX(c,x,p.y,t);
+  else if(a.ride==='kite'){c.save();c.translate(x,y-30);c.scale(a.face,1);c.rotate(a.heading||0);path(c,[[-45,-23],[56,0],[-42,6],[-8,-5]],'#316977','#bdfafa',2);line(c,-10,0,0,28,'#ffdda9',2);c.restore()}
+  else if(a.ride==='ram'){const X=x+a.face*34;line(c,X,y-27,X,y+22,'#e5c192',11);line(c,X,y-19,X,y+17,'#708dad',6)}
+  for(let j=0;j<3;j++)line(c,x-a.face*20,y+j*13-10,x-a.face*(49+(j*17+t*3)%35),y+j*13-10,'#defaff99',2)
+ }
+ if(a?.quake&&a.t>=a.start&&a.t<32)for(let i=-4;i<=4;i++){let X=x+i*22;path(c,[[X-11,p.y],[X,p.y-15-19*Math.abs(Math.sin(i+t*.2))],[X+8,p.y]],'#61484a','#ffca76',2)}
+ if(a?.reel&&a.t>=8&&a.t<24){line(c,x,y,x+a.face*102,y,'#92d777',5);circle(c,x+a.face*102,y,10,null,'#d6ffa2',3)}
+ if(a?.action==='nap'){c.fillStyle='#a5ffde';c.font='bold 16px serif';c.fillText('Z z',x+18,y-28-t%22)}
+ if((a?.shock||a?.fright||a?.liftOff||a?.vortex)&&!a.projectile&&a.t>=a.start-4&&a.t<a.start+a.active+5)circle(c,x,y,a.r*(.68+.29*Math.sin(a.t*.36)),null,a.shock?'#8eefff':'#faedbe',3);
+ c.restore()
+}
 // Shared by the Arena page and room simulation. No client-supplied ability state.
 const tips={
  rush:'横必殺「疾風三連」から必殺をあと2回。追加入力の上で打ち上げ、下で叩き落とし、横で撃墜。上必殺は1〜5F無敵。',
@@ -21,6 +160,27 @@ const tips={
  anteater:'地上の横必殺は舌を伸ばし、ガード中の相手も捕獲。方向入力で投げる。空中では舌の先で突く。通常必殺は中距離を払う。',
  goblin:'通常必殺は跳ねる爆弾。起爆前にもう一度通常必殺を押すと即爆発。横必殺は棍棒、下必殺で反撃。'
 };
+Object.assign(tips,{
+ power:tips.power+' 横必殺は突進の出始めが強力。ガード成功後24F以内にガードを離して下必殺で盾返し。通常の下必殺はゲージ充填。',
+ trap:tips.trap+' 2基同時に起爆すると間を光線が貫く。',
+ wing:'通常必殺は往復するブーメラン。横必殺は引き込み多段斬り。下必殺は下へ叩きつけ、自分は着地まで一度浮き上がる。空中ジャンプ7回。',
+ duet:'下必殺で灯霊を分離・合流。横必殺で灯霊を前に送り、長押しで自分も接近。分離中は灯霊が通常攻撃を追撃し、通常必殺を放つ。',
+ chain:'上必殺は空中で2回。横必殺を当てると横・上必殺へ連携。下必殺で急降下し、命中で跳ね返って上必殺が再使用可能。',
+ martial:tips.martial+' 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。',
+ glider:tips.glider+' 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。',
+ blood:tips.blood+' 横必殺を当てると7％回復。',
+ flameform:'下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。236・623・41236・236236の必殺コマンドにも対応。',
+ relic:'遺物は各ストック6個。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
+ harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場生成。',
+ parrot:'横必殺の雷羽で相手を23Fしびれさせる。空中下必殺は3〜9Fに敵弾を受けると、左右入力方向へ跳び、弾を逆方向へ弾く。空中ジャンプ6回。',
+ tiger:'横必殺の突進中、逆方向を入力すると一度だけ反転。足元の火花が青、橙、桃の順に強くなる。下必殺は向かい合う敵をひるませる。背を向ければ硬直を軽減。',
+ bear:'通常必殺はヒップドロップ。横必殺は地上突進つかみ。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。',
+ sloth:'横必殺は蔓を伸ばして引き寄せる。地上で下必殺を出すと冬眠し最大12％回復。眠っている間は無防備。',
+ weasel:'横必殺は上下にうねる突進。逆方向へ一度だけ反転可能。下必殺で印を置き、3秒以内に再入力すると元の位置に戻る。アスレチックでは帰還不可。',
+ mouse:'横必殺で木の実を当て、4秒以内につなぐと3個目で破裂。下必殺で周囲を28F感電させる。通常必殺は木の実爆弾。',
+ goblin:'通常必殺の跳ねる爆弾は再入力で起爆。下必殺で時限爆弾を貼り付け、2.5秒後に上へ爆破。横必殺の棍棒で即座に横へ爆破。貼られた側は反撃するたびに威力を削り、3ヒットで解除。',
+ demon:tips.demon+' 横・下必殺で炎上させる。ガードを続けると消火。'
+});
 function arenaMove(p,a,command){
  const role=p.f.role,d=a.dir,n=d==='neutral',s=d==='side',u=d==='up';
  function set(label,start,active,end,r,dmg,k,extra={}){
@@ -50,9 +210,14 @@ function arenaMove(p,a,command){
  if(role==='automaton'&&s){const wind=p.wind||0;Object.assign(a,{wind,active:14+wind*6,end:39+wind*6,spinSpeed:7+wind*1.5})}
  if(role==='anteater'&&s&&p.ground)return set('舌絡み',13,5,43,46,0,0,{kind:'grab',grabRange:76});
  if(role==='goblin'&&n)a.remoteBomb=true;
- return a
+ return tactics(p,a,d,set)
 }
 function arenaStart(m,p,a){
+ if(a.ride&&['wind','kite'].includes(a.ride)&&!p.ground){
+  if(p.rideUsed){a.ride=null;a.r=0;a.end=12}else p.rideUsed=true
+ }
+ if(a.advance){p.linkWindow=0;p.powerMeter-=20}
+ if(a.crush)p.riposte=0;
  if(a.safe)p.inv=Math.max(p.inv,a.safe);
  if(a.chord!=null)p.notes=0;
  if(a.wind!=null)p.wind=0;
@@ -62,8 +227,17 @@ function arenaStart(m,p,a){
 }
 function arenaTick(m,p,input){
  const a=p.attack,o=m.players[1-p.i];
- if(p.ground)p.warpUsed=false;
+ if(p.ground)p.wingKick=p.warpUsed=p.rideUsed=false;
  if(!a||p.stun)return;
+ if(a.ward==='vault'&&Math.abs(input.x)>.35)a.aimX=input.x;
+ if(a.action==='companionShift'&&a.t>=13&&input.special&&p.companion.split&&!p.companion.cool){
+  const q=p.companion,x=q.x-p.x,y=q.y+35-p.y;a.tether=true;
+  p.vx=clamp(x*.23,-11,11);p.vy=clamp(y*.23,-9,9);
+  if(p.vy<0){p.ground=false;p.groundOn=null}
+ }
+ if(a.action==='nap'&&p.ground&&a.t>=20&&a.t<=70&&a.t%10===0){p.damage=Math.max(0,p.damage-2);burst(m,p.x,p.y-35,'#76ffbb',5)}
+ if(a.liftOff&&a.t===a.start&&!p.wingKick){p.wingKick=true;p.ground=false;p.groundOn=null;p.vy=-8}
+ if(a.vortex&&a.t>=a.start){p.vx=a.face*4;if(a.t===a.start+12){a.finalSpin=true;a.dmg=7;a.k=8}}
  if(a.holdMax&&!a.released){
   if(input.special&&(a.held||0)<a.holdMax){
    a.held=(a.held||0)+1;a.t=-1;
@@ -98,12 +272,19 @@ function arenaTick(m,p,input){
   p.x=clamp(cross?o.x+34*a.face:p.x+114*a.face,10,courseWidth(m)-10);
   if(cross){a.face*=-1;p.face=a.face}p.inv=Math.max(p.inv,4);p.vx=0;burst(m,p.x,p.y-24,p.f.color,12)
  }
- if((a.spin||a.chord)&&a.t===a.start+a.active-(a.spin?7:5)){a.finalSpin=true;a.dmg=8;a.k=8.5;a.growth=.105;a.angle=-.52}
+ if((a.spin||a.chord||a.vortex)&&a.t===a.start+a.active-(a.spin?7:5)){a.finalSpin=true;a.dmg=8;a.k=8.5;a.growth=.105;a.angle=-.52}
 }
 function arenaIntercept(m,b,o,h){
+ const wall=o.wall;
+ if(wall&&b.style!=='field'&&Math.abs(b.x-wall.x)<b.r+9&&Math.abs(b.y-wall.y)<b.r+42){
+  if(!--wall.hp)o.wall=null;b.life=0;burst(m,b.x,b.y,'#a7ebff',15);return true
+ }
  const a=o.attack;
  if(!a?.ward||o.dead||o.stun||a.t<a.start||a.t>=a.start+a.active||b.style==='field'||b.life<=0||!touches({...h,r:h.r+28},o))return false;
- if(a.ward==='heal'){
+ if(a.ward==='vault'){
+  o.vy=-11;o.vx=(a.aimX||o.face)*8;o.ground=false;o.groundOn=null;b.p=o.i;b.a.reflected=true;
+  b.vx=-sign(o.vx)*10;b.vy=2;b.a.face=sign(b.vx);b.x=o.x+b.a.face*35;b.life=Math.max(24,b.life);a.ward=null
+ }else if(a.ward==='heal'){
   const amount=Math.min(o.damage,12,b.a.dmg*.8);o.damage-=amount;b.life=0;notify(m,'回復 '+amount.toFixed(1)+'%')
  }else{
   b.p=o.i;b.vx=-b.vx||-b.a.face*8;b.vy*=-.5;b.a.face=sign(b.vx);b.life=Math.max(24,b.life);
@@ -121,6 +302,7 @@ function arenaEcho(m,p,hits){
  if(eligible(o)&&touches(h,o))hits.push({p,o,h,a:{kind:'special',remote:true,face:q.face,dir:q.dir,label:'影の追撃',dmg:5,k:4,growth:.045,angle:-.62}})
 }
 function arenaFX(c,p,m){
+ tacticalFX(c,p,m.frame);
  const a=p.attack,col=p.f.color,x=p.x,y=p.y-28;
  if(p.echo){c.save();c.globalAlpha=.42;avatar(c,{...p,attack:null,face:p.echo.face},p.echo.x,p.echo.y,.92,p.echo.face,m.frame);c.restore()}
  if(!a)return;
@@ -151,13 +333,13 @@ function arenaMeter(p){
 export function specials(source){
  let h=source;
  function hook(from,to){if(!h.includes(from))throw Error('special hook '+from);h=h.replace(from,()=>to)}
- const library=[arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
+ const library=[tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
  hook('function move(p,kind,dir,face,command){',library+'\nfunction move(p,kind,dir,face,command){');
  hook(' return a\n}\nfunction hitbox(p,a){',` return kind==='special'&&!p.legacyArena?arenaMove(p,a,command):a
 }
 function hitbox(p,a){
  if(a.radial)return {x:p.x,y:p.y-(a.landed?6:27),r:a.r};`);
- hook('function respawn(m,p){','function respawn(m,p){p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
+ hook('function respawn(m,p){','function respawn(m,p){p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
  hook('function updatePlayer(m,p,input){','function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;');
  hook('    const special=p.attack;', '    const special=p.attack;if(!p.legacyArena)arenaStart(m,p,special);');
  hook(' if(!p.guard)p.guardAge=0;', ' if(!p.legacyArena)arenaTick(m,p,input);\n if(!p.guard)p.guardAge=0;');
@@ -166,11 +348,37 @@ function hitbox(p,a){
  }
  if(wasGround&&!p.ground)p.jumps=`);
  hook(' switch(a.action){',` switch(a.action){
+ case 'wall':p.wall={x:p.x+a.face*54,y:p.y-40,life:210,hp:2};break;
+ case 'trace':{
+ if(m.course)break;
+ if(p.trace){p.x=p.trace.x;p.y=p.trace.y;p.vx=p.vy=0;p.ground=false;p.groundOn=null;p.trace=null;burst(m,p.x,p.y-20,'#80ffed',15)}
+ else p.trace={x:p.x,y:p.y,life:180};break}
  case 'wind':p.wind=Math.min(3,(p.wind||0)+1);notify(m,'巻き '+p.wind+'/3');break;
  case 'echo':p.echo={x:p.x,y:p.y,face:p.face,life:180};break;`);
  hook(' if(p.i===0&&p.aura>0',' arenaEcho(m,p,hits);\n  if(p.i===0&&p.aura>0');
+ hook(' let prevX=p.x,prevY=p.y,wasGround=', ' if(!p.legacyArena)rideStep(m,p,input);\n let prevX=p.x,prevY=p.y,wasGround=');
+ hook(' const coursePrevX=p.x',' if(!p.legacyArena)statusTick(m,p);\n const coursePrevX=p.x');
+ hook('function aerialContact(p,a,o){','function aerialContact(p,a,o){if(a.quake&&(!o.ground||Math.abs(p.y-o.y)>12))return null;');
+ hook(' m.lastHitInfo={attacker:att.i',' if(m.s.arena!==false)inflict(m,att,def,a);\n m.lastHitInfo={attacker:att.i');
+ hook('  if(a.repeatEvery&&', `  if(a.splitFire&&a.spawned&&!a.divided){const b=m.bolts[m.bolts.length-1];a.divided=true;m.bolts.push({...b,x:p.x-a.face*27,vx:-b.vx,a:{...b.a,face:-a.face}})}
+  if(a.repeatEvery&&`);
+ hook('for(let t of armed)t.detonate=true;',`if(m.s.arena!==false&&armed.length===2){
+  const [l,r]=armed,x=r.x-l.x,y=r.y-l.y,o=m.players[1-p.i],u=clamp(((o.x-l.x)*x+(o.y-12-l.y)*y)/(x*x+y*y||1),0,1);
+  p.beam={x:l.x,y:l.y-13,X:r.x,Y:r.y-13,life:12};
+  const h={x:l.x+u*x,y:l.y-13+u*y,r:13};
+  if(touches(h,o)&&Math.min(Math.abs(o.x-l.x),Math.abs(o.x-r.x))>83)applyHit(m,p,o,{kind:'special',remote:true,face:p.face,dir:'up',dmg:14,k:8,growth:.1,angle:-1.32,label:'双晶光線'},h)
+ }for(let t of armed)t.detonate=true;`);
+ hook(' def.damage+=a.dmg;\n if(att.f.role',` if(a.kindle&&def.burn){a={...a,burn:false,dmg:a.dmg+def.burn*.085,k:a.k+def.burn*.045,angle:-1.18};def.burn=0;burst(m,def.x,def.y-28,'#ffaf59',28)}
+ if(a.nut&&def.nuts===2)a={...a,dmg:13,k:9,angle:-1.22,shock:0};
+ def.damage+=a.dmg;
+ if(att.f.role`);
+ hook(" if(def.guard&&a.kind!=='grab'&&!a.airCatch){",` if(def.guard&&a.kind!=='grab'&&!a.airCatch){
+  if(m.s.arena!==false&&def.f.role==='power')def.riposte=24;`);
+ hook("def.shield-a.dmg*1.55","def.shield-a.dmg*(a.crush?4.5:1.55)");
+ hook(' if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){',` if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
+ if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){`);
  hook('function launchVector(att,def,a){',`function launchVector(att,def,a){
- if(((a.spin||a.chord)&&!a.finalSpin)||a.series&&a.series<3){
+ if(((a.spin||a.chord||a.vortex)&&!a.finalSpin)||a.series&&a.series<3){
   const vx=clamp((att.x+(a.spin?sign(def.x-att.x)*25:a.face*36)-def.x)*.14,-6,6);
   return {profile:'scoop',power:2,vx,vy:-1.15,angle:-.4,sliding:false,drag:.96,airDrag:1,gravity:.7,bounce:false,bounced:false,stun:11}
  }`);
@@ -208,10 +416,15 @@ function hitbox(p,a){
  hook('function renderMoveGuide(i){',`const arenaTips=${JSON.stringify(tips)};
  for(const f of FIGHTERS)if(arenaTips[f.role])f.desc=arenaTips[f.role];
  ${arenaMeter.toString()}
+ ${mountFX.toString()}
+ ${tacticalFX.toString()}
  ${arenaFX.toString()}
  function renderMoveGuide(i){`);
  hook('  if(p.hover>0){c.save();','  arenaFX(c,p,m);\n  if(p.hover>0){c.save();');
- hook("if(b.style==='field'){for(let j=0;j<4;j++)",`if(b.style==='arrow'){c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));line(c,-26,0,5,0,'#ead3a3',3);path(c,[[10,0],[1,-5],[1,5]],'#ceefff');line(c,-22,-4,-17,0,col,3);line(c,-22,4,-17,0,col,3);c.restore();continue}
+ hook("if(b.style==='field'){for(let j=0;j<4;j++)",`if(b.style==='cart'){mountFX(c,b.x,b.y+16,m.frame);continue}
+ if(b.style==='sticky'){circle(c,b.x,b.y,10,'#231520','#ff954e',2);line(c,b.x,b.y-8,b.x+7,b.y-16,'#ffda73',3);continue}
+ if(b.style==='spark'){line(c,b.x-23,b.y+5,b.x,b.y-6,'#84faff',4);circle(c,b.x,b.y,8,'#ddffff','#77cdff',3);continue}
+ if(b.style==='arrow'){c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));line(c,-26,0,5,0,'#ead3a3',3);path(c,[[10,0],[1,-5],[1,5]],'#ceefff');line(c,-22,-4,-17,0,col,3);line(c,-22,4,-17,0,col,3);c.restore();continue}
  if(b.a.wingReturn){c.save();c.translate(b.x,b.y);c.rotate(b.life*.47);path(c,[[-18,-9],[0,-2],[18,-9],[13,0],[0,8],[-13,0]],'#c2effc',col,2);c.restore();continue}
  if(b.style==='field'){for(let j=0;j<4;j++)`);
  hook("node=$('r'+i);node.hidden=",`node=$('r'+i);const meter=arenaMeter(p);if(meter){node.hidden=false;setText($('rt'+i),meter[0]);$('rb'+i).style.setProperty('--meter',meter[1]+'%');continue}node.hidden=`);
