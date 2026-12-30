@@ -2,8 +2,8 @@
 export function applyArenaPresentation(html,{online=true}={}){
  let h=html;
  function replace(from,to){if(!h.includes(from))throw Error('Presentation marker missing: '+from.slice(0,100));h=h.replace(from,to)}
- replace('2.0 · 永夜の巡礼','2.3 · 永夜の巡礼');
- replace('<div class="version">2.3 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.3 · 永夜の巡礼</div></div></header>');
+ replace('2.0 · 永夜の巡礼','2.4 · 永夜の巡礼');
+ replace('<div class="version">2.4 · 永夜の巡礼</div></header>','<div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.4 · 永夜の巡礼</div></div></header>');
  replace('<section class="menu" id="menu">',`<section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
  <div class="title-content">
@@ -20,14 +20,14 @@ export function applyArenaPresentation(html,{online=true}={}){
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.3</span></footer>
+ <footer class="title-footer"><span> BRAWL ARENA </span><span>Version 2.4</span></footer>
  </section><section class="menu" id="menu">`);
  replace('<div class="visual"><canvas id="cover" width="660" height="500"></canvas><div class="hero-copy"><div class="tiny">対戦アクション</div><h1>BRAWL<br><span>ARENA</span></h1><p>打ち合え。飛び回れ。生き残れ。</p></div></div>',`<div class="visual arena-preview">
  <canvas id="cover" width="660" height="500" hidden aria-hidden="true"></canvas>
  <div class="preview-halo" aria-hidden="true"></div>
  <div class="preview-top"><span>選択中のファイター</span><b id="arenaPreviewNumber"></b></div>
  <canvas id="arenaPreviewArt" width="320" height="300" aria-hidden="true"></canvas>
- <div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
+ <div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><p id="arenaPreviewQuote"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
  </div>`);
  replace('selected=i;if($(\'onlineFighter\').options?.length)',"selected=i;refreshArenaPreview(i);if($('onlineFighter').options?.length)");
  replace("function endToMenu(){closeArenaFighter();","function endToMenu(){setArenaTitle(false);closeArenaFighter();");
@@ -40,7 +40,7 @@ function refreshArenaPreview(i){
  const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;
  const name=brawlDisplayName(f),record=typeof arenaLore==='undefined'?null:arenaLore[name];
  $('arenaPreviewNumber').textContent=String(i+1).padStart(2,'0')+' / '+FIGHTERS.length;
- $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';
+ $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';$('arenaPreviewQuote').textContent=record?.[3]||'';
  const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
 }
 function setArenaTitle(open){
@@ -96,7 +96,7 @@ body.arena-title-open .app>header{display:none}
 .title-chapter{margin:23px 0 0;color:#d9d0bf;letter-spacing:.48em;font:500 15px/1.3 "Yu Mincho","Hiragino Mincho ProN",serif}
 .title-nav{display:flex;flex-direction:column;gap:0;border-top:1px solid #b3a07b68;width:min(100%,390px)}
 #arenaTitle .title-route{position:relative;display:grid;grid-template-columns:1fr 14px;grid-template-rows:auto auto;align-items:center;text-align:left;gap:3px 12px;min-height:67px;padding:12px 17px 12px 15px;border:0;border-left:2px solid transparent;border-bottom:1px solid #b3a07b38;border-radius:0;background:linear-gradient(90deg,#10151c99,transparent);font-weight:500;color:#f1e9d8;transition:background .16s,border-color .16s}
-#arenaTitle .title-route span{font:600 clamp(17px,2.3vw,22px)/1.15 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.09em}
+#arenaTitle .title-route span{font:600 clamp(17px,2.4vw,22px)/1.15 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.09em}
 #arenaTitle .title-route small{font-size:11px;font-weight:400;color:#a9afa9;grid-column:1;line-height:1.25}
 #arenaTitle .title-route i{grid-column:2;grid-row:1/3;display:block;width:7px;height:7px;transform:rotate(45deg);border-top:1px solid #bda97f;border-right:1px solid #bda97f}
 #arenaTitle .title-route:is(:hover,:focus-visible,:active){background:linear-gradient(90deg,#8a714141,#25252640 75%,transparent);border-left-color:#e3c890;outline:none;color:#fff8e6}
@@ -211,3 +211,86 @@ body.arena-title-open .app>header{display:none}
 }
 @media(prefers-reduced-motion:reduce){.title-content{animation:none}#arenaTitle .title-route{transition:none}}
 `;
+
+// Atmospheric layers shared by selection and social spaces; no battle styles.
+export function applyArenaAtmosphere(html){
+ const css=`
+body:not(.playing):not(.expedition-playing):not(.arena-title-open){background:linear-gradient(180deg,#0a1015c9,#10161ced 400px,#0d1319 900px),url("./eternal-night.webp") center top/100% auto no-repeat,#0d1319}
+#menu .arena-preview{min-height:510px;background:linear-gradient(0deg,#0b1117f8,transparent 75%),url("./eternal-night.webp") 72% center/cover no-repeat}
+#menu .arena-preview .preview-copy{padding:24px 22px;background:linear-gradient(0deg,#0b1117ee 35%,transparent)}
+#arenaPreviewQuote{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;color:#e2d2ad;font-size:14px;line-height:1.6;margin:0 0 14px;max-width:24em}
+#menu .arena-preview #arenaPreviewArt{top:3%;height:66%;filter:drop-shadow(0 12px 14px #000d)}
+#menu .roster .fighter{padding:5px;border-color:#75674d80;background:linear-gradient(156deg,#292d2b,#141c22);box-shadow:0 3px 9px #0004}
+#menu .roster .fighter canvas{aspect-ratio:1.25;background:radial-gradient(ellipse at 50% 45%,#797e7445,transparent 65%),linear-gradient(150deg,#1d252d,#11161b)}
+#menu .roster .fighter span,#arenaOnlinePicker .arena-picker-card strong{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;font-weight:700;letter-spacing:.03em}
+#menu .roster .fighter small{font-size:11px;line-height:1.35}
+#menu .section>label{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:19px;font-weight:600;border-bottom:1px solid #8d79523d;padding-bottom:7px}
+#menu .menu-top{display:flex;align-items:center;gap:7px}
+#menu .menu-top h2{flex:1 0 auto}
+#menu .menu-actions{box-shadow:0 -8px 35px #090d13a0;background:#12181eee}
+#menu .exp-entry button{background:linear-gradient(100deg,#12191fe0,#22292a80),url("./eternal-night.webp") 80% 52%/cover}
+#onlineLobby #onlineEntry{background:linear-gradient(90deg,#10161be8,#12191dc5),url("./eternal-night.webp") 66% center/cover;padding:clamp(22px,5vw,44px)}
+#onlineLobby .lobby-hall{border:1px solid #8d795363;border-radius:5px;background:#10161b}
+#onlineLobby .lobby-ring{padding:20px 18px;background:linear-gradient(180deg,#10161cd9,#11171ddd),url("./gathering-hall.webp") center 45%/cover no-repeat,#141b21;border-bottom:1px solid #736344}
+#onlineLobby .lobby-ring-title,#onlineLobby .spectator-label{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.07em;color:#e9d6b2}
+#onlineLobby .ring{border:1px solid #967e51;border-bottom:3px solid #5e503b;background:linear-gradient(180deg,#171b22a0,#151a2190),url("./gathering-hall.webp") center 65%/cover;box-shadow:0 12px 26px #0008;padding:10px;gap:7px}
+#onlineLobby .ring:before,#onlineLobby .ring:after{opacity:.45}
+#onlineLobby .ring>button{min-width:0;min-height:146px;background:radial-gradient(ellipse at 50% 45%,#74766a35,transparent 70%),#10171cbb;border:1px solid #86734e;border-radius:2px}
+#onlineLobby .ring>button[data-occupied=true]{background:radial-gradient(ellipse at 50% 40%,#ba9b4e35,transparent 74%),#10171cbb;border-color:#dfbd7d}
+#onlineLobby .ring-vs{font-family:Georgia,serif;color:#dbbe87;font-size:18px;font-weight:500;letter-spacing:.05em}
+#onlineLobby .ring-badge{font-family:Georgia,serif;letter-spacing:.1em}
+#onlineLobby .location-line{background:#151c20;color:#b9b8b0;border-bottom:1px solid #6a604c}
+#onlineLobby #myLocation{color:#e9c88b}
+#onlineLobby .lobby-zones{gap:1px;background:#655844}
+#onlineLobby :is(.lobby-zone,.practice-zone){background:#161d21;border-color:#655844;border-radius:0}
+#onlineLobby .lobby-floor{background:linear-gradient(180deg,#10151bb8,#10182070 55%,#171a1ed9),url("./gathering-hall.webp") 12% center/cover no-repeat,#1c2428;border-top:1px solid #6b6049;isolation:isolate}
+#onlineLobby .lounge-floor{background-position:center,80% 55%}
+#onlineLobby .practice-floor{background-position:center,52% 72%}
+#onlineLobby .lobby-floor:before{border-color:#b8a27644}
+#onlineLobby .lobby-floor[data-current="true"],#onlineLobby .lobby-floor[data-stand="true"]{outline:1px solid #e5c88a;outline-offset:-2px;box-shadow:inset 0 0 28px #ccad7020}
+#onlineLobby .lobby-actor .actor-label{background:#11171de8;color:#eadbbc;border:1px solid #a18b5d;border-radius:2px}#onlineLobby .lobby-actor.self .actor-label{background:#d7bf89;color:#15191c;border-color:#e6cd94}#onlineLobby .lobby-actor.self:before{border-color:#e6c784}#onlineLobby .lobby-actor canvas{filter:drop-shadow(0 3px 4px #000b)}
+#onlineLobby .lobby-floor-tip{background:#0c1219bd;padding:5px 7px;bottom:0;color:#ded5c2;line-height:1.35}
+#onlineLobby .ready-strip[data-ready="true"]{background:linear-gradient(90deg,#4c4029,#20262a);border-color:#bfa16c}
+#onlineLobby .arena-online-pick{background:linear-gradient(120deg,#33302b,#151d22);border-color:#ab9262}
+#onlineLobby .arena-online-pick canvas{background:radial-gradient(ellipse,#94794b3c,transparent),#141a20}
+#onlineLobby .ring-prep{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+#onlineLobby #ringRules{min-width:0}
+#onlineLobby #ringRules b{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+#arenaOnlinePicker{background:linear-gradient(145deg,#171e23ed,#10161af9),url("./eternal-night.webp") center/cover}
+#arenaOnlinePicker .arena-picker-head{background:linear-gradient(100deg,#2e2c24,#151d22);border-bottom-color:#b59a65}
+#arenaOnlinePicker .arena-picker-card{background:linear-gradient(145deg,#31332b,#171e22);border-color:#78694c}
+#arenaOnlinePicker .arena-picker-card canvas{background:radial-gradient(ellipse,#7b796343,transparent 70%),#151d22}
+#arenaFighterDialog{width:min(540px,calc(100vw - 24px));background:linear-gradient(140deg,#151b21f5,#0e151bf5),url("./eternal-night.webp") center/cover}
+#arenaFighterDialog .arena-fighter-head{background:linear-gradient(90deg,#171c23b0,#10161b40),url("./eternal-night.webp") right 40%/cover;padding:12px;border:1px solid #776342;border-radius:3px}
+#arenaFighterDialog #arenaFighterArt{background:radial-gradient(ellipse,#80715655,transparent 70%);border-color:transparent}
+#arenaFighterDialog #arenaLore{background:linear-gradient(145deg,#2d2921,#171d23);padding:18px;border:1px solid #786749}
+#arenaLoreQuote{font-family:"Yu Mincho","Hiragino Mincho ProN",Georgia,serif;font-size:17px;line-height:1.55;color:#f6d9a1;margin:7px 0 15px;padding:0 0 12px;border-bottom:1px solid #977b4755}
+#arenaFighterDialog #arenaLoreText{font-size:14px;line-height:1.9}
+#arenaFighterDialog #arenaLoreTitle{font-size:17px;letter-spacing:.1em}
+#expSetup .exp-chapter{background:linear-gradient(145deg,#1b2228f0,#15191fed),url("./eternal-night.webp") right center/cover}
+#expSetup #expRouteText{line-height:1.85;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+#expResult #expResultText{max-width:min(90%,45em);text-align:center;line-height:1.55;color:#e5d0ad}
+@media(max-width:800px){
+ #menu .arena-preview{min-height:205px;height:205px}
+ #menu .arena-preview #arenaPreviewArt{width:52%;height:118%;right:0;top:-8%}
+ #menu .arena-preview .preview-copy{max-width:66%;padding:16px 12px 10px;background:linear-gradient(90deg,#11171de0,#11171d00)}
+ #arenaPreviewQuote{font-size:11px;margin:4px 0 8px;line-height:1.45}
+ #menu .roster{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #menu .roster .fighter small{font-size:10px}
+ #onlineLobby .lobby-ring{padding:12px 10px}
+ #onlineLobby .ring-prep{grid-template-columns:minmax(0,1fr);gap:8px}
+ #onlineLobby #ringRules{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:38px;padding:8px;text-align:right}
+ #onlineLobby #ringRules small{flex:none;font-size:11px}
+ #onlineLobby #ringRules b{font-size:11px}
+ #onlineLobby .ring>button{min-height:132px}
+ #onlineLobby .lobby-ring-title,#onlineLobby .spectator-label{font-size:15px}
+ #onlineLobby .lobby-floor{height:clamp(130px,40vw,220px)}
+ #onlineLobby .practice-zone{grid-template-columns:minmax(0,1fr)}
+ #onlineLobby .practice-zone .lobby-floor{height:110px}
+ #onlineLobby .practice-controls{padding:12px}
+}
+@media(max-width:380px){#menu .roster{grid-template-columns:repeat(3,minmax(0,1fr))}#arenaPreviewQuote{font-size:10px}#menu .arena-preview .preview-copy{max-width:70%}}
+@media(orientation:landscape) and (max-height:550px){#menu .arena-preview{min-height:190px;height:190px}#menu .arena-preview #arenaPreviewArt{height:110%}}
+`;
+ return html.replace('</style>',css+'\n</style>');
+}
