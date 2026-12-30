@@ -187,7 +187,7 @@ export class GameRoom{
  }
  if(msg.type==='chat'){if(!this.meta.arena&&this.running()&&c.seat>=0)return;const message=cleanComment(msg.text);if(!message||now-c.lastChat<350)return;c.lastChat=now;const payload=JSON.stringify({type:'chat',id:++this.chatSeq,label:c.label,text:message});for(const v of this.members.values())if((v.ws.bufferedAmount||0)<160000)this.send(v,payload);
   // Leave chat delivery immediate; persist only eligible authenticated comments.
-  if(c.account&&c.chatCount<300&&now-c.lastChatAward>=1500){c.lastChatAward=now;const account=c.account;
+  if(c.account&&(c.chatCount<300||message==='👍')&&now-c.lastChatAward>=1500){c.lastChatAward=now;const account=c.account;
    const job=accountStub(this.env,account).fetch('https://internal/account/comment',{method:'POST',body:JSON.stringify({arena:this.publicArena(),like:message==='👍'})}).then(async res=>{if(!res.ok)return;let profile=await res.json();if(this.members.has(ws)&&c.account===account){c.chatCount=profile.stats.comments;this.send(c,{type:'account',profile})}}).catch(()=>{});
    if(this.ctx.waitUntil)this.ctx.waitUntil(job);else await job;
   }return}

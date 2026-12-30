@@ -44,6 +44,34 @@ for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const 
 const arenaCatalog=catalog.filter(a=>a.stat!=='unlockCount').map(a=>({
  ...a,title:arenaText(a.title),desc:arenaText(a.desc),lore:arenaText(a.lore)
 }));
+// Keep Arena's existing catalog and all previously equipped IDs intact.
+function milestones(group,key,stat,targets,titles,story){
+ return tiers(group,key,stat,targets,titles.split(' ')).map(a=>({...a,lore:story.replace('#',a.target)}));
+}
+catalog.push(
+ ...milestones('アスレチッククリア','course','athletic',[1,2,3,5,8,12,16,20,25,30,50,100],
+ '屋根を蹴る者 風の足跡 崩れ橋の旅人 足場の魔術師 宵闇の飛脚 壁を走る影 断崖の舞手 月下の跳躍者 空中回廊の主 雲海の渡り鳥 天を駆ける獣 地に降りぬ星',
+ '塔の壁に残された#本の傷は、空へ続く階段だった。'),
+ ...milestones('いいね送信','applause','likes',[1,3,5,10,15,20,30,40,50,60,75,100],
+ '最前列の拍手 喝采の火種 観客席の灯 讃える者 拍手の指揮者 敵にも花束を 黄昏の応援団長 名勝負の証人 鳴り止まぬ喝采 祝福の鐘 楽団なき指揮者 万雷の観測者',
+ '剣を置いた手が、#度の祝福を戦場へ送った。'),
+ ...milestones('挑戦者との契約','pact','unlockCount',[4,6,8,12,14,16,18,20,22,24,26,28],
+ '四方の鍵 六芒の契り 八門の番人 十二刻の使者 黒曜の名簿 影絵の座長 幽玄の招待主 星図の編纂者 月蝕の司書 封印を解く者 最後の門前 全紋章の盟主',
+ '燭台に#つの火が灯り、肖像の瞳が開いた。'),
+ ...milestones('通算撃墜の記録','abyss','totalKo',[5,15,35,75,125,175,350,750,1000,1500,2000,3000],
+ '場外案内人 空席の仕掛人 帰路を断つ者 流星の猟犬 崖際の処刑人 黄泉路の船頭 落星の執行者 奈落の招き手 千星葬送 黒天の彗星 星喰らい 天幕を裂く者',
+ '天文台の帳簿には、星の消えた夜が#度記された。'),
+ ...FIGHTERS.flatMap((f,i)=>[15,30,50].map((n,j)=>({
+  id:'fighter-'+i+'-'+n,stat:'fighter:'+i,target:n,group:'ファイター熟練度',
+  title:f.name+['の相棒','の代行者','の化身'][j],desc:f.name+'で対人戦 '+n+'勝',
+  lore:[f.name+'と歩いた道には、二人分の足跡が並ぶ。',f.name+'の構えを見ずとも、次の一手がわかる。','鏡の中で、'+f.name+'がこちらと同時に笑った。'][j]
+ }))),
+ ...STAGES.flatMap((s,i)=>[1,10,30].map((n,j)=>({
+  id:'ground-'+i+'-'+n,stat:'stage:'+i,target:n,group:'戦場の記憶',
+  title:s.name+['の旅人','の番人','の城主'][j],desc:s.name+'で対人戦 '+n+'勝',
+  lore:s.name+['に初めて勝者の足跡が残った。','の夜風は、戦士の帰還を告げる。','の地図には、王の名が刻まれた。'][j]
+ })))
+);
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
 function count(p,stat){if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
 function profileView(p,arena){let achievements=(arena?arenaCatalog:catalog).map(a=>{const mystery=!arena&&a.stat.startsWith('fighter:')&&HIDDEN_FIGHTERS.some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...p.stats,totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
@@ -80,7 +108,7 @@ export async function accountAction(ctx,req){
  }
  else if(action==='comment'){ // internal room-only action; never publicly accepted
   const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
-  if(p.stats.comments>=300||now-(p.lastCommentAt||0)<1500)return reply(view(p));
+  if((p.stats.comments>=300&&(v.like!==true||p.stats.likes>=100))||now-(p.lastCommentAt||0)<1500)return reply(view(p));
   if(p.commentDay!==day){p.commentDay=day;p.commentDaily=0}
   if((p.commentDaily||0)>=120)return reply(view(p));
   p.lastCommentAt=now;p.commentDaily=(p.commentDaily||0)+1;p.stats.comments++;if(v.like===true)p.stats.likes++;

@@ -62,5 +62,38 @@ export function goroClient(html){
  patch("$('homeChallenge').hidden=!ready.length;", "$('arenaTitleProfile').textContent=ready.length?'挑戦可能 · '+ready.length+'体':guest?'ログイン / プロフィール':'プロフィール';$('homeChallenge').hidden=!ready.length;");
  patch("if(!unlockedFighter(selected))choose(0);", "syncArenaOnlinePicker();if(!unlockedFighter(selected))choose(0);");
  patch("String(lobbyAvatarManual);lobbyAvatarPaint", "String(id);lobbyAvatarPaint");
+ patch('</style>',`
+ #menu #roster .fighter.locked > *,#arenaOnlinePicker .arena-picker-card:disabled > *{visibility:hidden!important}
+ #menu #roster .fighter.locked:before,#arenaOnlinePicker .arena-picker-card:disabled:before{inset:10%;aspect-ratio:auto;opacity:1}
+ #arenaOnlinePicker .arena-picker-card:disabled{opacity:.9;filter:none}
+ .challenge-row .secret-seal{display:block;width:44px;height:44px;background:var(--seal) center/contain no-repeat}
+ #ceremony{z-index:150;background:radial-gradient(ellipse at center,#514662,#171b29 48%,#080a10 85%)}
+ #ceremony[data-phase="intro"] canvas{filter:brightness(0) drop-shadow(0 0 4px #ffe7b9) drop-shadow(0 0 22px #cea7f6)}
+ .title-filters{display:flex;gap:6px;margin-bottom:10px}
+ .title-filters select{min-width:0;flex:1}
+ </style>`);
+ patch("card.appendChild(makeProfileNode('b',done?brawlDisplayName(FIGHTERS[a.id])+' 解放済み':'？？？'));",
+ "if(done)card.appendChild(makeProfileNode('b',brawlDisplayName(FIGHTERS[a.id])+' 解放済み'));else{const seal=makeProfileNode('b',null,'secret-seal');insignia(seal,a.id);seal.setAttribute('aria-label','未解放');card.appendChild(seal)}");
+ patch("' 参戦！！！':'影より来たる挑戦者'","'参戦！！':'挑戦者が現れました。'");
+ h=h.replaceAll('挑戦者が現れた！','挑戦者が現れました。');
+ patch('<div id="profileAchievements"',`<div class="title-filters">
+ <select id="titleGroup" aria-label="称号の種類"><option value="">すべての種類</option></select>
+ <select id="titleState" aria-label="獲得状況"><option value="">すべて</option><option value="earned">獲得済み</option><option value="locked">未獲得</option></select></div>
+ <div id="profileAchievements"`);
+ patch("const list=$('profileAchievements');list.textContent='';let group='';",`const groups=$('titleGroup'),state=$('titleState');
+ if(!groups.dataset.ready){
+  for(const group of new Set(p.achievements.map(a=>a.group)))groups.appendChild(makeProfileNode('option',group));
+  groups.dataset.ready='1';
+ }
+ groups.onchange=state.onchange=()=>renderTitleList(p);
+ renderTitleList(p);
+}
+function renderTitleList(p){
+ const list=$('profileAchievements'),filter=$('titleGroup').value,state=$('titleState').value;
+ list.textContent='';let group='';`);
+ patch('for(let a of p.achievements){if(group!==a.group)',`for(let a of p.achievements){
+ if(filter&&a.group!==filter||state&&a.unlocked!==(state==='earned'))continue;
+ if(group!==a.group)`);
+ patch('card.appendChild(meter);list.appendChild(card)}',"card.appendChild(meter);list.appendChild(card)}if(!group)list.textContent='該当する称号はありません。'");
  return h;
 }
