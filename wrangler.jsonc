@@ -4,12 +4,54 @@
   "compatibility_date": "2026-05-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/room", "/health", "/account", "/arena/room", "/arena/health", "/arena/account"] },
-  "durable_objects": { "bindings": [
-    {"name":"ROOMS","class_name":"GameRoom"},
-    {"name":"GATE","class_name":"DailyGate"}
-  ] },
-  "migrations": [{"tag":"v1","new_sqlite_classes":["GameRoom","DailyGate"]}],
-  "vars": {"PAGES_ORIGIN":"https://daichingale.github.io"},
-  "observability":{"enabled":false}
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/room",
+      "/health",
+      "/account",
+      "/arena/room",
+      "/arena/health",
+      "/arena/account",
+      "/arena/raid"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "GameRoom"
+      },
+      {
+        "name": "GATE",
+        "class_name": "DailyGate"
+      },
+      {
+        "name": "RAIDS",
+        "class_name": "RaidRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "GameRoom",
+        "DailyGate"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "RaidRoom"
+      ]
+    }
+  ],
+  "vars": {
+    "PAGES_ORIGIN": "https://daichingale.github.io"
+  },
+  "observability": {
+    "enabled": false
+  }
 }
