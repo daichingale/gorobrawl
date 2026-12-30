@@ -368,3 +368,41 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  await start();room.stopTimer();assert(room.running());room.finish(3,'test');
  pass('Any member starts CPU-only bouts, only the sole human fighter starts a mixed CPU bout');
 }
+// Same Arena engine and waiting floor, separate GOROBRAWL progression.
+{
+ const request=path=>worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
+ const host=(await request('room?create=1')).webSocket;
+ const code=last(host,'room').room.code,room=env.ROOMS.objects.get(code).instance;
+ const join=async()=> (await request('room?code='+code)).webSocket;
+ const users=[host,await join(),await join(),await join(),await join()];
+ const act=(i,type,data={})=>send(room,users[i],{type,...data});
+ await act(0,'rules',{multi:true,rotation:'loser'});assert.equal(room.seats.length,4);
+ await act(0,'seat',{seat:0,fighter:25});assert.equal(room.seats[0],null);
+ await act(0,'queue',{fighter:25});assert.equal(room.waiting().length,0);assert.equal(room.seats[0],null);
+ const key=(await profile('create',{name:'疾風'})).data.key;
+ assert.equal((await profile('unlock',{key,fighter:25})).status,403);
+ await profile('practice',{key,ko:5,event:crypto.randomUUID()});
+ assert.equal((await profile('unlock',{key,fighter:25})).status,200);
+ await act(0,'account',{key});assert.equal(last(host,'account').profile.name,'疾風');
+ await act(0,'seat',{seat:0,fighter:25,avatar:35});assert.equal(room.seats[0].fighter,25);assert.notEqual(room.seats[0].avatar,35);
+ for(let i=1;i<4;i++)await act(i,'seat',{seat:i,fighter:i});
+ for(let i=0;i<3;i++)await act(i,'start');
+ assert(!room.running());await act(3,'start');room.stopTimer();assert(room.running());
+ assert.equal(room.match.players[1].f.name,(await import('../src/arena-names.mjs')).goroNames.火乃);
+ await act(4,'queue',{fighter:35});assert.equal(room.waiting().length,0);
+ await act(4,'queue',{fighter:1});await act(4,'lobbyMove',{x:.52,y:.68});await act(4,'watch');
+ assert.equal(room.waiting()[0].x,.52);
+ assert.equal(room.cpuName(18),'CPU '+(await import('../src/arena-names.mjs')).goroNames.双葉);
+ for(const kind of ['raid','party']){
+  const url=kind+'?create=1&fighter=25';
+  assert.equal((await request(url)).status,403);
+  const pass=(await profile('pass',{key})).data.pass;
+  const socket=(await request(url+'&pass='+pass)).webSocket;assert(socket);
+  assert.equal((await request(url+'&pass='+pass)).status,403);
+  const r=last(socket,'room'),id=r.room?.code||r.code;
+  const game=env.RAIDS.objects.get('goro:'+kind+':'+id).instance;
+  await send(game,socket,kind==='party'?{type:'pick',id:35}:{type:'fighter',fighter:35});
+  assert.equal(kind==='party'?game.party.people.get(socket.peer).type:game.members.get(socket.peer).fighter,25);
+ }
+ pass('Goro: unlock, account continuity, queue, 4 ready, avatars, raid and party access')
+}

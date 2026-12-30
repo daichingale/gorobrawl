@@ -1,0 +1,41 @@
+const {vm,assert,context,IDs,E}=require('./arena-harness.cjs');
+const run=src=>vm.runInContext(src,context);
+assert.equal(IDs.start.disabled,false);
+assert.equal(E.FIGHTERS.length,36);
+assert.equal(E.HIDDEN_FIGHTERS.length,28);
+assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),8);
+assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);
+const text=i=>run('arenaLore[FIGHTERS['+i+'].name][1]');
+const name=i=>E.FIGHTERS[i].name;
+assert(text(18).includes(name(10)+'の灯'));
+assert(text(3).includes('硝晶'));
+assert(text(17).includes(name(23)+'に'));
+assert(text(19).includes(name(1)+'の'));
+assert(text(25).includes(name(25)+'は'));
+for(const ch of E.HIDDEN_FIGHTERS){
+ for(const [key,threshold] of Object.entries({totalKo:ch.ko,comments:ch.comments,likes:ch.likes,athletic:ch.athletic})){
+  for(const amount of [threshold-1,threshold])assert.equal(run('challengeReady('+JSON.stringify(ch)+','+JSON.stringify({[key]:amount})+')'),amount===threshold);
+ }
+}
+const opts=()=>E.FIGHTERS.map((_,i)=>({value:String(i)}));
+IDs.onlineFighter.options=opts();IDs.expHero.options=opts();
+run('profileRefreshLocks()');
+assert.equal(IDs.onlineFighter.options[25].textContent,'？？？');
+IDs.arenaTitleStory.onclick();assert.equal(IDs.expHero.options[25].disabled,true);
+IDs.arenaTitleHome.onclick();IDs.arenaTitleBattle.onclick();
+run("guestProgress.ko=5;profileRefreshLocks();startChallenge(25)");
+assert.equal(run('match.players[1].lives'),1);
+assert.equal(run('match.players[0].lives'),3);
+run('match.over=true;match.winner=0;trackLocalProgress()');
+assert(run('unlockedFighter(25)'));assert(!run('roomAllowed(25)'));
+run('endToMenu();choose(25)');
+assert.equal(IDs.arenaPreviewName.textContent,E.FIGHTERS[25].name);
+run("guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()");
+for(let i=0;i<36;i++){
+ run('choose('+i+');openArenaFighter('+i+')');
+ assert.equal(IDs.arenaPreviewName.textContent,E.FIGHTERS[i].name);
+ assert(IDs.arenaLoreText.textContent.length>50);IDs.arenaFighterClose.onclick();
+}
+IDs.arenaTitleHome.onclick();IDs.arenaTitleStory.onclick();
+assert.equal(IDs.expRouteName.textContent,E.FIGHTERS[35].name+'の物語');
+console.log('PASS GORO 36 lore, 28 locks, four routes, 3 vs 1, guest unlock and story');

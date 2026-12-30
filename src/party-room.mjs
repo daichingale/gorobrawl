@@ -1,5 +1,5 @@
 import {arenaText} from './arena-names.mjs';
-import {newMatch,step,blank,FIGHTERS} from './engine.mjs';
+import {newMatch,step,blank,FIGHTERS,HIDDEN_FIGHTERS} from './engine.mjs';
 const keys=['jump','attack','heavy','special','grab','guard'];
 const axis=x=>Number.isFinite(x)?Math.min(1,Math.max(-1,x)):0;
 function clean(i,twin=true){
@@ -32,7 +32,7 @@ class PartyRoom{
   const list=[...this.people.values()],members=list.map(({type,label,team,ready})=>({type,label,team,ready}));
   for(const [ws,p] of this.people){
    const seat=list.indexOf(p);
-   ws.serializeAttachment({partyMember:true,member:members[seat],rules:this.rules});
+   ws.serializeAttachment({partyMember:true,member:{...members[seat],allowed:p.allowed},rules:this.rules});
    this.send(ws,JSON.stringify({type:'room',code:this.code,seat,members,rules:this.rules,running:!!this.running}))
   }
  }
@@ -40,7 +40,7 @@ class PartyRoom{
   if(this.running||this.people.size>=4)return new Response('Full or playing',{status:409});
   const [client,server]=Object.values(new WebSocketPair());this.ctx.acceptWebSocket(server);
   const u=new URL(req.url),id=Number(u.searchParams.get('fighter'));
-  this.resetReady();this.people.set(server,{label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
+  this.resetReady();this.people.set(server,{allowed:u.searchParams.has('allowed')?JSON.parse(u.searchParams.get('allowed')):null,label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
   this.broadcast();return new Response(null,{status:101,webSocket:client})
  }
  message(ws,raw){
@@ -57,7 +57,7 @@ class PartyRoom{
    }
    return
   }
-  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]){this.resetReady();p.type=data.id;this.broadcast();return}
+  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||!HIDDEN_FIGHTERS.some(h=>h.id===data.id)||p.allowed.includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
   if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
@@ -91,7 +91,7 @@ class PartyRoom{
   for(const v of inputs){v.pulses=[];if(v.twin)v.twin.pulses=[]}
   step(m,inputs);
   if(m.over||m.frame%3!==1){
-   const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:arenaText(m.lastEvent),players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
+   const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:this.people.values().next().value?.allowed?m.lastEvent:arenaText(m.lastEvent),players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
     (key,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v);
    for(const ws of this.people.keys())this.send(ws,payload)
   }

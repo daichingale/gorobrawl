@@ -15,7 +15,10 @@
       "/arena/health",
       "/arena/account",
       "/arena/party",
-      "/arena/raid"
+      "/arena/raid",
+      "/goro/room",
+      "/goro/party",
+      "/goro/raid"
     ]
   },
   "durable_objects": {

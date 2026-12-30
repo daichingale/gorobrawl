@@ -56,6 +56,18 @@ export async function accountAction(ctx,req){
  if(action==='create'){if(p)return reply({error:'既に登録済み'},409);p={name:cleanName(v.name)||'PLAYER',title:'',stats:stats(),unlocked:[],recent:[]};await tx.put('profile',p);return reply(view(p))}
  if(!p)return reply({error:'ログインキーが見つかりません'},404);
  p.stats={...stats(),...p.stats}; // migrate old profiles without resetting existing counters
+ // One-use grants keep durable login keys out of WebSocket URLs.
+ if(action==='pass'||action==='redeem'){
+  const now=Date.now(),passes=(await tx.get('passes')||[]).filter(t=>t.until>now);
+  if(action==='pass'){
+   const pass=crypto.randomUUID();
+   await tx.put('passes',[...passes.slice(-3),{pass,until:now+30000}]);
+   return reply({pass})
+  }
+  if(!passes.some(t=>t.pass===v.token))return reply({error:'期限切れ'},403);
+  await tx.put('passes',passes.filter(t=>t.pass!==v.token));
+  return reply({unlocked:p.unlocked})
+ }
  if(action==='get')return reply(view(p));
  if(action==='title'){const title=typeof v.title==='string'?v.title:'';if(title&&!view(p).achievements.some(a=>a.id===title&&a.unlocked))return reply({error:'未取得の称号です'},403);p.title=title}
  else if(action==='practice'){// Local practice progression is intentionally separate from verified online statistics.
