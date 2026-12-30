@@ -344,3 +344,27 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  assert(!/語録|未解放|隠しキャラ|INM|KEV/.test(JSON.stringify(titles)));
  pass('Arena P3/P4 hosts, CPU levels, saved labels, snapshots and localized profile with user names preserved');
 }
+
+{
+ const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+ const code=last(host,'room').room.code,room=arenaEnv.ROOMS.objects.get('arena:'+code).instance;
+ const guest=(await worker.fetch(arenaReq('?code='+code),arenaEnv)).webSocket;
+ const bot=(seat,action='add')=>send(room,host,{type:'bot',seat,action,fighter:seat+1});
+ const start=()=>send(room,guest,{type:'start',ready:true});
+ await bot(0);await start();assert(!room.running());
+ await bot(1);await send(room,guest,{type:'zone',zone:'lounge'});
+ await send(room,guest,{type:'start',ready:false});assert(!room.running());
+ await start();room.stopTimer();assert(room.running());assert.equal(last(guest,'snapshot').match.players.length,2);
+ const id=room.matchId;await send(room,host,{type:'start'});assert.equal(room.matchId,id);
+ room.finish(1,'test');assert(!room.running());
+ await send(room,host,{type:'rules',multi:true});await start();assert(!room.running());
+ await bot(2);await start();room.stopTimer();assert.equal(room.match.players.length,3);room.finish(2,'test');
+ await bot(3);await send(room,guest,{type:'queue',fighter:4});
+ await start();room.stopTimer();assert(last(guest,'spectateStart'));assert.equal(room.waiting().length,1);
+ assert.equal(last(guest,'snapshot').match.players.length,4);
+ room.match.count=0;room.last-=40;room.tick();assert(room.match.frame>0);room.finish(1,'test');
+ await bot(3,'remove');assert.equal(room.seats[3].fighter,4);
+ await send(room,host,{type:'start'});assert(!room.running());
+ await start();room.stopTimer();assert(room.running());room.finish(3,'test');
+ pass('Any member starts CPU-only bouts, only the sole human fighter starts a mixed CPU bout');
+}
