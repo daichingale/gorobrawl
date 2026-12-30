@@ -11,12 +11,7 @@ import {applyArenaPresentation,applyArenaAtmosphere} from './arena-presentation.
 import {createExpeditionKernel} from '../src/expedition.mjs';
 import {setupExpedition} from './expedition-client.mjs';
 // Standalone public edition generated from the same battle engine.
-const names=Object.freeze({
- HAM:'疾風',TEM:'火乃',TKH:'玄武',KEV:'晶',TNK:'金剛',AOB:'浮月',YOD:'獣牙',AMA:'光莉',MNM:'紫苑',KZ:'蒼羽',
- OKD:'灯狐',IKS:'三雲',INM:'飛燕',GNI:'響',KRS:'烈拳',MMN:'風凪',YOM:'影丸',CHA:'紅蓮',
- GMD:'双葉',MKG:'双葉',NMD:'焔',BHI:'焔',YMR:'遺月',OSG:'遺月',OMA:'月刃',KKK:'月刃',
- CYO:'轟',NKY:'轟',AOS:'誓',OMY:'誓',OSY:'鉱太',ASI:'鉱太'
-});
+import {names} from '../src/arena-names.mjs';
 import {lore} from './arena-lore.mjs';
 // Shared server engine accepts distinct twin axes, with legacy/shared input as fallback.
 export function independentTwinEngine(source){
@@ -27,6 +22,9 @@ export function independentTwinEngine(source){
 export function makeArena(original,{online=true}={}){
  let h=applyClassicArt(expandedArenaArt(expandedArenaEngine(independentTwinEngine(original))));
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
+ // Translate the source roster before deriving alternate forms and training helpers.
+ h=h.replace(/(\bname['"]?:['"])([A-Z]{2,3})(['"])/g,(_,start,key,end)=>start+(names[key]||key)+end);
+ replace('INMは最大2回','飛燕は最大2回');
  replace(/<title>.*?<\/title>/,'<title>BRAWL ARENA — 対戦アクション</title>');
  replace(/<header><div class="brand">.*?<\/header>/,'<header><div class="brand">BRAWL <em>ARENA</em></div><div class="version">2.0 · 永夜の巡礼</div></header>');
  replace('身内語録 × 対戦アクション','対戦アクション');

@@ -4,9 +4,9 @@ function partyMatch(s){
  const base=m.stage.platforms[0];
  if(s.mode!=='online')m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
- m.players=s.seats.map(({type,team,bot,label},i)=>{
+ m.players=s.seats.map(({type,team,bot,label,level},i)=>{
   const pl=m.stage.platforms[0],x=pl.x+pl.w*[.14,.86,.38,.62][i],p=fighter(i,type,x,pl.y,s.stocks??3);
-  Object.assign(p,{team:s.party==='team'?team:i,bot,label,score:0,spawnX:x,face:x<480?1:-1});
+  Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<480?1:-1});
   if(p.twin)p.twin.face=p.face;
   return p
  });
@@ -80,7 +80,7 @@ function partyEnd(m){
 }
 function partyBot(m,p){
  if(p.dead)return blank();
- const o=closest(m,p),input=cpu(m,p,o,2);
+ const o=closest(m,p),input=cpu(m,p,o,p.level??2);
  const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
  if(target&&p.ground&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
   input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false

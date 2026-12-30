@@ -1,3 +1,4 @@
+import {arenaText} from './arena-names.mjs';
 import {newMatch,step,blank,FIGHTERS} from './engine.mjs';
 const keys=['jump','attack','heavy','special','grab','guard'];
 const axis=x=>Number.isFinite(x)?Math.min(1,Math.max(-1,x)):0;
@@ -90,7 +91,7 @@ class PartyRoom{
   for(const v of inputs){v.pulses=[];if(v.twin)v.twin.pulses=[]}
   step(m,inputs);
   if(m.over||m.frame%3!==1){
-   const payload=JSON.stringify({type:'frame',state:{...m,players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
+   const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:arenaText(m.lastEvent),players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
     (key,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v);
    for(const ws of this.people.keys())this.send(ws,payload)
   }

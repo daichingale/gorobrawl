@@ -293,3 +293,42 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  await action(2,'start');await action(4,'watch');assert(!room.seats[0].ready);assert.deepEqual(ids(),[2,1]);
  pass('Unanimous start, cancellation, 3/4-player rings, FIFO rotation, fixed seats, disconnect and duel fallback');
 }
+
+{
+ const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+ const code=last(host,'room').room.code;
+ const other=(await worker.fetch(arenaReq('?code='+code),arenaEnv)).webSocket;
+ const {instance:room,ctx}=arenaEnv.ROOMS.objects.get('arena:'+code);
+ const bot=(seat,fighter,level=2,actor=host)=>send(room,actor,{type:'bot',action:fighter==null?'remove':'add',seat,fighter,level,levelVersion:2});
+ await bot(2,12);assert.equal(room.seats.length,2);
+ await send(room,host,{type:'rules',multi:true});
+ await bot(3,3,3,other);assert.equal(room.seats[3],null);
+ await send(room,host,{type:'seat',seat:0,fighter:6});
+ await send(room,host,{type:'profile',name:'KEV'});
+ await bot(1,18);await bot(2,12,1);await bot(3,3,4);
+ assert.deepEqual(room.roomState().seats.map(s=>s.label),['KEV','CPU 双葉','CPU 飛燕','CPU 晶']);
+ await send(room,host,{type:'start'});room.stopTimer();assert(room.running());
+ assert.deepEqual(room.match.players.slice(1).map(p=>p.level),[2,1,4]);
+ room.match.count=0;
+ for(let i=0;i<40;i++){room.last-=40;room.tick();assert(room.running())}
+ room.match.lastEvent='YOD / 獣装形態';room.snapshot();
+ const snap=last(host,'snapshot').match;
+ assert.equal(snap.lastEvent,'獣牙 / 獣装形態');
+ assert.equal(snap.s.names[0],'KEV');
+ assert.deepEqual(snap.players.map(p=>p.f.name),['獣牙','双葉','飛燕','晶']);
+ assert(!snap.players[1].f.desc.includes('ガニメデ'));
+ room.finish(2,'test');
+ const meta=await ctx.storage.get('meta');
+ meta.bots[1].label='CPU INM';meta.bots[2].label='CPU KEV';
+ const old=new CTX();await old.storage.put('meta',meta);
+ const loaded=new GameRoom(old,arenaEnv);await old.ready;
+ assert.deepEqual(loaded.seats.slice(2).map(s=>s.label),['CPU 飛燕','CPU 晶']);
+ await bot(2);await bot(3);assert.deepEqual(room.seats.slice(2),[null,null]);
+ const res=await worker.fetch(new Request('https://example.workers.dev/arena/account',{method:'POST',headers:{Origin:arenaEnv.PAGES_ORIGIN},body:JSON.stringify({action:'create',name:'INM'})}),arenaEnv);
+ const profile=await res.json();assert.equal(profile.name,'INM');
+ const titles=profile.achievements;
+ assert.equal(titles.find(a=>a.id==='fighter-12-1').title,'飛燕の使い手');
+ assert.equal(titles.find(a=>a.id==='fighter-3-5').title,'晶の継承者');
+ assert(!/語録|未解放|隠しキャラ|INM|KEV/.test(JSON.stringify(titles)));
+ pass('Arena P3/P4 hosts, CPU levels, saved labels, snapshots and localized profile with user names preserved');
+}

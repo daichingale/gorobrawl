@@ -1,3 +1,4 @@
+import {arenaText} from './arena-names.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 export const newLoginKey=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -40,12 +41,16 @@ const catalog=[
  ...STAGES.map((s,i)=>({id:'stage-'+i,title:s.name+'の守護者',desc:s.name+'で対人戦3勝',group:'ステージ',target:3,stat:'stage:'+i}))
 ];
 for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const tier=pool?catalog.filter(b=>b.group===a.group).indexOf(a):0;a.lore=pool?pool[tier%pool.length]:family==='fighter'?(a.target===1?FIGHTERS[+a.id.split('-')[1]].name+'の刃には、まだ語られぬ記憶が宿る。':FIGHTERS[+a.id.split('-')[1]].name+'の名を受け継ぐ者は、その記憶よりも深い傷を負う。'):['城壁に残された紋章は、屋根を踏む者を見ていた。','灰の庭には、焼け落ちぬ誓いがある。','月は聖域の守護者だけに、真夜中の道を示した。','鉄の砂漠で足跡を残すこと、それは小さな奇跡だ。','凍った橋には、帰らぬ旅人の息が眠る。','紫の霧は、守護者の名も秘めている。'][+a.id.split('-')[1]]}
+const arenaCatalog=catalog.filter(a=>a.stat!=='unlockCount').map(a=>({
+ ...a,title:arenaText(a.title),desc:arenaText(a.desc),lore:arenaText(a.lore)
+}));
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
 function count(p,stat){if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
-function view(p){let achievements=catalog.map(a=>{const mystery=a.stat.startsWith('fighter:')&&HIDDEN_FIGHTERS.some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...p.stats,totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
+function profileView(p,arena){let achievements=(arena?arenaCatalog:catalog).map(a=>{const mystery=!arena&&a.stat.startsWith('fighter:')&&HIDDEN_FIGHTERS.some(h=>h.id===+a.stat.slice(8))&&!p.unlocked.includes(+a.stat.slice(8));return {...a,...(mystery?{title:'？？？の称号',desc:'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...p.stats,totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 export async function accountAction(ctx,req){
  const action=new URL(req.url).pathname.slice('/account/'.length);let v;try{v=await req.json()}catch{return reply({error:'無効なリクエスト'},400)}
+ const view=p=>profileView(p,v.arena===true);
  return ctx.storage.transaction(async tx=>{
  let p=await tx.get('profile');
  if(action==='create'){if(p)return reply({error:'既に登録済み'},409);p={name:cleanName(v.name)||'PLAYER',title:'',stats:stats(),unlocked:[],recent:[]};await tx.put('profile',p);return reply(view(p))}

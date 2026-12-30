@@ -166,3 +166,12 @@ specialBtn.handlers.pointerdown[0](pointer(511,42,42));
 specialBtn.handlers.pointerup[0](pointer(511,42,42));holdTimers.shift()();
 assert(!vm.runInContext('touch.special',context));
 console.log('PASS sustained touch and cancelled timer isolation');
+{
+ const markup=fs.readFileSync(process.argv[2],'utf8').split('<script>')[0];
+ assert(markup.includes('飛燕は最大2回'));
+ const ids=vm.runInContext('Object.keys(arenaNames)',context);
+ assert(!new RegExp('\\b('+ids.join('|')+'|GOROBRAWL)\\b|語録|ネス窓|特おま','i').test(markup.replace(/<style>[\s\S]*?<\/style>/g,'')));
+ assert(E.FIGHTERS.every(f=>!ids.includes(f.name)));
+ for(let i=0;i<4;i++)assert.equal(typeof IDs['bot'+i].onclick,'function');
+ console.log('PASS localized Arena help, roster and four CPU controls');
+}
