@@ -46,8 +46,9 @@ function openArenaOnlinePicker(target){
  FIGHTERS.forEach((f,i)=>{
   const card=document.createElement('button');card.type='button';card.className='arena-picker-card';card.dataset.fighter=String(i);
   card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);card.disabled=!!select.options?.[i]?.disabled;
-  const art=document.createElement('img');art.width=130;art.height=120;art.alt='';art.draggable=false;
-  if(!card.disabled){
+  const art=document.createElement(f.regalia?"canvas":"img");art.width=130;art.height=120;art.alt='';art.draggable=false;
+  if(f.regalia)lobbyAvatarPaint(art,i,1,true);
+  else if(!card.disabled){
    const color=typeof wardrobe==='undefined'?0:wardrobe.get(i);
    let entry=portraits.get(i);
    if(entry?.color!==color){
@@ -118,7 +119,7 @@ body:has(#arenaOnlinePicker[open]){overflow:hidden}
 #arenaOnlinePickerClose{min-width:37px;min-height:37px;padding:4px;border:1px solid #6b5d48;border-radius:3px;color:#e5d7be;background:#1a2125;font-size:20px;line-height:1}
 .arena-picker-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:12px;touch-action:pan-y pinch-zoom}
 #arenaOnlinePicker .arena-picker-card{position:relative;display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:3px;min-width:0;border:1px solid #4e5045;background:linear-gradient(140deg,#272f33,#1b2024);border-radius:3px;padding:4px 4px 7px;touch-action:pan-y pinch-zoom;overflow:hidden;white-space:normal}
-#arenaOnlinePicker .arena-picker-card img{position:relative;display:block;flex:none;width:100%;aspect-ratio:1.12;height:auto;object-fit:contain;background:radial-gradient(ellipse,#4b555b66,transparent 75%),#171e23;pointer-events:none}
+#arenaOnlinePicker .arena-picker-card :is(img,canvas){position:relative;display:block;flex:none;width:100%;aspect-ratio:1.12;height:auto;object-fit:contain;background:radial-gradient(ellipse,#4b555b66,transparent 75%),#171e23;pointer-events:none}
 #arenaOnlinePicker .arena-picker-card strong{padding:0 3px;font-size:16px;line-height:1.2;color:#ede3d1}
 #arenaOnlinePicker .arena-picker-card small{padding:0 3px;color:#b8b3a8;font-size:10px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
 #arenaOnlinePicker .arena-picker-card[aria-pressed=true]{border-color:#e2bd79;background:linear-gradient(140deg,#3d392c,#292c2b);box-shadow:inset 0 0 0 1px #d8b675}

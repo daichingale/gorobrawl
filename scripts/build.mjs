@@ -1,3 +1,4 @@
+import {royalClient} from './royal-roster.mjs';
 import {combatAudio} from './combat-audio.mjs';
 import {menuAudio} from "./menu-audio.mjs";
 import {choiceUI} from "./choice-ui.mjs";
@@ -63,7 +64,7 @@ const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness'
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
  .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
-fs.writeFileSync('public/_headers','/audio/*\n  Access-Control-Allow-Origin: *\n/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
+fs.writeFileSync('public/_headers','/eldias/*\n  Access-Control-Allow-Origin: *\n/audio/*\n  Access-Control-Allow-Origin: *\n/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
  .replace('function victoryTheme(', 'const storyChallengerTheme="'+challengerTheme+'";const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
@@ -101,7 +102,7 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 for(const file of editions){
  const ness=file.includes('/ness/');
- const page=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
+ const page=royalClient(menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness))));
  fs.writeFileSync(file,combatAudio(page,ness));
 }
 const digest=createHash('sha256');

@@ -4,9 +4,9 @@ import {lore} from '../scripts/arena-lore.mjs';
 import {memories,storyReel} from '../scripts/ending.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes}=createExpeditionKernel({});
-assert.equal(foes.length,36);
+assert.equal(foes.length,39);
 assert.equal(memories.length,foes.length);
-for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,36);
+for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,39);
 for(const [i,[name,rival]] of foes.entries()){
  const roll=storyReel(name,rival,lore[name],memories[i]);
  assert.equal(roll[0][0],0);
@@ -25,4 +25,4 @@ for(const i of [...foes.keys(),'world']){
  assert.equal(data.toString('ascii',8,12),'WEBP');
  assert.ok(data.length<400000);
 }
-console.log('PASS 36 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');
+console.log('PASS 39 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');

@@ -1,0 +1,84 @@
+import {royalPlayerArt,drawRoyalBolt} from './royal-player.mjs';
+// Permanent network slots are independent of the order in which the local
+// player earned them. Never register these portraits as regular challengers.
+export function createRoyalRoster(fighters,prefix){
+ const base=[],extra=[],writers=[],wins=[],shown=[];
+ fighters.forEach((f,i)=>(f.regalia?extra:base).push(i));
+ function read(i,d){
+  try{
+   const suffix=i+'.'+d;
+   if(localStorage.getItem(prefix+suffix)==='1')return true;
+   // A best score is written only on the last chapter (before the credits).
+   const best=Number(localStorage.getItem('story.best.'+location.pathname+'.'+suffix));
+   return Number.isFinite(best)&&best>0
+  }catch{return false}
+ }
+ function refresh(){
+  const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
+   base.every(i=>wins[i].easy||wins[i].normal||wins[i].hard)];
+  for(const i of extra){
+   if(!eligible[fighters[i].regalia]||shown.includes(i))continue;
+   shown.push(i);
+   for(const write of writers)write(fighters[i],i)
+  }
+ }
+ function scan(){
+  for(const i of [...base,...extra]){
+   const w=wins[i]??={};
+   for(const d of ['easy','normal','hard'])w[d]||=read(i,d)
+  }
+  refresh()
+ }
+ scan();
+ function clear(i,d){
+  if(!wins[i]||!['easy','normal','hard'].includes(d))return;
+  wins[i][d]=true;
+  try{localStorage.setItem(prefix+i+'.'+d,'1')}catch{}
+  refresh()
+ }
+ function register(write){writers.push(write);each(write)}
+ function each(write){for(const i of [...base,...shown])write(fighters[i],i)}
+ function visible(i){return base.includes(i)||shown.includes(i)}
+ function slot(i){return i<base.length?i:base.length+shown.indexOf(i)}
+ function option(select,i){return select.options?.[slot(i)]}
+ function random(){return base[Math.floor(Math.random()*base.length)]}
+ return {register,each,clear,visible,slot,option,random,scan,
+  get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
+  get count(){return base.length+shown.length}}
+}
+
+export function royalClient(html){
+ const prefix=html.match(/record=localStorage.getItem\('([^']+\.story\.)'/)?.[1];
+ if(!prefix)throw Error('Story record key missing');
+ let h=html;
+ function patch(from,to){
+  if(!h.includes(from))throw Error('Royal roster marker: '+from);
+  h=h.replace(from,()=>to)
+ }
+ patch('function brawlDisplayName(f){',createRoyalRoster.toString()+'\nconst royalRoster=createRoyalRoster(FIGHTERS,'+JSON.stringify(prefix)+');\nfunction brawlDisplayName(f){');
+ // Register the permanent UI elements once. Reusable pickers rebuild on entry.
+ h=h.replaceAll(/FIGHTERS\.forEach\(\(f,i\)=>\{(?=let b=document.createElement\('button'\)|(?:let|const) o=document.createElement\('option'\))/g,'royalRoster.register((f,i)=>{');
+ if(h.split('royalRoster.register(').length!==6)throw Error('Unexpected fighter selector count');
+ patch("b.className='fighter';","b.className='fighter';b.dataset.slot=String(i);");
+ patch("forEach((b,i)=>{let locked=!unlockedFighter(i);","forEach((b,i)=>{i=Number(b.dataset.slot??i);let locked=!unlockedFighter(i);");
+ patch("forEach((b,j)=>{b.classList.toggle('active',i===j);","forEach((b,j)=>{j=Number(b.dataset.slot??j);b.classList.toggle('active',i===j);");
+ patch('function unlockedFighter(id){','function unlockedFighter(id){if(!royalRoster.visible(id))return false;');
+ patch('n>=0&&n<FIGHTERS.length?n:null','n>=0&&n<FIGHTERS.length&&royalRoster.visible(n)?n:null');
+ patch("String(i+1).padStart(2,'0')+' / '+FIGHTERS.length","String(royalRoster.slot(i)+1).padStart(2,'0')+' / '+royalRoster.count");
+ patch('FIGHTERS.forEach((f,i)=>{\n  const card=', 'royalRoster.each((f,i)=>{\n  const card=');
+ patch('FIGHTERS.forEach((f,id)=>{\n   ', 'royalRoster.each((f,id)=>{\n   ');
+ patch("const select=$(target);if(select.disabled", "const select=$(target);if(!royalRoster.visible(i)||select.disabled");
+ patch("$('roster').children?.[i]", "$('roster').children?.[royalRoster.slot(i)]");
+ h=h.replaceAll('select.options?.[i]?.disabled','royalRoster.option(select,i)?.disabled')
+  .replace('Math.floor(Math.random()*FIGHTERS.length)','royalRoster.random()')
+  .replace("function roomAllowed(i){return ","function roomAllowed(i){if(!royalRoster.visible(i))return false;return ")
+  .replace("+' / '+FIGHTERS.length+'　対戦 '","+' / '+royalRoster.count+'　対戦 '");
+ patch("if(b.a.wingReturn){c.save();",`if(b.a.moonRing||b.a.royalFan){drawRoyalBolt(c,b);continue}
+ if(b.a.wingReturn){c.save();`);
+ patch("if(z.style==='cart'){mountFX", "if(z.a?.moonRing||z.a?.royalFan){drawRoyalBolt(c,z);continue}if(z.style==='cart'){mountFX");
+ const media=html.includes("tokuoma.brawl.arena.story.")?"https://gorobrawl.trombonedaidai.workers.dev/eldias/":"/eldias/";
+ const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
+ patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
+ patch(avatar,drawRoyalBolt.toString()+"\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+");\n"+avatar+"if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
+ return h
+}

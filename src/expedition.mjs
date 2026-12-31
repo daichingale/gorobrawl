@@ -36,7 +36,10 @@ export function createExpeditionKernel(E){
  ['小麦','穀倉の鼠喰い','穀倉の鼠喰いとの決着をつけ、朝を取り戻す。','rush'],
  ['歯車','無心の歯車卿','無心の歯車卿との決着をつけ、朝を取り戻す。','slam'],
  ['翠助','翠角の略奪王','翠角の略奪王との決着をつけ、朝を取り戻す。','fire'],
- ['燐','獄炎の序列侯','獄炎の序列侯との決着をつけ、朝を取り戻す。','fire']];
+ ['燐','獄炎の序列侯','獄炎の序列侯との決着をつけ、朝を取り戻す。','fire'],
+ ['エルディアス','銀鏡の近衛長','銀鏡の近衛長は、かつて王が下した最後の命令を守り続けている。','rush'],
+ ['エルディアス・獣','鎖狩りの猟師','鎖狩りの猟師の腰に、幼い日に失くした鈴が揺れる。','fire'],
+ ['エルディアス・異形','欠月の巫女','欠月の巫女が、王の名を覚えている最後の星を消そうとしていた。','rain']];
  const king='永夜王・エルディアス',raid='第七鐘の王骸';
  const forms=[['人型・空席の王','knight',300,54],['獣型・飢えた王','beast',420,73],['異形・永夜の化身','abyss',600,110]];
  const names=foes.map(f=>f[0]),validFighter=n=>Number.isInteger(n)&&n>=0&&n<names.length;
@@ -89,7 +92,7 @@ export function createExpeditionKernel(E){
   fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
  }
  // Story routes stay fixed through retries. Boss chapters retain their save and award IDs.
- function route(hero,available=names.map((_,i)=>i),random=Math.random){
+ function route(hero,available=names.slice(0,36).map((_,i)=>i),random=Math.random){
   function sample(source,count){
    const pool=[...new Set(source)],result=[];
    while(result.length<count&&pool.length)result.push(pool.splice(Math.floor(random()*pool.length),1)[0]);

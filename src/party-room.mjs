@@ -68,14 +68,14 @@ class PartyRoom{
     stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){
-   p.outfit=typeof data.outfits==='string'&&/^[0-7]{36}$/.test(data.outfits)?Number(data.outfits[p.type]):0;
+   p.outfit=typeof data.outfits==='string'&&/^[0-7]{36,39}$/.test(data.outfits)?Number(data.outfits[p.type]||0):0;
    p.ready=data.ready!==false;
    if(![...this.people.values()].every(v=>v.ready)){this.broadcast();return}
    this.resetReady();this.broadcast();
    const seats=[...this.people.values()].map(({label,type,team},i)=>({label,type,team}));
    while(seats.length<this.rules.size){
     const team=Number(seats.filter(p=>p.team===0).length>seats.length/2);
-    seats.push({type:Math.floor(Math.random()*(this.ness?6:FIGHTERS.length)),team,bot:true,label:'CPU'})
+    seats.push({type:Math.floor(Math.random()*(this.ness?6:FIGHTERS.filter(f=>!f.regalia).length)),team,bot:true,label:'CPU'})
    }
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return

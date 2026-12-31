@@ -74,7 +74,7 @@ function createMixer(url,cues){
   amp.gain.value=vol*level*(preview?1:1/Math.sqrt(1+active.size*.26));
   let tail=source.connect(amp);
   // Give the final form more chest resonance without stretching Japanese syllables.
-  if(actor==='king'&&royal?.form===2&&key.startsWith('king')&&sound.createBiquadFilter){
+  if((actor==='abyssPlayer'||actor==='king'&&royal?.form===2)&&key.startsWith('king')&&sound.createBiquadFilter){
    const body=sound.createBiquadFilter();
    body.type='lowshelf';body.frequency.value=190;body.gain.value=2.8;
    tail=tail.connect(body)
@@ -100,7 +100,8 @@ function createMixer(url,cues){
  const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast'.split(' ');
  const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31]);
  function cry(id,x,damage,big){
-  const bank=voices[id]||'mn';
+  if(id===36||id===38){play(damage?'kingB4':big?'king2':'king1',x,.88,1,id===38?'abyssPlayer':'kingPlayer');return}
+  const bank=id===37?'beast':id===36||id===38?'ml':voices[id]||'mn';
   if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
   const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
   play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
@@ -129,6 +130,9 @@ function createMixer(url,cues){
   let name=a.projectile?(mech?'mech2':id===7?'canon':next(['gun0','gun1','gun2'])):
    mech?next(['mech1','mech3','mech0']):blade?(big?'cleave':id===25||id===27?'claw':next(['steel0','steel1','steel3','steel2'])):
    big?'fist5':next(['fist1','fist0','fist2']);
+  if(id===36)name=a.projectile?'steel4':big?'cleave':'steel1';
+  if(id===37)name=a.projectile?'boom0':a.radial?'roar':'claw';
+  if(id===38&&skill)name=a.mound?'break':a.dropSlam?'boom2':'punch';
   if(a.kind==='grab')name='fist1';
   if(['trap','set','build','mirror'].includes(a.action))name='mech0';
   if(a.beam)name='canon';

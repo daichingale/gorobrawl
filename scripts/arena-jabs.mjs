@@ -7,7 +7,7 @@ const strings={
  flameform:'拳拳蹴拳昇',relic:'打払',limitblade:'斬昇',threshold:'*拳打拳打払',
  oath:'打昇',harvest:'打払',cat:'*爪爪払爪昇',parrot:'*突突蹴',tiger:'爪拳蹴',
  bear:'拳昇',anteater:'突払',sloth:'打昇',weasel:'*爪払爪蹴',mouse:'*拳打拳蹴',
- automaton:'*拳拳打拳蹴',goblin:'打打払',demon:'爪爪昇'
+ automaton:'*拳拳打拳蹴',goblin:'打打払',demon:'爪爪昇',crown:'斬突昇',trilion:'*爪爪払昇',nightfall:'拳払'
 };
 const strikes={拳:'パンチ',蹴:'回し蹴り',突:'突き',昇:'突き上げ',斬:'斬り下ろし',払:'横払い',打:'打撃',爪:'爪撃'};
 function lightMove(p,a,index=0){

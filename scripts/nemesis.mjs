@@ -18,7 +18,8 @@ export function nemesisArt(){
  ['c1f5ff','345778','ice','bear','mace'],['c9ed61','4b5434','insect','bug','wand'],
  ['b9dd80','474431','tree','bark','axe'],['aee7d2','22475d','gust','hat','scythe'],
  ['ebd7a3','524432','serpent','snake','fork'],['ffe09a','57402e','gear','cage','key'],
- ['96df54','285343','sack','goblin','club'],['ff6348','571831','demon','oni','trident']
+ ['96df54','285343','sack','goblin','club'],['ff6348','571831','demon','oni','trident'],
+ ['ddf4ff','283147','tower','helm','great'],['ffaa45','522518','chain','wolf','hook'],['e2d5ff','382957','lunar','veil','moon']
  ];
  return function draw(c,b,t,gate){
   const [tint,dye,body,head,arm]=gate?['f4cd80','293c5e','gate','keep','halberd']:designs[b.variant];

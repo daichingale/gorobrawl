@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {newMatch,step,blank,applyHit} from '../src/engine.mjs';
 import {seals,crestArt} from '../scripts/arena-crests.mjs';
-assert.equal(new Set(seals.map((s,i)=>crestArt(i)[1])).size,36);
-assert.equal(new Set(seals.map(s=>s[0])).size,36);
+assert.equal(new Set(seals.map((s,i)=>crestArt(i)[1])).size,39);
+assert.equal(new Set(seals.map(s=>s[0])).size,39);
 const init=(id,y=1)=>{
  const m=newMatch({mode:'online',arena:true,p1:id,p2:0,stage:3,stocks:3});m.count=0;
  const [p,o]=m.players;p.inv=o.inv=0;p.x=350;o.x=391;
