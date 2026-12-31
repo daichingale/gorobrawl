@@ -964,7 +964,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function closeFinale(complete=false){
   if(!finale)return;
   const {audio,done,timer,reel}=finale;
-  reel?.remove();
+  finale.dispose();reel?.remove();
   finale=null;clearInterval(timer);audio.pause();audio.removeAttribute('src');
   n('expFinale').close();n('expFinale').classList.remove('cinema');
   if(complete)done()
@@ -1010,14 +1010,43 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    seek.value=elapsed;
    set('finalTime',Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0'))
   }
+  // Some hosts return a full 200 response to a byte-range request. On the first
+  // unsupported seek, keep one local, seekable copy until this dialog closes.
+  let loading=false,objectURL=null,attempt=0;
+  const controller=new AbortController();
+  function dispose(){
+   attempt++;controller.abort();
+   if(objectURL)URL.revokeObjectURL(objectURL)
+  }
+  async function localTrack(){
+   loading=true;attempt++;audio.pause();
+   set('finalTitle','再生位置を調整中…');
+   try{
+    const result=await fetch(audio.src,{signal:controller.signal});
+    if(!result.ok)throw Error('soundtrack');
+    const blob=await result.blob();
+    if(controller.signal.aborted)return;
+    objectURL=URL.createObjectURL(blob);
+    audio.src=objectURL;
+    audio.currentTime=elapsed;
+    set('finalTitle',raid?'第七鐘の帰還':'八つの景色、ひとつの朝')
+   }catch{
+    if(controller.signal.aborted)return;
+    blocked=true;set('finalTitle','音声を読み込めないため字幕で進行中')
+   }
+   loading=false;
+   if(!paused)play()
+  }
   function play(){
    paused=false;lastTick=performance.now();set('finalPause','一時停止');
-   if(!blocked)audio.play().catch(()=>{if(finale?.audio===audio&&!paused){blocked=true;set('finalTitle','音声を再生できないため字幕で進行中')}})
+   if(loading)return;
+   const active=++attempt;
+   if(!blocked)audio.play().catch(()=>{if(active===attempt&&finale?.audio===audio&&!paused){blocked=true;set('finalTitle','音声を再生できないため字幕で進行中')}})
   }
   function tick(){
    if(finale?.audio!==audio)return;
    const now=performance.now();
-   if(!paused){
+   if(!paused&&!loading){
     if(blocked||audio.error)elapsed+=(now-lastTick)/1000;
     else elapsed=audio.currentTime;
     paint();
@@ -1029,10 +1058,18 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    if(paused){play();return}
    paused=true;audio.pause();set('finalPause','再生')
   };
-  seek.oninput=()=>{elapsed=+seek.value;if(!blocked)audio.currentTime=elapsed;paint()};
+  seek.oninput=()=>{
+   elapsed=+seek.value;paint();
+   if(blocked||loading)return;
+   const ranges=audio.seekable;
+   if(!objectURL&&ranges&&(!ranges.length||ranges.end(ranges.length-1)+.1<elapsed)){
+    localTrack();return
+   }
+   audio.currentTime=elapsed
+  };
   n('finalSkip').onclick=()=>closeFinale(true);
   dlg.oncancel=e=>{e.preventDefault();closeFinale(true)};
-  finale={audio,done,reel,timer:setInterval(tick,raid||quiet.matches?100:40)};
+  finale={audio,done,reel,dispose,timer:setInterval(tick,raid||quiet.matches?100:40)};
   dlg.showModal();paint();play()
  }
  function afterWin(s){
