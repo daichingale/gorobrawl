@@ -66,3 +66,46 @@ for(const id of [36,37,38]){
 }
 assert.equal(labels.size,12);
 console.log('PASS 12 playable specials, three recoveries, returning sword, fire fan and landing quake');
+
+function bout(id=36,d=40){
+ const m=newMatch({mode:'online',arena:true,p1:id,p2:0,stage:3,stocks:3,seed:6});m.count=0;
+ const [p,o]=m.players;p.inv=o.inv=0;p.x=400;o.x=p.x+d;
+ const run=(n,first={},second={})=>{while(n-->0)step(m,[{...blank(),...first},{...blank(),...second}])};
+ run(1);return {m,p,o,run}
+}
+const down={special:true,y:1};
+for(const [j,[x,y]] of [[0,-1],[1,0],[0,1],[-1,0]].entries()){
+ const {p,run,o}=bout(36,90);
+ run(19,down);assert(p.attack.wheel);run(6,{special:true,x,y});
+ assert.equal(p.attack.choice,j+1);run(1);assert.equal(p.blade,j+1);assert(!p.attack);
+ run(1,{special:true});
+ assert.equal(p.attack.blade,j+1);
+ if(!j)assert(p.attack.start<8);
+ if(j===1)assert(p.attack.burn&&p.attack.dmg>10);
+ if(j===2){run(13);assert(o.sealed>0)}
+ if(j===3)assert(p.attack.boltRadius>20)
+}
+{
+ const {p,run}=bout();run(25,down);run(1,{guard:true});assert(!p.blade&&!p.attack)
+}
+for(const [id,n] of [[36,5],[37,6],[38,4]]){
+ for(const d of [12,40,62]){
+  const {p,o,run}=bout(id,d);
+  run(1,{special:true,y:-1});run(45);
+  assert.equal(p.stats.hits,n,id+' rise at '+d);
+  assert(o.damage>14&&o.y<p.y)
+ }
+ const {p,o,run}=bout(id);
+ run(1,{}, {attack:true});run(8,{guard:true});
+ assert(o.sealed>0&&p.royalCharge>0&&p.damage===0);
+ const spot=[o.x,o.y];run(16,{}, {jump:true,x:1});assert.deepEqual([o.x,o.y],spot);
+ run(1,{heavy:true});assert(p.attack?.decree&&p.attack.finisher);run(32);assert(o.damage>10)
+}
+{
+ const {p,o,run}=bout();run(1,down);run(5);run(1,{},{attack:true});run(10);
+ assert(o.sealed>0&&o.damage>0&&p.damage===0)
+}
+{
+ const {p,run}=bout();run(5,{attack:true});run(1,{special:true,y:-1});run(48);assert(p.stats.hits>=6)
+}
+console.log('PASS blade wheel, four attributes, guard cancel, seals, enhanced punish, jab cancel and rising strings')

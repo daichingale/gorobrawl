@@ -2,9 +2,9 @@ import {practiceList} from './practice-moves.mjs';
 // Each line follows the move guide: jab string | ground | air | heavy | grab, pummel, forward/back/up/down throws.
 // Underscores are spaces inside English names.
 const book={
- 'エルディアス':'抜剣 穿月 戴冠|白銀払い 暁剣 影縫い 王道|輪舞 明星 残照 月天 断頭|断罪の剣 天蓋割り 二日月|勅命 鍔打ち 追放 帰城 天秤 伏礼',
- 'エルディアス・獣':'一牙 二牙 三爪 咬月|裂爪 天牙 尾払い 牙襲|炎輪 乱牙 逆鱗 望月 落牙|獣王爪 炎柱 地を裂く波|捕食 甘噛み 牙送り 尾返し 突き上げ 噛み伏せ',
- 'エルディアス・異形':'黒拳 無明|夜払い 北辰 影這い 崩落|月蝕 暗星 残骸 天球 流星|虚空崩壊 天蓋の終焉 永夜震|幽閉 烙印 星送り 反転 放逐 地葬',
+ 'エルディアス':'抜剣 穿月 霞払い 星斬り 戴冠|白銀払い 暁剣 影縫い 王道|輪舞 明星 残照 月天 断頭|断罪の剣 天蓋割り 二日月|勅命 鍔打ち 追放 帰城 天秤 伏礼',
+ 'エルディアス・獣':'一牙 二牙 三爪 炎爪 裂陽 咬月|裂爪 天牙 尾払い 牙襲|炎輪 乱牙 逆鱗 望月 落牙|獣王爪 炎柱 地を裂く波|捕食 甘噛み 牙送り 尾返し 突き上げ 噛み伏せ',
+ 'エルディアス・異形':'黒拳 影波 破星 無明|夜払い 北辰 影這い 崩落|月蝕 暗星 残骸 天球 流星|虚空崩壊 天蓋の終焉 永夜震|幽閉 烙印 星送り 反転 放逐 地葬',
  HAM:'袈裟時雨 霞払 蜂針 影裂 天狼|一文字 飛燕 蛇突 早駆|葉隠 空蝉 裏月 風穴 落椿|百鬼夜断 天地開闢 地獄車|蜘蛛糸 寸鉄 追風 裏切 朧昇 土蜘蛛',
  TEM:'火打ち石 狼煙|松明振り 星拾い 火の粉 坂道点火|火の輪 灯送り 置き土産 打上花火 流れ星|大筒一番 星祭り 野火渡り|導火線 火傷 門出 帰り火 空砲 焼き印',
  TKH:'横薙鉄斧 兜割|城壁崩 斧天衝 断根 進軍|鋼鉄旋風 迎撃斧 背面断罪 天蓋破砕 墓標落|王城両断 凱旋門崩落 大陸沈下|鉄枷 鐘打 追放刑 反逆裁判 攻城投石 磔刑',
@@ -96,7 +96,7 @@ function guideRows(i,book,notes=[],list){
   if(tip)explain(tip);
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
-  const damage=a.swings?a.totalDamage.toFixed(1)+'（計'+a.swings+'段）':hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';
+  const damage=a.royalSeries?(a.dmg*(a.active/a.repeatEvery-1+(role==='trilion'?2.45:2.8))).toFixed(1)+'（計'+a.active/a.repeatEvery+'段）':a.swings?a.totalDamage.toFixed(1)+'（計'+a.swings+'段）':hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';
   const angle=hit&&Number.isFinite(a.angle)?deg(a.angle)+(a.angleHigh!=null&&a.angleHigh!==a.angle?'→'+deg(a.angleHigh):''):'—';
   list?.push({group:category,title,input,tip:tip||(/コマンド技/.test(category)?'右向きの入力。左向きでは左右を反転。':category.startsWith('弱 ')?category:''),start:a.start==null?'':a.start+'F',damage:hit?damage:'',flight:hit&&a.flight?FLIGHT[a.flight].name:''});
   const frames=n=>n==null?'—':n+'F';
@@ -128,6 +128,12 @@ function guideRows(i,book,notes=[],list){
     row(names[j],a.label,a)
    });
   }
+  if(base.regalia){
+   heading('王の権能');
+   row('時封','近接ジャストガード',{},'相手の動きを約0.6秒封じる。続く3秒間は王命。次の強打か横必殺を一度強化する。');
+   const ult=move({...p,ground:true,powerMeter:100},'heavy','side',1);
+   row(ult.finisher,'王命中 または ゲージ最大で強打',{},'全方向の強打が奥義に変わる。弱コンボの途中で強打や必殺を押して追撃できる。')
+  }
   heading(prefix+'必殺技');
   function special(dir,state={},note='',command,tip=''){
    const a=move({...p,ground:true,...state},'special',dir,1,command);
@@ -141,7 +147,13 @@ function guideRows(i,book,notes=[],list){
     continue
    }
    const a=special(dir);
-   if(a.counter)row('返刃反撃','カウンター',{},a.label.split('・').pop()+'の成功時に発動。受けた攻撃の威力に7を加えて反撃する。最大23％。');
+   if(a.counter&&role==='crown'){
+    row('鏡の誓約','下必殺・短押し',{},'近接攻撃を返し、相手を約0.6秒止める。');
+    for(const [j,key] of ['↑','→','↓','←'].entries()){
+     const blade=ROYAL_BLADES[j+1];
+     row(blade[0],'下必殺長押し → '+key+' → 離す',{},['発生と硬直を短縮。弱の連撃を強化し月輪も加速。','ダメージと吹っ飛ばしを強化。月輪・横必殺・強打で炎上。','月輪・地上の横弱で凍結。同じ相手には約1.6秒の間隔が必要。','間合いを伸ばし、横必殺の踏み込みと上必殺の上昇力を強化。'][j])
+    }
+   }else if(a.counter)row('返刃反撃','カウンター',{},a.label.split('・').pop()+'の成功時に発動。受けた攻撃の威力に7を加えて反撃する。最大23％。');
    const flying=move({...p,ground:false},'special',dir,1);
    if(flying.label!==a.label||flying.airClamp)special(dir,{ground:false},'空中'+({neutral:'通常',side:'横',down:'下',up:'上'})[dir]+'必殺');
    if(a.pick==='fire'||a.pick==='silver'){

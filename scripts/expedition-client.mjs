@@ -941,6 +941,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    for(const z of m.stage?.platforms.slice(1)||[]){if(resourcePlatform(c,z))continue;c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
   }
   clash(b,t,col);
+  royalEffects({frame:t,stage:{},players:s.players.filter(p=>!p.down).map(p=>({...p,f:p.f||FIGHTERS[p.fighter],attack:p.id!==myId&&p.attack?.wheel?null:p.attack}))},c,0,0);
   }
   set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
   const squad=s.duel?.rule?s.duel.players:null;
