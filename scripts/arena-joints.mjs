@@ -182,7 +182,7 @@ export function sampleRig(p,frame,pose){
  if(q.load){q.offX+=13*q.load;q.offY-=8*q.load}
  if(p.guard||a?.defensive){q.offX=15*q.weight;q.offY=-17*q.weight}
  if(a?.kind==='grab'||p.hold){q.offX=29*q.weight;q.offY=(q.y+31)*.55}
- q.tilt=(pose?.shift||0)/40+q.lean;
+ q.tilt=(pose?.shift||0)/40+q.lean-(p.blockLag>0&&p.guard?p.face*p.recoil*Math.min(1,p.blockLag/6)*.019:0);
  return q
 }
 
