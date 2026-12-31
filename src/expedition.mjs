@@ -65,7 +65,7 @@ export function createExpeditionKernel(E){
  function join(s,v,i){
   const fighter=validFighter(v.fighter)?v.fighter:0;
   const m=E.newMatch({arena:true,mode:'vs',stage:0,stocks:3,p1:fighter,p2:2,seed:37+i});
-  m.count=0;m.left=1e8;const width=s.kind==='raid'?756:540;m.stage.platforms=[{x:480-width/2,y:388,w:width,h:40}];
+  m.count=0;m.left=1e8;const width=s.kind==='raid'?756:540;m.stage.platforms=[{x:480-width/2,y:388,w:width,h:40,main:true}];
   const [p,q]=m.players;
   Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:(s.kind==='raid'?210:290)+78*i,y:388,inv:0,down:false});
   if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
