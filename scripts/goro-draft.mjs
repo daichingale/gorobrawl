@@ -14,7 +14,7 @@ function installDraw(){
    $('stocks').value=String(size||3)
   }else if(normalStocks!==null){$('stocks').value=normalStocks;normalStocks=null}
   $('stocks').disabled=mode==='training'||draft||!!size;
-  $('drawHint').textContent=size?size+'体を出場順に選択。1体1ストック、相手の％はそのまま交代。':draft?'5体から3体を選出。勝者は残りストックを引き継ぎ、各試合の結果画面から次戦を開始します。':local.value==='random'?'毎試合、両者とも解放済みの中から抽選します。':'';
+  $('drawHint').textContent=size?size+'体を出場順に選択。1体1ストック、相手の％はそのまま交代。':draft?'5体から3体を選出。双方が確定したら候補と出場順を公開。勝者の残りストックは次戦に持ち越します。':local.value==='random'?'毎試合、両者とも解放済みの中から抽選します。':'';
   $('drawHint').hidden=!$('drawHint').textContent;
   if(enabled())$('start').textContent=size?'出場順を選ぶ':draft?'5体から選ぶ':'対戦開始';
  }
@@ -62,7 +62,7 @@ function installDraw(){
   remote=false;
   const size=squadSize(local.value),hands=size?[eligible,eligible]:[deal(eligible,5),deal(eligible,5)];
   chooseHand(hands[0],'P1',first=>{
-   const finish=second=>{prepared={size,teams:[first,second]};safeBegin(false)};
+   const finish=second=>{prepared={size,hands,teams:[first,second]};safeBegin(false)};
    if(mode==='cpu')finish(deal(hands[1],size||3));else chooseHand(hands[1],'P2',finish,size)
   },size)
  }
@@ -70,12 +70,12 @@ function installDraw(){
   const pick=prepared;prepared=null;
   if(!pick||s.challenge!=null||!enabled())return newMatch(s);
   if(pick.size)return squadMatch(newMatch,s,pick.teams);
-  if(pick.teams)return draftMatch(newMatch,s,pick.teams);
+  if(pick.teams)return draftMatch(newMatch,s,pick.teams,pick.hands);
   return newMatch({...s,drawRandom:true,p1:pick.pair[0],p2:pick.pair[1]})
  }
  function room(r,host){
   online.value=r.draw||'fixed';online.disabled=!host||r.running||!!r.multi;
-  $('drawRoomHint').textContent=squadSize(r.draw)?'おかわり ／ '+squadSize(r.draw)+'体・1体1ストック':r.draw==='draft'?'特おま ／ 開始を押して5体から3体を選出・各3ストック':r.draw==='random'?'おまかせ ／ 開始時に両者を抽選':'';
+  $('drawRoomHint').textContent=squadSize(r.draw)?'おかわり ／ '+squadSize(r.draw)+'体・1体1ストック':r.draw==='draft'?'特おま ／ 5体から3体を選出。双方の確定後に候補と出場順を公開':r.draw==='random'?'おまかせ ／ 開始時に両者を抽選':'';
   $('drawRoomHint').hidden=!$('drawRoomHint').textContent;
   if(remote&&dlg.open&&(r.running||remote!==r.draw||onlineSeat<0))dlg.close()
  }
@@ -90,6 +90,35 @@ function installDraw(){
   if(!shown)return;
   shown=null;result.close();clearInput();acc=0
  }
+ function lineup(m,opening=false){
+  const d=m.draft,ranks=['先鋒','中堅','大将'];
+  return '<div class="seriesBoard">'+d.teams.map((team,i)=>{
+   const player=i===1&&m.s.mode==='cpu'?'CPU':'P'+(i+1);
+   const rows=team.map((id,j)=>{
+    const out=j<d.at[i]||j===d.at[i]&&m.players[i].lives<=0;
+    const record=d.records[i][j];
+    const note=record.defeated.map(k=>FIGHTERS[k].name).join('・');
+    const status=out?'敗退':j>d.at[i]?(m.over?'未出場':'待機'):'';
+    return '<div class="seriesRow'+(out?' fallen':'')+'"><span>'+ranks[j]+'</span> <b>'+FIGHTERS[id].name+'</b>'+
+     (opening?'':'<strong>'+record.taken+' 奪取</strong>')+
+     (opening||!note&&!status?'':'<div>'+[status,note&&note+' 撃破'].filter(Boolean).join(' ／ ')+'</div>')+'</div>'
+   }).join('');
+   if(opening){
+    const hand=d.hands[i].map(id=>'<span class="'+(team.includes(id)?'picked':'bench')+'">'+FIGHTERS[id].name+'</span>').join(' ');
+    return '<div><div class="seriesHeading">'+player+' 抽選候補</div><div class="seriesPool">'+hand+'</div>'+rows+'</div>'
+   }
+   return '<div><div class="seriesHeading">'+player+'　計 '+d.records[i].reduce((n,r)=>n+r.taken,0)+' ストック奪取</div>'+rows+'</div>'
+  }).join('')+'</div>'
+ }
+ function finalBoard(){
+  if(match?.draft?.round&&match.over){
+   const stats=$('resultStats');
+   const total=document.createElement('div');
+   total.textContent=match.players.map((p,i)=>mLabel(i)+' 合計 '+Math.round(p.stats.damage)+'% 与ダメージ ／ 最大 '+p.stats.maxCombo+' HIT').join('　｜　');
+   function mLabel(i){return i===1&&match.s.mode==='cpu'?'CPU':'P'+(i+1)}
+   stats.innerHTML=lineup(match);stats.appendChild(total)
+  }
+ }
  function intermission(){
   const d=match?.draft,p=d?.pending;
   if(!p||match.over){closeResult();return false}
@@ -99,22 +128,30 @@ function installDraw(){
   const name=i=>FIGHTERS[p.fighters[i]].name;
   if(!shown){stopBattleMusic();clearInput();acc=0;paused=false}
   shown=p;
+  $('draftRoster').innerHTML=lineup(match,p.opening);
+  if(p.opening){
+   $('draftRound').textContent='特おま対戦　／　出場順決定';
+   $('draftWin').textContent='両チームの選出';
+   $('draftScore').textContent='金色が出場する3体';
+   $('draftNext').textContent='第1戦　先鋒対決'
+  }else{
   $('draftRound').textContent='特おま対戦　／　第'+d.round+'戦 結果';
   $('draftWin').textContent=p.winner<0?'相打ち':label(p.winner)+'　'+name(p.winner)+' の勝利';
   $('draftScore').textContent=name(0)+'　'+p.stocks[0]+' − '+p.stocks[1]+'　'+name(1);
-  $('draftNext').textContent='第'+(d.round+1)+'戦';
+  $('draftNext').textContent='次の対戦　／　第'+(d.round+1)+'戦';
+  }
   for(const [i,v] of match.players.entries()){
    const id='draftSide'+i;
    $(id+'Label').textContent=label(i)+'　'+['先鋒','中堅','大将'][d.at[i]];
    $(id+'Name').textContent=FIGHTERS[v.type].name;
    $(id+'Stocks').textContent=v.lives+' ストック';
-   $(id+'Note').textContent=(p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
+   $(id+'Note').textContent=(p.opening?'先発':p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
    lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true)
   }
   const watching=net&&onlineSeat<0&&!bots,waiting=net&&p.ready[onlineSeat];
-  go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':'対戦開始';
+  go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':p.opening?'対戦開始':'次の対戦へ';
   $('draftStatus').textContent=watching?'対戦者の準備待ち':net&&!bots?'対戦者全員の準備ができると開始します':'両者ともダメージは0％から';
-  $('draftLeave').textContent=net||roomPractice?'ルームへ':'選択へ';
+  $('draftLeave').textContent=watching?'観戦を終了':'対戦を終了';
   if(!result.open)result.showModal();
   return true
  }
@@ -126,10 +163,17 @@ function installDraw(){
   if(resumeDraft(match)){closeResult();last=performance.now()}
  };
  result.oncancel=e=>e.preventDefault();
- $('draftLeave').onclick=()=>{closeResult();$('exit').click()};
+ function allowExit(){
+  if(!match?.draft||match.over||scene!=='game'||mode==='online'&&onlineSeat<0)return true;
+  return window.confirm('特おま対戦を終了しますか？\nこの対戦の続きからは再開できません。')
+ }
+ $('draftLeave').onclick=()=>{if(allowExit()){closeResult();$('exit').onclick()}};
+ for(const id of ['exit','back','rematch'])$(id).addEventListener('click',e=>{
+  if(!allowExit()){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
  $('drawCancel').onclick=()=>dlg.close();
  local.onchange=sync;
- return {intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
+ return {finalBoard,intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
 }
 export function drawModes(h){
  function patch(a,b){if(!h.includes(a))throw Error('Missing draft hook '+a);h=h.replace(a,()=>b)}
@@ -161,12 +205,13 @@ export function drawModes(h){
  ${[0,1].map(i=>`<section><small id="draftSide${i}Label"></small>
  <canvas id="draftSide${i}Art" width="130" height="120" aria-hidden="true"></canvas>
  <strong id="draftSide${i}Name"></strong><b id="draftSide${i}Stocks"></b><small id="draftSide${i}Note"></small></section>`).join('<i>VS</i>')}
- </div><p id="draftStatus" aria-live="polite"></p><footer><button id="draftLeave" type="button"></button><button id="draftGo" type="button" autofocus>対戦開始</button></footer></dialog><dialog id="drawDialog"`);
+ </div><div id="draftRoster"></div><p id="draftStatus" aria-live="polite"></p><footer><button id="draftLeave" type="button"></button><button id="draftGo" type="button" autofocus>対戦開始</button></footer></dialog><dialog id="drawDialog"`);
  patch('function loop(now){try{let elapsed=',"function loop(now){try{if(scene!=='game')drawMode.closeResult();let elapsed=");
  patch("if(mode==='online'){onlineTick(now);paintMatchFrame();return}", "if(drawMode.intermission())return;if(mode==='online'){onlineTick(now);paintMatchFrame();return}");
+ patch("$('pause').textContent=result?'結果':'再開';","if(result)drawMode.finalBoard();$('pause').textContent=result?'結果':'再開';");
  patch("function togglePause(){","function togglePause(){if(match?.draft?.pending)return;");
  patch("function endToMenu(){","function endToMenu(){drawMode.closeResult();");
- patch("result?match.reason:'対戦を一時停止しています'","result?(match.draft?'第'+match.draft.round+'戦 ・ '+match.players.map(p=>FIGHTERS[p.type].name+' '+Math.max(0,p.lives)).join(' 対 ')+' ／ ':'')+match.reason:'対戦を一時停止しています'");
+ patch("result?match.reason:'対戦を一時停止しています'","result?(match.draft?.round?'第'+match.draft.round+'戦 ・ '+match.players.map(p=>FIGHTERS[p.type].name+' '+Math.max(0,p.lives)).join(' 対 ')+' ／ ':'')+match.reason:'対戦を一時停止しています'");
  patch('</head>',`<style>
  #draftResult{box-sizing:border-box;text-align:center;color:#f6efdf;width:min(94vw,490px);max-height:94dvh;overflow:auto;background:linear-gradient(135deg,#202332,#0c101a 68%);border:1px solid #c5a46a;padding:clamp(12px,3vh,24px);box-shadow:inset 0 0 0 4px #10141d,inset 0 0 0 5px #a9905b61}
  #draftResult::backdrop{background:#04060adc}
@@ -188,6 +233,38 @@ export function drawModes(h){
  #draftResult button{padding:10px 8px;flex:1;border:1px solid #ae9870;background:#1d2028;color:#f3e7d5}
  #draftResult #draftGo{flex:2;background:linear-gradient(110deg,#bd995c,#f4db9f,#c49c64);color:#251904;font:bold 17px serif}
  @media(max-height:490px){#draftResult{padding:9px 15px}#draftNext,#draftStatus,#draftResult h2{margin:2px 0}.draftCards section{padding:5px}.draftCards canvas{float:left;height:15vh;max-width:40%}.draftCards b{margin:0;font-size:14px}.draftCards strong{font-size:18px}#draftResult button{padding:7px}}
+ #draftResult{width:min(96vw,570px);padding:clamp(10px,2vh,18px)}
+ .seriesBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left;color:#f5eedf;font:12px/1.35 system-ui;margin:9px auto 0;width:100%}
+ .seriesBoard .seriesHeading{display:block;background:none;padding:2px 0 4px;min-height:0;border:0;color:#b3dafe;text-align:center;font:bold 12px system-ui}
+ .seriesBoard>div+div .seriesHeading{color:#ffb9b2}
+ .seriesRow{padding:4px 6px;border-top:1px solid #dfcb9b33;background:#ffffff05}
+ .seriesRow span,.seriesRow div{color:#d0c8b9;font-size:11px}
+ .seriesRow strong{float:right;font-weight:500;color:#f5cf8c}
+ .seriesRow.fallen{filter:grayscale(1);background:#070b13;color:#adadad}
+ .seriesRow.fallen b{text-decoration:line-through}
+ .seriesRow.fallen strong{color:#c8c8c8}
+ .seriesPool{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-bottom:6px}
+ .seriesPool span{font:600 12px Georgia;border:1px solid #554c40;padding:4px;color:#afaeb3}
+ .seriesPool .picked{background:#483826;color:#ffe4a6;border-color:#ad8956}
+ #draftResult footer{position:sticky;bottom:0;background:#0f1320;z-index:1}
+ #draftResult #draftLeave{font-size:12px;background:none;border-color:#736750;color:#d2c9bc}
+ #draftResult #draftGo{flex:2.6}
+ #draftResult #draftGo[hidden]{display:none}
+ #draftResult #draftGo:disabled{opacity:.75}
+ #resultStats:has(.seriesBoard){overflow:auto;width:min(96%,520px);min-height:0}
+ @media(orientation:landscape) and (max-height:515px){
+  #draftResult{width:min(96vw,800px);display:none;padding:10px}
+  #draftResult[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:center}
+  #draftResult>*{grid-column:1}
+  #draftResult #draftRoster{grid-column:2;grid-row:1/6}
+  #draftResult footer,#draftResult #draftStatus{grid-column:1/-1}
+  #draftResult .draftCards{gap:3px}
+  #draftResult .draftCards canvas{float:none;height:13vh;max-width:100%}
+  #draftResult .draftCards small{font-size:11px}
+  #draftResult .seriesBoard{gap:5px;margin:0}
+  #draftResult .seriesRow{padding:3px}
+  #draftResult .seriesPool span{font-size:11px;padding:2px}
+ }
  #drawSettings{margin:12px 0}#drawHint,#drawRoomHint,#drawDialog small{color:#d8be8a}#drawHint:not([hidden]){display:block;margin:6px 0}
  #drawDialog{background:linear-gradient(150deg,#20232c,#090e16);border:1px solid #af9364;color:#f6ebd6;width:min(660px,94vw);max-height:92dvh;padding:clamp(12px,3vw,24px);overflow:auto}
  #drawDialog::backdrop{background:#030509e6}#drawDialog h2{margin:8px 0;font:600 22px serif}

@@ -4,14 +4,24 @@ export function deal(pool,n,random=Math.random){
  while(hand.length<n&&bag.length)hand.push(bag.splice(Math.floor(random()*bag.length),1)[0]);
  return hand
 }
-export function draftMatch(create,settings,teams){
+export function draftMatch(create,settings,teams,hands){
  const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:3});
- m.draft={teams,at:[0,0],round:1};
+ m.draft={teams,hands,at:[0,0],round:0,initial:[3,3],
+  records:teams.map(team=>team.map(()=>({taken:0,defeated:[]}))),
+  pending:{opening:true,ready:[false,false]}
+ };
  return m
 }
 export function advanceDraft(m,create){
  if(!m.draft||!m.over||m.draft.pending)return;
- const {teams,at}=m.draft;
+ const {teams,at,records,initial}=m.draft;
+ // Count only stocks removed in this bout, even if the opponent carried one over.
+ const stocks=m.players.map(p=>Math.max(0,p.lives));
+ for(const i of [0,1]){
+  const foe=1-i,record=records[i][at[i]];
+  record.taken+=Math.max(0,initial[foe]-stocks[foe]);
+  if(!stocks[foe])record.defeated.push(m.players[foe].type)
+ }
  if(m.left<=0){
   const [a,b]=m.players.map((p,i)=>p.lives+3*(2-at[i]));
   if(a!==b)m.winner=a>b?0:1;
@@ -29,7 +39,7 @@ export function advanceDraft(m,create){
  // Keep the finished card while the next fighters are staged, without a live clock.
  m.draft.pending={
   fighters:m.players.map(p=>p.type),
-  stocks:m.players.map(p=>Math.max(0,p.lives)),
+  stocks,
   winner:lost[0]&&lost[1]?-1:lost[0]?1:0,
   ready:[false,false]
  };
@@ -42,6 +52,7 @@ export function advanceDraft(m,create){
   if(p.twin)p.twin.inv=0;
   p.stats=m.players[i].stats
  });
+ m.draft.initial=next.players.map(p=>p.lives);
  // Keep the same match identity for achievement tracking and the online clock.
  Object.assign(m,next,{frame:m.frame,left:m.left,count:0});
 }

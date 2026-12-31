@@ -112,7 +112,9 @@ for(const [id,labels] of [[6,['石英針','牙狼']],[11,['白霧','ボルト','
 console.log('PASS Goro names and controls for '+namedCount+' entries across 36 fighters');
 run(`{
  const cfg={mode:'cpu',stage:0,level:1,stocks:3};
- const d=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]]);
+ const hands=[[0,1,2,8,9],[3,4,5,6,7]];
+ const d=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]],hands);
+ if(!d.draft.pending.opening||d.draft.round||!resumeDraft(d))throw Error('reveal');
  if(d.count!==180)throw Error('opening countdown');
  d.players[0].lives=1;
  for(let j=0;j<3;j++){
@@ -130,7 +132,9 @@ run(`{
   if(j<2&&(d.over||d.players[1].type!==4+j||d.players[0].lives!==1))throw Error('draft order');
  }
  if(!d.over||d.winner!==0||d.draft.pending)throw Error('draft result');
- const tie=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]]);
+ if(d.draft.records[0][0].taken!==9||d.draft.records[0][0].defeated.join()!=='3,4,5'||d.draft.records[1][0].taken!==2||d.draft.records[1][1].taken!==0)throw Error('individual records');
+ const tie=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]],hands);
+ resumeDraft(tie);
  tie.over=true;tie.players.forEach(p=>p.lives=0);
  advanceDraft(tie,newMatch);
  if(tie.draft.pending.winner!==-1||tie.players.some(p=>p.lives!==3)||tie.draft.at.join()!=='1,1')throw Error('double KO');

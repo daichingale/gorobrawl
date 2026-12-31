@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="3.0.9-9de862df0ac92d788aa0a734671bea8cb6645c58e2de8e3e2511343b38023d91">
+<meta name="build" content="3.0.10-1932ec39c488fc7398fb3cc2e95c90befa2eb0f88d6497373d842fc481eda56f">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GORO BRAWL — 暁の継承者</title>
 <meta name="description" content="ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。">
@@ -899,6 +899,38 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  #draftResult button{padding:10px 8px;flex:1;border:1px solid #ae9870;background:#1d2028;color:#f3e7d5}
  #draftResult #draftGo{flex:2;background:linear-gradient(110deg,#bd995c,#f4db9f,#c49c64);color:#251904;font:bold 17px serif}
  @media(max-height:490px){#draftResult{padding:9px 15px}#draftNext,#draftStatus,#draftResult h2{margin:2px 0}.draftCards section{padding:5px}.draftCards canvas{float:left;height:15vh;max-width:40%}.draftCards b{margin:0;font-size:14px}.draftCards strong{font-size:18px}#draftResult button{padding:7px}}
+ #draftResult{width:min(96vw,570px);padding:clamp(10px,2vh,18px)}
+ .seriesBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left;color:#f5eedf;font:12px/1.35 system-ui;margin:9px auto 0;width:100%}
+ .seriesBoard .seriesHeading{display:block;background:none;padding:2px 0 4px;min-height:0;border:0;color:#b3dafe;text-align:center;font:bold 12px system-ui}
+ .seriesBoard>div+div .seriesHeading{color:#ffb9b2}
+ .seriesRow{padding:4px 6px;border-top:1px solid #dfcb9b33;background:#ffffff05}
+ .seriesRow span,.seriesRow div{color:#d0c8b9;font-size:11px}
+ .seriesRow strong{float:right;font-weight:500;color:#f5cf8c}
+ .seriesRow.fallen{filter:grayscale(1);background:#070b13;color:#adadad}
+ .seriesRow.fallen b{text-decoration:line-through}
+ .seriesRow.fallen strong{color:#c8c8c8}
+ .seriesPool{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-bottom:6px}
+ .seriesPool span{font:600 12px Georgia;border:1px solid #554c40;padding:4px;color:#afaeb3}
+ .seriesPool .picked{background:#483826;color:#ffe4a6;border-color:#ad8956}
+ #draftResult footer{position:sticky;bottom:0;background:#0f1320;z-index:1}
+ #draftResult #draftLeave{font-size:12px;background:none;border-color:#736750;color:#d2c9bc}
+ #draftResult #draftGo{flex:2.6}
+ #draftResult #draftGo[hidden]{display:none}
+ #draftResult #draftGo:disabled{opacity:.75}
+ #resultStats:has(.seriesBoard){overflow:auto;width:min(96%,520px);min-height:0}
+ @media(orientation:landscape) and (max-height:515px){
+  #draftResult{width:min(96vw,800px);display:none;padding:10px}
+  #draftResult[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:center}
+  #draftResult>*{grid-column:1}
+  #draftResult #draftRoster{grid-column:2;grid-row:1/6}
+  #draftResult footer,#draftResult #draftStatus{grid-column:1/-1}
+  #draftResult .draftCards{gap:3px}
+  #draftResult .draftCards canvas{float:none;height:13vh;max-width:100%}
+  #draftResult .draftCards small{font-size:11px}
+  #draftResult .seriesBoard{gap:5px;margin:0}
+  #draftResult .seriesRow{padding:3px}
+  #draftResult .seriesPool span{font-size:11px;padding:2px}
+ }
  #drawSettings{margin:12px 0}#drawHint,#drawRoomHint,#drawDialog small{color:#d8be8a}#drawHint:not([hidden]){display:block;margin:6px 0}
  #drawDialog{background:linear-gradient(150deg,#20232c,#090e16);border:1px solid #af9364;color:#f6ebd6;width:min(660px,94vw);max-height:92dvh;padding:clamp(12px,3vw,24px);overflow:auto}
  #drawDialog::backdrop{background:#030509e6}#drawDialog h2{margin:8px 0;font:600 22px serif}
@@ -924,7 +956,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  .cupPair span{font-size:13px;padding:9px 4px;border-bottom:1px solid #423b32}
  .cupPair [data-state=human]{color:#a2d9fa}.cupPair [data-state=win]{color:#ffdf87}.cupPair [data-state=out]{opacity:.5}
  </style></head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.9 · 暁の継承者</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.10 · 暁の継承者</div></div></header>
 <main>
 <dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -942,7 +974,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="skyOpen" type="button" aria-haspopup="dialog">背景変更</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.9</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.10</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -1046,7 +1078,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  <strong id="draftSide0Name"></strong><b id="draftSide0Stocks"></b><small id="draftSide0Note"></small></section><i>VS</i><section><small id="draftSide1Label"></small>
  <canvas id="draftSide1Art" width="130" height="120" aria-hidden="true"></canvas>
  <strong id="draftSide1Name"></strong><b id="draftSide1Stocks"></b><small id="draftSide1Note"></small></section>
- </div><p id="draftStatus" aria-live="polite"></p><footer><button id="draftLeave" type="button"></button><button id="draftGo" type="button" autofocus>対戦開始</button></footer></dialog><dialog id="cupDialog" aria-labelledby="cupHeading">
+ </div><div id="draftRoster"></div><p id="draftStatus" aria-live="polite"></p><footer><button id="draftLeave" type="button"></button><button id="draftGo" type="button" autofocus>対戦開始</button></footer></dialog><dialog id="cupDialog" aria-labelledby="cupHeading">
  <h2 id="cupHeading">トーナメント戦</h2>
  <div id="cupConfig"><label>大会規模<select id="cupSize"><option value="4">4人</option><option value="8">8人</option><option value="16">16人</option></select></label>
  <label>この端末で遊ぶ人数<input type="number" min="1" max="4" value="1" id="cupHumans"></label>
@@ -5488,14 +5520,24 @@ function deal(pool,n,random=Math.random){
  while(hand.length<n&&bag.length)hand.push(bag.splice(Math.floor(random()*bag.length),1)[0]);
  return hand
 }
-function draftMatch(create,settings,teams){
+function draftMatch(create,settings,teams,hands){
  const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:3});
- m.draft={teams,at:[0,0],round:1};
+ m.draft={teams,hands,at:[0,0],round:0,initial:[3,3],
+  records:teams.map(team=>team.map(()=>({taken:0,defeated:[]}))),
+  pending:{opening:true,ready:[false,false]}
+ };
  return m
 }
 function advanceDraft(m,create){
  if(!m.draft||!m.over||m.draft.pending)return;
- const {teams,at}=m.draft;
+ const {teams,at,records,initial}=m.draft;
+ // Count only stocks removed in this bout, even if the opponent carried one over.
+ const stocks=m.players.map(p=>Math.max(0,p.lives));
+ for(const i of [0,1]){
+  const foe=1-i,record=records[i][at[i]];
+  record.taken+=Math.max(0,initial[foe]-stocks[foe]);
+  if(!stocks[foe])record.defeated.push(m.players[foe].type)
+ }
  if(m.left<=0){
   const [a,b]=m.players.map((p,i)=>p.lives+3*(2-at[i]));
   if(a!==b)m.winner=a>b?0:1;
@@ -5513,7 +5555,7 @@ function advanceDraft(m,create){
  // Keep the finished card while the next fighters are staged, without a live clock.
  m.draft.pending={
   fighters:m.players.map(p=>p.type),
-  stocks:m.players.map(p=>Math.max(0,p.lives)),
+  stocks,
   winner:lost[0]&&lost[1]?-1:lost[0]?1:0,
   ready:[false,false]
  };
@@ -5526,6 +5568,7 @@ function advanceDraft(m,create){
   if(p.twin)p.twin.inv=0;
   p.stats=m.players[i].stats
  });
+ m.draft.initial=next.players.map(p=>p.lives);
  // Keep the same match identity for achievement tracking and the online clock.
  Object.assign(m,next,{frame:m.frame,left:m.left,count:0});
 }
@@ -5570,7 +5613,7 @@ function installDraw(){
    $('stocks').value=String(size||3)
   }else if(normalStocks!==null){$('stocks').value=normalStocks;normalStocks=null}
   $('stocks').disabled=mode==='training'||draft||!!size;
-  $('drawHint').textContent=size?size+'体を出場順に選択。1体1ストック、相手の％はそのまま交代。':draft?'5体から3体を選出。勝者は残りストックを引き継ぎ、各試合の結果画面から次戦を開始します。':local.value==='random'?'毎試合、両者とも解放済みの中から抽選します。':'';
+  $('drawHint').textContent=size?size+'体を出場順に選択。1体1ストック、相手の％はそのまま交代。':draft?'5体から3体を選出。双方が確定したら候補と出場順を公開。勝者の残りストックは次戦に持ち越します。':local.value==='random'?'毎試合、両者とも解放済みの中から抽選します。':'';
   $('drawHint').hidden=!$('drawHint').textContent;
   if(enabled())$('start').textContent=size?'出場順を選ぶ':draft?'5体から選ぶ':'対戦開始';
  }
@@ -5618,7 +5661,7 @@ function installDraw(){
   remote=false;
   const size=squadSize(local.value),hands=size?[eligible,eligible]:[deal(eligible,5),deal(eligible,5)];
   chooseHand(hands[0],'P1',first=>{
-   const finish=second=>{prepared={size,teams:[first,second]};safeBegin(false)};
+   const finish=second=>{prepared={size,hands,teams:[first,second]};safeBegin(false)};
    if(mode==='cpu')finish(deal(hands[1],size||3));else chooseHand(hands[1],'P2',finish,size)
   },size)
  }
@@ -5626,12 +5669,12 @@ function installDraw(){
   const pick=prepared;prepared=null;
   if(!pick||s.challenge!=null||!enabled())return newMatch(s);
   if(pick.size)return squadMatch(newMatch,s,pick.teams);
-  if(pick.teams)return draftMatch(newMatch,s,pick.teams);
+  if(pick.teams)return draftMatch(newMatch,s,pick.teams,pick.hands);
   return newMatch({...s,drawRandom:true,p1:pick.pair[0],p2:pick.pair[1]})
  }
  function room(r,host){
   online.value=r.draw||'fixed';online.disabled=!host||r.running||!!r.multi;
-  $('drawRoomHint').textContent=squadSize(r.draw)?'おかわり ／ '+squadSize(r.draw)+'体・1体1ストック':r.draw==='draft'?'特おま ／ 開始を押して5体から3体を選出・各3ストック':r.draw==='random'?'おまかせ ／ 開始時に両者を抽選':'';
+  $('drawRoomHint').textContent=squadSize(r.draw)?'おかわり ／ '+squadSize(r.draw)+'体・1体1ストック':r.draw==='draft'?'特おま ／ 5体から3体を選出。双方の確定後に候補と出場順を公開':r.draw==='random'?'おまかせ ／ 開始時に両者を抽選':'';
   $('drawRoomHint').hidden=!$('drawRoomHint').textContent;
   if(remote&&dlg.open&&(r.running||remote!==r.draw||onlineSeat<0))dlg.close()
  }
@@ -5646,6 +5689,35 @@ function installDraw(){
   if(!shown)return;
   shown=null;result.close();clearInput();acc=0
  }
+ function lineup(m,opening=false){
+  const d=m.draft,ranks=['先鋒','中堅','大将'];
+  return '<div class="seriesBoard">'+d.teams.map((team,i)=>{
+   const player=i===1&&m.s.mode==='cpu'?'CPU':'P'+(i+1);
+   const rows=team.map((id,j)=>{
+    const out=j<d.at[i]||j===d.at[i]&&m.players[i].lives<=0;
+    const record=d.records[i][j];
+    const note=record.defeated.map(k=>FIGHTERS[k].name).join('・');
+    const status=out?'敗退':j>d.at[i]?(m.over?'未出場':'待機'):'';
+    return '<div class="seriesRow'+(out?' fallen':'')+'"><span>'+ranks[j]+'</span> <b>'+FIGHTERS[id].name+'</b>'+
+     (opening?'':'<strong>'+record.taken+' 奪取</strong>')+
+     (opening||!note&&!status?'':'<div>'+[status,note&&note+' 撃破'].filter(Boolean).join(' ／ ')+'</div>')+'</div>'
+   }).join('');
+   if(opening){
+    const hand=d.hands[i].map(id=>'<span class="'+(team.includes(id)?'picked':'bench')+'">'+FIGHTERS[id].name+'</span>').join(' ');
+    return '<div><div class="seriesHeading">'+player+' 抽選候補</div><div class="seriesPool">'+hand+'</div>'+rows+'</div>'
+   }
+   return '<div><div class="seriesHeading">'+player+'　計 '+d.records[i].reduce((n,r)=>n+r.taken,0)+' ストック奪取</div>'+rows+'</div>'
+  }).join('')+'</div>'
+ }
+ function finalBoard(){
+  if(match?.draft?.round&&match.over){
+   const stats=$('resultStats');
+   const total=document.createElement('div');
+   total.textContent=match.players.map((p,i)=>mLabel(i)+' 合計 '+Math.round(p.stats.damage)+'% 与ダメージ ／ 最大 '+p.stats.maxCombo+' HIT').join('　｜　');
+   function mLabel(i){return i===1&&match.s.mode==='cpu'?'CPU':'P'+(i+1)}
+   stats.innerHTML=lineup(match);stats.appendChild(total)
+  }
+ }
  function intermission(){
   const d=match?.draft,p=d?.pending;
   if(!p||match.over){closeResult();return false}
@@ -5655,22 +5727,30 @@ function installDraw(){
   const name=i=>FIGHTERS[p.fighters[i]].name;
   if(!shown){stopBattleMusic();clearInput();acc=0;paused=false}
   shown=p;
+  $('draftRoster').innerHTML=lineup(match,p.opening);
+  if(p.opening){
+   $('draftRound').textContent='特おま対戦　／　出場順決定';
+   $('draftWin').textContent='両チームの選出';
+   $('draftScore').textContent='金色が出場する3体';
+   $('draftNext').textContent='第1戦　先鋒対決'
+  }else{
   $('draftRound').textContent='特おま対戦　／　第'+d.round+'戦 結果';
   $('draftWin').textContent=p.winner<0?'相打ち':label(p.winner)+'　'+name(p.winner)+' の勝利';
   $('draftScore').textContent=name(0)+'　'+p.stocks[0]+' − '+p.stocks[1]+'　'+name(1);
-  $('draftNext').textContent='第'+(d.round+1)+'戦';
+  $('draftNext').textContent='次の対戦　／　第'+(d.round+1)+'戦';
+  }
   for(const [i,v] of match.players.entries()){
    const id='draftSide'+i;
    $(id+'Label').textContent=label(i)+'　'+['先鋒','中堅','大将'][d.at[i]];
    $(id+'Name').textContent=FIGHTERS[v.type].name;
    $(id+'Stocks').textContent=v.lives+' ストック';
-   $(id+'Note').textContent=(p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
+   $(id+'Note').textContent=(p.opening?'先発':p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
    lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true)
   }
   const watching=net&&onlineSeat<0&&!bots,waiting=net&&p.ready[onlineSeat];
-  go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':'対戦開始';
+  go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':p.opening?'対戦開始':'次の対戦へ';
   $('draftStatus').textContent=watching?'対戦者の準備待ち':net&&!bots?'対戦者全員の準備ができると開始します':'両者ともダメージは0％から';
-  $('draftLeave').textContent=net||roomPractice?'ルームへ':'選択へ';
+  $('draftLeave').textContent=watching?'観戦を終了':'対戦を終了';
   if(!result.open)result.showModal();
   return true
  }
@@ -5682,10 +5762,17 @@ function installDraw(){
   if(resumeDraft(match)){closeResult();last=performance.now()}
  };
  result.oncancel=e=>e.preventDefault();
- $('draftLeave').onclick=()=>{closeResult();$('exit').click()};
+ function allowExit(){
+  if(!match?.draft||match.over||scene!=='game'||mode==='online'&&onlineSeat<0)return true;
+  return window.confirm('特おま対戦を終了しますか？\nこの対戦の続きからは再開できません。')
+ }
+ $('draftLeave').onclick=()=>{if(allowExit()){closeResult();$('exit').onclick()}};
+ for(const id of ['exit','back','rematch'])$(id).addEventListener('click',e=>{
+  if(!allowExit()){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
  $('drawCancel').onclick=()=>dlg.close();
  local.onchange=sync;
- return {intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
+ return {finalBoard,intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
 }
 var cupSimulating=false;
 function createCup(){
@@ -5971,7 +6058,7 @@ document.addEventListener('keydown',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('visibilitychange',()=>syncBattleMusic(true));
 function begin(reuse=false){setArenaTitle(false);if(scene==='game')trackAthletic();dismissCeremony();clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;$('gameChat').hidden=true;$('arenaGameChat').hidden=!roomPractice;$('arenaGameChat').setAttribute('aria-expanded','false');resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,stagePool:localPool.read(),gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value,course:+$('athleticCourse').value}};unlockSound();match=mode==='athletic'?newAthleticMatch(settings):drawMode.create(settings);if(mode==="cpu"&&settings.challenge==null)modeTitles.startFeats(match);selectBattleTrack(match.s.stage);$('game').dataset.athletic=String(!!match.course);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('arenaTraining').hidden=mode!=='training';$('trainingTools').hidden=mode!=='training'||!!window.matchMedia?.('(orientation:landscape) and (max-height:550px)').matches;$('arenaTraining').setAttribute('aria-expanded',String(!$('trainingTools').hidden));$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainSelfDamage').value=$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');resetHistory();$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れました。':match.course?'アスレチック / '+match.stage.name:match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c);if(challengeId!==null)showCeremony(challengeId,'intro')}
 function endToMenu(){drawMode.closeResult();$('battleQueue').hidden=true;if(match?.rule&&mode==='party')window.partyCleanup?.();$('game').classList.remove('partyGame');setArenaTitle(false);closeArenaFighter();setArenaOptions(false);if(scene==='game')trackAthletic();dismissCeremony();stopBattleMusic(true);challengeId=null;clearDanmaku();$('toggleDanmaku').hidden=true;$('gameChat').hidden=true;$('arenaGameChat').hidden=true;resetResult();document.body.classList.remove('online-watch','online-playing');$('onlineLobby').hidden=true;scene='menu';paused=false;clearInput();$('game').dataset.athletic='false';$('menu').hidden=false;renderHomeProgress();refreshCourseRecord();$('game').classList.remove('show');document.body.classList.remove('playing');$('overlay').classList.remove('show');window.scrollTo(0,0)}
-function showOverlay(result){stopBattleMusic(result);if(result&&resultShown)return;if(result)resultShown=true;$('overlay').dataset.result=String(result);$('overlay').classList.add('show');$('resume').hidden=result;$('rematch').hidden=result&&mode==='online';$('rematch').textContent='再戦';$('back').hidden=false;$('back').textContent=mode==='online'||roomPractice||privateFight.active&&roomState?'ルームへ':'選択へ';$('overlayTitle').textContent=result&&match.course?(match.course.finished?'COURSE CLEAR!':'TRY AGAIN'):result?brawlWinnerLabel(match):'PAUSED';$('overlayText').textContent=result?(match.draft?'第'+match.draft.round+'戦 ・ '+match.players.map(p=>FIGHTERS[p.type].name+' '+Math.max(0,p.lives)).join(' 対 ')+' ／ ':'')+match.reason:'対戦を一時停止しています';$('resultStats').hidden=!result;if(result){$('danmaku').textContent='';if(!match.course||match.course.finished)playResultMusic();if(match.course){const elapsed=(match.frame/60).toFixed(2)+'秒',course=match.course.index,fighter=match.players[0].type;let best=readCourseRecord(course,fighter),updated=false;if(match.course.finished&&(best===null||match.frame<best)){try{localStorage.setItem(courseRecordKey(course,fighter),String(match.frame));best=match.frame;updated=true}catch{}}$('resultStats').textContent=(match.course.targets?'的 ':'足場 ')+Math.min(match.course.next-1,match.course.total)+'/'+match.course.total+' · '+elapsed+(updated?' · 自己ベスト更新':best!==null?' · BEST '+(best/60).toFixed(2)+'秒':'');$('rematch').textContent='再挑戦'}else $('resultStats').textContent=match.players.map(p=>('P'+(p.i+1))+' '+brawlDisplayName(p.f)+'　'+p.stats.ko+' 撃墜 / '+Math.round(p.stats.damage)+'% 与ダメージ / 最大 '+p.stats.maxCombo+' HIT').join('　｜　')}if(cupMode.active()){
+function showOverlay(result){stopBattleMusic(result);if(result&&resultShown)return;if(result)resultShown=true;$('overlay').dataset.result=String(result);$('overlay').classList.add('show');$('resume').hidden=result;$('rematch').hidden=result&&mode==='online';$('rematch').textContent='再戦';$('back').hidden=false;$('back').textContent=mode==='online'||roomPractice||privateFight.active&&roomState?'ルームへ':'選択へ';$('overlayTitle').textContent=result&&match.course?(match.course.finished?'COURSE CLEAR!':'TRY AGAIN'):result?brawlWinnerLabel(match):'PAUSED';$('overlayText').textContent=result?(match.draft?.round?'第'+match.draft.round+'戦 ・ '+match.players.map(p=>FIGHTERS[p.type].name+' '+Math.max(0,p.lives)).join(' 対 ')+' ／ ':'')+match.reason:'対戦を一時停止しています';$('resultStats').hidden=!result;if(result){$('danmaku').textContent='';if(!match.course||match.course.finished)playResultMusic();if(match.course){const elapsed=(match.frame/60).toFixed(2)+'秒',course=match.course.index,fighter=match.players[0].type;let best=readCourseRecord(course,fighter),updated=false;if(match.course.finished&&(best===null||match.frame<best)){try{localStorage.setItem(courseRecordKey(course,fighter),String(match.frame));best=match.frame;updated=true}catch{}}$('resultStats').textContent=(match.course.targets?'的 ':'足場 ')+Math.min(match.course.next-1,match.course.total)+'/'+match.course.total+' · '+elapsed+(updated?' · 自己ベスト更新':best!==null?' · BEST '+(best/60).toFixed(2)+'秒':'');$('rematch').textContent='再挑戦'}else $('resultStats').textContent=match.players.map(p=>('P'+(p.i+1))+' '+brawlDisplayName(p.f)+'　'+p.stats.ko+' 撃墜 / '+Math.round(p.stats.damage)+'% 与ダメージ / 最大 '+p.stats.maxCombo+' HIT').join('　｜　')}if(result)drawMode.finalBoard();if(cupMode.active()){
   $('rematch').hidden=true;$('back').textContent='大会表へ';
   if(result&&match.winner<0)$('overlayText').textContent='引き分け・再試合'
  }
