@@ -6,7 +6,7 @@ const K=createExpeditionKernel(Core);
 const party=[{id:'a',fighter:0}];
 assert.equal(K.foes.length,39);
 assert.equal(new Set(K.foes.map(f=>f[1])).size,39);
-for(let i=0;i<39;i++){const f=K.foes[i];assert(f[2].includes(f[1]));const s=K.make([{id:'a',fighter:i}]);assert.equal(s.boss.name,f[1]);assert(K.make([{id:'a',fighter:i}],'story',1).boss.name.startsWith(K.king))}
+for(let i=0;i<39;i++){const f=K.foes[i];assert(f[2].includes(f[1]));const s=K.make([{id:'a',fighter:i}]);assert.equal(s.boss.name,f[1]);assert(K.make([{id:'a',fighter:i}],'story',1).boss.name.startsWith(i<36?K.king:'天縫の女神・アウレリア'))}
 const normal=K.make(party,'story',1,false),hard=K.make(party,'story',1,true);
 assert.equal(hard.boss.hp,4.5*normal.boss.hp);
 for(const s of [normal,hard]){
@@ -345,4 +345,50 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert.equal(easy.strike.dmg,normal.strike.dmg*.65);
  assert.ok(easy.strike.k<normal.strike.k&&easy.strike.growth<normal.strike.growth);
  console.log('PASS easy story routes for 39 fighters, full refresh, phase retries, scoring, attack timing and raid isolation')
+}
+
+{
+ const moves=new Set(),title='天縫の女神・アウレリア';
+ assert.equal(K.route(0)[7].name,K.king);
+ for(const fighter of [36,37,38]){
+  const me={id:'a',fighter},route=K.route(fighter),node=route[7];
+  assert.equal(node.name,title);
+  assert.equal(K.battle(me,route[6],'normal').boss.name,K.foes[fighter][1]);
+  assert.equal(K.make([me],'raid',1).boss.name,K.raid);
+  for(const mode of ['normal','easy','hard']){
+   const s=K.battle(me,node,mode);
+   for(let form=0;form<3;form++){
+    const b=s.boss;
+    assert(b.loom&&b.name===title+' / '+K.lastEnemy(fighter).forms[form][0]);
+    if(form){
+     const retry=K.retryKing(me,node,mode,s.royalSave);
+     assert.equal(retry.boss.name,b.name);assert.equal(retry.boss.hp,b.maxHp)
+    }
+    s.intro=0;s.freeze=0;b.cd=1;s.players[0].inv=4000;
+    const seen=new Set();
+    for(let j=0;j<1500&&seen.size<3;j++){
+     K.step(s);const a=b.attack;
+     if(a?.age){
+      assert.deepEqual(a.points,K.royalPath(a,b.face,a.age));
+      for(const pt of a.points)assert(pt.every(Number.isFinite));
+      if(a.age===a.len){moves.add(a.type);seen.add(a.type)}
+     }
+    }
+    assert.equal(seen.size,3);
+    b.hp=0;s.freeze=0;K.step(s)
+   }
+   assert.equal(s.status,'won')
+  }
+ }
+ assert.equal(moves.size,9);
+ const s=K.make([{id:'a',fighter:36}],'story',1),b=s.boss,p=s.players[0];
+ s.intro=0;b.cd=1;K.step(s);
+ assert.equal(b.attack.type,'thread');
+ for(let j=0;j<100&&!b.stagger;j++){
+  const a=b.attack;
+  const guard=a.t===0&&K.royalPath(a,b.face,a.age+1).some(([x,y,r])=>Math.hypot(p.x-x,p.y-27-y)<r+18);
+  K.step(s,{a:{guard}})
+ }
+ assert(b.stagger&&b.cut&&!b.attack&&p.royalCharge===180&&p.damage===0);
+ console.log('PASS Aurelia story branches, nine moves, thread parry, all difficulties, checkpoints and raid isolation')
 }

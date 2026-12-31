@@ -144,7 +144,7 @@ function createMixer(url,cues){
   if(big||skill&&next([true,false]))cry(id,x,false,big)
  }
  function boss(s){
-  const b=s.boss,a=b.attack,x=b.x,king=s.kind==='story'&&s.chapter===1;
+  const b=s.boss,a=b.attack,x=b.x,king=s.kind==='story'&&s.chapter===1&&!b.loom;
   if(!royal||royal.form!==s.form){
    royal={form:s.form,hp:b.hp,damage:b.damage,serial:-1,intro:false,won:false};
   }
@@ -182,7 +182,7 @@ function createMixer(url,cues){
   if(type==='returnBlade'&&crossed(.56*a.len))play('steel0',x,.76,1.3);
   if(type==='fall'&&crossed(.92*a.len))play('boom0',a.x,.82);
   if(!fresh)return;
-  const hit={lance:'steel1',rise:'cleave',returnBlade:'steel4',verdict:'break',slash:'steel2',
+  const hit={thread:'steel3',stitch:'steel1',shears:'cleave',plume:'steel4',glide:'steel0',shuttle:'steel2',eclipse:'boom1',spindle:'mech4',hourglass:'boom2',lance:'steel1',rise:'cleave',returnBlade:'steel4',verdict:'break',slash:'steel2',
    claw:'claw',howl:'boom1',ember:'boom0',bound:'fist5',palm:'punch',thorn:'break',orbit:'boom1',
    void:'boom1',wave:'boom1',torrent:'gun3',wheel:'steel4',fall:'mech4',pounce:'claw',dive:'fist1',rush:'fist1'};
   play(hit[type]||'fist4',x,.95,.94);

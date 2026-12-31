@@ -43,10 +43,9 @@ export const memories=[
 
 // A negative frame selects one of the four private stills, positive numbers the shared reel.
 // Time, frame, chapter, heading, subtitle, optional credit style.
-export function storyReel(name,rival,lore,memory){
+export function storyReel(name,rival,lore,memory,vow,form){
  const [title,loss,echo]=memory;
- const enemy=name.startsWith('エルディアス')?'玉座に残る王の影':'エルディアス';
- return [
+ const roll=[
   [0,-1,'永夜の巡礼　／　終章',title,name+'　・　'+lore[0],'opening'],
   [8,1,'記憶',lore[2],loss],
   [18,-1,'あの日の約束',name,lore[3]],
@@ -56,7 +55,7 @@ export function storyReel(name,rival,lore,memory){
   [58,2,'王座へ','最後の扉','扉の奥で、金属が石を引きずる音がした。'],
   [66,3,'空席の王','永夜王・エルディアス','「夜が明けても、失ったものは戻らぬぞ」'],
   [74,-1,'記憶',name,lore[3]],
-  [79,-3,'決戦',name+'　対　'+enemy,''],
+  [79,-3,'決戦',name+'　対　エルディアス',''],
   [87,4,'第二形態','飢えた王','三つの咆哮が重なり、聖堂の窓が砕け散った。'],
   [94,5,'最終形態','永夜の化身','割れた天井の向こうまで、王の影が伸びた。'],
   [99,-3,'最後の一撃',name,'あの日の約束が、もう一歩、足を前に運んだ。'],
@@ -68,6 +67,22 @@ export function storyReel(name,rival,lore,memory){
   [145,-4,'その後',title,echo],
   [157,9,'永夜の巡礼','旅を終えたあなたへ','最後まで遊んでくれて、ありがとう。','end']
  ];
+ if(vow){
+  // The seventh field selects a shot in the nine-panel loom reel.
+  roll[6]=[58,2,'最後の扉','赤い糸','紙を破るような音がした。誰かの昨日が、またひとつ消えた。'];
+  roll[7]=[66,3,'金針の織手','天縫の女神・アウレリア',vow[0],null,0];
+  roll[8]=[74,-1,'記憶','女神の望み','「誰もが傷つく前の朝へ。いまの記憶は、私がほどいてあげる」'];
+  roll[9]=[79,-3,'決戦',name+'　対　アウレリア',vow[1],null,3+form];
+  roll[10]=[87,4,'第二形態','追憶の白鶴','白い羽が一枚落ちるたび、見慣れた景色がほどけていく。',null,1];
+  roll[11]=[94,5,'最終形態','日蝕の六翼','六枚の翼が開いた。空を覆う糸の中心に、朝日が囚われていた。',null,2];
+  roll[12]=[99,-3,'最後の一撃',['返された剣','鈴の行方','名もなき星'][form],[
+    '友の剣を振るう。切っ先に残ったのは、短い赤い糸だった。',
+    '三つの頭が一斉に糸を噛み切った。遠くで、鈴が一度だけ鳴った。',
+    '最後の糸をほどくと、掌から小さな光が昇っていった。'
+   ][form],null,6+form];
+  roll[13]=[106,6,'静寂','針を置く日','「それでも、明日を選ぶのですね」　女神は初めて、針を置いた。']
+ }
+ return roll
 }
 
 // All motion is sampled from the audio clock so seeking, reduced motion and pause
@@ -76,6 +91,7 @@ export function mountReel(page,roll,id,reduced){
  const screen=document.createElement('div');
  screen.className='epScreen';
  const paths=['./victory/epilogue/world.webp','./victory/epilogue/'+id+'.webp'];
+ if(roll.some(cue=>cue[6]!=null))paths.push('./victory/epilogue/loom.webp');
  const sources=paths.map(path=>{const img=new Image();img.src=path;return img});
  const layers=[0,1].map(()=>{
   const box=document.createElement('div');
@@ -93,11 +109,11 @@ export function mountReel(page,roll,id,reduced){
  const clamp=x=>Math.min(1,Math.max(0,x));
  function draw(layer,k,t){
   const [start,frame]=roll[k], length=(roll[k+1]?.[0]??168)-start;
-  const hero=frame<0, slot=Math.abs(frame)-1, source=sources[+hero];
+  const loom=roll[k][6],hero=frame<0&&loom==null,slot=loom??(Math.abs(frame)-1),source=sources[loom!=null?2:+hero];
   const {box,picture}=layer;
   const u=clamp((t-start)/length);
-  if(box.dataset.frame!==String(frame)){
-   box.dataset.frame=frame;
+  if(box.dataset.frame!==String(k)){
+   box.dataset.frame=k;
    picture.style.backgroundImage='url("'+source.src+'")';
    picture.style.backgroundSize=hero?'400% 100%':'300% 300%';
    picture.style.backgroundPosition=hero?(slot*100/3)+'% center':(slot%3*50)+'% '+Math.floor(slot/3)*50+'%';

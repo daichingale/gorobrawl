@@ -51,9 +51,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '戦うための体を直し続けてくれた、年老いた修理工がいる。命令に逆らってでも、あの人を守りたい。歯車を巻くのは、今度こそ自分の意志だ。',
   '村を追われ、町で石を投げられた自分に、少年が布の勲章をくれた。その小さな勇気に報いるため、少年を脅かす相手の前に立つ。',
   '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。',
- '近衛長に剣を預けた日のことを、王はまだ覚えていた。今も玉座から命令を下す自分の影を、この手で止めに行く。',
-  '首輪を断ち切った朝、三つの耳が遠い鈴の音を拾った。あの森へ帰るため、ひとつずつ鎖を辿っていく。',
-  '子供が迷った道には、かつて星が輝いていた。光を呑み込んだ巨人が、夜空を取り戻すために城を目指す。'
+ '近衛長に剣を預けた日のことを、王はまだ覚えていた。友の手紙から、昨日の出来事だけが消えていた。紙に縫い込まれた赤い糸は、玉座の奥へ続いている。',
+  '首輪を断ち切った朝、三つの耳が遠い鈴の音を拾った。鎖には赤い糸が絡みついていた。糸を辿るたびに、鈴の音が幼くなっていく。',
+  '子供が迷った道には、かつて星が輝いていた。今夜、星図の上を金の針が走り、あの子が書いた星の名を消していく。'
  ];
  n('expHeroInfo').onclick=()=>{
   openArenaFighter(hero.value);
@@ -195,7 +195,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    try{
     c=ctx;
     const b=K.battle({id:'solo',fighter:Number(hero.value)},node,false);
-    if(node.type==='king'&&state?.status==='lost'&&state.form)b.boss.style=K.forms[state.form][1];
+    if(node.type==='king'&&state?.status==='lost'&&state.form)b.boss.style=K.lastEnemy(Number(hero.value)).forms[state.form][1];
     monarch(b,{...b.boss,x:272,y:316,r:106,face:-1},node.type==='king'?'#ffdc77':'#ffa687',12)
    }finally{c=previous}
   }
@@ -226,7 +226,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:resume?.lives??checkpoint));
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
-  set('roadP2',resume?K.forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
+  set('roadP2',resume?K.lastEnemy(Number(hero.value)).forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
   const track=n('expTrack');
   track.style.setProperty('--progress',(index/7*100)+'%');
   track.style.setProperty('--previous',((first||loss||win?index:index-1)/7*100)+'%');
@@ -237,7 +237,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const style=revealed?e.type:i<2?'duel':'sealed';
    return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
-  if(index>=6)loadRoyalArt();
+  if(index>=6)loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow);
   portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
@@ -485,15 +485,18 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    [646,626,608,628,970,1235,.49,1009,844]]
  };
  const sheets={};
- function loadRoyalArt(){
+ function loadRoyalArt(loom){
   if(typeof Image!=='function')return;
-  for(const key of [...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
+  for(const key of loom?['aurelia','loom']:[...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
    if(sheets[key])continue;
    const image=sheets[key]=new Image();
    image.decoding='async';
    if(eldias.keys.includes(key)&&!key.endsWith('1'))image.fetchPriority='low';
    image.onerror=()=>{delete sheets[key]};
-   image.src='/eldias/'+key+'.webp'
+   if(key==='aurelia')image.onload=()=>{
+    if(waiting&&road[7]&&K.lastEnemy(Number(hero.value)).vow&&!n('expRoad').hidden&&n('expStage').textContent==='STAGE 08')portrait('expRight',7,false)
+   };
+   image.src=key==='loom'?'./victory/epilogue/loom.webp':'/eldias/'+key+'.webp'
   }
  }
  // Hand-registered animation cels. Keep the feet on the same plane and
@@ -687,10 +690,105 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    if(a?.t&&['torrent','fall'].includes(a.type))glow(b.x,b.y-181,28+38*(1-a.t/a.total),'#fb85ff88')
   }
  }
+ // Atlas anchors are registered at the feet (or the trailing hem) of each pose.
+ const weaverCels=[
+  [[0,0,390,360,200],[397,0,400,360,180],[798,0,456,360,211]],
+  [[0,361,407,370,166],[409,361,387,370,159],[796,361,458,370,210]],
+  [[0,733,360,521,184],[361,733,451,521,234],[812,733,442,521,222]]
+ ];
+ function drawWeaver(b,t,portrait=false){
+  const k=b.style==='knight'?0:b.style==='beast'?1:2,a=b.attack,img=sheets.aurelia;
+  const charge=a&&!a.age?1-a.t/a.total:0,u=a?.age?a.age/a.len:0;
+  const tilt=b.stagger?-.19:0,beat=quiet.matches?0:Math.sin(t*.064);
+  const scale=portrait?268/weaverCels[k][0][3]:[.434,.48,.582][k];
+  const col=['#ffdb89','#87f4e4','#ffe4ae'][k];
+  const pose=b.stagger?0:a?.age?2:charge>.16||b.follow?1:0;
+  const [sx,sy,w,h,anchor]=weaverCels[k][pose];
+  const depth=portrait?0:b.stagger?17:beat*(k===2?9:2)-3;
+  c.save();c.translate(b.x,b.y+depth);c.scale(-b.face,1);
+  const cy=-h*scale*.59;
+  glow(0,cy,h*scale*.69,col+'55');
+  if(!b.stagger){
+   seal(0,cy,h*scale*(.38+.044*charge),quiet.matches?0:t*.006,col+'98',12);
+   for(let j=-2;j<=2;j++){
+    const x=j*27,h0=cy*.79;
+    c.beginPath();c.moveTo(x,h0);c.quadraticCurveTo(x*2+beat*21,h0+19,3*x,-h*scale*1.36);
+    c.strokeStyle=j?'#ee606c6e':'#ffb2908c';c.lineWidth=1;c.stroke()
+   }
+  }
+  if(img?.naturalWidth){
+   c.save();c.translate(0,cy);c.rotate(tilt);c.translate(0,-cy);
+   if(b.flash>3)c.filter='brightness(1.9)';
+   c.shadowColor='#05050c';c.shadowBlur=9;
+   c.drawImage(img,sx,sy,w,h,-anchor*scale,-h*scale,w*scale,h*scale);
+   c.restore()
+  }else{
+   orb(0,cy,36,ink,col,3);seal(0,cy,52,t*.02,bone,8)
+  }
+  if(charge)glow(-scale*w*.28,cy,13+28*charge,'#ff9476e0');
+  if(b.stagger){
+   for(let j=-2;j<=2;j++)orb(j*11,-h*scale+17+6*Math.sin(t*.16+j),2.7,col)
+  }
+  c.restore()
+ }
+ function loomStrike(b,a,t){
+  const fx=K.techniques[a.type].fx,light=fx==='feather'?'#a9ffef':fx==='sun'?'#ffe79b':'#ffb0ad';
+  const prev=K.royalPath(a,b.face,Math.max(0,a.age-1));
+  for(const [i,[x,y,r]] of a.points.entries()){
+   const [px,py]=prev[i]||[b.x,b.y-77];
+   c.save();c.beginPath();c.moveTo(b.x,b.y-b.r*1.38);
+   c.quadraticCurveTo((b.x+x)*.5,y-57+21*Math.sin(t*.11+i),x,y);
+   c.strokeStyle='#ff516599';c.lineWidth=1.5;c.stroke();
+   glow(x,y,r*1.85,light+'9d');
+   c.translate(x,y);c.rotate(Math.atan2(y-py,x-px));
+   orb(0,0,r,'#b6224126',light+'cd',1.5);
+   if(fx==='sun'){
+    orb(0,0,r*.73,'#150821',light,2.7);seal(0,0,r*.84,t*.03,bone,8);
+    orb(0,0,r*.27,'#fff7cc')
+   }else if(fx==='feather'){
+    path('M-27 0Q-4 -19 17 0Q-4 19 -27 0Z','#41babb',bone,1.7);
+    path('M-35 0H15 M-13 0L-21 -8 M-5 0L-12 7',null,bone,2)
+   }else if(fx==='needle'){
+    path('M-48 0L-9 -6 20 0 -9 6Z','#ffcf71',bone,1.5);
+    path('M-62 0H18',null,'#fff9cb',2)
+   }else{
+    for(let j=0;j<3;j++){
+     c.rotate(tau/3);path('M-4 -3Q23 -35 19 0Q9 -14 0 4Z','#e03855',bone,1)
+    }
+   }
+   c.restore()
+  }
+ }
+ function loomFilm(s,u){
+  const hero=s.players[0].fighter,chapter=K.lastEnemy(hero),k=s.form;
+  const old=!quiet.matches&&u<.38,p=quiet.matches?.72:old?u/.38:(u-.38)/.62;
+  const cut=old?k-1:k;
+  c.save();c.fillStyle='#060a17';c.fillRect(0,0,960,540);
+  const img=sheets.loom;
+  if(img?.naturalWidth){
+   const sw=img.naturalWidth/3,w=sw*(.98-.12*p);
+   c.drawImage(img,(cut+.5)*sw-w/2,sw*.39-w*.235,w,w*.47,0,42,960,451);
+   const g=c.createLinearGradient(0,231,0,490);g.addColorStop(0,'#07102000');g.addColorStop(1,'#070913');c.fillStyle=g;c.fillRect(0,231,960,264)
+  }else drawWeaver({x:480,y:378,face:-1,style:chapter.forms[cut][1]},u*230,true);
+  for(let j=0;j<11;j++){
+   const y=44+j*45,dx=old?0:Math.min(500,p*735);
+   for(const sign of [-1,1]){
+    c.beginPath();c.moveTo(480+sign*485,y);c.lineTo(480+sign*dx,271+(y-270)*dx/500);
+    c.strokeStyle='#ff77719c';c.lineWidth=1.3;c.stroke()
+   }
+  }
+  c.textAlign='center';c.shadowColor='#000';c.shadowBlur=7;c.fillStyle='#ffe0a1';c.font='bold 34px "Yu Mincho",serif';
+  c.fillText(chapter.forms[cut][0],480,395);
+  c.font='22px "Yu Mincho",serif';c.fillStyle=bone;
+  c.fillText(old?'赤い糸が、一本ずつほどけていく。':chapter.vow[k-1],480,451,886);
+  if(!quiet.matches){c.globalAlpha=Math.max(0,1-p*9,(p-.88)/.12);c.fillStyle='#060913';c.fillRect(0,0,960,540)}
+  c.restore()
+ }
  function monarch(s,b,col,t,ghost=false){
   if(b.dead)return;
   if(s.kind==='story'){
    if(b.stock)renderRival(c,b,t,s.encounter==='gate');
+   else if(b.loom)drawWeaver(b,t,c.canvas.width===480);
    else royalScene(s,b,t,ghost);
    return
   }
@@ -741,11 +839,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function startFilm(now){
   playBattle(state);
   clear();frames=[];cursor=recorded=0;acc=0;
-  const strip=sheets['film'+state.form];
+  const strip=!state.boss.loom&&sheets['film'+state.form];
   const ready=!quiet.matches&&strip?.complete&&strip.naturalWidth;
-  film={start:now,duration:quiet.matches?1650:ready?8200:5900,strip:ready?strip:null};
+  film={start:now,duration:quiet.matches?2200:state.boss.loom?4750:ready?8200:5900,strip:ready?strip:null};
   n('expGame').dataset.cinema='yes';show('expSkip',true);
-  set('expEvent',K.forms[state.form][0])
+  set('expEvent',K.lastEnemy(state.players[0].fighter).forms[state.form][0])
  }
  n('expSkip').onclick=()=>{if(film)endFilm()};
  window.addEventListener('keydown',e=>{
@@ -811,6 +909,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function movie(now){
   const s=state,u=Math.max(0,(now-film.start)/film.duration);
   if(u>=1){endFilm();renderExpedition();return}
+  if(s.boss.loom){loomFilm(s,u);return}
   if(film.strip){succession(film.strip,s.form===2,u);return}
   const third=s.form===2,t=quiet.matches?151:u*275;
   const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
@@ -861,11 +960,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function renderExpedition(){
   const s=state;if(!s)return;
-  const b=s.boss,a=b.attack,t=s.frame-s.intro,col=({fire:'#ff995c',slam:'#ffcf75',rain:'#baabff',rush:'#78efec',knight:'#ffd383',beast:'#ff675d',abyss:s.kind==='raid'?'#56eada':'#c19bff'})[b.style];
+  const b=s.boss,a=b.attack,t=s.frame-s.intro,col=b.loom?['#ffb488','#53dccb','#ffd775'][s.form]:({fire:'#ff995c',slam:'#ffcf75',rain:'#baabff',rush:'#78efec',knight:'#ffd383',beast:'#ff675d',abyss:s.kind==='raid'?'#56eada':'#c19bff'})[b.style];
   if(s.duel)draw(s.duel,c);
   else{
   scenery(s,col,t);
-  const royal=s.kind==='story'&&!b.stock;
+  const royal=s.kind==='story'&&!b.stock&&!b.loom;
   const telegraph=a&&(!a.age||a.type==='torrent');
   if(royal)eldias.behind(c,b,t,sheets);
   else if(a?.age&&['pounce','rush','dive'].includes(a.type)){
@@ -879,7 +978,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   monarch(s,b,col,t);
   if(telegraph&&!royal)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
-  if(royal)eldias.front(c,b,t);
+  if(b.loom&&a?.age)loomStrike(b,a,t);
+  else if(royal)eldias.front(c,b,t);
   else if(a?.age&&K.techniques[a.type])drawArt(b,a,t,K.techniques[a.type]);
   else if(a?.age&&a.type==='slash'){
    const f=a.age/a.len;
@@ -950,7 +1050,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   let sec=Math.ceil(s.remaining/60);set('expTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
   set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
   const call=a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
-  set('expEvent',s.event||(b.stagger?'体勢崩し　与ダメージ ×1.35':call));
+  set('expEvent',s.event||(b.stagger&&b.cut?'断糸　与ダメージ ×1.35':b.stagger?'体勢崩し　与ダメージ ×1.35':call));
  if(!finished&&s.status!=='running'&&expMusicStage!==null)stopSong();
  if(kind==='story'&&!finished){
    if(s.status==='running')capture(s,performance.now());
@@ -986,7 +1086,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    [0,4,null,'最後の残響','王骸が崩れ落ちた。遠く、ひとつだけ鐘が鳴った。'],
    [9,6,null,'灯をつなぐ者たち','谷の向こうで、窓にひとつ、またひとつと灯がともる。'],
    [19,7,null,'第七鐘の帰還','今度の鐘は、出陣の合図ではない。帰ってきた仲間を迎える音だ。']
-  ]:storyReel(name,K.foes[id][1],lore,memories[id]);
+  ]:storyReel(name,K.foes[id][1],lore,memories[id],K.lastEnemy(id).vow,id-36);
   const dlg=n('expFinale'),cast=n('finalCast'),audio=new Audio(raid?'./victory/companions.mp3':'./victory/dawn.mp3');
   const duration=raid?32:168;let index=-1,elapsed=0,lastTick=performance.now(),paused=false,blocked=false;
   const volume=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
@@ -1085,7 +1185,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(chapter===7){
 
    ending(s,()=>preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。'))
-  }else preview(chapter+1,'next',chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
+  }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
  function loop(now){try{if(scene==='expedition-game'&&state&&!waiting){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
  if(online&&typeof location!=='undefined'){const code=new URLSearchParams(location.search).get('raid');if(/^[A-F0-9]{12}$/.test(code||'')){enter('raid');n('expCode').value=code;connect(false,code)}}
