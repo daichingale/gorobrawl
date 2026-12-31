@@ -1,0 +1,26 @@
+import {execFileSync} from 'node:child_process';
+
+// 3.1 starts at release PR #52. Read only HEAD so shallow Cloudflare checkouts
+// and full local clones agree, even if public/ contains an old generated page.
+const series='3.1', firstPR=52;
+export function headSubject(){
+ try {
+  return execFileSync('git',['log','-1','--format=%s'],{
+   cwd:new URL('../',import.meta.url),encoding:'utf8',stdio:['ignore','pipe','ignore']
+  }).trim();
+ }catch{return ''}
+}
+export function releaseFor(subject,fingerprint){
+ const pr=subject.match(/\(#(\d+)\)$/)?.[1]??subject.match(/^Merge pull request #(\d+)\b/)?.[1];
+ if(pr&&Number(pr)>=firstPR)return series+'.'+(Number(pr)-firstPR);
+ // Direct commits and source archives still get a visible, reproducible build ID.
+ return series+'.0+'+fingerprint.slice(0,7)
+}
+export function stamp(page,version,fingerprint){
+ const updated=page.replace(/(Version |class="version">)\d+\.\d+(?:\.\d+)?(?:\+[a-f0-9]+)?/g,(_,label)=>label+version)
+  .replace('<head>','<head>\n<meta name="build" content="'+version+'-'+fingerprint+'">');
+ for(const label of ['Version ','class="version">','name="build" content="']){
+  if(!updated.includes(label+version))throw Error('Missing version: '+label)
+ }
+ return updated
+}

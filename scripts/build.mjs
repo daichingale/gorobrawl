@@ -16,7 +16,7 @@ import {goroSource,goroRoster} from './goro.mjs';
 import {expandedArenaEngine} from './arena-roster.mjs';
 import fs from 'node:fs';
 import {makeArena,independentTwinEngine} from './arena.mjs';
-const previous=fs.existsSync('public/index.html')?fs.readFileSync('public/index.html','utf8').match(/<meta name="build" content="(\d+)\.(\d+)(?:\.(\d+))?-([a-f0-9]+)">/):null;
+import {headSubject,releaseFor,stamp} from './release.mjs';
 const html=fs.readFileSync(new URL('../game.html',import.meta.url),'utf8');
 const {version}=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 if(!html.includes('>PLAYTEST '+version+'</div>'))throw new Error('game.html version must match package.json');
@@ -101,14 +101,6 @@ for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.m
 for(const name of fs.readdirSync('public/skies').sort())digest.update(fs.readFileSync('public/skies/'+name));
 for(const asset of [...icons,shareArt])digest.update(fs.readFileSync('public/'+asset));
 const fingerprint=digest.digest('hex');
-// Major/minor launches are editorial decisions. Auto-increment only the patch.
-const series='3.0';
-const patch=previous&&previous[1]+'.'+previous[2]===series?Number(previous[3]||0)+Number(previous[4]!==fingerprint):0;
-const release=series+'.'+patch;
-for(const file of editions){
- const page=fs.readFileSync(file,'utf8');
- const updated=page.replace(/(Version |class="version">)\d+\.\d+/g,(_,label)=>label+release)
-  .replace('<head>','<head>\n<meta name="build" content="'+release+'-'+fingerprint+'">');
- if(!updated.includes('Version '+release)||!updated.includes('name="build"'))throw Error('No visible version in '+file);
- fs.writeFileSync(file,updated)
-}
+const release=releaseFor(headSubject(),fingerprint);
+for(const file of editions)fs.writeFileSync(file,stamp(fs.readFileSync(file,'utf8'),release,fingerprint));
+console.log('Release '+release+' ('+fingerprint.slice(0,7)+')');
