@@ -7,28 +7,43 @@ function realm(c,id,t){
   const image=new Image();image.decoding='async';image.src='/arena/realm-'+bank+'.webp';realm.images[bank]=image
  }
  const img=realm.images[bank];if(!img.naturalWidth)return false;
- const w=img.naturalWidth/2,h=img.naturalHeight/2;
- c.save();
- c.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
- const tone=c.createLinearGradient(0,0,0,540);
- tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
- c.fillStyle=tone;c.fillRect(0,0,960,540);
- const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+ // Only the currently displayed realm is retained. The sky tint and atlas
+ // crop never change during a match, unlike the wind, rain and embers.
+ let cache=realm.cache;
+ if(!cache||cache.id!==id){
+  const w=img.naturalWidth/2,h=img.naturalHeight/2;
+  const sky=cache?.sky||document.createElement('canvas');
+  sky.width=960;sky.height=540;
+  const bg=sky.getContext('2d');
+  if(!bg||bg===c)return false;
+  bg.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
+  const tone=bg.createLinearGradient(0,0,0,540);
+  tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
+  bg.fillStyle=tone;bg.fillRect(0,0,960,540);
+  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+  const mist=cache?.mist||document.createElement('canvas');
+  mist.width=580;mist.height=128;
+  const fog=mist.getContext('2d');if(!fog)return false;
+  fog.translate(290,64);fog.scale(1,.22);
+  const g=fog.createRadialGradient(0,0,0,0,0,290);g.addColorStop(0,tint+'1b');g.addColorStop(1,tint+'00');
+  fog.fillStyle=g;fog.fillRect(-290,-290,580,580);
+  cache=realm.cache={sky,mist,tint,id}
+ }
+ const {sky,mist,tint}=cache;
+ c.save();c.drawImage(sky,0,0);
  const mod=(x,n)=>(x%n+n)%n;
  const sin=Math.sin;
  c.globalCompositeOperation='lighter';
  // Wind carries low mist above the distant landscape at three speeds.
  for(let i=0;i<5;i++){
   const x=mod(i*397+t*(.23+.14*i)*(id===3?3:1),1540)-290;
-  c.save();c.translate(x,298+i*29+11*sin(t*.013+i));c.scale(1,.22);
-  const g=c.createRadialGradient(0,0,0,0,0,290);g.addColorStop(0,tint+'1b');g.addColorStop(1,tint+'00');
-  c.fillStyle=g;c.fillRect(-290,-290,580,580);c.restore()
+  c.drawImage(mist,Math.round(x-290),Math.round(234+i*29+11*sin(t*.013+i)))
  }
  if(id===4){
+  const g=c.createLinearGradient(0,-112,0,0);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
   for(let j=0;j<60;j++){
    const x=370+j*10,y=80+33*sin(j*.09+t*.013)+21*sin(j*.17-t*.012);
-   const g=c.createLinearGradient(0,y-112,0,y);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
-   c.fillStyle=g;c.fillRect(x,y-112,10,112)
+   c.save();c.translate(x,y);c.fillStyle=g;c.fillRect(0,-112,10,112);c.restore()
   }
  }
  const wet=id===0||id===7;

@@ -53,6 +53,31 @@ function masonry(c,p,s){
  line(c,x,y,x+w,y,s.trim,5);line(c,x,y,x,y+h,s.trim,2);line(c,x+w,y,x+w,y+h,s.trim,2);
  line(c,x,y+h,x+w,y+h,'#89785f',2)
 }
+// Cache only the permanent scenery. Temporary player-built platforms stay live.
+// A single viewport-sized surface also works across newly deserialized room frames.
+function landscapeLayer(c,m){
+ const stage=m.stage;
+ if(m.course||typeof document==='undefined')return null;
+ const base=STAGES[m.s.stage],gimmick=m.s.gimmicks?STAGE_GIMMICKS[m.s.stage]:null;
+ if(!base||stage.platforms[0].w!==base.platforms[0].w)return null;
+ const k=W/(stage.width||W);
+ let cache=landscapeLayer.current;
+ if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick){
+  const canvas=cache?.canvas||document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const g=canvas.getContext('2d');
+  if(!g||g===c)return null;
+  g.save();g.scale(k,k);
+  const fixed=[];
+  for(const [i,pl] of base.platforms.entries()){
+   if(gimmick?.moving?.[i]||gimmick?.vanishing?.includes(i))continue;
+   fixed[i]=true;
+   if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
+  }
+  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick}
+ }
+ c.drawImage(cache.canvas,0,0,stage.width||W,stage.height||H);return cache.fixed
+}
 function randomPanel(id){
  const online=id!=='stage',el=$(id),box=document.createElement('details'),summary=document.createElement('summary');
  box.className='stage-pool';box.appendChild(summary);
@@ -100,11 +125,21 @@ export function landscapes(hook,client){
  hook('if(courseWallKick(m,p,consume))','if(tryWallKick(m,p,consume)||courseWallKick(m,p,consume))');
  hook('!p.groundOn.main&&jumpDir.y','!p.groundOn.main&&!p.groundOn.solid&&jumpDir.y');
  if(!client)return;
- hook('function draw(m,c,steady=false){',masonry+'\nfunction draw(m,c,steady=false){');
+ hook('function draw(m,c,steady=false){',masonry+'\n'+landscapeLayer+'\nfunction draw(m,c,steady=false){');
  hook(' const camera=courseCamera(m),',' if(m.stage.width)c.scale(W/m.stage.width,W/m.stage.width);\n const camera=courseCamera(m),');
  hook('p.x>W||p.y<14)){let x=clamp(p.x,18,W-18),y=clamp(p.y-32,25,H-25)', 'p.x>courseWidth(m)||p.y<14)){let x=clamp(p.x,18,courseWidth(m)-18),y=clamp(p.y-32,25,courseHeight(m)-25)');
  hook('camera+W-124','camera+(m.stage.width||W)-124');
  hook('cameraY+H-105','cameraY+(m.stage.height||H)-105');
+ hook(' for(const [index,p] of m.stage.platforms.entries()){',` const cachedTerrain=landscapeLayer(c,m);
+ for(const [index,p] of m.stage.platforms.entries()){
+  if(cachedTerrain?.[index]&&p.tempOwner===undefined)continue;`);
+ // A stage can share another stage's soundtrack. Compare the bank, not the world ID.
+ hook('battleTrack.stage!==match.s.stage', 'battleTrack.stage!==(STAGES[match.s.stage]?.base??match.s.stage)');
+ hook('function paintMatchFrame(){syncBattleMusic();',`let lastPaint=null,lastTick=-1,lastCount=-1,lastFreeze=-1;
+ function paintMatchFrame(){
+  if(!match.over&&!paused&&mode!=='training'&&match===lastPaint&&match.frame===lastTick&&match.count===lastCount&&match.freeze===lastFreeze)return;
+  lastPaint=paused?null:match;lastTick=match.frame;lastCount=match.count;lastFreeze=match.freeze;
+  syncBattleMusic();`);
  hook('   platform(c,p,m.stage);','   if(p.solid)masonry(c,p,m.stage);else platform(c,p,m.stage);');
  hook('const x=p.x/6,y=p.y/7.5,w=p.w/6;', 'const k=960/(s.width||960),x=p.x*k/6,y=p.y*k/7.5,w=p.w*k/6;');
  hook('c.fillRect(x,y,w,p.main?6:3);','c.fillRect(x,y,w,p.solid?Math.min(72-y,p.h*k/7.5):p.main?6:3);');

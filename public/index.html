@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="2.21-3eb94f8a71c91ba4886a6802fe8927eb9f5f251e11ee276cac82b4c4dab83f71">
+<meta name="build" content="2.22-e06cc1bfe077a0115b223a4ede0a3c1961b75f9ff5d81851fdb85f72f51d169c">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GOROBRAWL — 対戦アクション</title>
 <style>
@@ -814,7 +814,7 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
 body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--pad-opacity)!important}
 @media(max-height:450px){#profileDialog .profile-head{padding:2px 0;gap:2px}#profileDialog #profileClose{min-height:32px;height:32px}}</style>
 </head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.21 · 永夜の巡礼</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.22 · 永夜の巡礼</div></div></header>
 <main>
 <section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -832,7 +832,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.21</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.22</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -3188,28 +3188,43 @@ function realm(c,id,t){
   const image=new Image();image.decoding='async';image.src='/arena/realm-'+bank+'.webp';realm.images[bank]=image
  }
  const img=realm.images[bank];if(!img.naturalWidth)return false;
- const w=img.naturalWidth/2,h=img.naturalHeight/2;
- c.save();
- c.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
- const tone=c.createLinearGradient(0,0,0,540);
- tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
- c.fillStyle=tone;c.fillRect(0,0,960,540);
- const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+ // Only the currently displayed realm is retained. The sky tint and atlas
+ // crop never change during a match, unlike the wind, rain and embers.
+ let cache=realm.cache;
+ if(!cache||cache.id!==id){
+  const w=img.naturalWidth/2,h=img.naturalHeight/2;
+  const sky=cache?.sky||document.createElement('canvas');
+  sky.width=960;sky.height=540;
+  const bg=sky.getContext('2d');
+  if(!bg||bg===c)return false;
+  bg.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
+  const tone=bg.createLinearGradient(0,0,0,540);
+  tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
+  bg.fillStyle=tone;bg.fillRect(0,0,960,540);
+  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+  const mist=cache?.mist||document.createElement('canvas');
+  mist.width=580;mist.height=128;
+  const fog=mist.getContext('2d');if(!fog)return false;
+  fog.translate(290,64);fog.scale(1,.22);
+  const g=fog.createRadialGradient(0,0,0,0,0,290);g.addColorStop(0,tint+'1b');g.addColorStop(1,tint+'00');
+  fog.fillStyle=g;fog.fillRect(-290,-290,580,580);
+  cache=realm.cache={sky,mist,tint,id}
+ }
+ const {sky,mist,tint}=cache;
+ c.save();c.drawImage(sky,0,0);
  const mod=(x,n)=>(x%n+n)%n;
  const sin=Math.sin;
  c.globalCompositeOperation='lighter';
  // Wind carries low mist above the distant landscape at three speeds.
  for(let i=0;i<5;i++){
   const x=mod(i*397+t*(.23+.14*i)*(id===3?3:1),1540)-290;
-  c.save();c.translate(x,298+i*29+11*sin(t*.013+i));c.scale(1,.22);
-  const g=c.createRadialGradient(0,0,0,0,0,290);g.addColorStop(0,tint+'1b');g.addColorStop(1,tint+'00');
-  c.fillStyle=g;c.fillRect(-290,-290,580,580);c.restore()
+  c.drawImage(mist,Math.round(x-290),Math.round(234+i*29+11*sin(t*.013+i)))
  }
  if(id===4){
+  const g=c.createLinearGradient(0,-112,0,0);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
   for(let j=0;j<60;j++){
    const x=370+j*10,y=80+33*sin(j*.09+t*.013)+21*sin(j*.17-t*.012);
-   const g=c.createLinearGradient(0,y-112,0,y);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
-   c.fillStyle=g;c.fillRect(x,y-112,10,112)
+   c.save();c.translate(x,y);c.fillStyle=g;c.fillRect(0,-112,10,112);c.restore()
   }
  }
  const wet=id===0||id===7;
@@ -4054,13 +4069,38 @@ function masonry(c,p,s){
  line(c,x,y,x+w,y,s.trim,5);line(c,x,y,x,y+h,s.trim,2);line(c,x+w,y,x+w,y+h,s.trim,2);
  line(c,x,y+h,x+w,y+h,'#89785f',2)
 }
+function landscapeLayer(c,m){
+ const stage=m.stage;
+ if(m.course||typeof document==='undefined')return null;
+ const base=STAGES[m.s.stage],gimmick=m.s.gimmicks?STAGE_GIMMICKS[m.s.stage]:null;
+ if(!base||stage.platforms[0].w!==base.platforms[0].w)return null;
+ const k=W/(stage.width||W);
+ let cache=landscapeLayer.current;
+ if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick){
+  const canvas=cache?.canvas||document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const g=canvas.getContext('2d');
+  if(!g||g===c)return null;
+  g.save();g.scale(k,k);
+  const fixed=[];
+  for(const [i,pl] of base.platforms.entries()){
+   if(gimmick?.moving?.[i]||gimmick?.vanishing?.includes(i))continue;
+   fixed[i]=true;
+   if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
+  }
+  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick}
+ }
+ c.drawImage(cache.canvas,0,0,stage.width||W,stage.height||H);return cache.fixed
+}
 function draw(m,c,steady=false){
  c.clearRect(0,0,W,H);backdrop(c,m.stage,m.frame);c.save();if(!m.over&&!steady&&gameUI.prefs.Shake&&m.shake>1)c.translate((Math.random()-.5)*m.shake,(Math.random()-.5)*m.shake);
  if(m.stage.width)c.scale(W/m.stage.width,W/m.stage.width);
  const camera=courseCamera(m),cameraY=courseCameraY(m);if(camera||cameraY)c.translate(-camera,-cameraY);
  const returningPlatforms=m.s.gimmicks?STAGE_GIMMICKS[m.s.stage]?.vanishing:null;
  const returnAge=m.frame%VANISH_CYCLE;
+ const cachedTerrain=landscapeLayer(c,m);
  for(const [index,p] of m.stage.platforms.entries()){
+  if(cachedTerrain?.[index]&&p.tempOwner===undefined)continue;
   if(m.course?.width&&(p.x+p.w<camera-40||p.x>camera+W+40))continue;
   if(resourcePlatform(c,p))continue;if(p.tempOwner!==undefined){round(c,p.x,p.y,p.w,p.h,3,'#317884aa','#9ee5ed');line(c,p.x+3,p.y,p.x+p.w-3,p.y,'#dfedf0',2);continue}
   c.save();
@@ -5225,7 +5265,7 @@ function stopBattleMusic(reset=false){battlePlayAttempted=false;if(!battleMusic)
 function syncBattleMusic(gesture=false){if($('soundTest').open)return;
  if(battleMusic)battleMusic.volume=gameUI.prefs.Bgm/100;if(!musicEnabled||muted||!gameUI.prefs.Bgm||document.hidden||scene!=='game'||!match||match.over||paused){stopBattleMusic(!!match?.over);return}
  if(typeof Audio!=='function')return;
- if(!battleTrack||battleTrack.stage!==match.s.stage)selectBattleTrack(match.s.stage);
+ if(!battleTrack||battleTrack.stage!==(STAGES[match.s.stage]?.base??match.s.stage))selectBattleTrack(match.s.stage);
  if(!battleMusic){try{
   const track=battleTrack,src=battleMusicSource(track),a=new Audio(src);battleMusic=a;a.loop=true;a.volume=gameUI.prefs.Bgm/100;a.preload='auto';
   if(!track.fallback&&src!==('data:audio/mpeg;base64,'+BATTLE_MUSIC_MP3))a.addEventListener?.('error',()=>{if(battleMusic!==a||battleTrack!==track)return;stopBattleMusic(false);battleMusic=null;track.fallback=true;syncBattleMusic(true)},{once:true});
@@ -5236,7 +5276,11 @@ function syncBattleMusic(gesture=false){if($('soundTest').open)return;
 }
 $('bgm').onclick=()=>{musicEnabled=!musicEnabled;if(!musicEnabled)stopResultMusic();try{localStorage.setItem('gorobrawl.bgm',musicEnabled?'on':'off')}catch{}updateMusicButton();syncBattleMusic(true)};
 updateMusicButton();
-function paintMatchFrame(){syncBattleMusic();if(match.over&&resultFramePainted)return;draw(match,c,paused||match.over);hud();if(match.over)resultFramePainted=true}
+let lastPaint=null,lastTick=-1,lastCount=-1,lastFreeze=-1;
+ function paintMatchFrame(){
+  if(!match.over&&!paused&&mode!=='training'&&match===lastPaint&&match.frame===lastTick&&match.count===lastCount&&match.freeze===lastFreeze)return;
+  lastPaint=paused?null:match;lastTick=match.frame;lastCount=match.count;lastFreeze=match.freeze;
+  syncBattleMusic();if(match.over&&resultFramePainted)return;draw(match,c,paused||match.over);hud();if(match.over)resultFramePainted=true}
 document.addEventListener('click',unlockSound,{capture:true});document.addEventListener('keydown',unlockSound,{capture:true});
 document.addEventListener('click',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('keydown',()=>syncBattleMusic(true),{capture:true});
