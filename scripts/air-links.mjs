@@ -1,5 +1,26 @@
 // Recovery-sensitive hitstun, with distinct routes for floaty and fast fighters.
+// Use the roster slot so changing forms cannot change a fighter's mobility rules.
+function keepAirJumps(p){
+ return ['rush','phase','wing','duet','chain','glider','trickdog','dual','relic','cat','parrot','sloth','weasel','mouse','demon'].includes(FIGHTERS[p.type].role)
+}
+function tuneUpAir(p,a){
+ const carry=['rush','ranged','trap','phase','morph','wing','duet','relay','chain','resonance','glider','dual','cat','parrot','anteater','weasel','mouse','goblin'].includes(FIGHTERS[p.type].role);
+ if(carry){
+  if(FIGHTERS[p.type].role==='relay'&&!p.relay)a.hoverLink=true;
+  if(FIGHTERS[p.type].role==='goblin')a.end=Math.max(a.start+a.active+3,a.end-5);
+  a.comboStarter='up';a.flight='scoop';a.label='空中上・運び';
+  a.linkAngle=86;a.linkFrames=clamp(a.end-a.start+11,24,31);
+  a.angle=a.angleHigh=-86*Math.PI/180;
+  a.k=clamp(a.k,4.6,5.5);a.growth=.064
+ }else{
+  a.comboStarter=null;a.flight='lift';a.label='空中上・撃墜';
+  a.angle=-79*Math.PI/180;a.angleHigh=-87*Math.PI/180;
+  a.k=clamp(a.k*1.12,5.4,7.75);a.growth=.126;
+  a.end+=3
+ }
+}
 function tuneAir(p,a){
+ if(a.airMove==='up')tuneUpAir(p,a);
  const role=p.f.role,n=a.airMove==='neutral',front=a.airMove==='front';
  const swift=['rush','cat','weasel','chain','trickdog','mouse'].includes(role);
  const float=['wing','phase','glider','parrot','duet'].includes(role);
@@ -73,7 +94,8 @@ function airCue(c,p){
 }
 export function installLinks(hook,client){
  const before=(s,v)=>hook(s,v+s);
- before('function move(p,kind,dir,face,command,jabIndex=0){',[tuneAir,airBeat,edgeContact,comboRoute].join('\n')+'\n');
+ before('function move(p,kind,dir,face,command,jabIndex=0){',[keepAirJumps,tuneUpAir,tuneAir,airBeat,edgeContact,comboRoute].join('\n')+'\n');
+ hook('p.jumps=0;p.vx=x*(p.attack.drift', 'p.coyote=0;p.jumps=!p.legacyArena&&keepAirJumps(p)?Math.min(p.jumps,p.f.airJumps):0;p.vx=x*(p.attack.drift');
  hook('if(a.airMove&&!p.legacyArena)aerialPower(p,a);','if(a.airMove&&!p.legacyArena){aerialPower(p,a);tuneAir(p,a)}');
  before('if(a.liftId)liftBeat(a,a.t-a.start);','if(a.swings)airBeat(a,a.t-a.start);');
  hook('if(a.chainLink)return {x:p.x+a.face*','if(a.chainLink&&!a.swings)return {x:p.x+a.face*');
@@ -87,7 +109,7 @@ export function installLinks(hook,client){
  hook('power=lerp(power,soft,lift);','power=lerp(power,a.linkFrames?clamp(soft,5.2,neutral?7.4:7.85)*(a.sweet?1.12:1):soft,lift);');
  hook('(up?-86:neutral?-76:-59)','(a.linkAngle?-a.linkAngle:up?-86:neutral?-76:-59)');
  hook('const floatStun=lift>0?', 'const floatStun=a.linkFrames?a.linkFrames:lift>0?');
- before('if(boost){L.vx',`if(a.linkFrames&&L.comboLift>0){L.airDrag=lerp(L.airDrag,.98,L.comboLift);L.gravity=lerp(L.gravity,.64,L.comboLift)}
+ before('if(boost){L.vx',`if(a.linkFrames&&L.comboLift>0){L.airDrag=lerp(L.airDrag,.98,L.comboLift);L.gravity=lerp(L.gravity,a.hoverLink?1.1:.64,L.comboLift)}
  if(a.escape)L.stun=Math.min(10,L.stun);
  if(a.juggleWindow)L.stun=clamp(a.end-a.start+5,18,25);
  `);
