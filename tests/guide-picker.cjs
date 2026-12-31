@@ -9,7 +9,7 @@ assert.equal(run(`FIGHTERS.filter((f,i)=>{
 const cards=[];let count=0;
 context.document.createElement=tag=>({...el(),tag,children:[],appendChild(node){this.children.push(node)},toDataURL(){return 'data:image/png;base64,'+(++count)}});
 IDs.arenaOnlinePickerGrid.appendChild=card=>cards.push(card);
-run("scene='expedition-menu';$('expHero').disabled=false;$('expHero').options=FIGHTERS.map((f,i)=>({disabled:!unlockedFighter(i)}));openArenaOnlinePicker('expHero')");
+run("scene='expedition-menu';$('expHero').disabled=false;$('expHero').options=FIGHTERS.map((f,i)=>({value:String(i),disabled:!unlockedFighter(i)}));openArenaOnlinePicker('expHero')");
 assert.equal(cards.length,36);
 for(const card of cards){
  const art=card.children[0];
@@ -75,3 +75,19 @@ run(`FIGHTERS.forEach((f,i)=>{
  if(!list.some(e=>/上必殺の動作後|上必殺で残り/.test(e.tip))||
     !list.some(e=>/撃墜型|コンボ型/.test(e.tip)))throw Error('missing air guide '+i)
 })`);
+run("scene='menu';$('expStoryOpen').onclick()");
+const intros=new Set();
+for(let i=0;i<36;i++){
+ IDs.expHero.value=String(i);IDs.expHero.onchange();
+ const intro=IDs.expRouteText.textContent;
+ assert.ok(intro&&IDs.expPromise.textContent,'missing prologue '+i);
+ assert.doesNotMatch(intro,/エルディアス|オルド|中ボス|第\d+戦|三形態/);
+ intros.add(intro)
+}
+assert.equal(intros.size,36);
+IDs.expHero.value='0';IDs.expHero.onchange();IDs.expHeroInfo.onclick();
+assert.equal(IDs.arenaLoreText.textContent,IDs.expRouteText.textContent);
+run('closeArenaFighter()');
+IDs.expStoryStart.onclick();
+assert.doesNotMatch(IDs.expTrack.innerHTML,/gate|rival|king|♜|♛|✦/);
+console.log('PASS spoiler-free story selection, details and future stages');

@@ -89,18 +89,19 @@ export function createExpeditionKernel(E){
   const ids=sample(available.filter(id=>validFighter(id)&&id!==hero),5);
   if(ids.length<5)throw Error('Not enough story rivals');
   const stages=sample([0,1,2,3,4,5],5);
-  const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:[1,2,2,3,3][i]}));
+  const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:i<3?1:2}));
   road.splice(3,0,{type:'gate',name:'門衛騎士オルド'});
   road.push({type:'rival',name:foes[hero][1]},{type:'king',name:king});
   return road
  }
- function battle(player,node,hard){
+ function battle(player,node,hard,lives=3){
   const s=make([player],'story',node.type==='king'?1:0,hard);
   s.encounter=node.type;
   if(node.type==='duel'){
-   const m=E.newMatch({arena:true,mode:'vs',stage:node.stage,stocks:2,p1:player.fighter,p2:node.id,seed:113+node.id*31+node.stage});
+   const m=E.newMatch({arena:true,mode:'vs',stage:node.stage,stocks:3,p1:player.fighter,p2:node.id,seed:113+node.id*31+node.stage});
    const [p,q]=m.players;
    Object.assign(p,{id:player.id,fighter:player.fighter,label:player.label});
+   q.lives=1;
    s.players=[p];s.pairs[player.id]=m;s.duel=m;s.level=hard?4:node.level;
    s.intro=0;s.event='';s.remaining=m.left;
    s.boss={name:node.name,stock:true,lives:q.lives,damage:0,maxLives:q.lives}
@@ -109,6 +110,7 @@ export function createExpeditionKernel(E){
    s.pairs[player.id].players[1].f.size=55/33;
    s.event=node.name
   }
+  s.players[0].lives=Math.max(1,Math.min(3,lives));
   return s
  }
  function prepare(s,b,target){
@@ -167,7 +169,10 @@ export function createExpeditionKernel(E){
   if(s.status!=='running')return s;
   if(s.duel){
    const m=s.duel,[p,q]=m.players;
-   E.step(m,[cleanInput(inputs[p.id]),botInput(m,q,p,s.level)]);
+   // Allow time to approach and recover between hits without interrupting offstage recovery.
+   const rest=s.level===1&&q.ground&&!q.attack&&!q.hold&&q.heldBy==null&&
+    (m.frame<40||q.stats.hits>0&&m.frame-q.lastHit<60);
+   E.step(m,[cleanInput(inputs[p.id]),rest?blank():botInput(m,q,p,s.level)]);
    s.frame=m.frame;s.remaining=m.left;s.boss.damage=q.damage;s.boss.lives=q.lives;
    if(m.over)s.status=m.winner===0?'won':'lost';
    return s

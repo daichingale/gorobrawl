@@ -112,7 +112,18 @@ for(let hero=0;hero<36;hero++){
  Object.assign(loss.players[0],{x:-1200,lives:1,inv:0});K.step(loss);assert.equal(loss.status,'lost');
  const retry=K.battle(player,road[0],true);
  assert.equal(retry.duel.players[1].type,cpu.type);
- assert.equal(retry.duel.s.stage,m.s.stage);assert.equal(retry.players[0].lives,2)
+ assert.equal(retry.duel.s.stage,m.s.stage);assert.equal(retry.players[0].lives,3);
+ assert.deepEqual(road.filter(r=>r.type==='duel').map(r=>r.level),[1,1,1,2,2]);
+ for(const node of road){
+  const next=K.battle(player,node,false,2);
+  assert.equal(next.players[0].lives,2);
+  assert.equal(next.players[0].damage,0);
+  if(next.duel){
+   assert.equal(next.duel.players[1].lives,1);
+   assert.equal(next.boss.maxLives,1);
+   assert.equal(next.level,node.level)
+  }else if(node.type!=='king')assert.equal(next.boss.lives,3)
+ }
 }
 assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.type==='duel').map(r=>r.id),[1,2,3,4,5]);
 console.log('PASS 36 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
