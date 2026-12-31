@@ -32,7 +32,9 @@ function soundTest(){
   {title:'空席の王座',by:'エルディアス · 最終形態',category:'boss',icon:'♛',url:'./victory/throne.mp3'},
   {title:'月下の聖堂',by:'巡礼の支度',category:'menu',icon:'☽',url:'./victory/haven.mp3'},
   {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',url:'./victory/dawn.mp3'},
-  {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'}
+  {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'},
+  {title:'黒き暁の行進',by:'タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
+  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',url:'./victory/versus.mp3'}
  );
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -92,7 +94,12 @@ function soundTest(){
    if(graph===ctx&&graph.state!=='running'&&dialog.open&&!document.hidden&&!player.paused)direct()
   },1000)
  }
+ dialog.addEventListener('outputchange',()=>{
+  if(muted)player?.pause();
+  $('stNotice').textContent=muted?'音声をONにすると試聴できます。':''
+ });
  function playTrack(){
+  if(muted){$('stNotice').textContent='音声をONにすると試聴できます。';controls();return}
   const a=player,token=++serial;quietSince=0;
   wake();
   if(a!==player)return;
