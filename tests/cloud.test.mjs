@@ -320,6 +320,37 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  room.finish(0,'test');await room.webSocketClose(host.peer,1000,'quit');
 }
 pass('Ring team ownership, team wins, friendly fire, CPU seats and queue rotation');
+{
+ const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+ const code=last(host,'room').room.code;
+ const join=async()=>(await worker.fetch(arenaReq('?code='+code),arenaEnv)).webSocket;
+ const guest=await join(),waiting=await join();
+ const {instance:room,ctx}=arenaEnv.ROOMS.objects.get('arena:'+code);
+ const act=(ws,type,data={})=>send(room,ws,{type,...data});
+ await act(host,'rules',{multi:true,team:true,sides:[0,0,1,1]});
+ await act(host,'seat',{seat:0,fighter:0});await act(guest,'seat',{seat:1,fighter:1});
+ for(const seat of [2,3])await act(host,'bot',{action:'add',seat,fighter:seat,level:2,levelVersion:2});
+ await act(waiting,'queue',{fighter:4});await act(guest,'start');
+ const cpu=room.seats[3];cpu.wins=3;cpu.streak=2;
+ const edit={action:'update',seat:3,botId:cpu.id,fighter:18,level:4,levelVersion:2};
+ await act(guest,'bot',edit);
+ for(const bad of [{level:5},{fighter:100},{botId:'old'},{seat:0}])await act(host,'bot',{...edit,...bad});
+ assert.equal(cpu.fighter,3);assert.equal(cpu.level,2);assert(room.seats[1].ready);
+ await act(host,'bot',edit);
+ assert.equal(room.seats[3],cpu);
+ const state=last(guest,'room').room,b=state.seats[3];
+ assert.deepEqual([b.id,b.fighter,b.avatar,b.level,b.wins,cpu.streak],[cpu.id,18,18,4,3,2]);
+ assert.equal(state.queue.length,1);assert(!state.seats[1].ready);
+ assert.deepEqual(state.sides,[0,0,1,1]);
+ assert.equal((await ctx.storage.get('meta')).bots.find(c=>c.seat===3).level,4);
+ await act(host,'start');await act(guest,'start');room.stopTimer();
+ assert(room.running());assert.equal(room.match.players[3].level,4);
+ await act(host,'bot',{...edit,level:1});assert.equal(cpu.level,4);
+ room.finish(0,'test');
+ for(const ws of [host,guest,waiting])await room.webSocketClose(ws.peer,1000,'quit');
+}
+pass('CPU edits preserve the seat, team, queue and wins, require host and reset readiness');
+
 
 // The regular Arena lobby shares its ring, waiting list and unanimous readiness.
 {

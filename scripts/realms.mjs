@@ -8,7 +8,7 @@ function realm(c,id,t){
  }
  const img=realm.images[bank];if(!img.naturalWidth)return false;
  // Only the currently displayed realm is retained. The sky tint and atlas
- // crop never change during a match, unlike the wind, rain and embers.
+ // crop never change during a match, unlike the rain and embers.
  let cache=realm.cache;
  if(!cache||cache.id!==id){
   const w=img.naturalWidth/2,h=img.naturalHeight/2;
@@ -45,11 +45,8 @@ function realm(c,id,t){
  c.translate(480+235*sin(phase*.61),id===1?165:86);
  c.rotate(id%2?.21:-.21);c.scale(1.5,2.4);
  c.drawImage(mist,-290,-64);c.restore();
- // Wind carries low mist above the distant landscape at three speeds.
- for(let i=0;i<5;i++){
-  const x=mod(i*397+t*(.23+.14*i)*(id===3?3:1),1540)-290;
-  c.drawImage(mist,Math.round(x-290),Math.round(234+i*29+11*sin(t*.013+i)))
- }
+ // Keep the sand and low haze still, without streaks across the fighters.
+ if(id===3){c.restore();return true}
  if(id===4){
   const g=c.createLinearGradient(0,-112,0,0);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
   for(let j=0;j<60;j++){
@@ -60,11 +57,11 @@ function realm(c,id,t){
  const wet=id===0||id===7;
  for(let i=0;i<(wet?94:54);i++){
   const z=.45+(i%7)*.14;
-  let x=mod(i*163+(wet?-1.5:id===3?3.7:.3)*z*t,1000)-20;
-  let y=mod(i*i*17+t*z*(wet?8.7:id===4?1.2:id===3?.08:-.69),570)-15;
+  let x=mod(i*163,1000)-20;
+  let y=mod(i*i*17+t*z*(wet?8.7:id===4?1.2:-.69),570)-15;
   c.globalAlpha=(.28+.16*sin(t*.034+i))*z;c.fillStyle=tint;
-  if(wet||id===3){
-   c.strokeStyle=tint;c.lineWidth=z;c.beginPath();c.moveTo(x,y);c.lineTo(x+(wet?-3:23)*z,y+(wet?16:1)*z);c.stroke()
+  if(wet){
+   c.strokeStyle=tint;c.lineWidth=z;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+16*z);c.stroke()
   }else{
    x+=sin(t*.017+i)*23;y+=14*sin(i+t*.027);
    if(id===5){c.save();c.translate(x,y);c.rotate(i+t*.018);c.fillRect(-z,-4*z,z*2,z*8);c.restore()}

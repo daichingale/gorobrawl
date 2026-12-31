@@ -7,15 +7,37 @@ export function applyArenaOnlinePicker(html){
   replace('<label for="'+id+'">'+label+'</label>','<label for="'+id+'Pick">'+label+'</label>');
   replace('<select id="'+id+'"></select>',`<select id="${id}" hidden aria-hidden="true" tabindex="-1"></select><button class="arena-online-pick" id="${id}Pick" type="button" aria-haspopup="dialog" aria-controls="arenaOnlinePicker" aria-label="${label}を選ぶ"><canvas id="${id}Art" width="130" height="120" aria-hidden="true"></canvas><span class="arena-online-pick-copy"><strong id="${id}Name"></strong><small id="${id}Type"></small></span><i aria-hidden="true"></i></button>`);
  }
- replace('</dialog><div class="danmaku-layer"',`</dialog><dialog id="arenaOnlinePicker" aria-labelledby="arenaOnlinePickerTitle"><div class="arena-picker-head"><h2 id="arenaOnlinePickerTitle">ファイターを選ぶ</h2><button id="arenaOnlinePickerClose" type="button" aria-label="キャラ選択を閉じる" autofocus>×</button></div><div id="arenaOnlinePickerGrid" class="arena-picker-grid"></div></dialog><div class="danmaku-layer"`);
+ replace('</dialog><div class="danmaku-layer"',`</dialog><dialog id="arenaOnlinePicker" aria-labelledby="arenaOnlinePickerTitle"><div class="arena-picker-head"><h2 id="arenaOnlinePickerTitle">ファイターを選ぶ</h2><button id="arenaOnlinePickerClose" type="button" aria-label="キャラ選択を閉じる" autofocus>×</button></div><div id="arenaOnlinePickerGrid" class="arena-picker-grid"></div>
+ <div id="cpuEditor">
+  <div id="cpuStrength" role="group" aria-label="CPUの強さ"></div>
+  <div class="cpu-choice"><strong id="cpuSelection"></strong><button type="button" id="cpuRandom">ランダム</button><button type="button" id="cpuApply">変更する</button></div>
+ </div></dialog><div class="danmaku-layer"`);
  replace("function arenaRememberFighter(){try{","function arenaRememberFighter(){syncArenaOnlinePicker();try{");
  replace("function syncArenaAvatar(send=true){","function syncArenaAvatar(send=true){syncArenaOnlinePicker();");
  replace("$('onlineFighter').disabled=r.running&&onlineSeat>=0;","$('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();");
  replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};","$('onlineFighter').onchange=(showDetail=true)=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();if(showDetail!==false)openArenaFighter($('onlineFighter').value)};");
  replace('function closeArenaFighter(){','function closeArenaFighter(){closeArenaOnlinePicker();');
- replace('</script></body></html>', '\n'+syncArenaOnlinePicker.toString()+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
+ replace('</script></body></html>', '\n'+[editableBot,botOption,paintBotDraft,syncArenaOnlinePicker].join('\n')+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
  replace('</style>',`\n${pickerCSS}\n</style>`);
  return h;
+}
+function editableBot(seat){
+ if(scene!=='lobby'||!roomState||roomState.running||roomState.hostId!==onlineId)return null;
+ const bot=roomState.seats[seat];
+ return bot?.bot?bot:null
+}
+function botOption(i){
+ // botFighter starts with a random option and may omit locked forms.
+ return Array.from($('botFighter').options).find(opt=>opt.value===String(i))
+}
+function paintBotDraft(){
+ const {fighter,level,seat}=$('arenaOnlinePicker').botDraft;
+ const current=editableBot(seat);
+ for(const button of $('cpuStrength').children)button.setAttribute('aria-pressed',String(+button.value===level));
+ $('cpuRandom').setAttribute('aria-pressed',String(fighter===-1));
+ $('cpuSelection').textContent=fighter===-1?'ランダム':brawlDisplayName(FIGHTERS[fighter]);
+ $('cpuApply').disabled=!current||current.fighter===fighter&&current.level===level;
+ for(const card of $('arenaOnlinePickerGrid').children)card.setAttribute('aria-pressed',String(+card.dataset.fighter===fighter))
 }
 function syncArenaOnlinePicker(){
  for(const id of ['onlineFighter','practiceFighter']){
@@ -28,24 +50,30 @@ function syncArenaOnlinePicker(){
    button.setAttribute('aria-label',(id==='onlineFighter'?'対戦ファイター':'練習相手')+'を選ぶ：'+brawlDisplayName(f));
   }
  }
- const d=$('arenaOnlinePicker');if(d?.open&&(scene!=='lobby'||$(d.dataset.target).disabled))closeArenaOnlinePicker();
+ const d=$('arenaOnlinePicker');
+ if(d?.open&&(scene!=='lobby'||$(d.dataset.target).disabled||
+  d.dataset.target==='botFighter'&&editableBot(d.botDraft.seat)?.id!==d.botDraft.botId))closeArenaOnlinePicker();
 }
 function closeArenaOnlinePicker(){
  const d=$('arenaOnlinePicker');if(d?.open)d.close();
 }
-function openArenaOnlinePicker(target){
- if(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target))return;
- if($(target).disabled)return;
+function openArenaOnlinePicker(target,seat){
+ if(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter','botFighter'].includes(target))return;
+ const editing=target==='botFighter',bot=editing&&editableBot(seat);
+ if($(target).disabled||editing&&!bot)return;
  closeArenaFighter();
- const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=arenaFighterId(select.value);
- d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=target==='expHero'?'ファイターを選ぶ':target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
+ const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=editing?bot.fighter:arenaFighterId(select.value);
+ d.botDraft=editing?{seat,botId:bot.id,fighter:bot.fighter,level:bot.level}:null;
+ d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=editing?'P'+(seat+1)+'　CPU設定':target==='expHero'?'ファイターを選ぶ':target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
  // One reusable drawing surface. Scrolling cards keep decoded images, not live canvas layers.
  const portraits=openArenaOnlinePicker.portraits??=new Map();
  const brush=document.createElement('canvas');brush.width=130;brush.height=120;
  const ctx=brush.getContext('2d',{willReadFrequently:true});
  FIGHTERS.forEach((f,i)=>{
   const card=document.createElement('button');card.type='button';card.className='arena-picker-card';card.dataset.fighter=String(i);
-  card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);card.disabled=!!select.options?.[i]?.disabled;
+  card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);if(editing){
+   const opt=botOption(i);card.disabled=!opt||opt.disabled||opt.hidden
+  }else card.disabled=!!select.options?.[i]?.disabled;
   const art=document.createElement(f.regalia?"canvas":"img");art.width=130;art.height=120;art.alt='';art.draggable=false;
   if(f.regalia)lobbyAvatarPaint(art,i,1,true);
   else if(!card.disabled){
@@ -69,11 +97,19 @@ function openArenaOnlinePicker(target){
   card.onclick=e=>selectArenaOnlineFighter(i,e);
  });
  brush.width=brush.height=0;
+ if(editing)paintBotDraft();
  grid.dataset.cancelled='false';if(!d.open)d.showModal();d.scrollTop=0;
+ grid.scrollTop=0;
+ if(editing)grid.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center',behavior:'instant'});
 }
 function selectArenaOnlineFighter(i,e){
  const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),target=d.dataset.target;
- if(!d.open||(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target))||!Number.isInteger(i)||!FIGHTERS[i]||(e?.detail!==0&&grid.dataset.cancelled==='true'))return;
+ if(!d.open||(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter','botFighter'].includes(target))||!Number.isInteger(i)||!FIGHTERS[i]||(e?.detail!==0&&grid.dataset.cancelled==='true'))return;
+ if(target==='botFighter'){
+  const opt=botOption(i);
+  if(!opt||opt.disabled||opt.hidden)return;
+  d.botDraft.fighter=i;paintBotDraft();return
+ }
  const select=$(target);if(select.disabled||select.options?.[i]?.disabled)return;
  select.value=String(i);closeArenaOnlinePicker();
  // Reuse the existing change path, omitting the extra details popup.
@@ -88,6 +124,18 @@ function setupArenaOnlinePicker(){
  grid.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)grid.dataset.cancelled='true'},{passive:true});
  for(const id of ['onlineFighter','practiceFighter'])$(id+'Pick').onclick=()=>openArenaOnlinePicker(id);
  $('arenaOnlinePickerClose').onclick=closeArenaOnlinePicker;
+ for(const opt of $('botLevel').options||[]){
+  const b=document.createElement('button');b.type='button';b.value=opt.value;b.textContent=opt.textContent;
+  b.onclick=()=>{d.botDraft.level=+b.value;paintBotDraft()};
+  $('cpuStrength').appendChild(b)
+ }
+ $('cpuRandom').onclick=()=>{d.botDraft.fighter=-1;paintBotDraft()};
+ $('cpuApply').onclick=()=>{
+  const draft=d.botDraft;
+  if(!d.open||!draft||editableBot(draft.seat)?.id!==draft.botId)return closeArenaOnlinePicker();
+  roomSend({type:'bot',action:'update',...draft,levelVersion:2});
+  closeArenaOnlinePicker()
+ };
  d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeArenaOnlinePicker()});
  syncArenaOnlinePicker();
 }
@@ -111,6 +159,24 @@ const pickerCSS=`
 .arena-online-pick-copy small{font-size:10px;line-height:1.2;color:#c4bba9;overflow-wrap:anywhere}
 .arena-online-pick i{width:7px;height:7px;transform:rotate(45deg);border-right:1px solid #cbb886;border-bottom:1px solid #cbb886;align-self:center;margin-top:-3px}
 #arenaOnlinePicker{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(660px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:min(88dvh,calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));padding:0;border:1px solid #93815a;border-radius:5px;color:#f2e6d1;background:linear-gradient(142deg,#272d30,#151c21);box-shadow:0 18px 65px #000b;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+#cpuEditor{display:none}
+#arenaOnlinePicker[data-target=botFighter][open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#arenaOnlinePicker[data-target=botFighter] .arena-picker-grid{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px}
+#arenaOnlinePicker[data-target=botFighter] #cpuEditor{display:grid;gap:9px;padding:10px 12px 12px;border-top:1px solid #a28b62;background:#121a22}
+#cpuStrength{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#cpuEditor button{min-height:42px;min-width:0;line-height:1.2;padding:5px 2px;border:1px solid #7a6d53;border-radius:3px;background:#1d2630;color:#f3e9ce;font:bold clamp(12px,3.4vw,15px) system-ui;letter-spacing:0}
+#cpuEditor button[aria-pressed=true]{background:#4c3b21;border-color:#ffda87;color:#ffdf99;box-shadow:inset 0 -3px #f8ce7f}
+#cpuEditor .cpu-choice{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:7px}
+#cpuSelection{font:700 clamp(13px,3.7vw,17px)/1.25 system-ui;color:#fff0c7;overflow-wrap:anywhere}
+#cpuEditor .cpu-choice button{padding-inline:9px}
+#cpuEditor #cpuApply{background:linear-gradient(120deg,#e8c17f,#ffe4a6);color:#241b0c;border-color:#ffe1a1}
+#cpuEditor #cpuApply:disabled{opacity:.5}
+@media(orientation:landscape) and (max-height:520px){
+ #arenaOnlinePicker[data-target=botFighter] #cpuEditor{grid-template-columns:1fr 1fr;gap:8px;padding:6px 8px}
+ #cpuEditor button{font-size:12px;min-height:38px}
+ #cpuEditor .cpu-choice button{padding-inline:5px}
+ #cpuSelection{font-size:12px}
+}
 #arenaOnlinePicker:not([open]){display:none}
 #arenaOnlinePicker::backdrop{background:#05080dc0;backdrop-filter:blur(3px)}
 body:has(#arenaOnlinePicker[open]){overflow:hidden}

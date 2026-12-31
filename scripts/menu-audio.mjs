@@ -1,3 +1,32 @@
+// Independent local preferences for the menu and each stage (including variants
+// which share an audio bank). No selection is sent to the room or saved as a song.
+function makeMusicOdds(){
+ const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
+ const menu=['versus','flamenco','taiko','nocturne'];
+ let saved={};
+ try{
+  const data=JSON.parse(localStorage.getItem(key));
+  if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
+ }catch{}
+ function weights(scene){
+  const count=scene==='menu'?menu.length:3,values=saved[scene];
+  if(Array.isArray(values)&&values.length===count&&values.some(Boolean)&&
+     values.every(v=>Number.isInteger(v)&&v>=(scene==='menu'?1:0)&&v<=20))return values.slice();
+  return Array(count).fill(5)
+ }
+ function set(scene,values){
+  saved[scene]=values.slice();
+  try{localStorage.setItem(key,JSON.stringify(saved));return true}catch{return false}
+ }
+ function pick(scene,roll=Math.random()){
+  const values=weights(scene),total=values.reduce((a,b)=>a+b,0);
+  let target=(Number.isFinite(roll)?Math.min(.999999999999,Math.max(0,roll)):0)*total;
+  for(let i=0;i<values.length;i++)if((target-=values[i])<0)return i;
+  return 0
+ }
+ return {menu,weights,set,pick}
+}
+
 // Run in the game's lexical scope so all editions use the same master mute.
 function installMenuAudio(base){
  if(typeof HTMLAudioElement==='undefined'||!document.body?.querySelectorAll)return;
@@ -5,7 +34,7 @@ function installMenuAudio(base){
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
  const key='brawl.output.'+location.pathname;
  const test=$('soundTest'),toggle=$('audio'),bars=[];
- let mode='auto',current='',away=false;
+ let mode='auto',current='',away=false,screen='',choice='';
  try{if(localStorage.getItem(key)==='off')mode='off'}catch{}
  // Leave the ringer decision to iOS. No audio probes or inferred switch state.
  function session(type){
@@ -19,7 +48,13 @@ function installMenuAudio(base){
  music.loop=true;
  function sync(){
   const level=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
-  const track=scene==='lobby'?'versus':scene==='menu'?(!$('arenaTitle').hidden?'anthem':!$('menu').hidden?'versus':''):'';
+  const next=scene==='lobby'?'lobby':scene==='menu'?(!$('arenaTitle').hidden?'title':!$('menu').hidden?'menu':''):'';
+  // Resuming a hidden tab, a sound test or a muted menu must not reroll.
+  if(next!==screen){
+   screen=next;
+   choice=!next?'':next==='title'?'anthem':musicOdds.menu[musicOdds.pick('menu')]
+  }
+  const track=choice;
   const allowed=track&&!away&&!document.hidden&&!muted&&musicEnabled&&level&&!test.open&&!$('listenTheme')?.dataset.active;
   if(!allowed||current!==track)music.pause();
   if(!allowed)return;
@@ -73,7 +108,12 @@ function installMenuAudio(base){
 export function menuAudio(html){
  const base=html.match(/url:'([^']*victory\/)anthem\.mp3'/)?.[1];
  if(!base)throw Error('Missing title track');
- return html.replace('!preview&&(muted||!musicEnabled)','muted||(!preview&&!musicEnabled)')
+ const prior='const index=Math.min(2,Math.max(0,Math.floor((Number.isFinite(roll)?roll:0)*3)));';
+ const hook='function selectBattleTrack(stage,roll=Math.random()){';
+ if(!html.includes(prior)||!html.includes(hook))throw Error('Missing stage music hook');
+ return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')();\n'+hook+'const sourceStage=stage;')
+ .replace(prior,"const index=musicOdds.pick(sourceStage,roll);")
+ .replace('!preview&&(muted||!musicEnabled)','muted||(!preview&&!musicEnabled)')
  .replace('</head>',`<style>
 body .outputMode{display:flex;align-items:center;justify-content:flex-end;gap:3px;grid-column:1/-1;margin:6px 0 10px;color:#eed9ad;font:12px system-ui}
 #arenaTitle .outputMode{justify-content:flex-start;margin:10px 0 0;grid-column:-2/-1}

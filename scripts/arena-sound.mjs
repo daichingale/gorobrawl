@@ -1,5 +1,9 @@
 const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
- <div class="stHead"><div><small>OPTIONS　/　MUSIC</small><h2 id="stTitle">サウンドテスト</h2></div><button id="stClose" aria-label="閉じる">×</button></div>
+ <div class="stHead"><div><small>OPTIONS　/　MUSIC</small><h2 id="stTitle">サウンドテスト</h2></div><button type="button" id="stOdds" aria-expanded="false" aria-controls="stBalance">選曲バランス</button><button id="stClose" aria-label="閉じる">×</button></div>
+ <section id="stBalance" hidden>
+  <div class="stTarget"><select id="stScene" aria-label="選曲の対象"></select><button id="stEqual">均等に戻す</button></div>
+  <div id="stWeights"></div><p id="stSaveNote" role="status"></p>
+ </section>
  <div class="stBody">
  <section class="stDeck">
  <div class="stCover"><div id="stArt"></div><canvas width="560" height="80" id="stSpectrum"></canvas><span id="stIndex"></span></div>
@@ -52,8 +56,11 @@ function soundTest(){
   {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',url:'./victory/dawn.mp3'},
   {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'},
   {title:'黒き暁の行進',by:'旧タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
-  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',url:'./victory/versus.mp3'},
-  {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',url:'./victory/anthem.mp3'}
+  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',mix:'versus',url:'./victory/versus.mp3'},
+  {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',url:'./victory/anthem.mp3'},
+  {title:'火花を散らせ · スパニッシュ',by:'フラメンコギターと手拍子',category:'menu',icon:'♬',mix:'flamenco',url:'./victory/flamenco.mp3'},
+  {title:'火花を散らせ · 和太鼓',by:'大太鼓と締太鼓',category:'menu',icon:'◉',mix:'taiko',url:'./victory/taiko.mp3'},
+  {title:'火花を散らせ · 夜想曲',by:'オルゴールと弦楽',category:'menu',icon:'☽',mix:'nocturne',url:'./victory/nocturne.mp3'}
  );
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -77,6 +84,7 @@ function soundTest(){
   a.onplay=a.onpause=()=>{if(a===player)controls()};
   a.onended=()=>{
    if(a!==player||!dialog.open)return;
+   if(!$('stBalance').hidden){controls();return}
    if(repeat===2)choose(id,true);else advance(1,true)
   };
   a.onerror=()=>{
@@ -158,6 +166,10 @@ function soundTest(){
   const active=player&&!player.paused&&!player.ended;
   $('stPlay').textContent=active?'Ⅱ':'▶';$('stPlay').setAttribute('aria-label',active?'一時停止':'再生');
   dialog.classList.toggle('playingTrack',!!active);
+  for(const b of $('stWeights').querySelectorAll('button')){
+   const playing=!!active&&+b.dataset.track===id;
+   b.textContent=playing?'Ⅱ':'▶';b.setAttribute('aria-pressed',String(playing))
+  }
   cancelAnimationFrame(frame);if(active&&analyser)paint()
  }
  function paint(){
@@ -228,6 +240,59 @@ function soundTest(){
   choose(next,true);locate()
  }
  function filter(){order=null;library();$('stList').scrollTop=0}
+ const sceneSelect=$('stScene'),balance=$('stBalance'),rows=$('stWeights');
+ for(const [value,name] of [['menu','メニュー・オンライン'],...STAGES.map((s,i)=>[String(i),s.name])]){
+  const opt=document.createElement('option');opt.value=value;opt.textContent=name;sceneSelect.appendChild(opt)
+ }
+ function renderWeights(){
+  const key=sceneSelect.value,menu=key==='menu',stage=STAGES[key]?.base??Number(key);
+  const choices=menu?musicOdds.menu.map(mix=>tracks.find(t=>t.mix===mix)):tracks.filter(t=>t.stage===stage);
+  const weights=musicOdds.weights(key),outputs=[];
+  rows.replaceChildren();
+  function refresh(save){
+   const total=weights.reduce((a,b)=>a+b,0);
+   outputs.forEach((out,i)=>{
+    const pct=(100*weights[i]/total).toFixed(1).replace(/\.0$/,'')+'%';
+    out.textContent=pct;out.previousElementSibling.setAttribute('aria-valuetext',pct)
+   });
+   $('stSaveNote').textContent=save&&!musicOdds.set(key,weights)?'この端末に保存できません。今回のみ反映されます。':
+    menu?'次に入るときに抽選します。どの曲も少しは流れます。':'次の対戦から反映します。0%の曲は流れません。'
+  }
+  choices.forEach((t,i)=>{
+   const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');
+   const slider=document.createElement('input'),out=document.createElement('output');
+   const title=menu?(t.title.split(' · ')[1]||'オリジナル'):t.title;
+   name.textContent=title;name.htmlFor=slider.id='stWeight'+i;
+   btn.dataset.track=tracks.indexOf(t);btn.setAttribute('aria-label',title+'の試聴・停止');
+   btn.onclick=()=>{
+    if(id===+btn.dataset.track&&player&&!player.paused){player.pause();return}
+    bookmark=null;choose(+btn.dataset.track,true);
+    if(muted)$('stSaveNote').textContent='音声をONにすると試聴できます。'
+   };
+   slider.type='range';slider.min=menu?'1':'0';slider.max='20';slider.value=weights[i];
+   slider.oninput=()=>{
+    weights[i]=+slider.value;
+    if(!weights.some(Boolean)){weights[i]=1;slider.value=1}
+    refresh(true)
+   };
+   outputs.push(out);row.append(btn,name,slider,out);rows.appendChild(row)
+  });
+  refresh(false);controls()
+ }
+ function editBalance(active){
+  balance.hidden=!active;
+  $('stOdds').setAttribute('aria-expanded',String(active));
+  $('stOdds').textContent=active?'曲一覧へ':'選曲バランス';
+  $('stTitle').textContent=active?'選曲バランス':'サウンドテスト';
+  if(active)renderWeights();
+  dialog.scrollTop=0
+ }
+ $('stOdds').onclick=()=>editBalance(balance.hidden);
+ sceneSelect.onchange=()=>{player?.pause();renderWeights()};
+ $('stEqual').onclick=()=>{
+  const key=sceneSelect.value;
+  musicOdds.set(key,musicOdds.weights(key).fill(5));renderWeights()
+ };
  function open(){
   resume=scene==='game'&&!paused&&!match?.over&&mode!=='online'&&!window.partyLive;
   if(resume)paused=true;
@@ -237,6 +302,7 @@ function soundTest(){
  $('stOpen').onclick=$('stInGame').onclick=open;
  $('stClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{
+  editBalance(false);
   if(typeof battleFx!=='undefined')battleFx.stop();
   if(player)bookmark=player.ended||player.error?null:{id,time:player.currentTime,duration:player.duration};
   serial++;disconnect();fallback=false;$('stEQ').hidden=false;
@@ -286,6 +352,19 @@ const skin=`
 #soundTest button{background:none;color:#e7dac0;border:1px solid transparent;border-radius:2px;min-height:39px;min-width:0;padding:5px 9px;cursor:pointer}
 #soundTest button[aria-pressed=true],#soundTest button:hover{color:#ffdc88;border-color:#9e805480;background:#cfaa601a}
 #soundTest .stHead,#soundTest .stControls,#soundTest .stVol,#soundTest .stSeek,#soundTest #stTabs,#soundTest .stPresets,#soundTest #stEQ label{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#soundTest #stOdds{margin-left:auto;color:#ffe2a4;border-color:#b39862;font:bold 13px system-ui;letter-spacing:0;padding-inline:8px}
+#soundTest:has(#stBalance:not([hidden])) .stBody{display:none}
+#stBalance{padding:12px clamp(10px,3vw,26px) 16px;max-width:640px;margin:auto}
+#stBalance .stTarget{display:flex;gap:8px;margin-bottom:8px}
+#stScene{min-width:0;flex:1;font:600 14px system-ui;padding:9px 6px;background:#151f2b;border:1px solid #9a845f;color:#fff2cf}
+#soundTest #stEqual{font-size:12px;border-color:#85785c}
+#stWeights>div{display:grid;grid-template-columns:42px minmax(0,1fr) 59px;gap:0 10px;align-items:center;padding:12px 0 6px;border-bottom:1px solid #c1a36c48}
+#stWeights label{font:600 15px/1.4 system-ui;text-align:left;overflow-wrap:anywhere}
+#soundTest #stWeights button{grid-row:1/3;border:1px solid #b49761;border-radius:50%;height:42px;padding:0}
+#soundTest #stWeights input[type=range]{grid-column:2;grid-row:2;min-width:0;width:100%;height:33px;accent-color:#f6ce7b;margin:0}
+#soundTest #stWeights output{grid-column:3;grid-row:1/3;text-align:right;color:#ffdb92;font:bold 16px system-ui;font-variant-numeric:tabular-nums}
+#stSaveNote{margin:12px 0 0;font:12px/1.6 system-ui;color:#dfd6c8}
+@media(max-width:380px){#soundTest .stHead #stTitle{font-size:15px;letter-spacing:0}#soundTest #stOdds{font-size:12px;padding:4px}}
 #soundTest .stHead{position:sticky;top:0;background:#111922fa;z-index:2;padding:13px 20px;border-bottom:1px solid #9a825568}
 #soundTest h2,#soundTest h3{font:500 24px Georgia,"Yu Mincho",serif;letter-spacing:.08em;margin:3px 0}
 #soundTest small,#stIndex{font:11px Georgia,serif;color:#c4ab77;letter-spacing:.13em}

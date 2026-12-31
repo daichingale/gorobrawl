@@ -238,7 +238,31 @@ export class GameRoom{
  }const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=-1&&stage<STAGES.length)this.meta.stage=stage;
  if(Array.isArray(msg.stagePool)){const pool=STAGES.map((_,i)=>i).filter(i=>msg.stagePool.includes(i));if(pool.length)this.meta.stagePool=pool}
  if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
- if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>(this.meta.arena||i<25)&&(!this.isHidden(a=>a.id===i)||c.unlocked.includes(i)));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:this.cpuName(f),bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;this.resetReady();this.fill();await this.saveMeta();this.announce();return}
+ if(msg.type==='bot'){
+  if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');
+  const i=msg.seat;
+  if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;
+  const current=this.seats[i],edit=msg.action==='update';
+  if(msg.action==='remove'){
+   if(!current?.bot)return;
+   this.seats[i]=null
+  }else if(msg.action==='add'||edit){
+   if(edit){
+    if(!current?.bot||current.standin||current.id!==msg.botId)return this.error(c,'CPUの席が変更されました');
+    if(msg.levelVersion!==2||![1,2,3,4].includes(msg.level))return this.error(c,'CPUの強さを選び直してください')
+   }else if(current||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');
+   const allowed=FIGHTERS.map((_,id)=>id).filter(id=>(this.meta.arena||id<25)&&this.allowed(c,id));
+   const keep=edit&&msg.fighter===current.fighter;
+   if(edit&&!keep&&msg.fighter!==-1&&!allowed.includes(msg.fighter))return this.error(c,'このファイターは選べません');
+   const f=keep||allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)];
+   const level=cpuLevel(msg.level,msg.levelVersion);
+   if(keep&&current.level===level)return;
+   // Keep an edited CPU seated throughout the update, even with a full queue.
+   const bot=edit?current:{id:'CPU-'+crypto.randomUUID(),bot:true,seat:i,wins:0,streak:0};
+   this.seats[i]=Object.assign(bot,{label:this.cpuName(f),fighter:f,avatar:f,level,levelVersion:2})
+  }else return;
+  this.resetReady();if(!edit)this.fill();await this.saveMeta();this.announce();return
+ }
  if(msg.type==='start'){
   // Only the progression editions need a device-specific story mask.
   c.crowns=Number.isInteger(msg.crowns)&&msg.crowns>=0&&msg.crowns<64?msg.crowns:0;
