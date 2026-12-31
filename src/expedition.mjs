@@ -57,6 +57,7 @@ export function createExpeditionKernel(E){
    m.bossBook={late:s.frame>0,multi:i>0,bonus:0,breaks:0,dealt:0,combo:0,parries:0};
    for(const pair of Object.values(s.pairs))if(pair.bossBook)pair.bossBook.multi=true;
   }
+  if(s.kind==='story')m.bossBook??={dealt:0,combo:0,parries:0,breaks:0,bonus:0};
   s.pairs[v.id]=m;s.players.push(p);return p
  }
  function raidHealth(count,hard){
@@ -73,7 +74,7 @@ export function createExpeditionKernel(E){
    if(s.form&&m.bossBook){const r=m.bossBook;r.combo=Math.max(r.combo,p.stats.maxCombo);r.parries+=p.stats.parries;r.last=null}
    if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:290,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:s.kind==='raid'?728:670,y:388})}
   }
-  s.intro=s.form?144:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
+  s.intro=s.form?45:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
  }
  function make(fighters,kind='story',chapter=0,hard=false){
   const s={kind,chapter,hard,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
@@ -153,6 +154,21 @@ export function createExpeditionKernel(E){
    s.event=node.name
   }
   s.players[0].lives=Math.max(1,Math.min(3,lives));
+  return s
+ }
+ // Store only completed phases. Rebuild transient physics and attacks on every retry.
+ function retryKing(player,node,hard,save){
+  if(node.type!=='king'||![1,2].includes(save?.form))throw Error('Invalid royal checkpoint');
+  const s=battle(player,node,hard,save.lives);
+  s.form=save.form;
+  spawn(s);
+  s.frame=save.frame;
+  s.remaining=Math.max(120*60,save.remaining);
+  s.extraTime=s.remaining-save.remaining+save.extraTime;
+  s.wounded=save.wounded;
+  s.records={...save.records};
+  s.pairs[player.id].bossBook={...save.book};
+  s.royalSave=save;
   return s
  }
  function prepare(s,b,target){
@@ -361,7 +377,7 @@ export function createExpeditionKernel(E){
  function score(s,startingLives,retries){
   if(s.status!=='won'||s.kind!=='story')return null;
   const p=s.players[0],stats=p.stats,book=s.pairs[p.id].bossBook;
-  const seconds=Math.max(0,Math.floor(s.remaining/60));
+  const seconds=Math.max(0,Math.floor((s.remaining-(s.extraTime||0))/60));
   const damage=Math.round(s.encounter==='king'&&book?book.dealt:stats.damage);
   const combo=Math.max(stats.maxCombo,book?.combo||0),parries=stats.parries+(book?.parries||0);
   const bonus=[],add=(label,value)=>bonus.push([label,value]);
@@ -376,7 +392,25 @@ export function createExpeditionKernel(E){
   if(s.encounter==='horde')add('軍団撃破 · 20体',4000);
   if(s.duel?.players.some(v=>v.i&&v.team===0&&v.lives))add('戦友と生還',2000);
   if(s.encounter==='giant')add('巨人狩り',3000);
+  const marks=s.records||{};
+  if(marks.first)add('先手必勝 · 開幕5秒以内に先制',900);
+  if(marks.air>=5)add('空の支配者 · 空中で5発命中',1500);
+  if(marks.breakaway)add('反撃の狼煙 · 復活後5秒以内に命中',1000);
+  if(marks.peak>=150&&p.lives===startingLives)add('不死鳥 · 150％を耐え抜く',3200);
+  if(marks.hits>=20)add('怒涛の攻勢 · 20発命中',1800);
+  if(marks.blocks>=5)add('鉄壁 · ガード5回',1200);
+  if(combo>=10)add('終わらぬ剣舞 · 10連撃',2500);
+  if(parries>=3)add('明鏡止水 · パリィ3回',2000);
+  if(s.remaining>0&&s.remaining<=300)add('最後の一秒まで · 残り5秒以内',2500);
+  if(s.encounter==='horde'&&s.frame<=60*60&&s.boss.lives===0)add('一騎当千 · 軍団を60秒以内に撃破',3000);
+  if(s.encounter==='pair'&&s.duel.players.filter(v=>v.team===0).every(v=>v.lives&&v.stats.hits))add('二人の剣 · ふたりで攻めて生還',1600);
+  if(s.encounter==='giant'&&s.duel.players.filter(v=>v.team===0&&v.lives).length===3)add('三人の誓い · 全員生還',2400);
+  if(s.encounter==='gate'&&stats.blocks>=1&&parries)add('門衛の流儀 · ガードとパリィ',1600);
+  if(s.encounter==='rival'&&s.frame<=5400)add('因縁の決着 · 90秒以内',2500);
   if(s.encounter==='king'){
+   if(book?.breaks)add('王冠砕き · 体勢崩し ×'+book.breaks,Math.min(6000,book.breaks*750));
+   if(book?.bonus>=200)add('好機を逃さず · 崩し中に200ダメージ',2200);
+   if(book?.exposed)add('王を討つ一閃 · 体勢崩し中に決着',3500);
    add('巡礼完遂',10000);
    if(!retries)add('不屈 · 再挑戦なし',12000)
   }
@@ -385,9 +419,28 @@ export function createExpeditionKernel(E){
   return {base,bonus,points:[...base,...bonus].reduce((a,r)=>a+r[1],0)}
  }
  function step(s,...args){
+  if(s.kind!=='story'||s.status!=='running')return advance(s,...args);
+  const p=s.players[0],r=s.records??={hits:0,blocks:0,air:0,peak:0};
+  const hits=p.stats.hits,blocks=p.stats.blocks,air=!p.ground,dead=p.dead,form=s.form;
   const result=advance(s,...args);
-  if(s.kind==='story'&&s.players[0]?.damage>0)s.wounded=true;
+  if(p.damage>0)s.wounded=true;
+  r.peak=Math.max(r.peak,p.damage);
+  if(dead&&!p.dead)r.respawn=s.frame;
+  if(form!==s.form){
+   // spawn has already rolled up the previous form's damage, parries and max combo.
+   s.royalSave={form:s.form,lives:p.lives,frame:s.frame,remaining:s.remaining,extraTime:s.extraTime||0,
+    wounded:s.wounded,records:{...r},book:{...s.pairs[p.id].bossBook}};
+  }else{
+   const landed=Math.max(0,p.stats.hits-hits);
+   if(landed){
+    if(!r.hits&&!s.wounded&&s.frame<=300)r.first=true;
+    if(r.respawn!=null&&s.frame-r.respawn<=300)r.breakaway=true;
+    r.hits+=landed;
+    if(air)r.air+=landed
+   }
+   r.blocks+=Math.max(0,p.stats.blocks-blocks)
+  }
   return result
  }
- return {route,score,battle,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
 }

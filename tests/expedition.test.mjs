@@ -228,3 +228,43 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert.equal(story.status,'won');
  console.log('PASS royal form changes, landing recovery and fixed gameplay plane')
 }
+{
+ for(const hard of [false,true]){
+  const king=road[7],player={id:'solo',fighter:2};
+  let s=K.battle(player,king,hard,3);
+  for(const form of [1,2]){
+   s.intro=0;s.boss.hp=0;s.players[0].lives=3-form;s.players[0].damage=95;
+   s.pairs.solo.bossBook.dealt=500*form;
+   s.players[0].stats.parries=2;
+   K.step(s);
+   const save=s.royalSave;
+   assert.equal(save.form,form);
+   s.pairs.solo.bossBook.dealt+=600;s.records.air=80;
+   s.intro=0;s.remaining=1;K.step(s);
+   assert.equal(s.status,'lost');assert.equal(K.score(s,3,1),null);
+   for(let retry=0;retry<2;retry++){
+    s=K.retryKing(player,king,hard,s.royalSave);
+    assert.equal(s.form,form);assert.equal(s.players[0].damage,0);
+    assert.equal(s.players[0].lives,3-form);assert.equal(s.boss.hp,K.forms[form][2]*(hard?4.5:1));
+    assert.equal(s.pairs.solo.bossBook.dealt,500*form);
+    assert.equal(s.pairs.solo.bossBook.parries,form*2);assert.equal(s.records.air,0);
+    assert.equal(s.frame,save.frame);assert.equal(s.royalSave,save)
+   }
+  }
+  s.intro=0;s.boss.hp=0;K.step(s);
+  const result=K.score(s,3,2);
+  assert.equal(result.base[2][1],50000);
+  assert(!result.bonus.some(([k])=>/再挑戦なし|ノーミス|無傷/.test(k)));
+  assert(result.bonus.some(([k])=>k.includes('明鏡止水')))
+ }
+ console.log('PASS phase II and III retry, full HP, stock checkpoint and no repeated scoring');
+}
+{
+ const s=K.battle(party[0],road[7],false);
+ s.status='won';s.remaining=200;s.records={first:true,air:6,blocks:5,hits:21,peak:180,breakaway:true};
+ Object.assign(s.pairs.a.bossBook,{breaks:3,bonus:250,exposed:true});
+ const r=K.score(s,3,1);
+ for(const name of ['先手必勝','空の支配者','鉄壁','怒涛の攻勢','王冠砕き','好機を逃さず','王を討つ一閃'])assert(r.bonus.some(([k])=>k.startsWith(name)));
+ assert.equal(r.points,[...r.base,...r.bonus].reduce((t,[,value])=>t+value,0));
+ console.log('PASS special bonuses and total')
+}

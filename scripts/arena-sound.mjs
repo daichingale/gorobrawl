@@ -16,7 +16,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  </details>
  <div role="status" id="stNotice"></div>
  </section>
- <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="fav">♥</button></div>
+ <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
  <input id="stSearch" placeholder="キャラ名・曲名で検索" type="search" aria-label="楽曲検索">
  <div id="stList"></div></section>
  </div></dialog>`;
@@ -25,7 +25,17 @@ function soundTest(){
  const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
  STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
- tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',win:true,url:'./victory/clear.mp3'});
+ tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',category:'story',icon:'✦',url:'./victory/clear.mp3'});
+ tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',category:'story',icon:'⚔',url:'./victory/challenger.mp3'});
+ tracks.push(
+  {title:'飢えた王',by:'エルディアス · 獣型',category:'boss',icon:'♞',url:'./victory/fang.mp3'},
+  {title:'空席の王座',by:'エルディアス · 最終形態',category:'boss',icon:'♛',url:'./victory/throne.mp3'},
+  {title:'月下の聖堂',by:'巡礼の支度',category:'menu',icon:'☽',url:'./victory/haven.mp3'},
+  {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',url:'./victory/dawn.mp3'},
+  {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'}
+ );
+ const category=t=>t.category||(t.win?'win':'stage');
+ const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
  const fav=new Set(Array.isArray(prefs.fav)?prefs.fav:[]),bands=[0,1,2].map(i=>$('stBand'+i));
  let id=tracks[prefs.id]?Number(prefs.id):0,player,ctx,gain,analyser,filters=[],data,frame,group='all',history=[],bag=[],repeat=0,shuffle=false,resume=false,serial=0;
@@ -39,7 +49,7 @@ function soundTest(){
  }
  function prepare(){
   if(!player){
-   player=new Audio();player.preload='metadata';
+   player=new Audio();player.crossOrigin='anonymous';player.preload='metadata';
    player.onplay=player.onpause=controls;
    player.onended=()=>{if(repeat===2)choose(id,true);else advance(1,true)};
    player.onerror=()=>{$('stNotice').textContent='読み込めませんでした。別の曲を選ぶか、再生を押してください。';controls()};
@@ -76,7 +86,7 @@ function soundTest(){
  function filtered(){
   const q=$('stSearch').value.trim().toLowerCase();
   return tracks.map((t,i)=>i).filter(i=>{
-   const t=tracks[i];return (group==='all'||group==='fav'&&fav.has(i)||group==='win'&&t.win||group==='stage'&&!t.win)&&(t.title+t.by).toLowerCase().includes(q)
+   const t=tracks[i];return (group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(t.title+t.by).toLowerCase().includes(q)
   })
  }
  function library(){
@@ -84,7 +94,7 @@ function soundTest(){
   for(const i of filtered()){
    const t=tracks[i],row=document.createElement('div'),b=document.createElement('button'),heart=document.createElement('button');
    row.dataset.current=String(id===i);b.innerHTML='<i></i><span></span><small></small>';
-   if(t.win)insignia(b,i);else b.querySelector('i').textContent='♫';
+   if(t.win)insignia(b,i);else b.querySelector('i').textContent=t.icon||'♫';
    b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=t.by;
    b.onclick=()=>{bag=[];history=[];choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
@@ -96,10 +106,10 @@ function soundTest(){
  }
  function choose(i,play){
   id=i;const t=tracks[id];const token=++serial;
-  $('stWho').textContent=(t.win?'VICTORY　':'STAGE　')+t.by;$('stName').textContent=t.title;
+  $('stWho').textContent=tags[category(t)]+'　'+t.by;$('stName').textContent=t.title;
   $('stIndex').textContent=String(id+1).padStart(2,'0')+' / '+tracks.length;
   $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[i][1]+'")':'none');
-  $('stArt').textContent=t.win?'':['♜','♨','☾','⚒','❄','✧'][t.stage];
+  dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
   library();save();
   if(!play)return;
   prepare();player.src=t.url;progress();player.play().catch(()=>{if(serial===token)$('stNotice').textContent='再生ボタンを押してください。'})
@@ -114,7 +124,7 @@ function soundTest(){
      if(auto&&!repeat&&history.length>=ids.length-1){controls();return}
      bag=ids.filter(i=>i!==id);for(let k=bag.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[bag[k],bag[j]]=[bag[j],bag[k]]}
     }
-    history.push(id);next=bag.pop()??ids[0]
+    if(pos>=0)history.push(id);next=bag.pop()??ids[0]
    }
   }else{
    if(auto&&!repeat&&pos===ids.length-1){controls();return}
@@ -137,6 +147,7 @@ function soundTest(){
   if(resume&&scene==='game'){paused=false;acc=0;clearInput()}resume=false;syncBattleMusic(true)
  };
  $('stPlay').onclick=()=>{
+  if(!player||player.paused){const ids=filtered();if(!ids.includes(id)&&ids.length){choose(ids[0],true);return}}
   prepare();if(!player.paused){player.pause();return}
   if(!player.src||player.error||player.ended)choose(id,true);
   else player.play().catch(()=>{$('stNotice').textContent='再生を開始できませんでした'})
@@ -156,6 +167,7 @@ export function addSoundTest(h){
  return h.replace('<button id="arenaTitleRecent"', '<button id="stOpen" type="button">オプション</button><button id="arenaTitleRecent"')
  .replace('<button id="manual"', '<button id="stInGame" type="button">サウンドテスト</button><button id="manual"')
  .replace('<dialog id="partyDialog">',panel+'<dialog id="partyDialog">')
+ .replace('function battleMusicSource(track){','function battleMusicSource(track){if(track.theme&&!track.fallback)return track.theme;')
  .replace('function syncBattleMusic(gesture=false){',"function syncBattleMusic(gesture=false){if($('soundTest').open)return;")
  .replace("if(scene==='game'&&$('gameChat').hidden", "if(scene==='game'&&!$('soundTest').open&&$('gameChat').hidden")
  .replace('function inputFor(i){',"function inputFor(i){if($('soundTest').open)return blank();")
@@ -189,7 +201,16 @@ const skin=`
 #soundTest #stEQ{border-block:1px solid #8a77494d;padding:10px 0;font-size:13px}
 #stEQ summary{cursor:pointer}
 #soundTest .stPresets{gap:1px}#soundTest .stPresets button{font-size:12px;padding:4px}
-#soundTest #stTabs button{font-size:13px;flex:auto}
+#soundTest #stTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#soundTest #stTabs button{font:600 clamp(11px,3.15vw,13px)/1.3 var(--serif,serif);border:1px solid #8b745247;padding:5px 0;letter-spacing:0;min-height:40px}
+#soundTest #stTabs button[aria-pressed=true]{border-color:#d9b571;box-shadow:inset 0 -2px #d9b571;color:#ffe4a1}
+#soundTest[data-album=menu] .stCover{background:linear-gradient(#080f1944,#080e19ab),var(--dais) center/cover}
+#soundTest:is([data-album=story],[data-album=boss]) .stCover{background:linear-gradient(#080f1955,#080e19bd),var(--keyArt) 0 0/201% 201%}
+#soundTest[data-album=boss] .stCover{background-position:right top}
+#soundTest[data-album=ending] .stCover{background:linear-gradient(#080f1944,#080e19be),url("./victory/journey.webp") 100% 100%/201% 401%}
+#soundTest #stList button:first-child{min-width:0}
+#stWho{overflow-wrap:anywhere}
+
 #soundTest #stSearch{width:100%;color:#f2e6cf;background:#070d1566;border:1px solid #977b5655;border-radius:2px;font-size:16px;margin:8px 0;padding:8px}
 #stList{position:relative;max-height:54vh;overflow-y:auto;font-size:13px;overscroll-behavior:contain}
 #stList>div{display:flex;border-bottom:1px solid #b79d6329}
