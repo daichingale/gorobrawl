@@ -1,3 +1,4 @@
+import {choiceUI} from "./choice-ui.mjs";
 import {modeGallery} from "./mode-gallery.mjs";
 import {communityLogo} from './community-logos.mjs';
 import {arenaEdition} from './arena-edition.mjs';
@@ -88,7 +89,7 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 
 // Stable for identical builds. A client or room code change updates both visible labels.
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
-for(const file of editions)fs.writeFileSync(file,modeGallery(fs.readFileSync(file,"utf8"),file.includes("/ness/")));
+for(const file of editions)fs.writeFileSync(file,choiceUI(modeGallery(fs.readFileSync(file,"utf8"),file.includes("/ness/"))));
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
