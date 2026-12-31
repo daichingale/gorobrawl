@@ -70,7 +70,7 @@ export function royalPlayerArt(root,bank){
  }
  function fx(c,p,id,t,col){
   const a=p.attack;
-  if(!a||a.wheel||a.sky===1||a.ward||a.kind==='grab'||a.t>=a.start+a.active)return;
+  if(!a||a.wheel||a.rite&&!a.r||a.sky===1||a.ward||a.kind==='grab'||a.t>=a.start+a.active)return;
   const progress=(a.t-a.start)/Math.max(1,a.active);
   const arc=(x,y,r,s,e,w,tint)=>{
    c.beginPath();c.arc(x,y,r,s,e);c.lineWidth=w;c.strokeStyle=tint;c.stroke()

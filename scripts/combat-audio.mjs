@@ -8,6 +8,15 @@ const revision=createHash('sha256').update(mp3).digest('hex').slice(0,12);
 // The browser observes the rendered match, including remote snapshots. Never
 // emit sound from a simulated CPU match, a replay portrait or the room worker.
 function createMixer(url,cues){
+ let crane,extra;
+ function warmBird(){
+  if(crane||extra)return extra;
+  extra=fetch(url.replace('combat.mp3','white-crane.mp3')).then(r=>{
+   if(!r.ok)throw Error('bird');return r.arrayBuffer()
+  }).then(bytes=>new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail)))
+   .then(buffer=>{crane=buffer}).catch(()=>{}).finally(()=>{extra=null});
+  return extra
+ }
  const active=new Set(),recent=new Map(),rotation=new Map();
  const prefs=()=>typeof gameUI==='undefined'?{Se:100,Voice:85,Bgm:65}:gameUI.prefs;
  let data,loading,bus,voiceEnd=0,lastActor='',sequence=0,previous=new Map(),lastFrame=-1,lastMode='',royal=null;
@@ -66,6 +75,7 @@ function createMixer(url,cues){
  }
  function warm(){
   if(!sound?.decodeAudioData||muted||typeof fetch!=='function')return;
+  warmBird();
   if(data||loading||Date.now()<attempt)return loading;
   attempt=Date.now()+4000;
   loading=fetch(url).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
@@ -94,12 +104,17 @@ function createMixer(url,cues){
   const t=sound.currentTime,vol=(actor?prefs().Voice:prefs().Se)/100;
   if(!vol||active.size>=10||(!preview&&!actor&&(active.size>=8||t-(recent.get(key)??-1)<.065)))return false;
   if(actor&&!preview&&key!=='king6'&&t<voiceEnd&&!(actor==='king'&&lastActor!=='king'))return false;
+  if(key.startsWith('crane')&&!crane)key=key==='crane0'?'beast0':'beast2';
   const [start,length]=cues[key],source=sound.createBufferSource(),amp=sound.createGain();
-  source.buffer=data;source.playbackRate.value=rate;
+  source.buffer=key.startsWith('crane')?crane:data;source.playbackRate.value=rate;
+  const deep=actor==='abyssPlayer'||actor==='king'&&royal?.form===2;
+  const layers=deep?[[.76,.027,.44],[.54,.068,.3]]:
+   actor==='seraph'?[[1.17,.026,.36],[.79,.068,.39]]:null;
+  if(layers)level*=.78;
   amp.gain.value=vol*level*(preview?1:1/Math.sqrt(1+active.size*.26));
   let tail=source.connect(amp);
   // Give the final form more chest resonance without changing speech timing.
-  if((actor==='abyssPlayer'||actor==='king'&&royal?.form===2)&&key.startsWith('king')&&sound.createBiquadFilter){
+  if(deep&&key.startsWith('king')&&sound.createBiquadFilter){
    const body=sound.createBiquadFilter();
    body.type='lowshelf';body.frequency.value=190;body.gain.value=2.8;
    tail=tail.connect(body)
@@ -112,8 +127,19 @@ function createMixer(url,cues){
   source.onended=()=>{active.delete(source);tail.disconnect();source.disconnect()};
   source.start(t,start,length);
   if(actor){
-   if(speaking&&active.has(speaking))try{speaking.stop()}catch{}
-   speaking=source;lastActor=actor;voiceEnd=t+length/rate+(actor==='king'?.06:.38);
+   for(const s of speaking||[])if(active.delete(s))try{s.stop()}catch{}
+   speaking=[source];
+   // Independent offsets and pitches keep the consonants in front of the choir.
+   for(const [scale,delay,gain] of layers||[]){
+    if(active.size>=10)break;
+    const copy=sound.createBufferSource(),level=sound.createGain();
+    copy.buffer=source.buffer;copy.playbackRate.value=rate*scale;
+    level.gain.value=gain*amp.gain.value;
+    copy.connect(level).connect(bus);active.add(copy);speaking.push(copy);
+    copy.onended=()=>{active.delete(copy);copy.disconnect();level.disconnect()};
+    copy.start(t+delay,start,length)
+   }
+   lastActor=actor;voiceEnd=t+length/rate+(actor==='king'?.06:.38);
    if(duck&&!preview){
     duck.gain.cancelScheduledValues(t);
     duck.gain.setTargetAtTime(actor==='king'?.76:.89,t,.025);
@@ -130,7 +156,14 @@ function createMixer(url,cues){
    const lines=damage?['kingB4','kingB5']:big?['king2','kingB1','kingB0']:['king1','kingB0','king1','king3'];
    play(next(lines,actor),x,.88,1,actor);return
   }
-  const bank=id===37?'beast':id===39?'fh':id===40?'beast':id===41?'mech':voices[id]||'mn';
+  if(id===37){
+   play(damage?'beast1':big?next(['beast2','beast4']):next(['beast0','beast3']),x,.96,.89,'lion');return
+  }
+  if(id===40){play(big&&!damage?'crane1':'crane0',x,.95,damage?.85:1,'crane');return}
+  if(id===39||id===41){
+   play(damage?(big?'fh4':'fh3'):big?'fh2':next(['fh1','fh0'],'aurelia'),x,.92,1,id===41?'seraph':'weaver');return
+  }
+  const bank=voices[id]||'mn';
   if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
   const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
   play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
@@ -163,18 +196,21 @@ function createMixer(url,cues){
   if(id===40)name=a.ward?'parry':a.plume?'steel4':'claw';
   if(id===41)name=a.solar?'boom2':a.mound?'break':a.eclipseRing?'mech2':'boom0';
   if(id===36)name=a.projectile?'steel4':big?'cleave':'steel1';
-  if(id===37)name=a.projectile?'boom0':a.radial?'roar':'claw';
+  if(id===37)name=a.projectile?'boom0':a.radial?'boom1':'claw';
   if(id===38&&skill)name=a.mound?'break':a.dropSlam?'boom2':'punch';
   if(a.kind==='grab')name='fist1';
   if(['trap','set','build','mirror'].includes(a.action))name='mech0';
   if(a.beam)name='canon';
   play(name,x,big||skill?.88:.59,1+(a.air?.05:0)-(big?.08:0));
-  if(big||skill&&next([true,false]))cry(id,x,false,big)
+  if(big||a.edict||a.rite||a.action==='roar'||skill&&next([true,false]))cry(id,x,false,big||!!a.edict||a.action==='roar')
  }
  function boss(s){
   const b=s.boss,a=b.attack,x=b.x,king=s.kind==='story'&&s.chapter===1&&!b.loom;
   if(!royal||royal.form!==s.form){
    royal={form:s.form,hp:b.hp,damage:b.damage,serial:-1,intro:false,won:false};
+  }
+  if(b.loom&&!royal.intro&&data){
+   royal.intro=true;cry(39+s.form,x,false,true)
   }
   if(king&&!royal.intro&&data){
    royal.intro=true;
@@ -214,6 +250,7 @@ function createMixer(url,cues){
    claw:'claw',howl:'boom1',ember:'boom0',bound:'fist5',palm:'punch',thorn:'break',orbit:'boom1',
    void:'boom1',wave:'boom1',torrent:'gun3',wheel:'steel4',fall:'mech4',pounce:'claw',dive:'fist1',rush:'fist1'};
   play(hit[type]||'fist4',x,.95,.94);
+  if(b.loom){cry(39+s.form,x,false,['shears','shuttle','hourglass'].includes(type));return}
   if(!king){if(type==='pounce')play('beast0',x,.8,.83,'beast');return}
   if(royal.warned===b.serial)return;
   // Leave occasional swings to the weapon and reserve words for signature moves.
@@ -245,7 +282,10 @@ function createMixer(url,cues){
   unlockSound();await warm();
   if(token!==sequence||!test.open)return '';
   if(!data)return '音源を読み込めませんでした。';
-  const key=next(list,'preview'),actor=/^(king|mh|mn|ml|fh|beast|roar)/.test(key)?'preview':'';
+  const [raw,voice]=next(list,'preview').split('@');
+  if(raw.startsWith('crane'))await warmBird();
+  if(token!==sequence||!test.open)return '';
+  const key=raw,actor=voice||(/^(king|mh|mn|ml|fh|beast|roar|crane)/.test(key)?'preview':'');
   return play(key,480,key==='king0'||key==='king7'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});

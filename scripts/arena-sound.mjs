@@ -27,7 +27,9 @@ function soundTest(){
   ['斬撃','steel0 steel1 steel2 steel3 steel4 steel5 cleave claw'],['打撃','punch fist0 fist1 fist2 fist3 fist4 fist5'],['射撃','gun0 gun1 gun2 gun3 canon'],['爆発','boom0 boom1 boom2'],
   ['被弾','hurt0 hurt1 hurt2 hurt3 hurt4 hurt5'],['機械','mech0 mech1 mech2 mech3 mech4'],['防御','parry break'],['魔獣','beast0 beast1 beast2 beast3 beast4 roar'],
   ['男性・高','mh0 mh1 mh2 mh3 mh4'],['男性・低','ml0 ml1 ml2 ml3 ml4'],['男性・中性','mn0 mn1 mn2 mn3 mn4'],['女性・高','fh1 fh0 fh2 fh3 fh4'],
-  ['王・開戦','king0 king7'],['王・剣撃','king1 king2 kingB0 kingB1 king3 kingB2'],['王・深淵','kingNight kingB3 king4 kingEnough'],['王・被弾','kingB4 kingB5 king6']
+  ['王・開戦','king0 king7'],['王・剣撃','king1 king2 kingB0 kingB1 king3 kingB2'],['王・深淵','kingNight kingB3 king4 kingEnough'],['王・被弾','kingB4 kingB5 king6'],
+  ['獣王・咆哮','beast2@lion beast4@lion'],['異形・重唱','king2@abyssPlayer kingB1@abyssPlayer'],
+  ['織手・戦声','fh1@weaver fh2@weaver'],['白鶴・鳴声','crane0 crane1'],['六翼・重唱','fh2@seraph fh0@seraph']
  ];
  if(typeof battleFx==='undefined')$('stCombat').hidden=true;
  else for(const [label,keys] of pads){

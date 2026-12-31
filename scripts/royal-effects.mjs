@@ -38,8 +38,9 @@ export function royalEffects(m,c,camera,cameraY){
    ring(94,on?col:col+'80',on?5:1,-.74,.74);
    c.translate(68,0);c.rotate(-angle);c.textAlign='center';
    c.font='bold 18px sans-serif';c.fillStyle=on?'#ffffff':col;
-   c.fillText(data?data.names[j-1]:ROYAL_BLADES[j][0],0,0,76);
-   c.font='bold 13px sans-serif';c.fillStyle=col;c.fillText(data?['降撃','滑空突撃','下必殺',data.finish[0]===1?'一撃':data.finish[0]+'連撃'][j-1]:ROYAL_BLADES[j][2],0,17);
+   const cooldown=data?p.artLocks?.[j-1]:j===2&&!p.heavyBank?p.fireLock:0;
+   c.fillText(data?data[j-1].name:ROYAL_BLADES[j][0],0,0,76);
+   c.font='bold 13px sans-serif';c.fillStyle=col;c.fillText(cooldown?Math.ceil(cooldown/60)+'秒':data?data[j-1].tag:j===2&&p.heavyBank?'強打×'+p.heavyBank:ROYAL_BLADES[j][2],0,17,70);
    c.restore()
   }
   ring(34,ink,1.4);
@@ -53,7 +54,7 @@ export function royalEffects(m,c,camera,cameraY){
   const id=p.f.regalia,a=p.attack,t=quiet?0:m.frame;
   if(!id&&!p.sealed)continue;
   const col=p.blade?ROYAL_BLADES[p.blade][1]:p.f.color;
-  if(a?.sky===1&&a.t<a.start){
+  if(a?.count&&a.sky===1&&a.t<a.start){
    for(let i=0;i<a.count;i++){
     c.save();c.translate(a.targetX+(i-(a.count-1)/2)*a.spread,a.targetY-6);
     path([[-a.radius,0],[0,-227],[a.radius,0]],col+'44');
@@ -61,7 +62,45 @@ export function royalEffects(m,c,camera,cameraY){
    }
   }
   c.save();c.translate(p.x,p.y-33);
-  if(a?.edict===3){
+  if(p.shift){
+   c.save();c.translate(p.shift.x-p.x,p.shift.y-p.y);c.scale(.35,1);c.globalAlpha*=p.shift.left/14;
+   ring(50,col,6);ring(39,'#fff',2);ring(20,'#170925cb',32);c.restore()
+  }
+  if(id===3&&!p.drawLock&&m.players.some(o=>o!==p&&!o.dead&&o.lives>0&&
+    (!m.rule||p.team!==o.team)&&Math.hypot(o.x-p.x,o.y-p.y)<=240)){
+   c.save();c.translate(0,32);c.scale(1,.24);
+   ring(37,'#e7ceff',4);ring(42,col,2);c.restore()
+  }
+  if(a?.rite==='gravity'&&a.t<a.start){
+   c.save();c.rotate(t*.09);const r=25+a.t*1.7;
+   ring(r*.46,'#14052dbb',r*.9);ring(r,col,4);
+   for(let i=0;i<6;i++){c.rotate(tau/6);ring(r+12+i%2*29,'#f5edffbb',3,0,.8)}
+   c.restore()
+  }
+  if(p.orbit){
+   for(let j=0;j<Math.ceil(p.orbit/36);j++){
+    const x=t*.07+j*tau/3;
+    c.save();c.translate(Math.cos(x)*69,Math.sin(x)*41-15);
+    c.shadowBlur=12;c.shadowColor=col;ring(9,col,5);ring(4,'#fff7e8',8);c.restore()
+   }
+  }
+  if(p.fury||p.soar||p.blade===1&&Math.abs(p.vx)>5){
+   c.save();c.scale(-p.face,1);
+   for(let j=0;j<4;j++){
+    const x=32+(t*3+j*19)%50,y=j*13-24;
+    path([[9,y],[x,y-2],[x+22,y+2]],j%2?col:'#ffefd9c0')
+   }
+   c.restore()
+  }
+  if(p.blade===2||p.heavyBank&&id===6){
+   c.save();c.translate(-26,39);
+   for(let i=0;i<5;i++){
+    path([[-5,0],[0,-6],[5,0],[0,6]],i<p.heavyBank?col:'#1d122c');
+    path([[-5,0],[0,-6],[5,0],[0,6],[-5,0]],'#fff2d9',1);c.translate(13,0)
+   }
+   c.restore()
+  }
+  if(a?.edict===3||a?.rite==='mend'){
    c.save();c.scale(1,.32);
    for(let j=0;j<3;j++){
     const u=(a.t+j*10)%30/30;
@@ -125,7 +164,13 @@ export function royalEffects(m,c,camera,cameraY){
    const q=a?clamp((a.t-a.start+2)/(a.active+3),0,1):0;
    c.translate(12,1);
    c.rotate(!a?.r? .68:a.dir==='up'?-1.35+q*.6:a.dir==='side'?-.15:-1.35+q*2.24);
-   sword(p.blade,p.blade===4?58:45);c.restore()
+   c.shadowBlur=quiet.matches?0:10;c.shadowColor=col;
+   const length=p.blade===4?78:p.blade===2?65:54;
+   sword(p.blade,length);
+   if(p.blade===1&&!quiet.matches){
+    const d=Math.sin(t*.66)*7;path([[6,0],[22,d+4],[26,-d],[length+5,1]],'#ede3ff',1.5)
+   }
+   c.restore()
   }
   if(a?.royalSeries&&a.t>=a.start&&a.t<=a.start+a.active){
    c.save();c.scale(a.face,1);
