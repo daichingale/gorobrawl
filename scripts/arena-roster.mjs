@@ -1,3 +1,4 @@
+import {installRecoveries} from './recoveries.mjs';
 import {installRoyalCombat} from './royal-combat.mjs';
 import {installLinks} from './air-links.mjs';
 import {installDefense} from './arena-defense.mjs';
@@ -23,7 +24,7 @@ const list=[
  ['虎珀','tiger','虎・突進強撃','長い爪と高い突進力。咆哮で周囲を払い、横必殺で一直線に突進。下必殺は飛び上がりから強襲。動き出しと後隙は大きい。','#e8b878','#925431',2,{size:1.10,speed:5.75,acc:.76,air:5.0,weight:1.12,reach:1.15,airJumps:2,gravity:.57,fall:17},[-1,.94,.97,.97],[b('暁の咆哮',18,9,43,63,13,9.4,{specialStyle:'fist'}),b('猛虎駆け',10,13,37,44,13.5,8.9,{spinDash:true,spinSpeed:10.8}),up('牙突き上げ',40,10,7.5,.92,3.4),b('虎落とし',10,19,45,47,12,8.9,{dropSlam:true,angle:1.25})]],
  ['熊守','bear','クマ・鉄壁怪力','重く吹っ飛びにくい。長い溜めの爪撃と横必殺の地上突進つかみ。下必殺で強打ゲージを溜める。空中移動と復帰は弱い。','#c8a27f','#604a42',2,{size:1.22,speed:4.0,acc:.52,air:3.7,weight:1.36,reach:1.14,airJumps:1,gravity:.67,fall:20,recover:13.8},[3,1.07,1.03,1.03],[b('巨掌',24,7,52,62,19,11.1,{specialStyle:'fist'}),b('抱き締め',12,8,42,35,9,7,{dash:8,groundGrab:true}),up('山越え',45,9,7,.89,2.6),b('守りの誓い',12,34,63,0,0,0,{action:'limit'})]],
  ['長鼻','anteater','アリクイ・長舌制圧','舌の長い間合いを生かす中距離型。横必殺は伸びる舌の先で攻撃。下必殺は地面から飛び出す舌弾。近距離の小技は遅い。','#b6bdb0','#454b49',8,{size:1.01,speed:4.55,acc:.62,air:4.65,reach:1.25,weight:.98,airJumps:2},[1,.91,1.13,.89],[b('長舌払い',13,7,34,33,9,6.2,{reachOffset:47,tip:true}),b('舌の槍',16,5,41,28,11,7.8,{reachOffset:91,tip:true}),up('木登り跳ね',36,7,6.1,.98,4),shot('地走りの舌',15,38,7,8,5.5,{boltStyle:'fieldSeed',boltVy:3,boltGravity:.15})]],
- ['眠樹','sloth','ナマケモノ・待ち伏せ','足は極めて遅いが、長い腕と重い一撃。下必殺で構えて反撃。横必殺は長腕、上必殺は枝に飛びつくようなゆっくり浮上。','#bdb5a4','#675c50',4,{size:1.02,speed:3.25,acc:.39,air:4.15,gravity:.36,fall:11.5,weight:1.12,reach:1.22,airJumps:3,airJump:6.8},[3,1.11,1.13,1.03],[b('まどろみの掌',20,10,47,52,15,9.6,{specialStyle:'fist'}),b('梢の振り子',15,9,40,36,12,8.1,{reachOffset:55}),up('枝渡り',38,8,6.4,.59,4,{recoverMode:'float',active:17,end:40}),counter('静かな拒絶',8,18,48)]],
+ ['眠樹','sloth','ナマケモノ・待ち伏せ','足は極めて遅いが、長い腕と重い一撃。横必殺で敵を引き寄せ、上必殺で崖へ蔓を伸ばす。下必殺は眠って回復。','#bdb5a4','#675c50',4,{size:1.02,speed:3.25,acc:.39,air:4.15,gravity:.36,fall:11.5,weight:1.12,reach:1.22,airJumps:3,airJump:6.8},[3,1.11,1.13,1.03],[b('まどろみの掌',20,10,47,52,15,9.6,{specialStyle:'fist'}),b('梢の振り子',15,9,40,36,12,8.1,{reachOffset:55}),up('枝渡り',38,8,6.4,.59,4,{recoverMode:'float',active:17,end:40}),counter('静かな拒絶',8,18,48)]],
  ['疾鼬','weasel','イタチ・風刃連撃','低い姿勢と素早い旋回。横必殺は長く続く回転斬り、通常必殺は風刃、下必殺は一瞬のすり抜け（再使用2.5秒）。','#d4b58e','#876c4c',0,{size:.78,speed:7.65,acc:1.10,air:6.4,weight:.70,reach:.86,airJumps:2},[-1,.81,.91,.88],[shot('鎌風',7,23,13,5.5,4.5,{boltStyle:'disc',boltRadius:7,boltLife:39}),b('旋風走り',5,17,34,31,2.8,2.5,{spinDash:true,spinSpeed:12.1,repeatEvery:6,growth:.023,specialStyle:'spin'}),up('風跳び',31,6,5.5,1.0,5.8),down('風隠れ','shadow',6,34)]],
  ['小麦','mouse','ネズミ・感電連鎖','小さな身体で軽快。下必殺で感応罠を置き、横必殺で起爆。通常必殺は小さな木の実爆弾。吹っ飛ばされやすい。','#d6c1ad','#725d61',3,{size:.69,speed:6.15,acc:.90,air:6.05,weight:.64,reach:.82,airJumps:3,airJump:8.4},[-2,.81,.84,.84],[shot('木の実弾',8,27,6.5,7,5.1,{boltStyle:'bomb',boltVy:-4.4,boltGravity:.22,boltLife:63}),down('仕掛け起爆','detonate',8,25),up('壁蹴り',28,5,4.8,1.08,5.4),down('小さな仕掛け','placeTrap',9,27)]],
  ['歯車','automaton','からくり人形・機構制圧','自ら巻いたゼンマイで戦う。通常必殺の歯車は帰還し、横必殺は高速回転。下必殺で3回巻くと全開。横必殺後に下必殺で巻き戻せる。','#c7b088','#726049',7,{size:1.02,speed:4.75,acc:.63,air:4.65,weight:1.13,gravity:.48,airJumps:2},[1,1.04,1,.98],[shot('帰還歯車',11,32,8,8.4,6.1,{boltStyle:'return',boltRadius:12,boltLife:85}),b('機関回転',10,16,41,39,3.6,3.2,{repeatEvery:6,spinDash:true,spinSpeed:8.2,specialStyle:'spin',growth:.032}),up('ばね跳躍',36,8,7,1.07,3.5,{recoverMode:'rocket'}),b('ゼンマイ巻き',13,34,65,0,0,0,{action:'limit'})]],
@@ -71,7 +72,7 @@ export function expandedArenaEngine(source){
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
  h=arenaAir(partyEngine(resources(specials(h))));
- for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat])install((from,to)=>{
+ for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat,installRecoveries])install((from,to)=>{
   if(!h.includes(from))throw Error('Missing ground combat hook '+from);
   h=h.replace(from,()=>to)
  },h.includes('function avatar('));

@@ -89,6 +89,7 @@ function guideRows(i,book,notes=[],list){
   if(a.airMove==='up')tip=a.comboStarter==='up'?
    'コンボ型。低〜中％でほぼ真上に浮かせる。基本硬直は'+a.linkFrames+'F。空中ジャンプで追って、もう一度空上か上必殺へ。':
    '撃墜型。相手の％が高いほど真上に強く飛ばす。高い位置で着地を狙う相手に下から合わせよう。';
+  if(a.routeKey)tip=UP_ROUTES[a.routeKey][2];
   if(a.kind==='special'&&a.dir==='up')tip+=(keepAirJumps({type:i})?
    ' 上必殺の動作後、残っている空中ジャンプを使える。回数は回復しない。':
    ' 上必殺で残りの空中ジャンプを使い切る。先に跳んで高さを稼ごう。');
