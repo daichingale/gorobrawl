@@ -55,7 +55,10 @@ fs.mkdirSync('public/ness',{recursive:true});
 // The Ness media proxy admits only numbered fighter themes.
 const clearTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('clear.mp3',victoryDir),'base64');
 const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challenger.mp3',victoryDir),'base64');
-const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness');
+// Serve the long soundtrack on demand. The Ness proxy only carries numbered victory files.
+const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
+ .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
+fs.writeFileSync('public/_headers','/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
  .replace('function victoryTheme(', 'const storyChallengerTheme="'+challengerTheme+'";const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
