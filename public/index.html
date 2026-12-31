@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="2.26-82b55a18942c254e5096d380724e01a3651dd9b56edf0b1996da22a26c7aa09f">
+<meta name="build" content="2.27-4d41db4f2549372b20fa065b5eed39c894d59510b5ec55c59ddc3bb57b34d2ce">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GOROBRAWL — 対戦アクション</title>
 <style>
@@ -858,7 +858,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  .cupPair span{font-size:13px;padding:9px 4px;border-bottom:1px solid #423b32}
  .cupPair [data-state=human]{color:#a2d9fa}.cupPair [data-state=win]{color:#ffdf87}.cupPair [data-state=out]{opacity:.5}
  </style></head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.26 · 永夜の巡礼</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.27 · 永夜の巡礼</div></div></header>
 <main>
 <section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -876,7 +876,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.26</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.27</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -1189,7 +1189,7 @@ const STAGE_GIMMICKS=[
  {label:'中央の台が消える＋MOB',vanishing:[1],mobs:true}
 ];
 const VANISH_CYCLE=420,VANISH_WARNING=240,VANISH_START=300;
-const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2},{id:13,ko:48,level:1},{id:14,ko:56,level:1},{id:15,ko:64,level:1},{id:16,ko:72,level:2},{id:17,ko:80,level:2}].map((a,i)=>({...a,comments:[5,12,22,35,55,65,75,85,95,110][i],likes:[3,7,12,18,25,30,35,40,45,50][i],athletic:[1,2,3,5,8,10,12,14,16,18][i]})).concat([{"id":18,"ko":85,"level":1,"comments":115,"likes":53,"athletic":19},{"id":19,"ko":90,"level":1,"comments":120,"likes":56,"athletic":20},{"id":20,"ko":95,"level":1,"comments":125,"likes":60,"athletic":21},{"id":21,"ko":100,"level":1,"comments":135,"likes":64,"athletic":22},{"id":22,"ko":110,"level":1,"comments":145,"likes":68,"athletic":24},{"id":23,"ko":120,"level":1,"comments":155,"likes":72,"athletic":26},{"id":24,"ko":130,"level":1,"comments":165,"likes":76,"athletic":28},{"id":25,"level":1,"ko":5,"comments":8,"likes":5,"athletic":1},{"id":26,"level":1,"ko":11,"comments":16,"likes":9,"athletic":3},{"id":27,"level":1,"ko":19,"comments":28,"likes":15,"athletic":4},{"id":28,"level":1,"ko":32,"comments":44,"likes":21,"athletic":6},{"id":29,"level":1,"ko":44,"comments":60,"likes":27,"athletic":9},{"id":30,"level":1,"ko":52,"comments":70,"likes":32,"athletic":11},{"id":31,"level":1,"ko":60,"comments":80,"likes":38,"athletic":13},{"id":32,"level":1,"ko":68,"comments":90,"likes":43,"athletic":15},{"id":33,"level":1,"ko":76,"comments":102,"likes":48,"athletic":17},{"id":34,"level":1,"ko":105,"comments":140,"likes":66,"athletic":23},{"id":35,"level":1,"ko":125,"comments":160,"likes":74,"athletic":27}]).sort((a,b)=>a.ko-b.ko);
+const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2},{id:13,ko:48,level:1},{id:14,ko:56,level:1},{id:15,ko:64,level:1},{id:16,ko:72,level:2},{id:17,ko:80,level:2}].map((a,i)=>({...a,comments:[5,12,22,35,55,65,75,85,95,110][i],likes:[3,7,12,18,25,30,35,40,45,50][i],athletic:[1,2,3,5,8,10,12,14,16,18][i]})).concat([{"id":18,"ko":85,"level":1,"comments":115,"likes":53,"athletic":19},{"id":19,"ko":90,"level":1,"comments":120,"likes":56,"athletic":20},{"id":20,"ko":95,"level":1,"comments":125,"likes":60,"athletic":21},{"id":21,"ko":100,"level":1,"comments":135,"likes":64,"athletic":22},{"id":22,"ko":110,"level":1,"comments":145,"likes":68,"athletic":24},{"id":23,"ko":120,"level":1,"comments":155,"likes":72,"athletic":26},{"id":24,"ko":130,"level":1,"comments":165,"likes":76,"athletic":28},{"id":25,"level":1,"ko":5,"comments":8,"likes":5,"athletic":1},{"id":26,"level":1,"ko":11,"comments":16,"likes":9,"athletic":3},{"id":27,"level":1,"ko":19,"comments":28,"likes":15,"athletic":4},{"id":28,"level":1,"ko":32,"comments":44,"likes":21,"athletic":6},{"id":29,"level":1,"ko":44,"comments":60,"likes":27,"athletic":9},{"id":30,"level":1,"ko":52,"comments":70,"likes":32,"athletic":11},{"id":31,"level":1,"ko":60,"comments":80,"likes":38,"athletic":13},{"id":32,"level":1,"ko":68,"comments":90,"likes":43,"athletic":15},{"id":33,"level":1,"ko":76,"comments":102,"likes":48,"athletic":17},{"id":34,"level":1,"ko":105,"comments":140,"likes":66,"athletic":23},{"id":35,"level":1,"ko":125,"comments":160,"likes":74,"athletic":27}]).filter(a=>a.id>=16).sort((a,b)=>a.ko-b.ko);
 function challengeReady(ch,stats){return (stats.totalKo||0)>=ch.ko||(stats.comments||0)>=ch.comments||(stats.likes||0)>=ch.likes||(stats.athletic||0)>=ch.athletic}
 function landscape(name,layout,base,width,tiles){
  return {...STAGES[base],name,layout,width,height:width*9/16,base,
@@ -5020,6 +5020,10 @@ function alternateTitles(rows){
 }
 
 // Recruitment is derived from the roster, including saves made before these titles existed.
+// Former challengers retain their commemorative titles only on existing saves.
+function formerRecruits(ids){
+ return [6,8,10,11,12,13,14,15].filter(id=>ids.includes(id)).map(id=>({id}))
+}
 function recruitTitles(fighters,hidden){
  const names={
   morph:'仮面の下の盟友',command:'禁書に刻まれた名',duet:'三つ目の灯火',
@@ -5057,7 +5061,7 @@ return (function modeClient(){
  }
  const recruits=recruitTitles(FIGHTERS,HIDDEN_FIGHTERS);
  function recruitName(id){return recruits.find(a=>a.fighter===id)?.title}
- function guestCollection(){return [...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
+ function guestCollection(){return [...recruitTitles(FIGHTERS,formerRecruits(guestProgress.unlocked)),...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
  const busy=new Set(),pending=new Map();
  const queueKey=()=> 'gorobrawl.results.'+profileKey.slice(0,16);
  function queue(key){if(!pending.has(key))pending.set(key,read(key));return pending.get(key)}
@@ -5200,7 +5204,7 @@ return (function modeClient(){
 })([["サウンド",[["Bgm","対戦BGM",65,0,100],["Victory","勝利BGM",78,0,100],["Se","効果音",100,0,100],["Music","BGM再生",true]]],["操作",[["Stick","仮想スティック感度",100,70,150],["Opacity","タッチ操作の濃さ",86,30,100]]],["画面・通知",[["Shake","画面の揺れ",true],["Particles","攻撃の火花",true],["Corona","タイトルの日食演出",true],["Notice","称号の獲得通知",true],["Chat","流れるコメント",true]]]]);
 const PROFILE_KEY='gorobrawl.profile.key',GUEST_KEY='gorobrawl.guest.progress';
 let profileKey='',profileData=null,profileBusy=false,profileOpener=null,guestProgress={ko:0,unlocked:[]},challengeId=null,challengeFinished=false,localKoSeen=0,practicePending=0,practiceEvent=null,practiceSending=false,profileChain=Promise.resolve();
-try{profileKey=localStorage.getItem(PROFILE_KEY)||'';const g=JSON.parse(localStorage.getItem(GUEST_KEY)||'null');if(g&&Number.isInteger(g.ko)&&Array.isArray(g.unlocked))guestProgress={ko:Math.max(0,g.ko),athletic:Math.max(0,Math.floor(g.athletic)||0),unlocked:g.unlocked.filter(id=>HIDDEN_FIGHTERS.some(a=>a.id===id))}}catch{}
+try{profileKey=localStorage.getItem(PROFILE_KEY)||'';const g=JSON.parse(localStorage.getItem(GUEST_KEY)||'null');if(g&&Number.isInteger(g.ko)&&Array.isArray(g.unlocked))guestProgress={ko:Math.max(0,g.ko),athletic:Math.max(0,Math.floor(g.athletic)||0),unlocked:g.unlocked.filter(id=>Number.isInteger(id)&&id>=0&&id<FIGHTERS.length)}}catch{}
 function unlockedFighter(id){return !HIDDEN_FIGHTERS.some(a=>a.id===id)||(profileData?profileData.unlocked:guestProgress.unlocked).includes(id)}
 function currentKo(){return profileData?profileData.stats.totalKo+practicePending+(practiceEvent?.ko||0):guestProgress.ko}
 function storeGuest(){try{localStorage.setItem(GUEST_KEY,JSON.stringify(guestProgress))}catch{}}
@@ -5435,11 +5439,14 @@ function advanceDraft(m,create){
  lost.forEach((v,i)=>{if(v)at[i]++});
  const next=create({...m.s,p1:teams[0][at[0]],p2:teams[1][at[1]],seed:m.seed});
  next.players.forEach((p,i)=>{
+  // A relay handoff has no opening countdown or spawn protection.
   if(!lost[i])p.lives=m.players[i].lives;
+  p.inv=0;
+  if(p.twin)p.twin.inv=0;
   p.stats=m.players[i].stats
  });
  // Keep the same match identity for achievement tracking and the online clock.
- Object.assign(m,next,{frame:m.frame,left:m.left,count:120});
+ Object.assign(m,next,{frame:m.frame,left:m.left,count:0});
 }
 function squadSize(rule){
  return rule==='squad3'?3:rule==='squad5'?5:0

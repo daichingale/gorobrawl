@@ -29,11 +29,14 @@ export function advanceDraft(m,create){
  lost.forEach((v,i)=>{if(v)at[i]++});
  const next=create({...m.s,p1:teams[0][at[0]],p2:teams[1][at[1]],seed:m.seed});
  next.players.forEach((p,i)=>{
+  // A relay handoff has no opening countdown or spawn protection.
   if(!lost[i])p.lives=m.players[i].lives;
+  p.inv=0;
+  if(p.twin)p.twin.inv=0;
   p.stats=m.players[i].stats
  });
  // Keep the same match identity for achievement tracking and the online clock.
- Object.assign(m,next,{frame:m.frame,left:m.left,count:120});
+ Object.assign(m,next,{frame:m.frame,left:m.left,count:0});
 }
 export function squadSize(rule){
  return rule==='squad3'?3:rule==='squad5'?5:0

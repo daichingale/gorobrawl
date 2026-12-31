@@ -4,8 +4,9 @@ const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
 assert.equal(E.FIGHTERS.length,36);
 assert.equal(E.FIGHTERS.slice(25).map(f=>f.name).join(' '),'NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK');
-assert.equal(E.HIDDEN_FIGHTERS.length,28);
-assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),8);
+assert.equal(E.HIDDEN_FIGHTERS.length,20);
+assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),16);
+assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)&&roomAllowed(i)).map(f=>f.name).join(" ")'),'HAM TEM TKH KEV TNK AOB YOD AMA MNM KZ OKD IKS INM GNI KRS MMN');
 assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);
 const text=i=>run('arenaLore[FIGHTERS['+i+'].name][1]');
 const name=i=>E.FIGHTERS[i].name;
@@ -45,7 +46,7 @@ for(let i=0;i<36;i++){
 }
 IDs.arenaTitleHome.onclick();IDs.arenaTitleStory.onclick();
 assert.equal(IDs.expRouteName.textContent,E.FIGHTERS[35].name+'の物語');
-console.log('PASS GORO 36 lore, 28 locks, four routes, 3 vs 1, guest unlock and story');
+console.log('PASS GORO 36 lore, 20 locks, four routes, 3 vs 1, guest unlock and story');
 for(const id of [0,1,2,3,4,6,7,8,9,10]){
  const story=run('arenaLore[FIGHTERS['+id+'].name].join("")');
  assert.doesNotMatch(story,/彼女/);
@@ -108,10 +109,18 @@ console.log('PASS Goro names and controls for '+namedCount+' entries across 36 f
 run(`{
  const cfg={mode:'cpu',stage:0,level:1,stocks:3};
  const d=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]]);
+ if(d.count!==180)throw Error('opening countdown');
  d.players[0].lives=1;
  for(let j=0;j<3;j++){
   d.over=true;d.players[1].lives=0;d.winner=0;
+  const frame=d.frame,left=d.left;
   advanceDraft(d,newMatch);
+  if(j<2){
+   if(d.count||d.freeze||d.players.some(p=>p.inv)||d.players[1].lives!==3)throw Error('relay handoff');
+   const x=d.players[0].x;
+   step(d,[{...blank(),x:1},blank()]);
+   if(d.frame!==frame+1||d.left!==left-1||d.players[0].x<=x)throw Error('immediate relay input');
+  }
   if(j<2&&(d.over||d.players[1].type!==4+j||d.players[0].lives!==1))throw Error('draft order');
  }
  if(!d.over||d.winner!==0)throw Error('draft result');

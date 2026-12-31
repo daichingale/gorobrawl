@@ -16,7 +16,7 @@ function modeClient(){
  }
  const recruits=recruitTitles(FIGHTERS,HIDDEN_FIGHTERS);
  function recruitName(id){return recruits.find(a=>a.fighter===id)?.title}
- function guestCollection(){return [...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
+ function guestCollection(){return [...recruitTitles(FIGHTERS,formerRecruits(guestProgress.unlocked)),...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
  const busy=new Set(),pending=new Map();
  const queueKey=()=> 'gorobrawl.results.'+profileKey.slice(0,16);
  function queue(key){if(!pending.has(key))pending.set(key,read(key));return pending.get(key)}
@@ -115,6 +115,7 @@ export function modeHtml(html,hooks){
   html=html.replace(from,()=>to);
  }
  for(const [marker,hook] of hooks)patch(marker,'modeTitles.'+hook+marker);
+ patch('unlocked:g.unlocked.filter(id=>HIDDEN_FIGHTERS.some(a=>a.id===id))','unlocked:g.unlocked.filter(id=>Number.isInteger(id)&&id>=0&&id<FIGHTERS.length)');
  patch('const PROFILE_KEY=',`const modeTitles=(()=>{${lib}\nreturn (${modeClient.toString()})();})();
  const privateFight=(${privateBattle.toString()})();
  const PROFILE_KEY=`);

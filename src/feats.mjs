@@ -368,6 +368,10 @@ export function alternateTitles(rows){
 }
 
 // Recruitment is derived from the roster, including saves made before these titles existed.
+// Former challengers retain their commemorative titles only on existing saves.
+export function formerRecruits(ids){
+ return [6,8,10,11,12,13,14,15].filter(id=>ids.includes(id)).map(id=>({id}))
+}
 export function recruitTitles(fighters,hidden){
  const names={
   morph:'仮面の下の盟友',command:'禁書に刻まれた名',duet:'三つ目の灯火',

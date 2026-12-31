@@ -22,9 +22,9 @@ async function profile(action,body={},origin=env.PAGES_ORIGIN){let res=await wor
 let denied=await profile('create',{name:'test'},'https://evil.example');assert.equal(denied.status,403);
 let account=await profile('create',{name:'実績テスト'});assert.equal(account.status,200);let key=account.data.key;assert.match(key,/^[a-f0-9]{64}$/);assert(account.data.achievements.length>=60);
 assert(account.data.achievements.length>=323);assert.equal(new Set(account.data.achievements.map(a=>a.id)).size,account.data.achievements.length);assert.equal(account.data.achievements.find(a=>a.id==='fighter-25-1').title,'？？？の称号');
-assert.equal((await profile('get',{key:'0'.repeat(64)})).status,404);assert.equal((await profile('title',{key,title:'wins-1'})).status,403);assert.equal((await profile('unlock',{key,fighter:6})).status,403);
-let event=crypto.randomUUID();assert.equal((await profile('practice',{key,ko:40,event})).data.stats.totalKo,40);assert.equal((await profile('practice',{key,ko:40,event})).data.stats.totalKo,40);assert.equal((await profile('practice',{key,ko:101,event:crypto.randomUUID()})).status,400);
-assert.equal((await profile('unlock',{key,fighter:12})).status,200);assert.equal((await profile('title',{key,title:'total-25'})).status,200);let restored=await profile('get',{key});assert.equal(restored.data.titleName,'磨かれた拳');assert.deepEqual(restored.data.unlocked,[12]);assert.equal(restored.data.key,undefined);pass('persistent profiles, key authentication, locked titles and challenges, idempotent practice'); 
+assert.equal((await profile('get',{key:'0'.repeat(64)})).status,404);assert.equal((await profile('title',{key,title:'wins-1'})).status,403);assert.equal((await profile('unlock',{key,fighter:16})).status,403);
+let event=crypto.randomUUID();assert.equal((await profile('practice',{key,ko:72,event})).data.stats.totalKo,72);assert.equal((await profile('practice',{key,ko:72,event})).data.stats.totalKo,72);assert.equal((await profile('practice',{key,ko:101,event:crypto.randomUUID()})).status,400);
+assert.equal((await profile('unlock',{key,fighter:16})).status,200);assert.equal((await profile('title',{key,title:'total-25'})).status,200);let restored=await profile('get',{key});assert.equal(restored.data.titleName,'磨かれた拳');assert.deepEqual(restored.data.unlocked,[16]);assert.equal(restored.data.key,undefined);pass('persistent profiles, key authentication, locked titles and challenges, idempotent practice');
 const oldAccount=await profile('get',{key});assert(oldAccount.data.achievements.every(a=>a.lore&&a.desc));
 assert.equal((await profile('comment',{key})).status,400);
 const internal=env.GATE.get('account:'+await (await import('../src/profile.mjs')).accountId(key));
@@ -33,25 +33,25 @@ let pstats=await postInternal('match',{id:'loss-1',win:false,loss:true,cpu:false
 pstats=await postInternal('match',{id:'draw-1',win:false,loss:false,cpu:false,stats:{}});assert.equal(pstats.stats.losses,1);
 pstats=await postInternal('match',{id:'cpu-1',win:false,loss:true,cpu:true,stats:{}});assert.equal(pstats.stats.losses,2);assert.equal(pstats.stats.cpuMatches,1);assert(pstats.achievements.find(a=>a.id==='cpuplay-1').unlocked);
 pass('new lore and loss/participation titles exclude draws and support CPU'); 
-const exploratory=await profile('create',{name:'探索者'}),ek=exploratory.data.key;assert.equal(exploratory.data.achievements.find(a=>a.id==='fighter-6-1').title,'？？？の称号');
-const athleticEvent=crypto.randomUUID();let er=await profile('athletic',{key:ek,event:athleticEvent});assert.equal(er.data.stats.athletic,1);assert.equal((await profile('athletic',{key:ek,event:athleticEvent})).data.stats.athletic,1);assert.equal((await profile('unlock',{key:ek,fighter:6})).status,200);assert.equal((await profile('unlock',{key:ek,fighter:8})).status,403);assert.equal((await profile('get',{key:ek})).data.achievements.find(a=>a.id==='fighter-6-1').title,'双貌の獣王');
+const exploratory=await profile('create',{name:'探索者'}),ek=exploratory.data.key;assert.equal(exploratory.data.achievements.find(a=>a.id==='fighter-25-1').title,'？？？の称号');
+const athleticEvent=crypto.randomUUID();let er=await profile('athletic',{key:ek,event:athleticEvent});assert.equal(er.data.stats.athletic,1);assert.equal((await profile('athletic',{key:ek,event:athleticEvent})).data.stats.athletic,1);assert.equal((await profile('unlock',{key:ek,fighter:25})).status,200);assert.equal((await profile('unlock',{key:ek,fighter:26})).status,403);assert.equal((await profile('get',{key:ek})).data.achievements.find(a=>a.id==='fighter-25-1').title,'九命の黒猫');
 assert.equal((await profile('title',{key:ek,title:'course-1'})).data.titleName,'屋根を蹴る者');assert.equal((await profile('title',{key:ek,title:'course-2'})).status,403);
 const estub=env.GATE.get('account:'+await (await import('../src/profile.mjs')).accountId(ek));const ep=env.GATE.objects.get('account:'+await (await import('../src/profile.mjs')).accountId(ek));for(let i=0;i<25;i++){let old=await ep.ctx.storage.get('profile');old.lastCommentAt=0;await ep.ctx.storage.put('profile',old);await estub.fetch('https://internal/account/comment',{method:'POST',body:JSON.stringify({like:true})})}
-assert.equal((await profile('get',{key:ek})).data.stats.likes,25);assert.equal((await profile('unlock',{key:ek,fighter:12})).status,200);pass('athletic and like routes unlock via verified alternative conditions, hide fighter titles');
+assert.equal((await profile('get',{key:ek})).data.stats.likes,25);assert.equal((await profile('unlock',{key:ek,fighter:28})).status,200);pass('athletic and like routes unlock via verified alternative conditions, hide fighter titles');
 const expansion=await profile('create',{name:'十影テスト'}),xk=expansion.data.key;
 assert.equal(expansion.data.achievements.find(a=>a.id==='fighter-17-1').title,'？？？の称号');
 assert.equal((await profile('unlock',{key:xk,fighter:17})).status,403);
 await profile('practice',{key:xk,ko:80,event:crypto.randomUUID()});
-for(const id of [6,8,10,11,12,13,14,15,16,17])assert.equal((await profile('unlock',{key:xk,fighter:id})).status,200);
+for(const id of [25,26,27,28,29,30,31,32,16,17])assert.equal((await profile('unlock',{key:xk,fighter:id})).status,200);
 const ten=await profile('get',{key:xk});assert.equal(ten.data.unlocked.length,10);assert(ten.data.achievements.find(a=>a.id==='unlock-10').unlocked);assert.equal(ten.data.achievements.find(a=>a.id==='fighter-17-1').title,'緋色の契約者');pass('ten hidden fighters unlock and preserve title catalog');
 const a=(await worker.fetch(req('?create=1'),env)).webSocket;const code=last(a,'room').room.code;assert.match(code,/^[A-F0-9]{12}$/);
 const b=(await worker.fetch(req('?code='+code),env)).webSocket,o=(await worker.fetch(req('?code='+code),env)).webSocket;
 let record=env.ROOMS.objects.get(code),r=record.instance;assert.equal(last(o,'room').room.count,3);pass('create and join room via Worker routes');
-await send(r,o,{type:'seat',seat:0,fighter:12});assert.equal(r.seats[0],null);assert.match(last(o,'error').message,/未解放/);
+await send(r,o,{type:'seat',seat:0,fighter:16});assert.equal(r.seats[0],null);assert.match(last(o,'error').message,/未解放/);
 await send(r,o,{type:'account',key});assert.equal(last(o,'account').profile.titleName,'磨かれた拳');assert.equal(last(a,'room').room.members.find(v=>v.id===last(o,'welcome').id).title,'磨かれた拳');assert(!JSON.stringify(last(a,'room')).includes(key));
 await send(r,o,{type:'chat',text:'語録！'});let chatProfile=await profile('get',{key});assert.equal(chatProfile.data.stats.comments,1);assert(chatProfile.data.achievements.find(a=>a.id==='talk-1').unlocked);
 r.members.get(o.peer).lastChat=0;await send(r,o,{type:'chat',text:'語録！'});assert.equal((await profile('get',{key})).data.stats.comments,1);pass('authenticated comments unlock titles with award cooldown');
-await send(r,o,{type:'seat',seat:0,fighter:12});assert.equal(r.seats[0].fighter,12);await send(r,o,{type:'watch'});await send(r,o,{type:'account',key:null});assert.equal(r.members.get(o.peer).title,'');pass('account-authenticated hidden seat and public title, no credential leakage');
+await send(r,o,{type:'seat',seat:0,fighter:16});assert.equal(r.seats[0].fighter,16);await send(r,o,{type:'watch'});await send(r,o,{type:'account',key:null});assert.equal(r.members.get(o.peer).title,'');pass('account-authenticated hidden seat and public title, no credential leakage');
 await send(r,o,{type:'profile',avatar:9});await send(r,o,{type:'lobbyMove',x:.73,y:.46});
 let member=last(a,'room').room.members.find(v=>v.id===last(o,'welcome').id);assert.equal(member.avatar,9);assert.equal(member.x,.73);assert.equal(member.y,.46);assert.equal(member.seat,-1);
 await send(r,o,{type:'profile',avatar:99});await send(r,o,{type:'lobbyMove',x:'bad',y:0});assert.equal(r.members.get(o.peer).avatar,9);assert.equal(r.members.get(o.peer).x,.73);
@@ -446,7 +446,7 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  // Resolve the actual four-seat room and verify the account received the server award.
  const engine=await import('../src/engine.mjs'),round=room.match;
  round.count=0;round.frame=200;
- for(const player of round.players.slice(1)){player.x=1200;player.lives=1;player.inv=0}
+ for(const player of round.players.slice(1)){player.x=4000;player.lives=1;player.inv=0}
  engine.step(round,round.players.map(()=>engine.blank()));
  assert(round.over&&round.winner===0);room.recordResult();
  await new Promise(resolve=>setTimeout(resolve,10));
@@ -493,8 +493,8 @@ for(const draw of ['draft','random','squad3','squad5']){
   await send(room,s,{type:'start'});
   if(draw!=='random'){
    const {hand}=last(s,'draftHand');
-   assert.equal(new Set(hand).size,draw==='draft'?5:8);
-   assert(hand.every(i=>[0,1,2,3,4,5,7,9].includes(i)));
+   assert.equal(new Set(hand).size,draw==='draft'?5:16);
+   assert(hand.every(i=>i>=0&&i<16));
    const order=hand.slice(0,draw==='squad5'?5:3);
    orders.push(order);
    for(const bad of [[...order.slice(1),35],order.map(()=>order[0])]){
@@ -509,7 +509,7 @@ for(const draw of ['draft','random','squad3','squad5']){
  room.stopTimer();
  assert(room.running(),draw);
  const m=room.match;
- if(draw==='random')assert(m.players.every(p=>[0,1,2,3,4,5,7,9].includes(p.type)));
+ if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<16));
  else{
   assert.deepEqual(m.squad||m.draft.teams,orders);
   assert.equal(m.s.stocks,draw==='squad5'?5:3);
@@ -522,6 +522,21 @@ for(const draw of ['draft','random','squad3','squad5']){
   assert.equal(m.players[0].damage,m.draft?0:76);
   assert.equal(m.players[0].lives,m.draft?2:m.s.stocks);
   assert.equal(m.players[1].lives,m.draft?3:m.s.stocks-1);
+  if(m.draft){
+   assert.equal(m.count,0);
+   // The second fighter beats the previous winner, then wins again.
+   for(const index of [1,2]){
+    m.players[0].lives=1;m.players[0].y=4000;
+    m.players[1].lives=2;
+    room.last=Date.now()-40;room.tick();
+    assert(room.running());
+    assert.equal(m.count,0);
+    assert.equal(m.players[0].type,orders[0][index]);
+    assert.equal(m.players[0].lives,3);
+    assert.equal(m.players[1].type,orders[1][1]);
+    assert.equal(m.players[1].lives,2);
+   }
+  }
  }
  pass('Online Goro '+draw+' readiness, roster and battle');
 }

@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,451);
+assert.equal(initial.achievements.length,443);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -107,16 +107,26 @@ for(const mode of ['cpu','story','raid']){
 }
 console.log('PASS 36 unique pairs and legacy equipment migration');
 const recruitment=p=>p.achievements.filter(a=>a.group==='参戦記念');
-assert.equal(recruitment(initial).length,28);
+assert.equal(recruitment(initial).length,20);
 assert(recruitment(initial).every(a=>!a.unlocked&&a.title==='？？？の称号'));
-assert((await act('title',{title:'recruit-6'})).error);
+assert((await act('title',{title:'recruit-25'})).error);
 saved.stats.athletic=1;
-const joined=await act('unlock',{fighter:6});
+const joined=await act('unlock',{fighter:25});
 assert.equal(recruitment(joined).filter(a=>a.unlocked).length,1);
-assert.equal((await act('title',{title:'recruit-6'})).titleName,'仮面の下の盟友');
+assert.equal((await act('title',{title:'recruit-25'})).titleName,'黒猫に選ばれし者');
 saved.unlocked=recruitment(initial).map(a=>a.fighter);
 const retro=await act('get');
 assert(recruitment(retro).every(a=>a.title&&a.unlocked&&a.progress===1));
-assert.equal(new Set(recruitment(retro).map(a=>a.title)).size,28);
+assert.equal(new Set(recruitment(retro).map(a=>a.title)).size,20);
 assert(!recruitment(retro).some(a=>retro.achievements.some(b=>b.id!==a.id&&b.title===a.title)));
-console.log('PASS recruitment, equipment, masking and retroactive rewards for 28 fighters');
+assert(retro.achievements.filter(a=>a.stat==='unlockCount').every(a=>a.unlocked));
+saved.unlocked=[6,8,10,11,12,13,14,15];saved.title='recruit-6';
+const old=await act('get');
+assert.equal(old.titleName,'仮面の下の盟友');
+assert(!old.achievements.find(a=>a.id==='pact-28').unlocked);
+saved.stats.practiceKo=100;
+await act('unlock',{fighter:25});
+const migrated=await act('unlock',{fighter:26});
+assert(migrated.achievements.find(a=>a.id==='pact-8').unlocked);
+assert(!migrated.achievements.find(a=>a.id==='unlock-10').unlocked);
+console.log('PASS 20 challengers, legacy equipment, masking and milestones');

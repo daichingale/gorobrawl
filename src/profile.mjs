@@ -1,4 +1,4 @@
-import {recruitTitles,featCatalog,modeCatalog,alternateTitles} from './feats.mjs';
+import {formerRecruits,recruitTitles,featCatalog,modeCatalog,alternateTitles} from './feats.mjs';
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
@@ -76,7 +76,12 @@ catalog.push(
 );
 const nessTitles=nessCatalog(catalog,FIGHTERS);
 // Arena and Ness retain their original catalog snapshots.
-const goroCatalog=catalog.filter(a=>!a.stat.startsWith('fighter:'));
+// Keep saved IDs stable while bringing every milestone within 20 challenges.
+const goroCatalog=catalog.filter(a=>!a.stat.startsWith('fighter:')).map(a=>{
+ if(a.stat!=='unlockCount'||a.target<12)return a;
+ const target=a.target===28?20:5+a.target/2;
+ return {...a,target,desc:a.group+' '+target,lore:a.lore.replace(String(a.target),String(target))};
+});
 const feats=[...featCatalog(FIGHTERS),...modeCatalog(FIGHTERS)];
 const featIds=new Set(feats.flatMap(a=>a.modeKeys??[a.stat.slice(5)]));
 goroCatalog.push(...recruitTitles(FIGHTERS,HIDDEN_FIGHTERS),...feats,...alternateTitles(feats));
@@ -87,8 +92,11 @@ function profileView(p,arena){let title=p.title;
   const legacy=/^(?:fighter-(\d+)-(?:5|15|30|50)|feat-(?:cpu|story|raid)-hero-(\d+))$/.exec(title);
   if(legacy)title='fighter-'+(legacy[1]??legacy[2])+'-1';
  }
- const achievements=(p.ness?nessTitles:arena?arenaCatalog:goroCatalog).map(({modeKeys,...a})=>{
- const progress=modeKeys?Number(count(p,a.stat)>0||modeKeys.some(k=>p.feats?.[k]===true)):count(p,a.stat);
+ const former=formerRecruits(p.unlocked);
+ const list=p.ness?nessTitles:arena?arenaCatalog:former.length?goroCatalog.concat(recruitTitles(FIGHTERS,former)):goroCatalog;
+ const achievements=list.map(({modeKeys,...a})=>{
+ const legacyCount=!p.ness&&!arena&&a.stat==='unlockCount'&&former.length>0;
+ const progress=legacyCount?Math.max(p.unlocked.length-former.length,(p.previousUnlockCount??p.unlocked.length)>=Number(a.id.split('-')[1])?a.target:0):modeKeys?Number(count(p,a.stat)>0||modeKeys.some(k=>p.feats?.[k]===true)):count(p,a.stat);
  const id=a.fighter??(a.stat.startsWith('fighter:')?+a.stat.slice(8):null);const mystery=!arena&&id!==null&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===id)&&!p.unlocked.includes(id);return {...a,...(mystery?{title:'？？？の称号',desc:a.stat.startsWith('recruit:')?'挑戦者を倒して解放する':a.fighter!=null?'ファイター解放後に条件を公開':'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress,unlocked:!mystery&&progress>=a.target}});return {name:p.name,title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===title&&a.unlocked)?.title||''}}
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 export async function accountAction(ctx,req){
@@ -149,7 +157,11 @@ export async function accountAction(ctx,req){
   if(p.recent.includes(v.event))return reply(view(p));p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.practiceKo+=v.ko
  }else if(action==='unlock'){const challenge=(p.ness?recruits:HIDDEN_FIGHTERS).find(a=>a.id===v.fighter);
   const ready=ch=>p.ness?nessReady(ch,{...nessStats(p.stats),totalKo:count(p,'totalKo')}):challengeReady(ch,{...p.stats,totalKo:count(p,'totalKo')});
-  if(!challenge||!ready(challenge))return reply({error:'挑戦条件を満たしていません'},403);if(!p.unlocked.includes(challenge.id))p.unlocked.push(challenge.id)}
+  if(!challenge||!ready(challenge))return reply({error:'挑戦条件を満たしていません'},403);if(!p.unlocked.includes(challenge.id)){
+   // Preserve only milestones already earned before the starter expansion.
+   if(!p.ness&&formerRecruits(p.unlocked).length)p.previousUnlockCount??=p.unlocked.length;
+   p.unlocked.push(challenge.id)
+  }}
  else if(action==='athletic'){
   if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効なアスレチック記録'},400);
   if(p.recent.includes(v.event))return reply(view(p));p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.athletic++;
