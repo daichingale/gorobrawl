@@ -80,6 +80,12 @@ function guideRows(i,book,notes=[],list){
    if(detail)tip=detail.trim()+'。';
   }
   if(a.linkFrames)tip='低〜中％で約'+a.linkAngle+'°上へ浮かせ、基本硬直は'+a.linkFrames+'F。着地直前に当て、振り向いてスティックを戻し、ジャンプ後に空後の出始めを硬直中に当てると撃墜力アップ。';
+  if(a.airMove==='up')tip=a.comboStarter==='up'?
+   'コンボ型。低〜中％でほぼ真上に浮かせる。基本硬直は'+a.linkFrames+'F。空中ジャンプで追って、もう一度空上か上必殺へ。':
+   '撃墜型。相手の％が高いほど真上に強く飛ばす。高い位置で着地を狙う相手に下から合わせよう。';
+  if(a.kind==='special'&&a.dir==='up')tip+=(keepAirJumps({type:i})?
+   ' 上必殺の動作後、残っている空中ジャンプを使える。回数は回復しない。':
+   ' 上必殺で残りの空中ジャンプを使い切る。先に跳んで高さを稼ごう。');
   if(a.swings)tip=a.swings+'段攻撃。途中で相手を引き寄せ、最終段で浮かせる。'+tip;
   if(a.area)tip='自分を中心に前後を巻き込む。'+tip;
   if(a.edge)tip=(a.edge==='tip'?'金の弧の先端を当てると威力が32％増す。':'密着して根元で当てると威力が25％増す。')+tip;

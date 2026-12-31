@@ -70,3 +70,8 @@ assert.doesNotMatch(IDs.practiceText.textContent,/お手玉/);
 IDs.practiceClose.onclick();
 assert.equal(IDs.practiceCard.hidden,true);
 console.log('PASS current fighter live move card');
+run(`FIGHTERS.forEach((f,i)=>{
+ const list=[];guideRows(i,goroArts,[],list);
+ if(!list.some(e=>/上必殺の動作後|上必殺で残り/.test(e.tip))||
+    !list.some(e=>/撃墜型|コンボ型/.test(e.tip)))throw Error('missing air guide '+i)
+})`);

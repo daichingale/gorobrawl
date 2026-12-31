@@ -874,7 +874,27 @@ function liftBoxes(p,a){
  const front={x:p.x+a.face*q.x,y:p.y-q.y,r:q.r};
  return q.both?[front,{...front,x:p.x-a.face*q.x}]:[front]
 }
+function keepAirJumps(p){
+ return ['rush','phase','wing','duet','chain','glider','trickdog','dual','relic','cat','parrot','sloth','weasel','mouse','demon'].includes(FIGHTERS[p.type].role)
+}
+function tuneUpAir(p,a){
+ const carry=['rush','ranged','trap','phase','morph','wing','duet','relay','chain','resonance','glider','dual','cat','parrot','anteater','weasel','mouse','goblin'].includes(FIGHTERS[p.type].role);
+ if(carry){
+  if(FIGHTERS[p.type].role==='relay'&&!p.relay)a.hoverLink=true;
+  if(FIGHTERS[p.type].role==='goblin')a.end=Math.max(a.start+a.active+3,a.end-5);
+  a.comboStarter='up';a.flight='scoop';a.label='空中上・運び';
+  a.linkAngle=86;a.linkFrames=clamp(a.end-a.start+11,24,31);
+  a.angle=a.angleHigh=-86*Math.PI/180;
+  a.k=clamp(a.k,4.6,5.5);a.growth=.064
+ }else{
+  a.comboStarter=null;a.flight='lift';a.label='空中上・撃墜';
+  a.angle=-79*Math.PI/180;a.angleHigh=-87*Math.PI/180;
+  a.k=clamp(a.k*1.12,5.4,7.75);a.growth=.126;
+  a.end+=3
+ }
+}
 function tuneAir(p,a){
+ if(a.airMove==='up')tuneUpAir(p,a);
  const role=p.f.role,n=a.airMove==='neutral',front=a.airMove==='front';
  const swift=['rush','cat','weasel','chain','trickdog','mouse'].includes(role);
  const float=['wing','phase','glider','parrot','duet'].includes(role);
@@ -1499,7 +1519,7 @@ function applyHit(m,att,def,a,point){
  if(att.f.role==='limitblade'&&!a.moonBurst)att.limit=clamp((att.limit||0)+a.dmg*(att.legacyArena?1.4:1.05),0,100);
  if(def.f.role==='limitblade')def.limit=clamp((def.limit||0)+a.dmg*(def.legacyArena?.9:.65),0,100);
  if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a);
- if(a.linkFrames&&L.comboLift>0){L.airDrag=lerp(L.airDrag,.98,L.comboLift);L.gravity=lerp(L.gravity,.64,L.comboLift)}
+ if(a.linkFrames&&L.comboLift>0){L.airDrag=lerp(L.airDrag,.98,L.comboLift);L.gravity=lerp(L.gravity,a.hoverLink?1.1:.64,L.comboLift)}
  if(a.escape)L.stun=Math.min(10,L.stun);
  if(a.juggleWindow)L.stun=clamp(a.end-a.start+5,18,25);
  if(boost){L.vx*=1.18;L.vy*=1.18;L.power*=1.18}
@@ -1753,7 +1773,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
     p.guard=false;if(p.glide)p.glide=0;p.attack=move(p,kind,dir,p.face,q.command);
     const special=p.attack;if(reverse)special.nessReverse=reverse;if(!p.legacyArena)arenaStart(m,p,special);if(special.stockCost)p.relic=Math.max(0,p.relic-special.stockCost);if(special.oreCost)p.ore=Math.max(0,p.ore-special.oreCost);if(special.limitSpend)p.limit=0;if(special.awakening)p.awakeLock=180;if(special.oathSpend)p.oathReady=false;if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){chargeHeavy(p.attack,p.powerMeter);p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
-    if(kind==='special'&&dir==='up'){p.hover=0;p.ground=false;p.groundOn=null;p.recovery=true;p.recoveryUses++;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.jumps=0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
+    if(kind==='special'&&dir==='up'){p.hover=0;p.ground=false;p.groundOn=null;p.recovery=true;p.recoveryUses++;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.coyote=0;p.jumps=!p.legacyArena&&keepAirJumps(p)?Math.min(p.jumps,p.f.airJumps):0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
     if(kind==='special'&&dir==='down'&&p.attack.dropSlam&&p.ground){p.ground=false;p.groundOn=null;p.vy=-6.5;p.jumps=Math.min(p.jumps,p.f.airJumps)}else if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action&&!p.attack.counter)p.vy=p.attack.dropSlam?1:9;
     if(kind==='special'&&dir==='side'){let dash=p.attack.dash||0;if(dash)p.vx=p.face*dash;if(p.f.role==='chain'){p.airSideUses++;p.ground=false;p.groundOn=null;p.vy=-4.4;p.jumps=Math.min(p.jumps,p.f.airJumps)}}
    }
