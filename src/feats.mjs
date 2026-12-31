@@ -104,6 +104,7 @@ function signature(f){
  return '必殺技';
 }
 export function featCatalog(fighters){
+ fighters=fighters.filter(f=>!f.regalia);
  const rows=[];
  function add(id,title,group,desc,lore,fighter){
   rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:(['crowd','double','hat','duel'].includes(id)?'ルーム乱闘':'CPU戦・ルーム戦・対応ボス戦')+'・'+desc,lore,fighter});
@@ -201,7 +202,7 @@ export function earnedFeats(m,i){
   }
   if(s.finish?.frame===m.frame){
    for(const k of s.finish.keys)if(Object.hasOwn(moves,k))add('end-'+k);
-   if(s.finish.hero)add('hero-'+p.type);
+   if(s.finish.hero&&!p.f?.regalia)add('hero-'+p.type);
    if(s.finish.left<=60)add('buzzer');
    if(p.lives===1&&s.finish.keys.includes('meteor'))add('clutch');
   }
@@ -280,6 +281,7 @@ const modeRules={
 };
 const modeLabels={cpu:'CPU戦',story:'ストーリー',raid:'レイド'};
 export function modeCatalog(fighters){
+ fighters=fighters.filter(f=>!f.regalia);
  const rows=[];
  for(const [mode,group] of Object.entries(modeLabels)){
   const add=(key,title,desc,lore,fighter)=>{
@@ -299,7 +301,7 @@ export function modeCatalog(fighters){
 export function modeAwards(mode,x){
  const keys=new Set(x.keys);
  for(const [id,, ,test] of modeRules[mode])if(test(x))keys.add(mode+'-'+id);
- if(x.win&&(mode==='raid'||(mode==='story'?x.king:x.level>=3)))keys.add(mode+'-hero-'+x.fighter);
+ if(x.fighter<36&&x.win&&(mode==='raid'||(mode==='story'?x.king:x.level>=3)))keys.add(mode+'-hero-'+x.fighter);
  return [...keys];
 }
 export function cpuAwards(m){
@@ -326,7 +328,7 @@ export function bossAwards(s,p){
  }else if(win&&r.final&&r.finish){
   end=r.finish.kind;
   for(const k of r.finish.keys)if(Object.hasOwn(moves,k)){keys.add(k);keys.add('end-'+k)}
-  if(r.finish.hero)keys.add('hero-'+p.fighter);
+  if(r.finish.hero&&p.fighter<36)keys.add('hero-'+p.fighter);
  }
  return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard,fighter:p.fighter,
   lives:p.lives,damage:p.damage,combo:Math.max(r.combo,p.stats.maxCombo),parries:r.parries+p.stats.parries,

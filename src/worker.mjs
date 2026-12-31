@@ -87,8 +87,8 @@ export class GameRoom{
  }
  cpuName(fighter){const name=this.meta?.ness?nessNames[FIGHTERS[fighter].role]:FIGHTERS[fighter].name;return 'CPU '+(this.publicArena()?arenaText(name):name)}
  electHost(){if([...this.members.values()].some(c=>c.id===this.hostId))return;this.hostId=this.members.values().next().value?.id??null;for(const c of this.members.values())this.persist(c)}
- makeClient(ws,a){return {ws,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
- persist(c){c.ws.serializeAttachment({outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
+ makeClient(ws,a){return {ws,crowns:a.crowns,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
+ persist(c){c.ws.serializeAttachment({crowns:c.crowns,outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
  send(c,msg){try{if(c.ws.readyState===1)c.ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{}}
  error(c,message){this.send(c,{type:'error',message})}
  publicArena(){return !!this.meta?.arena&&!this.meta.goro}
@@ -179,7 +179,7 @@ export class GameRoom{
  }
  if(msg.type==='draftNext')return this.confirmDraft(c,msg,now);
  if(msg.type==='input'){if(this.running()&&!this.match.draft?.pending&&c.seat>=0)this.input(c,msg.input);return}
- if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36}$/.test(msg.outfits))c.outfits=msg.outfits;
+ if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36,39}$/.test(msg.outfits))c.outfits=msg.outfits;
  if(msg.type==='queue'&&this.meta.arena){
   if(c.seat>=0||this.starting)return;
   if(msg.join===false)c.wait=0;
@@ -229,11 +229,17 @@ export class GameRoom{
  if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
  if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>(this.meta.arena||i<25)&&(!this.isHidden(a=>a.id===i)||c.unlocked.includes(i)));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:this.cpuName(f),bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;this.resetReady();this.fill();await this.saveMeta();this.announce();return}
  if(msg.type==='start'){
+  // Story progression lives on the device. Match the local selection pool
+  // for draft and squad games without publishing it in the lobby.
+  c.crowns=Number.isInteger(msg.crowns)&&msg.crowns>=0&&msg.crowns<8?msg.crowns:0;
   return this.startRound(c,msg.ready!==false,msg.order)
  }
  }
  drawPool(c){
-  return FIGHTERS.map((_,i)=>i).filter(i=>this.allowed(c,i))
+  return FIGHTERS.map((_,i)=>i).filter(i=>{
+   const form=FIGHTERS[i].regalia;
+   return (!form||c.crowns&(1<<(form-1)))&&this.allowed(c,i)
+  })
  }
  async startRound(c,ready,order){
  const draw=this.meta.arena&&!this.meta.ness&&!this.meta.multi?this.meta.draw:'fixed';

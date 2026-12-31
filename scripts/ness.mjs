@@ -8,12 +8,13 @@ import {legacyIds,nessNames,nessReady,recruits} from '../src/ness.mjs';
 // Never substitute arbitrary strings in player data or embedded media.
 export function nessClient(html,fighters){
  const labels={},rename=new Map();
- for(const f of fighters){
+ const ordinary=fighters.filter(f=>!f.regalia);
+ for(const f of ordinary){
   const name=nessNames[f.role],entry=Object.entries(goroNames).find(([,v])=>v===f.name);
   if(!entry||!/^\p{Script=Han}{1,5}$/u.test(name))throw Error('Missing Ness name for '+f.role);
   labels[entry[0]]=name;rename.set(f.name,name);
  }
- if(new Set(rename.values()).size!==fighters.length||recruits.length!==fighters.length-6)throw Error('Check Ness roster');
+ if(new Set(rename.values()).size!==ordinary.length||recruits.length!==ordinary.length-6)throw Error('Check Ness roster');
  let h=html;
  function patch(from,to){
   if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Ness marker missing: '+String(from).slice(0,80));

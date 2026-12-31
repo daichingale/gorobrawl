@@ -91,6 +91,7 @@ const pairs=[...catalog,...modes].filter(a=>a.fighter!=null);
 assert.equal(new Set(pairs.map(a=>a.title)).size,72);
 for(const [i,f] of FIGHTERS.entries()){
  const pair=pairs.filter(a=>a.fighter===i);
+ if(f.regalia){assert.equal(pair.length,0);continue}
  assert.equal(pair.length,2);
  assert(pair.every(a=>!a.title.includes(f.name)));
 }

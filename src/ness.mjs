@@ -1,5 +1,6 @@
 // Arena IDs stay stable across editions. Only the values are display names.
 export const nessNames = {
+ crown:'エルディアス',trilion:'エルディアス・獣',nightfall:'エルディアス・異形',
  rush:'瞬影連刃', ranged:'双弾葬', power:'地砕鉄鬼', trap:'封界陣師',
  grappler:'獄掌羅刹', phase:'反天重禍', morph:'双貌獣王', charge:'黎明終砲',
  command:'冥鎖魔侯', wing:'蒼穹七翼', duet:'双魂燈狐', relay:'三界幻装',

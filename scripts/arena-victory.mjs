@@ -7,7 +7,7 @@ function victoryTheme(id,preview=false,trackUrl){
  if(preview){button.textContent='■ 試聴を止める';button.dataset.active='yes'}
  const epoch=resultAudioEpoch;
  const done=()=>{if(epoch===resultAudioEpoch)stopResultMusic()};
- const url=trackUrl||'./victory/'+String(id).padStart(2,'0')+'.mp3';
+ const url=trackUrl||(FIGHTERS[id].regalia?'./victory/clear.mp3':null)||'./victory/'+String(id).padStart(2,'0')+'.mp3';
  // A user-initiated preview is independent of the battle BGM preference.
  if(preview||!sound||sound.state!=='running'||location.protocol==='file:'){
   try{

@@ -1,7 +1,8 @@
 import {formerRecruits,recruitTitles,featCatalog,modeCatalog,alternateTitles} from './feats.mjs';
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
-import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
+import {FIGHTERS as allFighters,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
+const FIGHTERS=allFighters.filter(f=>!f.regalia);
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 export const newLoginKey=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 export async function accountId(key){return typeof key==='string'&&/^[a-f0-9]{64}$/i.test(key)?hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key.toLowerCase()))):null}

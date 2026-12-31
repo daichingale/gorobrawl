@@ -1,6 +1,6 @@
 const {fs,vm,assert,no,ctx,el,touchButtons,listeners,IDs,win,context,E}=require('./arena-harness.cjs');
 vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
-assert.equal(E.FIGHTERS.length,36);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
+assert.equal(E.FIGHTERS.length,39);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
 // The standalone title is a navigation layer; legacy battle and room paths remain intact.
 assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
 IDs.arenaTitleBattle.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.menu.hidden,false);
@@ -13,15 +13,15 @@ IDs.arenaTitleRaid.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.are
 IDs.arenaTitleOnline.onclick();assert.equal(IDs.onlineLobby.hidden,false);IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
 IDs.arenaTitleBattle.onclick();vm.runInContext('choose(0)',context);
 console.log('PASS ARENA: title navigation, selected fighter art and lore, direct entry to each mode, safe return to title');
-const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,36);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
-assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
-for(let i=0;i<36;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%36,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,m.players[0],m.players[1],2),E.cpu(m,m.players[1],m.players[0],2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
-console.log('PASS ARENA: all 36 names, initial access, boot ready, 36 simulated bouts',names.join(' / '));
+const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,39);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
+assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i)===(i<36))',context));
+for(let i=0;i<39;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%36,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,m.players[0],m.players[1],2),E.cpu(m,m.players[1],m.players[0],2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
+console.log('PASS ARENA: all 39 names, initial access, boot ready, 39 simulated bouts',names.join(' / '));
 // Verify all new directional specials, including non-damaging utility actions.
 const newSpecials=vm.runInContext("ARENA_ADDITIONS.flatMap((_,i)=>['neutral','side','up','down'].map(dir=>move(fighter(0,25+i,300,400,3),'special',dir,1)))",context);
-assert.equal(newSpecials.length,44);assert.equal(new Set(newSpecials.map(a=>a.label)).size,44);
+assert.equal(newSpecials.length,56);assert.equal(new Set(newSpecials.map(a=>a.label)).size,56);
 for(const a of newSpecials){assert(a.start>0&&a.active>0&&a.end>=a.start+a.active);assert(Number.isFinite(a.dmg));assert(a.r>0||a.projectile||a.action||a.counter)}
-console.log('PASS ARENA: 44 distinct directional specials, hitboxes, projectiles and utility actions');
+console.log('PASS ARENA: 56 distinct directional specials, hitboxes, projectiles and utility actions');
 // Visual redesign is an Arena-only layer: exercise every stance/directional pose and form.
 assert.equal(vm.runInContext('Object.keys(ARENA_EQUIPMENT).length',context),25);
 assert.equal(vm.runInContext("FIGHTERS.slice(0,25).every(f=>!!ARENA_EQUIPMENT[f.role])",context),true);
@@ -31,7 +31,7 @@ vm.runInContext(`for(let i=0;i<FIGHTERS.length;i++){
  for(const dir of ['neutral','side','up','down']){p.attack=move(p,'special',dir,1);p.attack.t=p.attack.start+2;avatar(c,p,300,400,.92,1,12)}
  p.attack=null;avatar(c,p,300,400);if(p.twin)avatar(c,p.twin,340,400);if(i===6)avatar(c,{...p,f:NOVA_BEAST},300,400);if(i===11)for(let j=0;j<3;j++)avatar(c,{...p,f:RELAY_FORMS[j],relay:j},300,400);arenaPortrait(c,i,130,120);
 }`,context);
-console.log('PASS ARENA: 36 fighter drawings, all directional attacks, twin and alternate forms, equipment labels');
+console.log('PASS ARENA: 39 fighter drawings, all directional attacks, twin and alternate forms, equipment labels');
 // Exercise room chat and rejoin without a real socket.
 const saved=new Map();context.localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
 context.location={protocol:'https:',host:'example.workers.dev',search:''};context.URL=URL;
@@ -88,8 +88,8 @@ assert.equal(loreTitles.size,36);assert.equal(loreTexts.size,36);
 const records=vm.runInContext('arenaLore',context);
 const endings=new Set();
 for(const name of names){const r=records[name];assert.equal(r.length,6);assert(r[1].length>100);assert(r[3].startsWith('「'));assert(r[4].length>10);assert(r[5].length>10);endings.add(r[5]);}
-assert.equal(endings.size,36);assert(IDs.arenaPreviewQuote.textContent.startsWith('「'));
-console.log('PASS ARENA: 36 unique connected lore records, vows, first chapter outcomes and finale epilogues');
+assert.equal(endings.size,39);assert(IDs.arenaPreviewQuote.textContent.startsWith('「'));
+console.log('PASS ARENA: 39 unique connected lore records, vows, first chapter outcomes and finale epilogues');
 console.log('PASS ARENA: all 36 fighter detail dialogs, roster and online access, move guide, close and game guard');
 
 // A scroll gesture must not activate a roster card; a fresh tap still selects it.
@@ -195,7 +195,7 @@ console.log('PASS sustained touch and cancelled timer isolation');
  assert(!page.includes('暁の継承者')&&!page.includes('/goro/room'));
  assert(page.includes('id="arenaTitleLogo"><img')&&page.includes("let chosen='eclipse'"));
  for(const id of ['cupOpen','localDraw','onlineDraw','hitHistory','colorMain','colorRoom','artSearch','prefTab3','arenaMessageSave'])assert(page.includes('id="'+id+'"'));
- assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)&&goroArts[f.name]?.length===5)",context));
+ assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)===(i<36)&&goroArts[f.name]?.length===5)",context));
  IDs.arenaMessages.value='次もよろしく！\n次もよろしく！';
  IDs.arenaMessageSave.onclick();
  assert.equal(vm.runInContext("dictionaryPresets.filter(x=>x==='次もよろしく！').length",context),1);

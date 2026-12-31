@@ -35,7 +35,10 @@ export const seals=[
  ['小麦の冠','M0-30V31M0-31L6-21 0-12-6-21ZM-9 17Q0 11 9 17L0 24Z','M-3-6L-13-15-25-14-23-4-14 0M-18-11Q-14-8-16-4M-2 9L-12 6-17 10M-12 14L-29 11M-11 19L-25 21M-2-1L-10-5-6 4Z'],
  ['機械仕掛けの心','M0-18Q-13-32-19-15Q-24-5 0 18Q24-5 19-15Q13-32 0-18ZM-15-3H-6L-3-9 2 6 6-3H15M0 18V33M-7 28H7','M-6-30L-12-25-21-26-22-19-30-13-27-6-33 0-26 7-26 15-19 18-15 26-7 24'],
  ['施しの手','M0-10Q-12-20-14-7L0 7 14-7Q12-20 0-10ZM0-31V-20','M-6 28L-23 13-31-9-21-5-14 6-5 12 0 20M-19-9L-29-21-11-18M-20 1L-18 10-10 15M-10 28L0 33'],
- ['奈落の灯火','M0-29Q-3-13 9-7Q17 4 0 18Q-15 10-10-6L-6-1ZM0 1L4 8 0 13-4 8ZM0 18V33','M-9-11Q-24-7-31-24L-24 8-18 1-19 13-11 10-7 20M-14 23L0 29']
+ ['奈落の灯火','M0-29Q-3-13 9-7Q17 4 0 18Q-15 10-10-6L-6-1ZM0 1L4 8 0 13-4 8ZM0 18V33','M-9-11Q-24-7-31-24L-24 8-18 1-19 13-11 10-7 20M-14 23L0 29'],
+ ['返された王冠','M0-34L5-13 0 22-5-13ZM-17-6H17M0 22V32','M0 16L-20 12-29-17-14-5-10-23-4-12M-19 19L0 24'],
+ ['三つの咆哮','M0-30L12-16 7 4 0 14-7 4-12-16ZM-6-12L0-8 6-12M0 18V33','M-11-6L-25-19-31-3-23 12-14 7-10 16-3 21M-23-5L-17-1'],
+ ['消えない星','M0-32L6-6 29 0 6 6 0 32-6 6-29 0-6-6ZM0-10L4 0 0 10-4 0Z','M-9-24Q-32-17-24 7Q-22 20-8 25M-14-28L-13-16-25-22']
 ];
 export function crestArt(i){
  const [name,main,side]=seals[i];
@@ -48,7 +51,7 @@ export function crestArt(i){
  return [name,'data:image/svg+xml,'+encodeURIComponent(svg).replaceAll("'",'%27')]
 }
 export function adorn(h){
- if(seals.length!==36||new Set(seals.map(s=>s[1])).size!==36)throw Error('crest roster');
+ if(seals.length!==39||new Set(seals.map(s=>s[1])).size!==seals.length)throw Error('crest roster');
  const data=JSON.stringify(seals.map((_,i)=>crestArt(i)));
  return h.replace('const ARENA_EQUIPMENT=',()=>`const SEALS=${data};
  function insignia(node,i){node?.style?.setProperty?.('--seal','url("'+SEALS[i][1]+'")')}

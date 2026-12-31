@@ -50,7 +50,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '地下で待つ子ネズミたちには、パン屑ひとつが明日の朝ごはんだ。食べ物を奪う者の前で、小さな体を精いっぱい大きく見せて立ち上がる。',
   '戦うための体を直し続けてくれた、年老いた修理工がいる。命令に逆らってでも、あの人を守りたい。歯車を巻くのは、今度こそ自分の意志だ。',
   '村を追われ、町で石を投げられた自分に、少年が布の勲章をくれた。その小さな勇気に報いるため、少年を脅かす相手の前に立つ。',
-  '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。'
+  '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。',
+ '近衛長に剣を預けた日のことを、王はまだ覚えていた。今も玉座から命令を下す自分の影を、この手で止めに行く。',
+  '首輪を断ち切った朝、三つの耳が遠い鈴の音を拾った。あの森へ帰るため、ひとつずつ鎖を辿っていく。',
+  '子供が迷った道には、かつて星が輝いていた。光を呑み込んだ巨人が、夜空を取り戻すために城を目指す。'
  ];
  n('expHeroInfo').onclick=()=>{
   openArenaFighter(hero.value);
@@ -141,6 +144,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function results(s){
   waiting=true;clear();
   const r=K.score(s,checkpoint,retries),end=chapter===7;
+  if(end&&s.kind==='story'&&s.status==='won')royalRoster.clear(s.players[0].fighter,s.easy?'easy':s.hard?'hard':'normal');
   tally[chapter]=r.points;
   const total=tally.reduce((a,v)=>a+v,0);
   let best=0;
@@ -242,7 +246,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function begin(){
   stopSong();
   const id=Number(hero.value)||0;
-  const available=FIGHTERS.map((_,i)=>i).filter(i=>!hero.options?.[i]?.disabled);
+  const available=FIGHTERS.map((_,i)=>i).filter(i=>!FIGHTERS[i].regalia&&!hero.options?.[i]?.disabled);
   road=K.route(id,available);
   chapter=0;checkpoint=3;tally=[];retries=0;finished=false;state=null;scene='expedition-game';
   document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);
@@ -1078,7 +1082,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function afterWin(s){
   const lore=arenaLore[K.names[s.players[0].fighter]];
   if(chapter===7){
-   try{localStorage.setItem('brawlarena.story.'+hero.value+'.'+hard.value,'1')}catch{}
+
    ending(s,()=>preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。'))
   }else preview(chapter+1,'next',chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
