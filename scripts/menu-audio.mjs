@@ -151,7 +151,6 @@ export function menuAudio(html){
  return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')('+JSON.stringify(base)+');\n'+hook+'const sourceStage=stage;')
  .replace(prior,"const index=musicOdds.pick(sourceStage,roll);")
  .replace("battleTrack={stage,index,name:STAGE_MUSIC_BANK[stage][index],fallback:false};","battleTrack=musicOdds.track(sourceStage,stage,index);")
- .replace('!preview&&(muted||!musicEnabled)','muted||(!preview&&!musicEnabled)')
  .replace('</head>',`<style>
 body .outputMode{display:flex;align-items:center;justify-content:flex-end;gap:3px;grid-column:1/-1;margin:6px 0 10px;color:#eed9ad;font:12px system-ui}
 #arenaTitle .outputMode{justify-content:flex-start;margin:10px 0 0;grid-column:-2/-1}

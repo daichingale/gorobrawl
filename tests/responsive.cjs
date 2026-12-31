@@ -155,7 +155,8 @@ const wins=await evaluate(`(()=>{
  const titles=[...$('stList').querySelectorAll('span')].map(x=>x.textContent);
  $('stClear').click();return titles
 })()`);
-assert.equal(wins.length,42);assert.equal(new Set(wins).size,42);
+assert.deepEqual(wins.slice(42),['LOW ORBIT','SIDE STREET','BLUE HOUR']);
+assert.equal(new Set(wins).size,45);
 assert.equal(await evaluate("new Set(FIGHTERS.map((_,i)=>victorySource(i))).size"),42);
 assert.deepEqual(await evaluate("[36,37,38,39,40,41].map(i=>victorySource(i).split('/').pop())"),['36.mp3','37.mp3','38.mp3','39.mp3','40.mp3','41.mp3']);
 const groups=await evaluate("[...$('stGenre').options].map(o=>o.value).filter(Boolean)");
@@ -164,8 +165,8 @@ for(const value of groups){
  const titles=await genreTitles(value);assert(titles.length);classified.push(...titles);
 }
 assert.deepEqual(classified.sort(),allTitles.sort());
-assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK']);
-assert.deepEqual(await genreTitles('wave'),['GRIDLOCK','AFTERGLOW','BLACKOUT RUN']);
+assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK','SIDE STREET']);
+assert.deepEqual(await genreTitles('wave'),['GRIDLOCK','AFTERGLOW','BLACKOUT RUN','BLUE HOUR']);
 assert.deepEqual(await genreTitles('chip'),['RED SHIFT','BITSTORM']);
 assert.deepEqual(await genreTitles('house','ディープハウス'),['TIDAL SIGNAL']);
 assert.equal(await evaluate("$('stList').textContent.includes('ハウス')"),false);

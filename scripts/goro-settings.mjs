@@ -175,11 +175,8 @@ const PROFILE_KEY=`);
  cut(arena?"const list=$('profileAchievements');list.textContent='';let group='';":"const groups=$('titleGroup'),state=$('titleState');","function openProfile(){","gameUI.collection();\n}\n");
 
  patch('if(muted||!sound)return;let o=',"if(muted||!sound||!gameUI.prefs.Se)return;vol*=gameUI.prefs.Se/100;let o=");
- patch('audio.volume=.78','audio.volume=gameUI.prefs.Victory/100');
- patch('gain.gain.value=.78','gain.gain.value=gameUI.prefs.Victory/100');
  patch('a.volume=.65','a.volume=gameUI.prefs.Bgm/100');
  patch("if(!musicEnabled||muted||document.hidden||scene", "if(battleMusic)battleMusic.volume=gameUI.prefs.Bgm/100;if(!musicEnabled||muted||!gameUI.prefs.Bgm||document.hidden||scene");
- patch('if(!preview&&(muted||!musicEnabled))','if(!gameUI.prefs.Victory||!preview&&(muted||!musicEnabled))');
  patch('!steady&&m.shake>1','!steady&&gameUI.prefs.Shake&&m.shake>1');
  patch('for(let p of m.particles){c.globalAlpha','if(gameUI.prefs.Particles)for(let p of m.particles){c.globalAlpha');
  patch('for(const z of m.particles)orb','if(gameUI.prefs.Particles)for(const z of m.particles)orb');

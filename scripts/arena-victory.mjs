@@ -2,30 +2,92 @@
 function victorySource(id){
  return './victory/'+String(id).padStart(2,'0')+'.mp3'
 }
-function victoryTheme(id,preview=false,trackUrl){
- if(!Number.isInteger(id)||!FIGHTERS[id])return;
+// Keep the sound test and the random draw in sync. Each file is a 16-bar loop.
+const resultLoops=[
+ {key:'loworbit',title:'LOW ORBIT',style:'electro ダンス',bpm:160},
+ {key:'sidestreet',title:'SIDE STREET',style:'house ハウス',bpm:152},
+ {key:'bluehour',title:'BLUE HOUR',style:'wave シンセウェーブ',bpm:164}
+];
+function resultJoin(buf){
+ // Find the jingle's decay, ignoring quiet padding on longer story cues.
+ const data=buf.getChannelData(0),rate=buf.sampleRate;
+ let i=data.length;
+ while(i>data.length-2.5*rate&&i>0&&Math.abs(data[i-1])<.012)i--;
+ return Math.max(0,i/rate-.45)
+}
+function victoryTheme(id,preview=false,trackUrl,follow=true){
+ if($('soundTest').open||!Number.isInteger(id)||!FIGHTERS[id])return;
  stopResultMusic();
+ const volume=typeof gameUI==='undefined' ? .78 : gameUI.prefs.Victory/100;
+ if(!volume||muted||(!preview&&!musicEnabled))return;
  const button=$('listenTheme');
- if(!preview&&(muted||!musicEnabled))return;
  if(preview){button.textContent='■ 試聴を止める';button.dataset.active='yes'}
  const epoch=resultAudioEpoch;
- const done=()=>{if(epoch===resultAudioEpoch)stopResultMusic()};
+ const active=()=>epoch===resultAudioEpoch;
+ const done=()=>{if(active())stopResultMusic()};
  const url=trackUrl||victorySource(id);
- // A user-initiated preview is independent of the battle BGM preference.
- if(preview||!sound||sound.state!=='running'||location.protocol==='file:'){
+ const next=!preview&&follow?musicOdds.url(resultLoops[Math.floor(Math.random()*resultLoops.length)].key):null;
+ const ctx=sound;
+ // Reuse the same media element on devices without a running AudioContext.
+ if(preview||!ctx||ctx.state!=='running'||(location.protocol==='file:'&&!url.startsWith('data:'))){
   try{
-   const audio=new Audio(url);audio.volume=.78;audio.onended=done;audio.onerror=done;
-   resultAudioSource={stop(){audio.pause();audio.removeAttribute('src')}};
-   audio.play().catch(done)
+   const audio=new Audio(url);
+   let timer;
+   audio.volume=volume;audio.onerror=done;
+   audio.onended=()=>{
+    if(!active())return;
+    if(!next||muted||!musicEnabled)return done();
+    audio.onended=null;audio.loop=true;audio.src=next;audio.volume=0;
+    timer=setInterval(()=>{
+     const f=Math.min(1,audio.currentTime/1.1);
+     audio.volume=volume*f;
+     if(f===1)clearInterval(timer)
+    },40);
+    audio.play().catch(done)
+   };
+   const sync=()=>{if(document.hidden)audio.pause();else if(active())audio.play().catch(done)};
+   resultAudioSource={sync,stop(){
+    clearInterval(timer);audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src')
+   }};
+   sync()
   }catch{done()}
   return
  }
- fetch(url).then(res=>{if(!res.ok)throw Error('victory');return res.arrayBuffer()})
- .then(bytes=>sound.decodeAudioData(bytes)).then(buf=>{
-  if(epoch!==resultAudioEpoch||!musicEnabled||muted)return;
-  const source=sound.createBufferSource(),gain=sound.createGain();
-  gain.gain.value=.78;source.buffer=buf;source.connect(gain);gain.connect(sound.destination);
-  resultAudioSource=source;source.onended=done;source.start()
+ const controller=new AbortController(),bus=ctx.createGain(),sources=[];
+ bus.connect(ctx.destination);
+ const sync=()=>{bus.gain.value=document.hidden?0:volume};
+ resultAudioSource={sync,stop(){
+  controller.abort();
+  for(const node of sources){node.onended=null;node.stop()}
+  bus.disconnect()
+ }};
+ sync();
+ async function load(path){
+  const res=await fetch(path,{signal:controller.signal});
+  if(!res.ok)throw Error('victory');
+  return ctx.decodeAudioData(await res.arrayBuffer())
+ }
+ function source(buf){
+  const node=ctx.createBufferSource();node.buffer=buf;sources.push(node);return node
+ }
+ load(url).then(buf=>{
+  if(!active())return;
+  const jingle=source(buf),start=ctx.currentTime;
+  jingle.connect(bus);jingle.start(start);
+  if(!next){jingle.onended=done;return}
+  // The jingle starts immediately. Only the selected loop is fetched.
+  return load(next).then(music=>{
+   if(!active())return;
+   const loop=source(music),fade=ctx.createGain();
+   const at=Math.max(ctx.currentTime,start+resultJoin(buf));
+   fade.gain.setValueAtTime(0,at);
+   fade.gain.linearRampToValueAtTime(1,at+1.1);
+   loop.loop=true;loop.connect(fade);fade.connect(bus);loop.start(at)
+  }).catch(()=>{
+   // An unavailable loop must never cut off a playing jingle.
+   if(!active())return;
+   if(ctx.currentTime>=start+buf.duration)done();else jingle.onended=done
+  })
  }).catch(done)
 }
 function victoryFighter(m){
@@ -68,7 +130,10 @@ export function addVictory(h){
  }
  ${reset}
  ${victorySource}
+ const resultLoops=${JSON.stringify(resultLoops)};
+ ${resultJoin}
  ${victoryTheme}
+ document.addEventListener?.('visibilitychange',()=>resultAudioSource?.sync());
  ${victoryFighter}
  ${playResultMusic}
  ${airGuide}
