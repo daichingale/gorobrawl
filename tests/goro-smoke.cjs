@@ -61,6 +61,8 @@ assert(run("privateFight.active && mode==='cpu' && scene==='game' && challengeId
 IDs.ceremonyContinue.onclick();
 run('match.over=true;match.winner=0;trackLocalProgress()');
 assert(run('unlockedFighter(25)&&eventsSent.length===1'));
+assert.equal(IDs.ceremonyText.textContent,'称号【黒猫に選ばれし者】獲得！');
+assert.equal(run("modeTitles.guestCollection().filter(a=>a.group==='参戦記念').length"),1);
 IDs.ceremonyContinue.onclick();
 IDs.rotation.selectedOptions=[{textContent:'連戦'}];
 IDs.back.onclick();

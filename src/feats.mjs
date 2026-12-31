@@ -366,3 +366,24 @@ export function alternateTitles(rows){
   return {...source,id:'alias-'+key,group,title,lore:'同時獲得　【'+source.title+'】'};
  }));
 }
+
+// Recruitment is derived from the roster, including saves made before these titles existed.
+export function recruitTitles(fighters,hidden){
+ const names={
+  morph:'仮面の下の盟友',command:'禁書に刻まれた名',duet:'三つ目の灯火',
+  relay:'霧の渡し守',chain:'燕の帰る場所',resonance:'魂の調律師',
+  martial:'拳で交わす契り',glider:'風の航路を拓く者',trickdog:'影犬が懐いた日',
+  blood:'血盟の証人',dual:'鏡越しの握手',flameform:'灰より灯す火',
+  relic:'第七の遺物',limitblade:'月を繋ぎし者',threshold:'絶叫の理解者',
+  oath:'破られざる約束',harvest:'星鉱の発見者',cat:'黒猫に選ばれし者',
+  parrot:'虹羽の密約',tiger:'虎穴の客人',bear:'冬の終わりを告ぐ者',
+  anteater:'長い舌に巻かれて',sloth:'千年待ちの友',weasel:'疾風と肩を並べて',
+  mouse:'小さな王の共犯者',automaton:'止まった時を巻く者',goblin:'悪だくみは二人から',
+  demon:'魔界との不可侵条約'
+ };
+ return hidden.map(({id})=>{
+  const f=fighters[id];
+  return {id:'recruit-'+id,stat:'recruit:'+id,target:1,fighter:id,group:'参戦記念',
+   title:names[f.role],desc:f.name+'を解放する',lore:'かつての挑戦者、'+f.name+'と同じ旗の下に立った。'};
+ });
+}

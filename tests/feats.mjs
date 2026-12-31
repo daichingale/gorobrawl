@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,423);
+assert.equal(initial.achievements.length,451);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -106,3 +106,17 @@ for(const mode of ['cpu','story','raid']){
  assert.equal((await act('get')).titleName,'朧夜の抜け忍');
 }
 console.log('PASS 36 unique pairs and legacy equipment migration');
+const recruitment=p=>p.achievements.filter(a=>a.group==='参戦記念');
+assert.equal(recruitment(initial).length,28);
+assert(recruitment(initial).every(a=>!a.unlocked&&a.title==='？？？の称号'));
+assert((await act('title',{title:'recruit-6'})).error);
+saved.stats.athletic=1;
+const joined=await act('unlock',{fighter:6});
+assert.equal(recruitment(joined).filter(a=>a.unlocked).length,1);
+assert.equal((await act('title',{title:'recruit-6'})).titleName,'仮面の下の盟友');
+saved.unlocked=recruitment(initial).map(a=>a.fighter);
+const retro=await act('get');
+assert(recruitment(retro).every(a=>a.title&&a.unlocked&&a.progress===1));
+assert.equal(new Set(recruitment(retro).map(a=>a.title)).size,28);
+assert(!recruitment(retro).some(a=>retro.achievements.some(b=>b.id!==a.id&&b.title===a.title)));
+console.log('PASS recruitment, equipment, masking and retroactive rewards for 28 fighters');

@@ -14,7 +14,9 @@ function modeClient(){
   const old=read(guestKey),owned=new Set(guestRows(old).map(a=>a.id)),fresh=guestRows(keys).filter(a=>!owned.has(a.id));
   store(guestKey,[...new Set([...old,...keys])]);achievementNotice(fresh);
  }
- function guestCollection(){return guestRows(read(guestKey)).map(a=>({...a,unlocked:true,progress:1}))}
+ const recruits=recruitTitles(FIGHTERS,HIDDEN_FIGHTERS);
+ function recruitName(id){return recruits.find(a=>a.fighter===id)?.title}
+ function guestCollection(){return [...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
  const busy=new Set(),pending=new Map();
  const queueKey=()=> 'gorobrawl.results.'+profileKey.slice(0,16);
  function queue(key){if(!pending.has(key))pending.set(key,read(key));return pending.get(key)}
@@ -38,7 +40,7 @@ function modeClient(){
  }
  function storyEnd(s){submit(s,'story',bossAwards(s,s.players[0]),s.status==='won')}
  window.addEventListener('online',flush);
- return {cpuEnd,storyEnd,guest,guestCollection,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
+ return {cpuEnd,storyEnd,recruitName,guest,guestCollection,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
 }
 function privateBattle(){
  let pending=null,active=false,timer;
@@ -117,6 +119,7 @@ export function modeHtml(html,hooks){
  const privateFight=(${privateBattle.toString()})();
  const PROFILE_KEY=`);
  patch('newMatch(settings);selectBattleTrack','newMatch(settings);if(mode==="cpu"&&settings.challenge==null)modeTitles.startFeats(match);selectBattleTrack');
+ patch("'新たなファイターが選択可能になりました。'","'称号【'+modeTitles.recruitName(id)+'】獲得！'");
  patch("if(match.course){trackAthletic();return}let ko=","modeTitles.cpuEnd(match);if(match.course){trackAthletic();return}let ko=");
  patch('({newMatch,step,blank,applyHit})','({newMatch,step,blank,applyHit,startFeats:modeTitles.startFeats})');
  patch("finished=true;show('expResult',true);","finished=true;if(kind==='story')modeTitles.storyEnd(s);show('expResult',true);");

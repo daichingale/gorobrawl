@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="2.23-3d4587dee93c34f98052467c2f601e1412aa643877157adecbb95fd95cef6ab1">
+<meta name="build" content="2.24-de151575d2c47617b6fd594216363b1c2c042c9595ed35cc51c2d46d6b868923">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GOROBRAWL — 対戦アクション</title>
 <style>
@@ -814,7 +814,7 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
 body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--pad-opacity)!important}
 @media(max-height:450px){#profileDialog .profile-head{padding:2px 0;gap:2px}#profileDialog #profileClose{min-height:32px;height:32px}}</style>
 </head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.23 · 永夜の巡礼</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.24 · 永夜の巡礼</div></div></header>
 <main>
 <section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -832,7 +832,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.23</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.24</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -4844,6 +4844,27 @@ function alternateTitles(rows){
  }));
 }
 
+// Recruitment is derived from the roster, including saves made before these titles existed.
+function recruitTitles(fighters,hidden){
+ const names={
+  morph:'仮面の下の盟友',command:'禁書に刻まれた名',duet:'三つ目の灯火',
+  relay:'霧の渡し守',chain:'燕の帰る場所',resonance:'魂の調律師',
+  martial:'拳で交わす契り',glider:'風の航路を拓く者',trickdog:'影犬が懐いた日',
+  blood:'血盟の証人',dual:'鏡越しの握手',flameform:'灰より灯す火',
+  relic:'第七の遺物',limitblade:'月を繋ぎし者',threshold:'絶叫の理解者',
+  oath:'破られざる約束',harvest:'星鉱の発見者',cat:'黒猫に選ばれし者',
+  parrot:'虹羽の密約',tiger:'虎穴の客人',bear:'冬の終わりを告ぐ者',
+  anteater:'長い舌に巻かれて',sloth:'千年待ちの友',weasel:'疾風と肩を並べて',
+  mouse:'小さな王の共犯者',automaton:'止まった時を巻く者',goblin:'悪だくみは二人から',
+  demon:'魔界との不可侵条約'
+ };
+ return hidden.map(({id})=>{
+  const f=fighters[id];
+  return {id:'recruit-'+id,stat:'recruit:'+id,target:1,fighter:id,group:'参戦記念',
+   title:names[f.role],desc:f.name+'を解放する',lore:'かつての挑戦者、'+f.name+'と同じ旗の下に立った。'};
+ });
+}
+
 return (function modeClient(){
  const seen=new WeakSet();
  const guestKey='gorobrawl.guest.titles';
@@ -4859,7 +4880,9 @@ return (function modeClient(){
   const old=read(guestKey),owned=new Set(guestRows(old).map(a=>a.id)),fresh=guestRows(keys).filter(a=>!owned.has(a.id));
   store(guestKey,[...new Set([...old,...keys])]);achievementNotice(fresh);
  }
- function guestCollection(){return guestRows(read(guestKey)).map(a=>({...a,unlocked:true,progress:1}))}
+ const recruits=recruitTitles(FIGHTERS,HIDDEN_FIGHTERS);
+ function recruitName(id){return recruits.find(a=>a.fighter===id)?.title}
+ function guestCollection(){return [...recruits.filter(a=>unlockedFighter(a.fighter)),...guestRows(read(guestKey))].map(a=>({...a,unlocked:true,progress:1}))}
  const busy=new Set(),pending=new Map();
  const queueKey=()=> 'gorobrawl.results.'+profileKey.slice(0,16);
  function queue(key){if(!pending.has(key))pending.set(key,read(key));return pending.get(key)}
@@ -4883,7 +4906,7 @@ return (function modeClient(){
  }
  function storyEnd(s){submit(s,'story',bossAwards(s,s.players[0]),s.status==='won')}
  window.addEventListener('online',flush);
- return {cpuEnd,storyEnd,guest,guestCollection,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
+ return {cpuEnd,storyEnd,recruitName,guest,guestCollection,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
 })();})();
  const privateFight=(function privateBattle(){
  let pending=null,active=false,timer;
@@ -5042,7 +5065,7 @@ function showCeremony(id,phase){
  ceremonyMatch=match;const el=$('ceremony');el.dataset.phase=phase;
  const art=$('ceremonyArt'),ctx=art.getContext('2d');ctx.clearRect(0,0,270,230);avatar(ctx,fighter(1,id,0,0,1),135,207,2.0,1,0,false);
  $('ceremonyTitle').textContent=phase==='reveal'?brawlDisplayName(FIGHTERS[id])+'参戦！！':'挑戦者が現れました。';
- $('ceremonyText').textContent=phase==='reveal'?'新たなファイターが選択可能になりました。':'名もなき影が、あなたの力を試そうとしている。';
+ $('ceremonyText').textContent=phase==='reveal'?'称号【'+modeTitles.recruitName(id)+'】獲得！':'名もなき影が、あなたの力を試そうとしている。';
  $('ceremonyContinue').textContent=phase==='reveal'?'続ける':'挑戦する';el.hidden=false;
  if(phase==='intro'){paused=true;acc=0;clearInput()}
  $('ceremonyContinue').focus?.();
