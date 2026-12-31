@@ -523,6 +523,26 @@ for(const draw of ['draft','random','squad3','squad5']){
   assert.equal(m.players[0].lives,m.draft?2:m.s.stocks);
   assert.equal(m.players[1].lives,m.draft?3:m.s.stocks-1);
   if(m.draft){
+   const watcher=(await request('room?code='+code)).webSocket;
+   async function confirm(round){
+    const msg={type:'draftNext',matchId:room.matchId,round};
+    assert.equal(m.draft.round,round);
+    const left=m.left,frame=m.frame;
+    assert.deepEqual(m.draft.pending.ready,[false,false]);
+    room.last-=5000;room.tick();
+    assert.equal(m.left,left);assert.equal(m.frame,frame);
+    await send(room,watcher,msg);
+    await send(room,other,{...msg,round:round-1});
+    assert.deepEqual(m.draft.pending.ready,[false,false]);
+    await send(room,host,msg);await send(room,host,msg);
+    assert.deepEqual(last(other,'snapshot').match.draft.pending.ready,[true,false]);
+    await send(room,other,msg);
+    assert.equal(m.draft.pending,undefined);assert.equal(m.draft.round,round+1);
+    assert.equal(m.left,left);assert.equal(m.frame,frame);
+    room.stopTimer()
+   }
+   assert.deepEqual(m.draft.pending.stocks,[2,0]);
+   await confirm(1);
    assert.equal(m.count,0);
    // The second fighter beats the previous winner, then wins again.
    for(const index of [1,2]){
@@ -535,6 +555,8 @@ for(const draw of ['draft','random','squad3','squad5']){
     assert.equal(m.players[0].lives,3);
     assert.equal(m.players[1].type,orders[1][1]);
     assert.equal(m.players[1].lives,2);
+    assert.equal(m.draft.pending.winner,1);
+    await confirm(index+1);
    }
   }
  }

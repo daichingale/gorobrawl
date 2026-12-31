@@ -121,13 +121,21 @@ run(`{
   advanceDraft(d,newMatch);
   if(j<2){
    if(d.count||d.freeze||d.players.some(p=>p.inv)||d.players[1].lives!==3)throw Error('relay handoff');
+   if(d.draft.round!==j+1||d.draft.pending.fighters[1]!==3+j||d.draft.pending.stocks.join()!=='1,0')throw Error('draft results');
+   if(!resumeDraft(d)||resumeDraft(d)||d.draft.pending)throw Error('manual resume');
    const x=d.players[0].x;
    step(d,[{...blank(),x:1},blank()]);
    if(d.frame!==frame+1||d.left!==left-1||d.players[0].x<=x)throw Error('immediate relay input');
   }
   if(j<2&&(d.over||d.players[1].type!==4+j||d.players[0].lives!==1))throw Error('draft order');
  }
- if(!d.over||d.winner!==0)throw Error('draft result');
+ if(!d.over||d.winner!==0||d.draft.pending)throw Error('draft result');
+ const tie=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]]);
+ tie.over=true;tie.players.forEach(p=>p.lives=0);
+ advanceDraft(tie,newMatch);
+ if(tie.draft.pending.winner!==-1||tie.players.some(p=>p.lives!==3)||tie.draft.at.join()!=='1,1')throw Error('double KO');
+ resumeDraft(tie);tie.left=0;tie.over=true;advanceDraft(tie,newMatch);
+ if(tie.draft.pending||!tie.over)throw Error('timeout must end the series');
  const s=squadMatch(newMatch,cfg,[[0,18,6,11,1],[5,4,3,2,7]]);
  const foe=s.players[1],stage=s.stage;foe.damage=99;
  for(const next of [18,6,11,1]){

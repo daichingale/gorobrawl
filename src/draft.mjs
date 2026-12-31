@@ -6,11 +6,11 @@ export function deal(pool,n,random=Math.random){
 }
 export function draftMatch(create,settings,teams){
  const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:3});
- m.draft={teams,at:[0,0]};
+ m.draft={teams,at:[0,0],round:1};
  return m
 }
 export function advanceDraft(m,create){
- if(!m.draft||!m.over)return;
+ if(!m.draft||!m.over||m.draft.pending)return;
  const {teams,at}=m.draft;
  if(m.left<=0){
   const [a,b]=m.players.map((p,i)=>p.lives+3*(2-at[i]));
@@ -26,10 +26,17 @@ export function advanceDraft(m,create){
   m.reason=m.winner<0?'大将同士の相打ち！':'大将撃破！';
   return
  }
+ // Keep the finished card while the next fighters are staged, without a live clock.
+ m.draft.pending={
+  fighters:m.players.map(p=>p.type),
+  stocks:m.players.map(p=>Math.max(0,p.lives)),
+  winner:lost[0]&&lost[1]?-1:lost[0]?1:0,
+  ready:[false,false]
+ };
  lost.forEach((v,i)=>{if(v)at[i]++});
  const next=create({...m.s,p1:teams[0][at[0]],p2:teams[1][at[1]],seed:m.seed});
  next.players.forEach((p,i)=>{
-  // A relay handoff has no opening countdown or spawn protection.
+  // Start directly after confirmation without another countdown.
   if(!lost[i])p.lives=m.players[i].lives;
   p.inv=0;
   if(p.twin)p.twin.inv=0;
@@ -37,6 +44,12 @@ export function advanceDraft(m,create){
  });
  // Keep the same match identity for achievement tracking and the online clock.
  Object.assign(m,next,{frame:m.frame,left:m.left,count:0});
+}
+export function resumeDraft(m){
+ if(!m?.draft?.pending||m.over)return false;
+ delete m.draft.pending;
+ m.draft.round++;
+ return true
 }
 export function squadSize(rule){
  return rule==='squad3'?3:rule==='squad5'?5:0
