@@ -74,7 +74,7 @@ function setupParty(){
   const seats=$('ptSeats');seats.replaceChildren();describe();
   r.members.forEach((p,i)=>{
    const item=document.createElement('div'),art=document.createElement('canvas');art.width=130;art.height=120;
-   const team=rule.party==='team';item.style.color=colors[team?p.team:i];lobbyAvatarPaint(art,p.type,1,true);
+   const team=rule.party==='team';if(team)item.dataset.side=p.team;else item.style.color=colors[i];lobbyAvatarPaint(art,p.type,1,true);
    item.append(art,'P'+(i+1)+' '+(team?['蒼組','紅組'][p.team]+'　':'')+p.label+(i===r.seat?'（自分）':''),document.createElement('br'),r.running?'対戦中':p.ready?'✓ 準備完了':'○ 未準備');seats.append(item)
   });if(!r.running){const waiting=r.members.flatMap((p,i)=>p.ready?[]:['P'+(i+1)+' '+p.label]);status('あと'+waiting.length+'人　'+waiting.join('・')+'　／　CPU '+Math.max(0,rule.size-r.members.length)+'人')}
  }
@@ -126,7 +126,7 @@ function setupParty(){
  }
  function start(m,i){
   if(!playing)oldMode=mode;playing=true;window.partyLive=!!ws;modal.close();bind(m,i);mode='party';scene='game';acc=0;paused=false;nextSend=0;
-  clearInput();stopBattleMusic(true);selectBattleTrack(m.s.stage);resetResult();
+  clearInput();stopBattleMusic(true);selectBattleTrack(m.s.stage);resetResult();unlockSound();syncBattleMusic(true);
   $('game').classList.add('show','partyGame');document.body.classList.add('playing');
   $('overlay').classList.remove('show');$('help').classList.remove('show');
   for(const id of ['menu','onlineLobby','trainingTools','arenaTraining','arenaGameChat','toggleDanmaku','gameChat'])$(id).hidden=true;
@@ -144,7 +144,8 @@ function setupParty(){
  }
  const bar=document.createElement('div');bar.id='partyHud';$('arena').appendChild(bar);
  window.partyFrame=(now,elapsed)=>{
-  if(mode==='online'){onlineTick(now);syncBattleMusic()}else if(!match.over&&!paused){
+  syncBattleMusic();
+  if(mode==='online')onlineTick(now);else if(!match.over&&!paused){
    if(ws){
     if(now>=nextSend){send({type:'input',input:inputFor(0)});nextSend=now+25;tapQueue.clear();touchDirs={};keyQueue.clear()}
    }else{
@@ -168,7 +169,10 @@ function setupParty(){
    const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':'●'.repeat(p.lives)||'脱落';
    const meter=self?arenaMeter(p):null;
    const extra=meter?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
-   cell.style.color=p.tint;cell.textContent=(self?'▼':'')+(m.rule==='team'?(p.team?'紅':'蒼'):'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
+   if(m.rule==='team'){
+    if(cell.dataset.side!==String(p.team))cell.dataset.side=p.team
+   }else cell.style.color=p.tint;
+   cell.textContent=(self?'▼':'')+(m.rule==='team'?(p.team?'紅':'蒼'):'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
   }
   if(mode!=='online'&&m.over&&!$('overlay').classList.contains('show')){
    if(m.rule==='stock'||m.rule==='team'){
@@ -202,6 +206,11 @@ const styles=`
 #ptRules legend{font:17px Georgia,"Yu Mincho",serif;letter-spacing:.1em}
 #partyDialog p,#ptRules small{font-size:13px;line-height:1.65;color:#dbcaa9;overflow-wrap:anywhere;margin:9px 0}
 #ptRules small{display:block;margin-bottom:0}#ptRules #ptFriendly{vertical-align:middle;width:22px;min-height:22px}
+[data-side="0"]{--team-edge:#67c7ff;--team-band:#0b5fc6;--team-base:#091e43}
+[data-side="1"]{--team-edge:#ff8591;--team-band:#bb1839;--team-base:#420d1d}
+#game #partyHud div[data-side],#ptSeats div[data-side]{
+ color:white;background:linear-gradient(120deg,var(--team-band),var(--team-base));border-top:3px solid var(--team-edge);box-shadow:none
+}
 #ptQR{display:block;margin:10px auto;width:185px}
 #ptGrid,#ptSeats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#ptSeats{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
 #ptSeats div{display:flex;align-items:center;overflow-wrap:anywhere;font-size:13px}
