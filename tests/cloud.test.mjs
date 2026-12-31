@@ -395,6 +395,7 @@ pass('CPU edits preserve the seat, team, queue and wins, require host and reset 
  await action(3,'queue',{join:false});assert.deepEqual(line(),[]);
  await action(0,'rules',{multi:false,rotation:'loser'});assert.deepEqual(ids(),[0,4]);assert.deepEqual(line(),[2,1]);
  await action(0,'start');await action(4,'start');room.stopTimer();room.finish(1,'test');
+ room.recordResult();assert.deepEqual(room.members.get(users[0].peer).duels,[[room.members.get(users[4].peer).id,0,1]]);assert.equal(room.members.get(users[4].peer).duels[0][1],1);
  assert.deepEqual(ids(),[2,4]);assert.deepEqual(line(),[1,0]);assert(!room.running());
  await action(2,'start');await action(4,'watch');assert(!room.seats[0].ready);assert.deepEqual(ids(),[2,1]);
  await action(0,'queue',{join:false});
