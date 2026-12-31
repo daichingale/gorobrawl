@@ -232,7 +232,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function preview(index,outcome,text=''){
   waiting=true;clear();
-  if(outcome!=='end'&&(typeof gameUI==='undefined'||gameUI.prefs.Bgm))victoryTheme(Number(hero.value),false,'./victory/challenger.mp3');
+  stopResultMusic();
+  if(outcome!=='end'&&(typeof gameUI==='undefined'||gameUI.prefs.Bgm))victoryTheme(Number(hero.value),false,'./victory/challenger.mp3',false);
   if(outcome==='loss')checkpoint=3;
   else if(outcome==='next')checkpoint=state.easy?3:state.players[0].lives;
   const resume=outcome==='loss'&&road[index].type==='king'?state.royalSave:null;

@@ -128,6 +128,10 @@ function soundTest(){
   })
  );
  for(let i=36;i<titles.length;i++)tracks.push(victory(i));
+ // Append only, since saved favorites refer to track indices.
+ for(const {key,title,style,bpm} of resultLoops){
+  tracks.push({title,style,by:'リザルト · '+bpm+' BPM',category:'win',icon:'♫',url:musicOdds.url(key)})
+ }
  const genre=$('stGenre');
  const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  for(const [value,[label]] of Object.entries(families)){
@@ -418,7 +422,6 @@ export function addSoundTest(h){
  .replace('function syncBattleMusic(gesture=false){',"function syncBattleMusic(gesture=false){if($('soundTest').open)return;")
  .replace("if(scene==='game'&&$('gameChat').hidden", "if(scene==='game'&&!$('soundTest').open&&$('gameChat').hidden")
  .replace('function inputFor(i){',"function inputFor(i){if($('soundTest').open)return blank();")
- .replace('function victoryTheme(id,preview=false,trackUrl){',"function victoryTheme(id,preview=false,trackUrl){if($('soundTest').open)return;")
  .replace('</script></body>',()=>';if(document.getElementById("soundTest").showModal&&typeof Audio==="function"&&document.getElementById("stTabs").children)('+soundTest.toString()+')();</script></body>')
  .replace('</style>',skin+'</style>')
 }
