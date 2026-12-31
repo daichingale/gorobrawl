@@ -89,3 +89,19 @@ IDs.resetPrefs.onclick();
 assert.equal(run('gameUI.prefs.Stick'),100);
 assert.equal(run('gameUI.prefs.Notice'),true);
 console.log('PASS profile tabs, game options and reset');
+let namedCount=0;
+for(let i=0;i<E.FIGHTERS.length;i++){
+ run('renderMoveGuide('+i+')');
+ const table=IDs.moveTable.innerHTML;
+ assert.doesNotMatch(table,/undefined|NaN|<b class="artName"><\/b>/);
+ const names=table.match(/class="artName"/g).length;
+ assert.equal(names,table.match(/<tr><td>/g).length);
+ assert(names>=24);
+ for(const label of ['弱1','ダッシュ攻撃','空中前','空中後ろ','下強打','つかみ中に弱','前投げ','後投げ','上投げ','下投げ'])assert(table.includes(label),i+' '+label);
+ namedCount+=names;
+}
+for(const [id,labels] of [[6,['石英針','牙狼']],[11,['白霧','ボルト','始動']],[14,['秘伝・雷環拳']],[19,['秘伝・双焔陣']],[30,['あと５分']],[33,['Full Throttle','巻き戻し']]]){
+ run('renderMoveGuide('+id+')');
+ for(const label of labels)assert(IDs.moveTable.innerHTML.includes(label),label)
+}
+console.log('PASS Goro names and controls for '+namedCount+' entries across 36 fighters');
