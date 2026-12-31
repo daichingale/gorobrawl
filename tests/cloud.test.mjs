@@ -554,6 +554,7 @@ for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad
     room.stopTimer()
    }
    assert.deepEqual(m.draft.pending.stocks,[2,0]);
+   assert.deepEqual(last(other,'snapshot').match.bouts,[{ids:[orders[0][0],orders[1][0]],start:[3,3],end:[2,0]}]);
    assert.deepEqual(m.draft.records[0][0],{taken:3,defeated:[orders[1][0]]});
    await confirm(1);
    assert.equal(m.count,0);
@@ -571,6 +572,13 @@ for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad
     assert.equal(m.draft.pending.winner,1);
     assert.equal(m.draft.records[1][1].taken,index===1?2:5);
     await confirm(index+1);
+   }
+   m.players[0].lives=1;m.players[0].y=4000;
+   room.last=Date.now()-40;room.tick();
+   for(const peer of [host,other,watcher]){
+    const final=last(peer,'snapshot').match;
+    assert.ok(final.over);assert.equal(final.bouts.length,4);
+    assert.deepEqual(final.bouts.at(-1),{ids:[orders[0][2],orders[1][1]],start:[3,2],end:[0,2]});
    }
   }
  }

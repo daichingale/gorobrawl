@@ -7,14 +7,20 @@ function createCup(){
  const nextPair=()=>current().find(pair=>!pair.winner);
  function paint(){
   board.replaceChildren();
+  const pic=drawMode.portraits();
   for(const round of cup.rounds){
    const section=document.createElement('section'),h=document.createElement('h3');
    h.textContent=roundTitle(round.length*2);section.appendChild(h);
    for(const pair of round){
     const row=document.createElement('div');row.className='cupPair';
-    for(const p of pair.sides){
+    for(const [i,p] of pair.sides.entries()){
      const b=document.createElement('span');b.textContent=(pair.winner===p?'★ ':'')+title(p);
      b.dataset.state=pair.winner?(pair.winner===p?'win':'out'):p.human?'human':'cpu';
+     b.innerHTML=pic(p.id,i)+b.innerHTML;
+     for(const score of pair.scores||[]){
+      const foe=pair.sides[1-i];
+      b.innerHTML+='<small>'+pic(foe.id,1-i)+' ×'+score.taken[i]+' 奪取　'+(score.winner<0?'引分':score.winner===i?'勝利':'敗北')+'</small>'
+     }
      row.appendChild(b)
     }
     section.appendChild(row)
@@ -34,6 +40,9 @@ function createCup(){
  function config(pair){
   const [a,b]=pair.sides;
   return {...cup.rules,mode:b.human?'local':'cpu',p1:a.id,p2:b.id}
+ }
+ function record(pair,game){
+  (pair.scores??=[]).push({winner:game.winner,taken:[0,1].map(i=>game.s.stocks-Math.max(0,game.players[1-i].lives))});
  }
  function advance(){
   if(!cup)return;
@@ -65,7 +74,8 @@ function createCup(){
     }while(!game.over&&performance.now()<until)
    }finally{cupSimulating=false}
    if(!game.over)return setTimeout(simulate,0);
-   if(game.winner<0){label.textContent+='　引き分け';go.textContent='再試合';go.disabled=false;return}
+   record(pair,game);
+   if(game.winner<0){paint();label.textContent+='　引き分け';go.textContent='再試合';go.disabled=false;return}
    pair.winner=pair.sides[game.winner];advance()
   }
   setTimeout(simulate,0)
@@ -106,6 +116,7 @@ function createCup(){
  }
  function result(){
   const pair=nextPair();
+  if(match.over)record(pair,match);
   if(match.over&&match.winner>=0)pair.winner=pair.sides[match.winner];
   playing=false;endToMenu();changeMode(cup.previous);dialog.showModal();advance()
  }

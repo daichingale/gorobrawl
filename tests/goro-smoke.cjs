@@ -162,3 +162,27 @@ run(`{
  }
 }`);
 console.log('PASS Goro four-player mirrors across 36 fighters and 8 colours');
+vm.runInContext(`(()=>{
+ const cfg={mode:'cpu',stage:0,level:1,stocks:3},teams=[[0,1,2],[3,4,5]];
+ const saved=match;
+ const d=draftMatch(newMatch,cfg,teams,teams);
+ for(const score of [[1,0],[0,1],[2,0],[0,2],[1,0]]){
+  resumeDraft(d);d.over=true;
+  d.players.forEach((p,i)=>p.lives=score[i]);advanceDraft(d,newMatch)
+ }
+ advanceDraft(d,newMatch);
+ if(d.bouts.length!==5||d.bouts[1].start.join()!=='1,3')throw Error('series carry');
+ match=d;drawMode.finalBoard();
+ const html=$('resultStats').innerHTML;
+ if((html.match(/class="boutPair"/g)||[]).length!==5||!html.includes('×2')||!html.includes('×1')||(html.match(/<em>撃破/g)||[]).length!==5||!html.includes('9 機奪取')||!html.includes('8 機奪取'))throw Error('split stock credit');
+ const s=squadMatch(newMatch,cfg,teams);
+ for(let i=0;i<3;i++){
+  s.players[1].dead=85;s.players[1].lives--;s.over=i===2;
+  rotateStock(s,newMatch);rotateStock(s,newMatch)
+ }
+ if(s.bouts.map(b=>b.ids[1]).join()!=='3,4,5')throw Error('final squad knockout');
+ match=s;drawMode.finalBoard();
+ if(!$('resultStats').innerHTML.includes('3 機奪取'))throw Error('squad totals');
+ match=saved;
+})()`,context);
+console.log('PASS final series results, split credit, exact carry-over and last squad stock');
