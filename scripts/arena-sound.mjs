@@ -78,6 +78,11 @@ function soundTest(){
  function victory(i){
   return {title:titles[i],style:victoryStyles[i],by:brawlDisplayName(FIGHTERS[i]),win:true,fighter:i,url:victorySource(i)}
  }
+ function mixedTrack([mix,title,style,icon]){
+   const menu=musicOdds.menu.includes(mix);
+   const stages=STAGES.filter((s,i)=>musicOdds.pool(i).includes(mix)).map(s=>s.name);
+   return {mix,title,style,by:menu?'対戦・オンライン':stages.join(' / '),category:menu?'menu':'stage',icon,url:musicOdds.url(mix)}
+ }
  // Favourites and last played are stored by library index, independent of fighter ID.
  const tracks=titles.slice(0,36).map((_,i)=>victory(i));
  STAGE_MUSIC_BANK.forEach((list,stage)=>list.forEach((name,index)=>{
@@ -121,17 +126,23 @@ function soundTest(){
    ['kestrel','屋根伝いの追い風','fusion レースフュージョン スティールパン','➤'],
    ['redshift','RED SHIFT','chip チップメタル ロック 変拍子','⚔'],
    ['bitstorm','BITSTORM','chip チップパンク ロック','✦']
-  ].map(([mix,title,style,icon])=>{
-   const menu=musicOdds.menu.includes(mix);
-   const stages=STAGES.filter((s,i)=>musicOdds.pool(i).includes(mix)).map(s=>s.name);
-   return {mix,title,style,by:menu?'対戦・オンライン':stages.join(' / '),category:menu?'menu':'stage',icon,url:musicOdds.url(mix)}
-  })
+  ].map(mixedTrack)
  );
  for(let i=36;i<titles.length;i++)tracks.push(victory(i));
  // Append only, since saved favorites refer to track indices.
  for(const {key,title,style,bpm} of resultLoops){
-  tracks.push({title,style,by:'リザルト · '+bpm+' BPM',category:'win',icon:'♫',url:musicOdds.url(key)})
+  tracks.push({title,style,mix:key,by:'リザルト · '+bpm+' BPM',category:'win',icon:'♫',url:musicOdds.url(key)})
  }
+ tracks.push(...[
+  ['rushlight','RUSH LIGHT','electro エレクトロポップ','ϟ'],
+  ['turnkey','TURNKEY','electro フレンチエレクトロ','◈'],
+  ['airburst','AIRBURST','electro ドラムンベース D&B','➤'],
+  ['furnace','FURNACE','electro アシッドテクノ ハードダンス','♨'],
+  ['petalstorm','花吹雪','electro 和風エレクトロ ブレイクス','✿'],
+  ['shockrail','SHOCK RAIL','electro ブレイクビーツ','⚙'],
+  ['glacier','GLACIER','electro アップリフティングトランス','❄'],
+  ['nightbell','夜を裂く鐘','electro ゴシックエレクトロ','♜']
+ ].map(mixedTrack));
  const genre=$('stGenre');
  const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  for(const [value,[label]] of Object.entries(families)){
@@ -324,7 +335,7 @@ function soundTest(){
  }
  function filter(){order=null;library();$('stList').scrollTop=0}
  const sceneSelect=$('stScene'),balance=$('stBalance'),rows=$('stWeights');
- for(const [value,name] of [['menu','メニュー・オンライン'],...STAGES.map((s,i)=>[String(i),s.name])]){
+ for(const [value,name] of [['menu','メニュー・オンライン'],['result','リザルト'],...STAGES.map((s,i)=>[String(i),s.name])]){
   const opt=document.createElement('option');opt.value=value;opt.textContent=name;sceneSelect.appendChild(opt)
  }
  function renderWeights(){
@@ -339,7 +350,8 @@ function soundTest(){
     out.textContent=pct;out.previousElementSibling.setAttribute('aria-valuetext',pct)
    });
    $('stSaveNote').textContent=save&&!musicOdds.set(key,weights)?'この端末に保存できません。今回のみ反映されます。':
-    menu?'次にメニューやルームに入るときに反映します。':'次の対戦から反映します。0%の曲は流れません。'
+    menu?'次にメニューやルームに入るときに反映します。':
+    key==='result'?'勝利ジングルの後に流れる曲を選べます。':'次の対戦から反映します。0%の曲は流れません。'
   }
   choices.forEach((t,i)=>{
    const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');

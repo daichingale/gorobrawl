@@ -2,7 +2,10 @@
 // which share an audio bank). No selection is sent to the room or saved as a song.
 function makeMusicOdds(base){
  const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
- const menu=['versus','vanguard','ignition','overdrive','starfall'];
+ const menu=['versus','vanguard','ignition','overdrive','starfall','rushlight','turnkey'];
+ const results=resultLoops.map(t=>t.key);
+ // Alternate layouts inherit their original arena's electronic track.
+ const electro=['airburst','furnace','petalstorm','shockrail','glacier','nightbell'];
  const urban=['skyline','gridlock','prism'];
  // Append to the original stage order so existing per-stage sliders stay aligned.
  const extra={
@@ -19,11 +22,13 @@ function makeMusicOdds(base){
  // One ordered list drives both the preview sliders and the actual in-match draw.
  function pool(scene){
   if(scene==='menu')return menu;
+  if(scene==='result')return results;
   const stage=STAGES[scene]||STAGES[0],score=stage.score;
   const bank=STAGE_MUSIC_BANK[stage.base??scene]||STAGE_MUSIC_BANK[0];
   const original=urban.includes(score)?[score,...urban.filter(k=>k!==score)]:score?[...bank,score]:bank;
-  const bonus=extra[stage.name];
-  return bonus?original.concat(bonus):original
+  const list=original.concat(extra[stage.name]||[]);
+  if(urban.includes(score))return list.concat(score==='skyline'?['airburst','shockrail']:['shockrail','furnace']);
+  return list.concat(electro[stage.base??scene]??electro[0])
  }
  function track(scene,bank,index){
   const name=pool(scene)[index];
@@ -41,10 +46,10 @@ function makeMusicOdds(base){
    // Retain existing stage mixes and an original-only menu. Never transfer a
    // fixed arrangement to an unrelated song that now occupies its old slot.
    if(scene==='menu'&&values.length===4){
-    if(values[0]&&!values.slice(1).some(Boolean))return [values[0],0,0,0,0];
-    if(values.slice(1).some(Boolean))return [values[0],5,5,5,5]
+    if(values[0]&&!values.slice(1).some(Boolean))return list.map((_,i)=>i?0:values[0]);
+    if(values.slice(1).some(Boolean))return list.map((_,i)=>i?5:values[0])
    }
-   if(scene!=='menu'&&values.length>=3&&values.length<list.length){
+   if(values.length>=(scene==='menu'?5:3)&&values.length<list.length){
     const fill=values.every(v=>v===values[0])?values[0]:0;
     return values.concat(Array(list.length-values.length).fill(fill))
    }

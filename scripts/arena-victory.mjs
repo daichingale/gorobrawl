@@ -6,7 +6,9 @@ function victorySource(id){
 const resultLoops=[
  {key:'loworbit',title:'LOW ORBIT',style:'electro ダンス',bpm:160},
  {key:'sidestreet',title:'SIDE STREET',style:'house ハウス',bpm:152},
- {key:'bluehour',title:'BLUE HOUR',style:'wave シンセウェーブ',bpm:164}
+ {key:'bluehour',title:'BLUE HOUR',style:'wave シンセウェーブ',bpm:164},
+ {key:'voltstep',title:'VOLT STEP',style:'electro エレクトロファンク',bpm:158},
+ {key:'sparkline',title:'SPARKLINE',style:'electro リキッド ドラムンベース D&B',bpm:166}
 ];
 function resultJoin(buf){
  // Find the jingle's decay, ignoring quiet padding on longer story cues.
@@ -26,7 +28,7 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
  const active=()=>epoch===resultAudioEpoch;
  const done=()=>{if(active())stopResultMusic()};
  const url=trackUrl||victorySource(id);
- const next=!preview&&follow?musicOdds.url(resultLoops[Math.floor(Math.random()*resultLoops.length)].key):null;
+ const next=!preview&&follow?musicOdds.url(resultLoops[musicOdds.pick('result')].key):null;
  const ctx=sound;
  // Reuse the same media element on devices without a running AudioContext.
  if(preview||!ctx||ctx.state!=='running'||(location.protocol==='file:'&&!url.startsWith('data:'))){

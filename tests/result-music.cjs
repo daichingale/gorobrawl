@@ -20,15 +20,15 @@ context.device={
 };
 (async()=>{
  run('sound=device;muted=false;musicEnabled=true;gameUI.prefs.Victory=60');
- const pool=['loworbit','sidestreet','bluehour'];
- for(let i=0;i<3;i++){
+ const pool=['loworbit','sidestreet','bluehour','voltstep','sparkline'];
+ for(let i=0;i<pool.length;i++){
   const track=pool[i];
   assert(fs.statSync('public/arena/victory/'+track+'.mp3').size>0);
-  context.Math.random=()=>(i+.5)/3;
+  context.Math.random=()=>(i+.5)/pool.length;
   run(i===2?"victoryTheme(4,false,'./victory/clear.mp3')":
    'match={winner:0,players:[{type:'+i+'}]};playResultMusic()');
   await flush();
-  assert.deepEqual(requests.map(r=>r.path),['./victory/'+['00','01','clear'][i]+'.mp3','./victory/'+track+'.mp3']);
+  assert.deepEqual(requests.map(r=>r.path),['./victory/'+['00','01','clear','03','04'][i]+'.mp3','./victory/'+track+'.mp3']);
   assert.equal(played.length,2);
   assert(!played[0].loop&&played[1].loop);
   assert.equal(played[1].at,6.05);
@@ -55,8 +55,8 @@ context.device={
  context.setInterval=setInterval;context.clearInterval=clearInterval;
  run('victoryTheme(3,true)');media[0].onended();
  assert(!media[0].loop&&!IDs.listenTheme.dataset.active);
- run('sound=null;victoryTheme(4)');media[1].onended();
+ run("musicOdds.set('result',[0,0,5,0,0]);sound=null;victoryTheme(4)");media[1].onended();
  assert(media[1].loop&&media[1].src.endsWith('/bluehour.mp3'));
  run('stopResultMusic()');assert(media[1].paused);
- console.log('PASS three result loops, story, gain timing, resets, late decoding, mute, preview and media fallback')
+ console.log('PASS five result loops, story, gain timing, resets, late decoding, mute, preview and media fallback')
 })().catch(e=>{console.error(e);process.exitCode=1});
