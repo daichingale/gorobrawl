@@ -757,6 +757,25 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
  #ceremony[data-phase="intro"] canvas{filter:brightness(0) drop-shadow(0 0 4px #ffe7b9) drop-shadow(0 0 22px #cea7f6)}
  .title-filters{display:flex;gap:6px;margin-bottom:10px}
  .title-filters select{min-width:0;flex:1}
+ #menu{row-gap:14px}
+ #menu #profileButton{grid-column:1/-1;position:sticky;top:0;z-index:16;display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;min-width:0;width:100%;min-height:46px;padding:7px 12px;border:1px solid #776341;border-radius:3px;background:linear-gradient(105deg,#222630,#10161e 76%);color:#e5cd98;box-shadow:0 5px 12px #06090d66}
+ #menu #profileButton:is(:hover,:focus-visible){border-color:#e6ca8d}
+ #profileButton svg,.profile-link{flex:none}
+ .player-identity{display:flex;align-items:baseline;min-width:0;gap:4px;flex:1}
+ .player-identity>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #playerHonor{color:#e7c98d;font-size:13px}
+ #playerAccount{color:#fff6e3;font-size:15px}
+ .profile-link{border-left:1px solid #796744;padding-left:12px;font-size:12px}
+ .profile-link:after{content:'›';margin-left:7px}
+ @media(max-width:560px){
+ #menu #profileButton{gap:7px;padding:5px 9px}
+ .player-identity{flex-direction:column;gap:1px;line-height:1.32}
+ .player-identity>*{max-width:100%}
+ #playerHonor{font-size:11px}
+ #playerAccount{font-size:14px}
+ .profile-link{padding-left:8px}
+ }
+ @media(min-width:801px){#menu .arena-preview{top:60px}}
  </style>
 </head><body><div class="app">
 <header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.19 · 永夜の巡礼</div></div></header>
@@ -779,6 +798,11 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
  </div>
  <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.19</span></footer>
  </section><section class="menu" id="menu">
+ <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
+  <span class="player-identity"><span id="playerHonor" hidden></span><b id="playerAccount">ゲスト</b></span>
+  <span class="profile-link" id="profileLink">プロフィール</span>
+ </button>
 <div class="home-progress" id="homeProgress" hidden>
  <div class="home-progress-row challenge" id="homeChallenge" hidden><div class="home-progress-copy" role="status" aria-live="polite"><b>挑戦者が現れました。</b><small id="homeChallengeDetail"></small></div><button id="homeChallengeStart" type="button">挑戦する</button></div>
  <div class="home-progress-row" id="homeLogin" hidden><div class="home-progress-copy"><b>ログインして戦績・解放を保存</b><small>称号や隠しファイターをオンラインでも使おう。ゲストの記録はこの端末のみ・アカウントとは別です。</small></div><button id="homeLoginButton" type="button">ログイン / 登録</button></div>
@@ -790,7 +814,7 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
  <canvas id="arenaPreviewArt" width="320" height="300" aria-hidden="true"></canvas>
  <div class="sealLabel"><i id="sealMark"></i><span id="sealName"></span></div><div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><p id="arenaPreviewQuote"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
  </div>
-<div><div class="menu-top"><h2>対戦準備</h2><button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button><button id="arenaRecent" hidden type="button" class="recent-room">前回の部屋に戻る</button><button id="profileButton" type="button">プロフィール</button></div><button class="partyEntry" id="openParty">みんなで対戦　<span>2–4人　›</span></button><div class="seg" id="modes"><button data-mode="cpu" aria-pressed="true">CPU対戦</button><button data-mode="local" aria-pressed="false">2人対戦</button><button data-mode="training" aria-pressed="false">練習</button><button data-mode="athletic" aria-pressed="false">アスレチック</button></div>
+<div><div class="menu-top"><h2>対戦準備</h2><button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button><button id="arenaRecent" hidden type="button" class="recent-room">前回の部屋に戻る</button></div><button class="partyEntry" id="openParty">みんなで対戦　<span>2–4人　›</span></button><div class="seg" id="modes"><button data-mode="cpu" aria-pressed="true">CPU対戦</button><button data-mode="local" aria-pressed="false">2人対戦</button><button data-mode="training" aria-pressed="false">練習</button><button data-mode="athletic" aria-pressed="false">アスレチック</button></div>
 <div class="section"><label>ファイターを選ぶ</label><div class="exp-entry"><button id="expStoryOpen" type="button"><b>ストーリー</b><small>永夜の巡礼</small></button><button id="expRaidOpen" type="button"><b>レイドバトル</b><small>最大4人協力</small></button></div><div id="roster" class="roster"></div></div>
 <div class="section" id="athleticSetup" hidden><label for="athleticCourse">コース</label><select id="athleticCourse"><option value="4" selected>I · 灰の地下聖堂</option><option value="5">II · 沈む星の水路</option><option value="6">III · 虚ろの時計塔</option><option value="7">IV · 逆さの庭園</option><option value="8">V · 黒鉄の大迷宮</option></select><p id="athleticIntro">光る足場を順番に通過してゴールへ。</p><p id="athleticRecord" aria-live="polite"></p></div>
 <div class="cols" id="battleOptions1"><div class="section"><label for="opponent" id="oppLabel">対戦相手</label><select id="opponent"></select></div><div class="section"><label for="difficulty">CPUレベル</label><select id="difficulty"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">強い</option><option value="4">最強</option></select></div></div>
@@ -4265,12 +4289,17 @@ function readyChallenges(){return HIDDEN_FIGHTERS.filter(a=>!unlockedFighter(a.i
 function challengeConditionText(a){const v=challengeStats(),fmt=(n,k)=>Math.min(n||0,k)+'/'+k;return 'どれか1つ達成：撃墜 '+fmt(v.totalKo,a.ko)+' · コメント '+fmt(v.comments,a.comments)+' · いいね送信 '+fmt(v.likes,a.likes)+' · アスレチック '+fmt(v.athletic,a.athletic)}
 function renderHomeProgress(){if(roomState)privateFight.refresh();
  const ready=readyChallenges(),guest=!profileData;
- $('homeProgress').hidden=!ready.length&&!guest;
- $('arenaTitleProfile').textContent=ready.length?'挑戦可能 · '+ready.length+'体':guest?'ログイン / プロフィール':'プロフィール';$('homeChallenge').hidden=!ready.length;$('homeLogin').hidden=!guest;
+ $('homeProgress').hidden=!ready.length;
+ $('arenaTitleProfile').textContent=ready.length?'挑戦可能 · '+ready.length+'体':guest?'ログイン / プロフィール':'プロフィール';$('homeChallenge').hidden=!ready.length;$('homeLogin').hidden=true;
  $('homeChallengeDetail').textContent=ready.length?ready.length+'体に挑戦可能 · 勝利すると新ファイターが解放されます':'';
  $('homeChallengeStart').disabled=!ready.length;
  $('homeChallengeStart').onclick=()=>{const a=readyChallenges()[0];if(a)startChallenge(a.id)};
- $('profileButton').textContent=guest?'ログイン / プロフィール':profileData.titleName||'プロフィール';
+ const title=profileData?.titleName||'',name=profileData?.name||'ゲスト';
+ $('playerHonor').hidden=!title;
+ $('playerHonor').textContent=title?'【'+title+'】':'';
+ $('playerAccount').textContent=name;
+ $('profileLink').textContent=guest?'ログイン / プロフィール':'プロフィール';
+ $('profileButton').setAttribute('aria-label',(title?'【'+title+'】 ':'')+name+'のプロフィール'+(guest?'・ログイン':''));
  $('lobbyProfileButton').textContent=guest?'ログイン / プロフィール':'プロフィール';
 }
 function profileRefreshLocks(){
@@ -4301,7 +4330,7 @@ function achievementNotice(earned){
  if(achievementTimer!==null&&typeof clearTimeout==='function')clearTimeout(achievementTimer);
  if(typeof setTimeout==='function')achievementTimer=setTimeout(()=>{$('achievementToast').hidden=true;achievementTimer=null},4500);
 }
-function applyProfile(data){if(!data||!Array.isArray(data.achievements)||!Array.isArray(data.unlocked))return;const old=profileData;if(old&&old.name===data.name){const prior=new Set(old.achievements.filter(a=>a.unlocked).map(a=>a.id));achievementNotice(data.achievements.filter(a=>a.unlocked&&!prior.has(a.id)))}profileData=data;modeTitles.flush();profileRefreshLocks();$('profileButton').textContent=data.titleName?data.titleName:'プロフィール';$('lobbyProfileButton').textContent='プロフィール';if(!$('profileDialog').hidden)renderProfile()}
+function applyProfile(data){if(!data||!Array.isArray(data.achievements)||!Array.isArray(data.unlocked))return;const old=profileData;if(old&&old.name===data.name){const prior=new Set(old.achievements.filter(a=>a.unlocked).map(a=>a.id));achievementNotice(data.achievements.filter(a=>a.unlocked&&!prior.has(a.id)))}profileData=data;modeTitles.flush();profileRefreshLocks();$('lobbyProfileButton').textContent='プロフィール';if(!$('profileDialog').hidden)renderProfile()}
 function renderProfile(){
  $('profileGuest').hidden=!!profileData;$('profileMember').hidden=!profileData;
  $('profileGuestProgress').hidden=!!profileData;if(!profileData)modeTitles.renderGuest();
@@ -4361,7 +4390,7 @@ function bindProfiles(){restorePractice();restoreAthletic();window.addEventListe
  $('profileLogin').onclick=async()=>{if(profileBusy)return;let key=$('profileLoginKey').value.trim().toLowerCase();profileBusy=true;try{let p=await profileApi('get',{},key);storeProfileKey(key);$('profileLoginKey').value='';applyProfile(p);roomSend({type:'account',key});flushPractice();flushAthletic();profileStatus('ログインしました')}catch(e){profileStatus(e.message)}finally{profileBusy=false}};
  $('profileSaveTitle').onclick=()=>profileQueue('title',{title:$('profileTitleSelect').value}).then(()=>{roomSend({type:'account',key:profileKey});profileStatus('称号を装備しました')}).catch(e=>profileStatus(e.message));
  $('profileShowKey').onclick=()=>{let p=$('profileKey');p.hidden=!p.hidden;p.textContent=p.hidden?'':profileKey};
- $('profileLogout').onclick=async()=>{if(profileBusy)return;await flushPractice();await flushAthletic();if(practicePending||practiceEvent||athleticPending.length){profileStatus('練習記録を保存できていません。接続後にログアウトしてください。');return}profileData=null;storeProfileKey('');roomSend({type:'account',key:null});$('profileButton').textContent='プロフィール';profileRefreshLocks();renderProfile();profileStatus('ログアウトしました')};
+ $('profileLogout').onclick=async()=>{if(profileBusy)return;await flushPractice();await flushAthletic();if(practicePending||practiceEvent||athleticPending.length){profileStatus('練習記録を保存できていません。接続後にログアウトしてください。');return}profileData=null;storeProfileKey('');roomSend({type:'account',key:null});profileRefreshLocks();renderProfile();profileStatus('ログアウトしました')};
  profileRefreshLocks();if(profileKey)profileLoad()
 }
 

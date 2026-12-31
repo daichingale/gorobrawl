@@ -79,6 +79,44 @@ function privateBattle(){
 }
 export function modeHtml(html,hooks){
  const lib=fs.readFileSync(new URL('../src/feats.mjs',import.meta.url),'utf8').replaceAll('export function ','function ');
+ const profileButton='<button id="profileButton" type="button">プロフィール</button>';
+ patch(profileButton,'');
+ patch('<section class="menu" id="menu">',`<section class="menu" id="menu">
+ <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
+  <span class="player-identity"><span id="playerHonor" hidden></span><b id="playerAccount">ゲスト</b></span>
+  <span class="profile-link" id="profileLink">プロフィール</span>
+ </button>`);
+ patch('</style>',`#menu{row-gap:14px}
+ #menu #profileButton{grid-column:1/-1;position:sticky;top:0;z-index:16;display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;min-width:0;width:100%;min-height:46px;padding:7px 12px;border:1px solid #776341;border-radius:3px;background:linear-gradient(105deg,#222630,#10161e 76%);color:#e5cd98;box-shadow:0 5px 12px #06090d66}
+ #menu #profileButton:is(:hover,:focus-visible){border-color:#e6ca8d}
+ #profileButton svg,.profile-link{flex:none}
+ .player-identity{display:flex;align-items:baseline;min-width:0;gap:4px;flex:1}
+ .player-identity>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #playerHonor{color:#e7c98d;font-size:13px}
+ #playerAccount{color:#fff6e3;font-size:15px}
+ .profile-link{border-left:1px solid #796744;padding-left:12px;font-size:12px}
+ .profile-link:after{content:'›';margin-left:7px}
+ @media(max-width:560px){
+ #menu #profileButton{gap:7px;padding:5px 9px}
+ .player-identity{flex-direction:column;gap:1px;line-height:1.32}
+ .player-identity>*{max-width:100%}
+ #playerHonor{font-size:11px}
+ #playerAccount{font-size:14px}
+ .profile-link{padding-left:8px}
+ }
+ @media(min-width:801px){#menu .arena-preview{top:60px}}
+ </style>`);
+ patch("$('profileButton').textContent=guest?'ログイン / プロフィール':profileData.titleName||'プロフィール';",`const title=profileData?.titleName||'',name=profileData?.name||'ゲスト';
+ $('playerHonor').hidden=!title;
+ $('playerHonor').textContent=title?'【'+title+'】':'';
+ $('playerAccount').textContent=name;
+ $('profileLink').textContent=guest?'ログイン / プロフィール':'プロフィール';
+ $('profileButton').setAttribute('aria-label',(title?'【'+title+'】 ':'')+name+'のプロフィール'+(guest?'・ログイン':''));`);
+ patch("$('profileButton').textContent=data.titleName?data.titleName:'プロフィール';",'');
+ patch("$('profileButton').textContent='プロフィール';",'');
+ patch("$('homeProgress').hidden=!ready.length&&!guest;","$('homeProgress').hidden=!ready.length;");
+ patch("$('homeLogin').hidden=!guest;","$('homeLogin').hidden=true;");
  function patch(from,to){
   if(!html.includes(from))throw Error('Missing mode marker '+from);
   html=html.replace(from,()=>to);
