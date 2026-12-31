@@ -48,8 +48,30 @@ const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
 const icons=['favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png'];
+const shareDescription='ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。';
+const shareTitle='GORO BRAWL — 暁の継承者';
+const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
+const shareArt='goro-brawl-dawn.jpg';
+const shareAlt='暁の空と廃城を背景に輝く聖剣と、GORO BRAWL 暁の継承者のロゴ';
 const goroPage=tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks)))))));
 fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
+<meta name="description" content="${shareDescription}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GORO BRAWL">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="${shareRoot}">
+<meta property="og:title" content="${shareTitle}">
+<meta property="og:description" content="${shareDescription}">
+<meta property="og:image" content="${shareRoot}${shareArt}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${shareAlt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${shareTitle}">
+<meta name="twitter:description" content="${shareDescription}">
+<meta name="twitter:image" content="${shareRoot}${shareArt}">
+<meta name="twitter:image:alt" content="${shareAlt}">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
@@ -60,7 +82,7 @@ const editions=['public/index.html','public/arena/index.html','public/ness/index
 const digest=createHash('sha256');
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
 for(const name of fs.readdirSync('public/skies').sort())digest.update(fs.readFileSync('public/skies/'+name));
-for(const icon of icons)digest.update(fs.readFileSync('public/'+icon));
+for(const asset of [...icons,shareArt])digest.update(fs.readFileSync('public/'+asset));
 const fingerprint=digest.digest('hex');
 // Major/minor launches are editorial decisions. Auto-increment only the patch.
 const series='3.0';
