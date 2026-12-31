@@ -38,7 +38,7 @@ export function createExpeditionKernel(E){
  ['翠助','翠角の略奪王','翠角の略奪王との決着をつけ、朝を取り戻す。','fire'],
  ['燐','獄炎の序列侯','獄炎の序列侯との決着をつけ、朝を取り戻す。','fire']];
  const king='永夜王・エルディアス',raid='第七鐘の王骸';
- const forms=[['人型・空席の王','knight',650,54],['獣型・飢えた王','beast',900,73],['異形・永夜の化身','abyss',1350,110]];
+ const forms=[['人型・空席の王','knight',300,54],['獣型・飢えた王','beast',420,73],['異形・永夜の化身','abyss',600,110]];
  const names=foes.map(f=>f[0]),validFighter=n=>Number.isInteger(n)&&n>=0&&n<names.length;
  const actions=['jump','attack','heavy','special','guard','grab'],blank=()=>({x:0,y:0,jump:false,attack:false,heavy:false,special:false,guard:false,grab:false});
  const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
@@ -171,11 +171,51 @@ export function createExpeditionKernel(E){
   s.royalSave=save;
   return s
  }
+ // Shared action data. Active frames are relative to release, in 60 Hz ticks.
+ // Each path is sampled for both the telegraph and the actual collision tests.
+ const arts={
+  lance:['王の一閃',34,19,12,7,-.34,'blade'],
+  rise:['天翔剣',32,24,14,8,-1.43,'blade'],
+  returnBlade:['月輪返し',41,58,11,6,-.69,'ring'],
+  verdict:['断罪の剣雨',50,44,16,9,-.94,'sword'],
+  claw:['三連牙',35,33,6,4,-.72,'claw'],
+  howl:['獅子の咆哮',46,32,13,10,-.38,'ring'],
+  ember:['三首の炎',41,47,11,7,-.57,'flame'],
+  bound:['流星跳び',43,48,15,9,-.81,'claw'],
+  palm:['深淵の掌',45,25,19,10,-.46,'palm'],
+  thorn:['荊の王座',52,41,15,8,-1.31,'thorn'],
+  orbit:['蝕の衛星',47,70,12,7,-.83,'star'],
+  void:['虚空崩壊',54,47,18,10,-1.06,'void']
+ };
+ const techniques=Object.fromEntries(Object.entries(arts).map(([key,[name,start,len,damage,power,angle,fx]])=>
+  [key,{name,start,len,damage,power,angle,fx}]));
+ function royalPath(a,d,t){
+  const u=t/a.len,x=a.from,at=a.x,sin=Math.sin,pi=Math.PI;
+  const front=(offset,h,r)=>[x+d*offset,388-h,r];
+  switch(a.type){
+   case 'lance':return t>12?[]:[38,81,124,167,210].filter(n=>n<=40+t*31).map(n=>front(n,47,23));
+   case 'rise':return [42,88,132].map(n=>front(23+n*Math.cos(u*1.96),24+n*sin(u*1.96),26));
+   case 'returnBlade':return [front(38+435*sin(u*pi),39+65*u,28)];
+   case 'verdict':return [-1,0,1].map((k,i)=>[at+k*114,-34+(t-i*6)*14,23]).filter(p=>p[1]<403);
+   case 'claw':return t%11>7?[]:[front(36+13*(t%11),32+Math.floor(t/11)*17,34)];
+   case 'howl':return [-1,1].map(k=>front(k*(22+u*320),63+u*26,42));
+   case 'ember':return [-1,0,1].map(k=>front(55+u*555,73+k*(32+u*84)+22*sin(u*pi),19));
+   case 'bound':return [[x+(at-x)*u,351-110*Math.abs(sin(2*pi*u)),38]];
+   case 'palm':return t>18?[]:[0,1,2].map(i=>front(70+116*sin(t*pi/36),37+47*i,35));
+   case 'thorn':return [-2,-1,0,1,2].flatMap(k=>{
+    const v=(t-7*Math.abs(k))/24;
+    return v>0&&v<1?[[at+k*105,389-125*sin(v*pi),25]]:[]
+   });
+   case 'orbit':return [0,pi].map(phi=>front(210*Math.cos(u*2*pi+phi),94+70*sin(u*2*pi+phi),29));
+   case 'void':return u<.78?[-1,1].map(k=>[at+k*235*(1-u/.78),355-110*(1-u/.78),24]):[[at,344,67]];
+   default:return []
+  }
+ }
  function prepare(s,b,target){
   const patterns={
    rush:['rush','pounce','slash','rush'],fire:['wave','fall','dive','wheel'],rain:['fall','wheel','rush','fall'],
-   slam:['dive','wave','slash','pounce'],knight:['slash','rush','wheel','slash','dive'],
-   beast:['pounce','rush','dive','pounce','wave'],abyss:['fall','wheel','dive','wave','pounce']
+   slam:['dive','wave','slash','pounce'],knight:['slash','lance','rise','returnBlade','dive','verdict','wheel','rush'],
+   beast:['pounce','claw','howl','bound','ember','rush','dive','wave'],abyss:['fall','palm','thorn','orbit','dive','void','wheel','wave','pounce']
   };
   const raid=s.kind==='raid',order=raid?['fall','pounce','wheel','dive','torrent','rush','wave']:patterns[b.style];
   const index=b.serial++,gap=Math.abs(target.x-b.x);
@@ -184,11 +224,12 @@ export function createExpeditionKernel(E){
   if(type==='rush'&&gap<98&&b.style!=='abyss')type=b.style==='beast'?'pounce':'slash';
   if(b.phase>=2&&type==='fall')type='torrent';
   if(b.phase===3&&type==='wave')type='wheel';
-  const t=(s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0),dir=target.x>=b.x?1:-1;
+  const art=techniques[type];
+  const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0),dir=target.x>=b.x?1:-1;
   const edge=raid?123:231,clamp=x=>Math.max(edge,Math.min(960-edge,x));
   let x=clamp(target.x+(type==='rush'?dir*76:0));
   if(type==='slash')x=b.x+dir*126;
-  const len={rush:24,slash:19,wave:46,dive:35,fall:26,pounce:30,wheel:57,torrent:58}[type];
+  const len=art?.len??{rush:24,slash:19,wave:46,dive:35,fall:26,pounce:30,wheel:57,torrent:58}[type];
   const lanes=[x];
   if(type==='torrent'){
    for(const delta of [-148,148,-296,296]){
@@ -201,6 +242,11 @@ export function createExpeditionKernel(E){
  }
  function motion(b,a){
   const u=a.age/a.len,d=b.face,from=a.from,ease=u*u*(3-2*u);
+  if(techniques[a.type]){
+   if(a.type==='bound'){b.x=from+(a.x-from)*u;b.y=388-110*Math.abs(Math.sin(2*Math.PI*u))}
+   if(a.type==='claw'&&a.age%11===0)a.hit=[];
+   return royalPath(a,d,a.age)
+  }
   if(a.type==='rush'){
    b.x=from+(a.x-from)*ease;return [[b.x+d*19,348,46]]
   }
@@ -339,7 +385,8 @@ export function createExpeditionKernel(E){
      const pt=a.points.find(([x,y,r])=>Math.hypot(victim.x-x,victim.y-27-y)<r+18);
      if(!pt)continue;
      const dir=['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
-     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:(s.hard?22:14)+b.phase*2,k:a.type==='dive'?9:7,growth:.099,angle:a.type==='dive'?-.99:-.55,label:b.name},{x:victim.x,y:victim.y-27})){
+     const art=techniques[a.type];
+     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2,k:art?.power??(a.type==='dive'?9:7),growth:.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
       if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock)b.stagger=60}
       a.hit.push(key);m.freeze=Math.max(m.freeze,7);
       b.impact={x:victim.x,y:victim.y-28,dir,life:12}
@@ -442,5 +489,5 @@ export function createExpeditionKernel(E){
   }
   return result
  }
- return {route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {techniques,royalPath,route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
 }

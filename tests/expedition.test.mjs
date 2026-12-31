@@ -268,3 +268,25 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert.equal(r.points,[...r.base,...r.bonus].reduce((t,[,value])=>t+value,0));
  console.log('PASS special bonuses and total')
 }
+
+{
+ assert.deepEqual(K.forms.map(f=>f[2]),[300,420,600]);
+ const seen=new Set();
+ for(let form=0;form<3;form++){
+  const s=K.make(party,'story',1,false);
+  for(let j=0;j<form;j++){s.intro=0;s.boss.hp=0;K.step(s)}
+  s.intro=0;
+  for(let j=0;j<1050;j++){
+   s.players[0].inv=300;K.step(s);
+   const b=s.boss,a=b.attack;
+   if(!a||!K.techniques[a.type]||!a.age)continue;
+   assert.deepEqual(a.points,K.royalPath(a,b.face,a.age));
+   for(const [x,y,r] of a.points){
+    assert(Number.isFinite(x+y)&&r>0);
+    if(x>=0&&x<=960&&y>=0&&y<=388)seen.add(a.type)
+   }
+  }
+ }
+ assert.equal(seen.size,12);
+ console.log('PASS 12 royal techniques and matching telegraphs across all three forms')
+}
