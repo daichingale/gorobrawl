@@ -1,3 +1,4 @@
+import {searchRoom,searchTick} from './matchmaker.mjs';
 import {variantFrame} from './variants.mjs';
 import {roomRoster,storyMask} from './room-roster.mjs';
 import {squadSize,squadMatch,rotateStock,deal,draftMatch,advanceDraft,resumeDraft} from './draft.mjs';
@@ -68,6 +69,12 @@ export default {async fetch(req,env){
  if(route!=='/room')return env.ASSETS?env.ASSETS.fetch(req):new Response('Not found',{status:404});
  if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
  const origin=req.headers.get('Origin');if(!origin||![u.origin,env.PAGES_ORIGIN].includes(origin))return new Response('Origin not allowed',{status:403});
+ if((arena||goro)&&!ness&&u.searchParams.get('find')==='1'){
+  const kind=arena?'arena':'goro';
+  const queue=env.GATE.get(env.GATE.idFromName('search:'+kind));
+  const target=new URL('https://internal/find');target.search=u.search;target.searchParams.set('edition',kind);
+  return queue.fetch(new Request(target,req))
+ }
  let code=u.searchParams.get('code');const create=u.searchParams.get('create')==='1';
  if(create){if(!arena&&!goro){const grant=await gate(env).fetch('https://internal/create',{method:'POST'});if(!grant.ok)return grant}code=roomCode()}
  else if(!/^[A-F0-9]{12}$/.test(code||''))return new Response('Invalid room code',{status:400});
@@ -75,12 +82,20 @@ export default {async fetch(req,env){
  if(create){let init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code,arena:arena||goro,goro,ness,
    quotes:ness?JSON.parse(decodeURIComponent(req.headers.get('X-Ness-Quotes')||'[]')):undefined})});if(!init.ok)return init}
  const connect=new URL('https://internal/connect');
+ if(!create&&u.searchParams.has('ticket')){
+  connect.searchParams.set('ticket',u.searchParams.get('ticket'));
+  connect.searchParams.set('fighter',u.searchParams.get('fighter')||'0')
+ }
  if(!create&&u.searchParams.has('resume'))connect.searchParams.set('resume',u.searchParams.get('resume'));
  return room.fetch(new Request(connect,req));
 }};
 export class DailyGate{
  constructor(ctx,env){this.ctx=ctx;this.env=env}
- async fetch(req){if(new URL(req.url).pathname.startsWith('/account/'))return accountAction(this.ctx,req);if(req.method!=='POST')return new Response('Method',{status:405});const type=new URL(req.url).pathname.slice(1);if(!['create','match','account-create'].includes(type))return new Response('Not found',{status:404});
+ async webSocketMessage(ws,raw){try{await searchTick(this.ctx,this.env,ws,raw)}catch{ws.close(1011,'Search failed')}}
+ webSocketClose(ws){try{ws.close(1000,'Left')}catch{}}
+ webSocketError(ws){this.webSocketClose(ws)}
+ async fetch(req){if(new URL(req.url).pathname==='/find')return searchRoom(this.ctx,req);
+ if(new URL(req.url).pathname.startsWith('/account/'))return accountAction(this.ctx,req);if(req.method!=='POST')return new Response('Method',{status:405});const type=new URL(req.url).pathname.slice(1);if(!['create','match','account-create'].includes(type))return new Response('Not found',{status:404});
  const key='usage';const day=new Date().toISOString().slice(0,10),cap=type==='create'?MAX_ROOMS_PER_DAY:type==='account-create'?100:MAX_MATCHES_PER_DAY;
  return this.ctx.storage.transaction(async tx=>{let counters=await tx.get(key);if(!counters||counters.day!==day)counters={day,create:0,match:0};counters[type]??=0;if(counters[type]>=cap)return json({error:'Daily free-use limit reached'},429);counters[type]++;await tx.put(key,counters);return json({remaining:cap-counters[type]})})
  }}
@@ -172,9 +187,16 @@ export class GameRoom{
  }
  snapshot(target=null){if(!this.match)return;const m=this.match,view={...m,lastEvent:this.publicArena()?arenaText(m.lastEvent):m.lastEvent,particles:m.particles.slice(-35),players:m.players.map(p=>({...p,f:this.snapshotFighter(p.f),observed:undefined,prev:undefined,buffer:undefined,cmdHistory:undefined,aiPlan:undefined,twin:p.twin?{...p.twin,f:this.snapshotFighter(p.twin.f),observed:undefined,prev:undefined,buffer:undefined,cmdHistory:undefined,aiPlan:undefined}:undefined}))};const data=JSON.stringify({type:'snapshot',matchId:this.matchId,match:view});for(const c of target?[target]:this.members.values())if((c.seat>=0||c.zone==='watch')&&(c.ws.bufferedAmount||0)<160000)this.send(c,data)}
  async fetch(req){const path=new URL(req.url).pathname;
- if(path==='/init'&&req.method==='POST'){if(this.meta)return new Response('Already exists',{status:409});const {code,arena,goro,ness,quotes}=await req.json();if(!/^[A-F0-9]{12}$/.test(code))return new Response('Bad code',{status:400});this.meta={code,...(ness?{ness,quotes}:{}),goro:goro===true,arena:arena===true,stage:-1,gimmicks:true,stocks:3,seconds:300,bots:[],created:Date.now(),emptySince:Date.now()};await this.ctx.storage.put('meta',this.meta);return json({ok:true})}
+ if(path==='/init'&&req.method==='POST'){if(this.meta)return new Response('Already exists',{status:409});const {code,arena,goro,ness,quotes,tickets}=await req.json();if(!/^[A-F0-9]{12}$/.test(code))return new Response('Bad code',{status:400});this.meta={code,...(tickets?{tickets}:{}),...(ness?{ness,quotes}:{}),goro:goro===true,arena:arena===true,stage:-1,gimmicks:true,stocks:3,seconds:300,bots:[],created:Date.now(),emptySince:Date.now()};await this.ctx.storage.put('meta',this.meta);return json({ok:true})}
  if(path!=='/connect'||!this.meta||(!this.members.size&&Date.now()-(this.meta.emptySince??this.meta.created)>(this.meta.arena?ARENA_ROOM_TTL:ROOM_TTL)))return new Response('Room not found or expired',{status:404});
  if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('Bad request',{status:400});
+ let assigned=-1;
+ if(this.meta.tickets){
+  const ticket=new URL(req.url).searchParams.get('ticket');
+  assigned=ticket?this.meta.tickets.indexOf(ticket):-1;
+  if(assigned<0||this.seats[assigned]||Date.now()-this.meta.created>60000)return new Response('Seat reserved',{status:403});
+  this.meta.tickets[assigned]=null
+ }
  // A retry may arrive before the previous transport has noticed the outage.
  const token=new URL(req.url).searchParams.get('resume');
  if(token&&this.running()&&this.match.rule){
@@ -196,7 +218,14 @@ export class GameRoom{
  }
  if(this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return new Response('Room full',{status:429});
  const pair=new WebSocketPair(),[client,server]=Object.values(pair),id=crypto.randomUUID(),c=this.makeClient(server,{id,label:autoLabel(id),seat:-1,fighter:0,avatar:0,x:.14+(this.members.size%5)*.18,y:.38+Math.floor(this.members.size/5)*.17});
- this.ctx.acceptWebSocket(server);this.members.set(server,c);this.electHost();this.persist(c);this.send(c,{type:'welcome',id,resume:c.resume});this.announce();if(this.running())this.snapshot(c);return new Response(null,{status:101,webSocket:client})
+ if(assigned>=0){
+  const fighter=Number(new URL(req.url).searchParams.get('fighter'));
+  if(Number.isInteger(fighter)&&this.allowed(c,fighter))c.fighter=c.avatar=fighter;
+  c.seat=assigned;c.zone='ring';this.seats[assigned]=c
+ }
+ this.ctx.acceptWebSocket(server);this.members.set(server,c);this.electHost();this.persist(c);
+ if(assigned>=0)await this.saveMeta();
+ this.send(c,{type:'welcome',id,resume:c.resume});this.announce();if(this.running())this.snapshot(c);return new Response(null,{status:101,webSocket:client})
  }
  input(c,v){if(!v||typeof v!=='object')return;const b=blank();if(Number.isInteger(v.edict)&&v.edict>=1&&v.edict<=3)b.edict=v.edict;else if(c.input.edict)b.edict=c.input.edict;b.x=bound(v.x);b.y=bound(v.y);if(this.meta?.ness)b.shortHop=v.shortHop===true;for(const k of ACTIONS){b[k]=v[k]===true;if(b[k]&&!c.input[k]||Array.isArray(v.pulses)&&v.pulses.includes(k)){let d=v.dirs?.[k];c.pulses[k]={...(b.shortHop&&k==='jump'?{low:true}:{}),x:bound(d?.x??b.x),y:bound(d?.y??b.y)}}}
  if(this.match?.players[c.seat]?.f.role==='dual'){const q=blank(),t=v.twin&&typeof v.twin==='object'?v.twin:{};q.x=this.meta?.arena&&Number.isFinite(t.x)?bound(t.x):b.x;q.y=this.meta?.arena&&Number.isFinite(t.y)?bound(t.y):b.y;c.twinPulses??={};for(const k of ACTIONS){q[k]=t[k]===true;if(q[k]&&!c.input.twin?.[k]||Array.isArray(t.pulses)&&t.pulses.includes(k)){const d=t.dirs?.[k];c.twinPulses[k]={x:bound(d?.x??q.x),y:bound(d?.y??q.y)}}}b.twin=q}c.input=b;c.lastInput=Date.now()}
@@ -233,6 +262,10 @@ export class GameRoom{
  }
  async webSocketMessage(ws,raw){const c=this.members.get(ws);if(!c)return;if(typeof raw!=='string'||raw.length>6000){ws.close(1009,'Message too large');return}
  const now=Date.now(),rate=this.running()&&c.seat>=0?75:5;c.tokens=Math.min(90,c.tokens+(now-c.rateTime)*rate/1000);c.rateTime=now;if(c.tokens<1){ws.close(1008,'Rate limit');return}c.tokens--;let msg;try{msg=JSON.parse(raw)}catch{return}if(!msg||typeof msg.type!=='string')return;
+ if(this.meta.tickets){
+  if(!['input','probe','echo','start'].includes(msg.type))return;
+  if(msg.type==='start')msg={type:'start',ready:msg.ready}
+ }
  if(msg.type==='probe'){
   if(now-(c.probe?.time||0)<900)return;
   c.probe={time:now,nonce:crypto.randomUUID()};
