@@ -293,3 +293,35 @@ export function bossAwards(s,p){
   size:group.length,solo:!r.multi&&!r.late,share:r.dealt/s.boss.maxHp,
   all:group.every(q=>q.lives>0),alone:p.lives>0&&group.every(q=>q===p||!q.lives)});
 }
+
+// An alternate name for an existing feat is earned retroactively from the same record.
+export function alternateTitles(rows){
+ const sets={
+  '闇の二つ名':[
+   ['three','終焉を覆す叛逆者'],['gap','死線を縫う黒糸'],['redder','冥府より二度還る'],['end-meteor','天墜の黙示録'],
+   ['end-air-back','背徳の黒翼'],['end-counter','因果を喰らう鏡'],['end-full','黒日解放・臨界零式'],['story-sun','黎明を盗んだ咎人'],
+   ['raid-finish','神骸を葬る者'],['raid-alone','独り残されし聖剣'],['cpu-peak','機神断罪'],['buzzer','刻を屠る一閃']
+  ],
+  'ダジャレ':[
+   ['throw-forward','投げ技だけに、お手上げ'],['guard','盾だけに立て直した'],['sky','上に飛ばして気分上々'],['pit','落ち着いて落とす'],
+   ['end-heavy-side','横着な横強打'],['end-throw-up','上投げで気分もアゲアゲ'],['end-air-down','空下、決まりま下'],['clock','時間切れでもキレてない'],
+   ['story-crown','王を倒して、おうしまい'],['raid-breaker','体勢崩して大勢で攻める'],['cpu-spell','秘技あり、異議なし'],['mirror','似た者どうし、どうしよう']
+  ],
+  '対戦あるある':[
+   ['first','ここから本気出す'],['behind','今のは様子見'],['cpu-fall','実質こっちの勝ち'],['cpu-mirror','俺のキャラの方が強い'],
+   ['fast','まだ手あったまってないって'],['margin','判定の人ありがとう'],['end-special-up','復帰したかっただけ'],['end-attack-neutral','今の弱で飛ぶん？'],
+   ['revenge','さっきの一回なしな'],['story-retry','次でラスト（五回目）'],['raid-vengeance','みんなのおかげで勝ちました'],['raid-join','今来た、何すればいい？']
+  ],
+  '脱力系':[
+   ['fresh','新品未開封'],['clean','本日も定時退社'],['throw-back','お出口あちらです'],['sniper','リモート勤務'],
+   ['cpu-guard','盾は家に置いてきた'],['cpu-light','省エネ運転中'],['raid-solo','現地集合、現地ひとり'],['raid-duo','ふたりは残業'],
+   ['raid-all','全員出席えらい'],['story-phase','まだあるんかい'],['story-final','まだまだあるんかい'],['end-throw-down','床と仲良くしてね']
+  ]
+ };
+ const byId=new Map(rows.map(a=>[a.id,a]));
+ return Object.entries(sets).flatMap(([group,entries])=>entries.map(([key,title])=>{
+  const source=byId.get('feat-'+key);
+  if(!source)throw Error('Unknown title source '+key);
+  return {...source,id:'alias-'+key,group,title,lore:'同時獲得　【'+source.title+'】'};
+ }));
+}

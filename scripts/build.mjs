@@ -1,3 +1,4 @@
+import {goroSettings} from './goro-settings.mjs';
 import {modeHtml} from './mode-client.mjs';
 import {addEclipse} from './eclipse.mjs';
 import {nessTech} from './ness-tech.mjs';
@@ -40,4 +41,4 @@ const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
-fs.writeFileSync('public/index.html',addEclipse(modeHtml(mainHtml,hooks)));
+fs.writeFileSync('public/index.html',goroSettings(addEclipse(modeHtml(mainHtml,hooks))));

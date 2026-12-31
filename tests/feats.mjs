@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,607);
+assert.equal(initial.achievements.length,655);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -78,3 +78,9 @@ for(const k of ['raid-first','raid-finish','raid-duo','raid-hero-0'])assert(priz
 assert.deepEqual(bossAwards(raid,raid.players[1]),[]);
 assert(!JSON.stringify(K.snapshot(raid)).includes('bossBook'));
 console.log('PASS CPU, rival, co-op raid damage and last hit, 168 exclusive titles');
+const aliases=initial.achievements.filter(a=>a.id.startsWith('alias-'));
+assert.equal(aliases.length,48);
+assert.equal(new Set(aliases.map(a=>a.title)).size,48);
+assert.equal((await act('title',{title:'alias-three'})).titleName,'終焉を覆す叛逆者');
+assert((await act('title',{title:'alias-raid-solo'})).error);
+console.log('PASS 48 alternate titles, prior unlocks, equipment and locked state');

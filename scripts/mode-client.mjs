@@ -2,7 +2,7 @@ import fs from 'node:fs';
 function modeClient(){
  const seen=new WeakSet();
  const guestKey='gorobrawl.guest.titles';
- const catalog=[...featCatalog(FIGHTERS),...modeCatalog(FIGHTERS)];
+ const catalog=[...featCatalog(FIGHTERS),...modeCatalog(FIGHTERS)];catalog.push(...alternateTitles(catalog));
  function read(key){
   try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return []}
  }
@@ -14,16 +14,7 @@ function modeClient(){
   const old=read(guestKey),fresh=guestRows(keys.filter(k=>!old.includes(k)));
   store(guestKey,[...new Set([...old,...keys])]);achievementNotice(fresh);
  }
- function renderGuest(){
-  const target=$('guestTitles');target.textContent='';
-  const rows=guestRows(read(guestKey));
-  $('guestTitleCount').textContent='獲得した称号 · '+rows.length;
-  for(const a of rows){
-   const card=makeProfileNode('article',null,'achievement-row earned');
-   card.appendChild(makeProfileNode('b',a.title));card.appendChild(makeProfileNode('small',a.desc));target.appendChild(card);
-  }
-  if(!rows.length)target.textContent='CPU戦・ストーリー・レイドで獲得できます。';
- }
+ function guestCollection(){return guestRows(read(guestKey)).map(a=>({...a,unlocked:true,progress:1}))}
  const busy=new Set(),pending=new Map();
  const queueKey=()=> 'gorobrawl.results.'+profileKey.slice(0,16);
  function queue(key){if(!pending.has(key))pending.set(key,read(key));return pending.get(key)}
@@ -47,7 +38,7 @@ function modeClient(){
  }
  function storyEnd(s){submit(s,'story',bossAwards(s,s.players[0]),s.status==='won')}
  window.addEventListener('online',flush);
- return {cpuEnd,storyEnd,guest,renderGuest,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
+ return {cpuEnd,storyEnd,guest,guestCollection,flush,startFeats,observeFeats,parryFeat,hitFeat,outFeat};
 }
 function privateBattle(){
  let pending=null,active=false,timer;
