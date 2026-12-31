@@ -914,7 +914,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
 <div id="overlay" class="overlay"><h2 id="overlayTitle"></h2><p id="overlayText"></p><div class="result-stats" id="resultStats" hidden></div><div class="actions"><button class="primary" id="resume">再開</button><button id="rematch">再戦</button><button id="back">選択へ</button></div></div></div>
 <div class="hud"><div class="player"><div class="percent" id="p0">0%</div><div><div id="n0" class="name">P1</div><div id="s0" class="stock">●●●</div><div class="resource" id="r0" hidden><span id="rt0"></span><span class="resource-bar" id="rb0"><i></i></span></div></div><div class="power-meter" id="power0"><span id="powerText0">強 0%</span><i aria-hidden="true"></i></div></div><div class="clock" id="clock">5:00</div><div class="player"><div class="percent" id="p1">0%</div><div><div id="n1" class="name">P2</div><div id="s1" class="stock">●●●</div><div class="resource" id="r1" hidden><span id="rt1"></span><span class="resource-bar" id="rb1"><i></i></span></div></div><div class="power-meter" id="power1"><span id="powerText1">強 0%</span><i aria-hidden="true"></i></div></div></div>
 <div class="chat-box game-chat" id="gameChat" hidden><div class="arena-chat-head"><h3>ルームコメント</h3><button id="arenaCloseChat" type="button">閉じる</button></div><div class="chat-log" id="gameChatLog" aria-label="ルームコメント履歴"></div><div class="chat-input"><input id="gameChatInput" maxlength="100" placeholder="コメントを入力" aria-label="ルームコメント"><button id="sendGameChat">送信</button></div><div id="gameChatStatus" class="arena-chat-status" role="status"></div><div class="chat-actions"><button id="gameClap" aria-label="拍手">👏 拍手</button><button id="gameLike" aria-label="いいね">👍 いいね</button><div class="chat-preset-row"><select id="gamePreset" aria-label="挨拶・定型文"></select><button id="sendGamePreset">送信</button></div></div><details class="quote-picker" id="gameQuotePicker"><summary>身内語録を送る</summary><div class="quote-tools"><input id="gameQuoteSearch" placeholder="語録を検索" aria-label="語録を検索"><button id="gameQuoteRandom">ランダム</button><button id="gameQuoteRecent">最近</button></div><div class="quote-list" id="gameQuoteList"></div><div class="quote-nav"><button id="gameQuotePrev">前へ</button><span id="gameQuotePage" aria-live="polite"></span><button id="gameQuoteNext">次へ</button></div><div id="gameQuoteFeedback" class="quote-sync" role="status"></div></details><div class="quote-sync"><span id="gameQuoteStatus" role="status"></span> <a id="gameDictionaryConnect" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/api/gorobrawl/launch" referrerpolicy="no-referrer">身内語録と連携</a></div></div><div class="touch"><div class="arena-sticks"><div class="stick" id="stick" aria-label="A人形・移動スティック"><span class="arena-stick-label" aria-hidden="true">A</span><div class="knob" id="knob"></div></div><div class="stick" id="twinStick" aria-label="B人形・移動スティック" hidden><span class="arena-stick-label" aria-hidden="true">B</span><div class="knob" id="twinKnob"></div></div></div><div class="touch-buttons" id="touchButtons"><button data-act="guard">ガード</button><button data-act="jump">ジャンプ</button><button data-act="grab">つかみ</button><button data-act="special">必殺技</button><button data-act="attack">攻撃</button><button data-act="heavy">強攻撃</button></div><div id="twinButtons" class="touch-buttons twin-buttons" hidden><button data-act="bguard">B 防御</button><button data-act="bjump">B 跳</button><button data-act="bgrab">B 拘束</button><button data-act="bspecial">B 必殺</button><button data-act="battack">B 弱</button><button data-act="bheavy">B 強</button></div></div>
-<p class="hint touch-info">強攻撃はいつでも使用可能。ゲージが多いほど撃墜力が増し、使用時に消費。通常攻撃・空中攻撃を当てる、ガード成功、つかみ・投げで貯まります。空中で攻撃：無方向＝空N、前・後・上・下＝方向入力またはフリック。空下の先端や一部の空前はメテオ。必殺技を上へフリックで復帰。つかんだ後は方向で投げ、攻撃で追撃。横画面推奨。</p>
+<p class="hint touch-info">強攻撃は振りかぶりの金環に合わせてもう一度「強」で一閃（威力＋20％・吹っ飛ばし強化）。ゲージが多いほど撃墜力が増し、使用時に消費。通常攻撃・空中攻撃を当てる、ガード成功、つかみ・投げで貯まります。空中で攻撃：無方向＝空N、前・後・上・下＝方向入力またはフリック。空下の先端や一部の空前はメテオ。必殺技を上へフリックで復帰。つかんだ後は方向で投げ、攻撃で追撃。横画面推奨。</p>
 <div class="controlHint">P1 WASD・F/G/H/T/Y/R　　P2 矢印・J/K/L/U/I/O　　方向＋攻撃で技を切替　　Esc 一時停止</div>
 <div class="training-tools" id="trainingTools" hidden><label>相手 <select id="dummy"><option value="idle">停止</option><option value="guard">ガード</option><option value="jump">ジャンプ</option><option value="nair">コンボ抜け（空N）</option><option value="cpu">CPU</option></select></label><label>自分の％ <select id="trainSelfDamage"><option value="0">0%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="99">99%</option><option value="100">100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option><option value="140">140%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="250">250%</option><option value="300">300%</option></select></label><label>相手の％ <select id="trainDamage"><option value="0">0%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="99">99%</option><option value="100">100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option><option value="140">140%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="250">250%</option><option value="300">300%</option></select></label><button id="hitboxes" aria-pressed="false">判定 OFF</button><button id="trajectory" aria-pressed="true">軌道 ON</button><label>開始位置 <select id="recoveryDrill" aria-label="練習の開始位置"><option value="normal">通常</option><option value="left">左崖外（復帰）</option><option value="right">右崖外（復帰）</option></select></label><button id="resetTraining">位置リセット</button><button id="switchRecoverySide" hidden>反対側で練習</button><span id="recoveryFeedback" role="status" hidden></span><button id="fillPower">強攻撃ゲージ補充</button><span id="frameInfo">技を当てるとデータ表示</span></div><div class="help" id="help"><h3>操作ガイド</h3><p>ジャンプと攻撃の同時押しで空中攻撃。降下中は下入力で急降下。オレンジの矢印が出る瞬間に相手を捉えるとメテオ。各技のタイミングはキャラ詳細で確認できます。</p><table><thead><tr><th>操作</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody><tr><td>移動 / 方向</td><td>WASD</td><td>矢印</td><td>左スティック</td></tr><tr><td>ジャンプ（キャラ別）</td><td>F</td><td>J</td><td>A / ×</td></tr><tr><td>通常攻撃</td><td>G</td><td>K</td><td>X / □</td></tr><tr><td>強攻撃</td><td>H</td><td>L</td><td>Y / △</td></tr><tr><td>必殺技</td><td>T</td><td>U</td><td>B / ○</td></tr><tr><td>ガード / 回避</td><td>Y</td><td>I</td><td>R1</td></tr><tr><td>つかみ・投げ</td><td>R</td><td>O</td><td>L1</td></tr></tbody></table><p>強攻撃はいつでも使用可能。ゲージが多いほど撃墜力が増し、使用時に消費します。弱攻撃の連打より、空中攻撃・ガード成功・つかみ・投げで効率よく貯まります。空振りやガードの押しっぱなしでは貯まりません。方向なし・上・横・下で別々の必殺技。空中通常攻撃は方向なし・前・後・上・下の5種類。走りながら通常攻撃でダッシュ攻撃。スマホは各攻撃ボタンのフリックでも方向指定できます。上＋必殺技で復帰（空中1回、INMは最大2回）。つかみ成功後、方向入力で前・後・上・下投げ、通常攻撃でつかみ打撃。つかまれた側は方向やボタンを連打して脱出。短いジャンプ入力で低く跳べます。下＋ジャンプで足場をすり抜け。ガード＋横で回避、空中ガードで空中回避。ガードを使い続けると壊れます。ダメージが高いほど吹き飛びやすく、場外でストックを失います。</p></div></section>
 <section id="expedition" hidden><div id="expSetup"><div class="exp-top"><div><small>CHRONICLE / 第七鐘</small><h2 id="expHomeTitle"></h2></div><button id="expLeave" type="button" aria-label="戻る">×</button></div><div class="exp-pick"><label>ファイター<select id="expHero"></select></label><label>難易度<select id="expHard"><option value="normal">巡礼 / NORMAL</option><option value="hard">深淵 / ABYSS</option></select></label></div><div id="expStorySetup"><div class="exp-chapter"><small id="expRecord"></small><h3 id="expRouteName"></h3><div class="exp-route"><span>第一章　宿敵</span><b id="expRouteBoss"></b><p id="expRouteText"></p></div><div class="exp-route"><span>終章　王座・三連戦</span><b id="expKingName"></b><p>人型・獣型・巨大な異形。三つの姿を討ち、永夜の真相へ。</p></div><button id="expStoryStart" class="primary" type="button">巡礼を始める</button></div></div><div id="expRaidSetup" hidden><div id="expRaidEntry" class="exp-chapter"><h3>第七鐘の王骸</h3><p>最大4人で王骸のHPを削れ。各自3ストック。場外に落ちると残機を1つ失う。</p><button id="expCreate" class="primary" type="button">部屋を作る</button><div class="exp-join"><input id="expCode" maxlength="12" placeholder="ルームコード" aria-label="ルームコード"><button id="expJoin" type="button">参加</button></div><button id="expRecent" type="button" hidden>前回のレイドに戻る</button><p>戦闘中の部屋にも空きがあれば参加できます。</p></div><div id="expRoom" class="exp-chapter" hidden><div class="exp-top"><b id="expRoomCode"></b><span id="expCount"></span></div><ul id="expMembers"></ul><div class="exp-join"><input id="expInvite" readonly aria-label="招待URL"><button id="expShowQR" type="button">招待QR</button><button id="expCopy" type="button">コピー</button></div><button id="expRaidStart" class="primary" type="button">討伐開始</button><button id="expRaidBack" type="button">退室</button></div></div><p id="expStatus" role="status"></p></div><div id="expGame" hidden><div class="exp-hud"><div class="exp-boss"><div><b id="expBossName"></b><small id="expBossHP"></small></div><div class="exp-hp"><i id="expBossFill"></i></div></div><span id="expTime"></span><div class="exp-hud-actions"><button id="expBattleInvite" type="button" hidden aria-label="レイド招待QR">QR</button><button id="expBattleLeave" type="button" aria-label="対戦を終了">×</button></div><div id="expPartyHP"></div></div><div class="exp-field"><canvas id="expCanvas" width="960" height="540" aria-label="ボス戦"></canvas><div id="expEvent" aria-live="polite"></div><div id="expResult" hidden><h2 id="expResultTitle"></h2><p id="expResultText"></p><button class="primary" id="expNext" type="button">王座へ進む</button><button id="expRetry" type="button">再挑戦</button><button id="expReturn" type="button">戻る</button></div></div><div id="expTouch"><div class="stick" id="expStick" aria-label="移動"><div class="knob" id="expKnob"></div></div><div class="touch-buttons"><button data-exp-act="guard">ガード</button><button data-exp-act="jump">ジャンプ</button><button data-exp-act="grab">つかみ</button><button data-exp-act="special">必殺技</button><button data-exp-act="attack">攻撃</button><button data-exp-act="heavy">強攻撃</button></div></div></div><dialog id="expInviteDialog" aria-labelledby="expQrTitle"><div class="exp-qr-head"><h3 id="expQrTitle">レイド招待QR</h3><button id="expQrClose" type="button" aria-label="閉じる">×</button></div><canvas id="expQR" aria-label="レイド参加用QRコード"></canvas><div class="exp-join"><input id="expQrURL" readonly aria-label="レイド招待URL"><button id="expQrCopy" type="button">コピー</button></div><p id="expQrRunning" hidden>招待中も戦闘は進行します。</p><p id="expQrStatus" role="status"></p></dialog></section></main></div><dialog id="arenaFighterDialog" aria-labelledby="arenaFighterTitle" aria-describedby="fighterDetail"><div class="arena-fighter-sheet"><div class="arena-fighter-head"><canvas id="arenaFighterArt" width="130" height="120" aria-hidden="true"></canvas><div><h2 id="arenaFighterTitle"></h2><p id="arenaFighterType"></p><span id="arenaFighterJumps"></span><details id="crestView"><summary id="crestCaption"></summary><div aria-hidden="true"></div></details><p id="arenaTwinKeyboard" hidden>PC：B移動 Z/C・Q/X、技 1〜6</p></div><button id="arenaFighterClose" type="button" aria-label="キャラ詳細を閉じる" autofocus>×</button></div><div class="flightStrip"><span id="airStats"></span><button type="button" id="listenTheme">♫ 勝利曲を聴く</button></div><div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreQuote"></p><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details><button id="arenaFighterDone" class="primary" type="button">閉じる</button></div></dialog><dialog id="arenaOnlinePicker" aria-labelledby="arenaOnlinePickerTitle"><div class="arena-picker-head"><h2 id="arenaOnlinePickerTitle">ファイターを選ぶ</h2><button id="arenaOnlinePickerClose" type="button" aria-label="キャラ選択を閉じる" autofocus>×</button></div><div id="arenaOnlinePickerGrid" class="arena-picker-grid"></div></dialog><div class="danmaku-layer" id="danmaku" aria-hidden="true"></div>
@@ -1526,6 +1526,7 @@ function arenaMove(p,a,command){
  if(role==='ranged'&&n&&a.projectile)Object.assign(a,{label:'通常必殺・炸裂火球',blast:53,boltLife:45});
  if(role==='power'&&n)return set('城門割り',12,6,39,53,11,8,{holdMax:60,armor:true});
  if(role==='trap'&&n)return set('晶の鏡',3,17,35,0,0,0,{ward:'reflect',action:'mirror'});
+ if(role==='grappler'&&s&&a.air)return set('金剛返し',10,8,34,26,0,0,{kind:'grab',grabRange:46,dash:6,airClamp:true});
  if(role==='grappler'&&n)return set('鉄鎖旋回',5,21,43,54,3,2.4,{radial:true,repeatEvery:7,growth:.02,spin:true});
  if(role==='phase'&&n)return set('月の引力',24,6,46,52,9,7,{pull:195,angle:-1.32});
  if(role==='morph'&&p.form!=='beast'&&s)return set('追牙',6,13,39,34,9,7.3,{seek:true});
@@ -2028,6 +2029,11 @@ function hitbox(p,a){
 function meteorBox(p,a){let d=a.meteor;if(!d)return null;return {x:p.x+d.x*a.face,y:p.y+d.y,r:d.r}}
 function aerialContact(p,a,o){if(a.quake&&(!o.ground||Math.abs(p.y-o.y)>12))return null;
  let h=hitbox(p,a),sweet=meteorBox(p,a);
+ if(a.kind==='grab'&&!p.legacyArena){
+  if((o.x-p.x)*a.face<0)return null;
+  // Sweep the hand from the chest to its old tip, retaining the outer reach.
+  h.x=clamp(o.x,Math.min(p.x,h.x),Math.max(p.x,h.x))
+ }
  if(sweet&&meteorActive(a)&&o.y-26>=p.y+(a.meteor.recovery?3:a.meteor.front?-15:-3)&&touches(sweet,o)){
   let m={...a,k:a.meteor.precise?a.k*1.24:a.k,meteorHit:true,label:a.label+'・メテオ',flight:a.flight==='bounce'?'bounce':'spike',angle:(a.meteor.front?66:80)*Math.PI/180,angleHigh:Math.PI*.49};
   return {a:m,h:sweet}
@@ -2038,7 +2044,46 @@ function aerialContact(p,a,o){if(a.quake&&(!o.ground||Math.abs(p.y-o.y)>12))retu
  if(a.meteor&&!a.meteor.front&&!a.meteor.recovery)return {a:{...a,label:a.label+'・かすり',dmg:a.dmg*.68,k:a.k*.62,growth:a.growth*.62,flight:'arc',angle:-.52,angleHigh:-.31},h};
  return {a,h}
 }
-function hurtbox(p){let h=(p.f.style==='heavy'?59:p.f.style==='swift'?53:56)*(p.f.size||1),r=(p.f.style==='heavy'?20:p.f.style==='swift'?15:17)*(p.f.size||1);return {x:p.x,top:p.y-h+r,bottom:p.y-r,r}}
+function attackPose(p){
+ const a=p.attack;
+ if(!a||p.legacyArena||p.stun||p.hpBoss)return null;
+ const t=a.t-a.start,u=clamp(t/a.active,0,1);
+ const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+ const fade=1-smooth((t-a.active)/(a.end-a.start-a.active||1));
+ if(a.spin||a.spinDash||a.cyclone||a.vortex||a.specialStyle==='spin'||a.specialStyle==='spiral'){
+  const turns=Math.max(1,Math.round(a.active/9)),coil=smooth(a.t/a.start)*(1-smooth((t+2)/3));
+  return {roll:Math.PI*2*turns*u-.24*coil,duck:.16*Math.sin(Math.PI*u),shift:0}
+ }
+ if(a.kind!=='heavy'&&!(a.kind==='attack'&&!a.air&&['down','dash','side','up'].includes(a.dir)))return null;
+ const heavy=a.kind==='heavy',low=a.dir==='down',up=a.dir==='up';
+ const ready=smooth(a.t/Math.max(1,a.start-3)),strike=smooth((t+3)/4);
+ const draw=ready*(1-strike)*(heavy?1:.42),extend=strike*fade*(heavy||low||a.dir==='dash'?1:.6);
+ const duck=a.air?0:low?.32*ready*fade:a.dir==='dash'?.22*ready*fade:up?.21*draw:.12*draw;
+ return {duck,shift:(up?2:6)*extend-7*draw,draw,extend,heavy}
+}
+function airBrake(m,p){
+ const grab=p.attack;
+ if(grab?.kind==='grab'&&grab.t<grab.start+grab.active&&p.vx*grab.face>0){
+  for(const o of rivals(m,p)){
+   if(!o||!eligible(o)||o.grabImmune||Math.abs(p.y-o.y)>43)continue;
+   const gap=(o.x-p.x)*grab.face;
+   if(gap>=0&&gap<=Math.abs(p.vx))p.vx=0
+  }
+ }
+ const a=p.attack;
+ if(p.ground||p.stun||p.dodge||!a?.air||a.t>=a.start+a.active)return;
+ if(a.airClamp)p.vy=Math.min(0,p.vy);
+ else if(a.defensive){
+  if(a.ward==='reflect')p.vy=Math.min(p.vy,a.t===0?-2.5:a.t<10?0:.43);
+  else if(a.ward==='heal'){
+   if(!a.t&&!p.absorbLiftUsed){p.absorbLiftUsed=true;p.vy=Math.min(p.vy,-5)}
+   else p.vy=Math.min(p.vy,.85)
+  }else p.vy=Math.min(p.vy,a.t<8?0:1.25)
+ }
+}
+function hurtbox(p){let h=(p.f.style==='heavy'?59:p.f.style==='swift'?53:56)*(p.f.size||1),r=(p.f.style==='heavy'?20:p.f.style==='swift'?15:17)*(p.f.size||1);const pose=attackPose(p);
+ if(pose)h=Math.max(2*r,h*(1-pose.duck));
+ return {x:p.x+(pose?pose.shift*p.attack.face*(p.f.size||1):0),top:p.y-h+r,bottom:p.y-r,r}}
 function touches(h,p){let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(h.x-b.x,h.y-py)<=h.r+b.r}
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
@@ -2051,6 +2096,14 @@ function captureInput(p,input){
  }
 
  for(let k of actions)if(input.pulses?.includes(k)||input[k]&&!p.observed[k]){
+  // Score the first fresh press, never a buffered or held input.
+  if(!p.legacyArena&&k==='heavy'&&p.attack?.kind==='heavy'&&p.attack.t<p.attack.start){
+   const a=p.attack;
+   if(!a.triedTiming&&a.start-a.t<=6){
+    a.just=true;a.dmg*=1.2;a.k*=1.12;a.growth*=1.12;a.label+='・一閃'
+   }
+   a.triedTiming=true;continue
+  }
   if(k==='attack'&&!p.legacyArena&&!p.ground&&(p.attack||p.stun||p.dodge||p.landing||p.ledge||p.heldBy!=null||p.hold))continue;
   const q=p.buffer[k]={ttl:k==='attack'&&!p.legacyArena&&!p.ground?1:BUFFER,x:input.dirs?.[k]?.x??input.x,y:input.dirs?.[k]?.y??input.y};
   if(['martial','flameform'].includes(p.f.role)&&['special','attack'].includes(k)&&p.cmdHistory.length){
@@ -2070,8 +2123,8 @@ function releaseGrab(m,holder,escape=false){
  if(v.heldBy===holder.i){v.heldBy=null;v.grabImmune=22;if(escape){v.stun=Math.max(v.stun,8);v.vx=holder.face*4;holder.stun=Math.max(holder.stun,12);holder.vx=-holder.face*3}}
 }
 function startGrab(m,p,o,a,point){
- if(!eligible(o)||o.heldBy!==null||o.hold||o.grabImmune||p.hold||p.heldBy!==null||p.dead||!p.ground||Math.abs(p.y-o.y)>43||(o.x-p.x)*a.face<0)return false;
- p.hold={target:o.i,age:0,finish:a.finish,reach:Math.abs(p.x-o.x),time:Math.round(clamp((p.f.role==='grappler'?61:52)+o.damage*.26,52,110)),lastDir:throwDirection(p.observed.x,p.observed.y,p.face),pummel:0,phase:'hold',throwDir:null,throwT:0};
+ if(!eligible(o)||o.heldBy!==null||o.hold||o.grabImmune||p.hold||p.heldBy!==null||p.dead||(!p.ground&&!a.airClamp)||Math.abs(p.y-o.y)>43||(o.x-p.x)*a.face<0)return false;
+ p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),time:Math.round(clamp((p.f.role==='grappler'?61:52)+o.damage*.26,52,110)),lastDir:throwDirection(p.observed.x,p.observed.y,p.face),pummel:0,phase:'hold',throwDir:null,throwT:0};
  p.attack=null;p.vx=p.vy=0;p.face=a.face;o.heldBy=p.i;o.attack=null;o.launch=null;o.guard=false;o.guardAge=0;o.stun=0;o.dodge=0;o.vx=o.vy=0;o.ledge=null;o.jumpCut=0;o.buffer={};
  p.powerGroundStreak=0;p.powerGroundFrame=-999;gainPower(m,p,26);m.freeze=Math.max(m.freeze,3);burst(m,point.x,point.y,'#fff0a5',8);tone(180,.08,'triangle',.035);notify(m,a.finish?.label||'GRAB!');return true
 }
@@ -2083,7 +2136,7 @@ function throwGrab(m,p,h){
 }
 function updateGrabs(m,inputs){
  for(const p of m.players){let h=p.hold;if(!h)continue;let v=m.players[h.target],input=inputs[p.i],vi=inputs[v.i];
-  if(p.dead||v.dead||v.heldBy!==p.i||!p.ground){releaseGrab(m,p,true);continue}
+  if(p.dead||v.dead||v.heldBy!==p.i||(!p.ground&&!h.airClamp)){releaseGrab(m,p,true);continue}
   h.age++;p.vx=p.vy=0;v.x=p.x+p.face*36;v.y=p.y-4;v.face=-p.face;v.vx=v.vy=0;v.ground=false;v.groundOn=null;
   if(h.finish){autoThrow(m,p,v,h);continue}
   if(h.phase==='throw'){if(++h.throwT>=9)throwGrab(m,p,h);else if(h.throwDir==='up')v.y-=h.throwT*2;else if(h.throwDir==='back')v.x=p.x+p.face*(36-h.throwT*7);else if(h.throwDir==='down')v.y=p.y-4+Math.min(5,h.throwT);continue}
@@ -2175,7 +2228,7 @@ function applyHit(m,att,def,a,point){
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function respawn(m,p){p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.lives=0;p.attack=null;notify(m,'B人形 離脱');return}modeTitles.outFeat(m,p);if(p.twin){p.twin.dead=9999;p.twin.lives=0;p.twin.attack=null;}m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;p.launch=null;if(m.launchTrace?.target===p.i)m.launchTrace.done=true;
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  if(m.rule){
@@ -2372,6 +2425,13 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  if(p.f.role==='chain'&&p.attack?.chain&&p.attack.confirmed&&p.attack.t>=p.attack.start+p.attack.active&&p.buffer.special&&!p.stun&&!p.ground){
   const q=p.buffer.special,d=direction(q.x,q.y);if(d==='up'&&p.recoveryUses<2||d==='side'&&p.airSideUses<2)p.attack=null;
  }
+ // Only a fresh neutral reflector can interrupt its own aerial recovery.
+ if(!p.ground&&!p.stun&&!p.dodge&&p.attack?.air&&p.attack.ward==='reflect'&&p.attack.t>=p.attack.start+p.attack.active&&pressed('special')){
+  const q=p.buffer.special;
+  if(!q.command&&direction(q.x,q.y)==='neutral'){
+   consume('special');p.attack=move(p,'special','neutral',p.face);arenaStart(m,p,p.attack)
+  }
+ }
  if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){
   if(x&&p.ground)p.face=sign(x);
@@ -2407,7 +2467,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
   let mul=p.attack?(p.attack.kind==='special'?.32:.38):1;
   let speed=(p.ground?p.f.speed:p.f.air)*(p.phase==='anchor'?.75:1)*mul,acc=(p.ground?p.f.acc:p.f.airAcc)*mul;if(powered(p)){speed*=1.2;acc*=1.2}
   if(p.ground){if(x){if(Math.abs(p.vx)<speed||Math.sign(p.vx)!==Math.sign(x))p.vx=clamp(p.vx+x*acc,-speed,speed)}else p.vx*=.73}
-  else if(p.attack?.kind==='special'){if(x){if(Math.abs(p.vx)<speed||Math.sign(p.vx)!==Math.sign(x))p.vx=clamp(p.vx+x*acc,-speed,speed)}else p.vx*=.985;}
+  else if(p.attack?.airClamp){p.vx*=.985}else if(p.attack?.kind==='special'){if(x){if(Math.abs(p.vx)<speed||Math.sign(p.vx)!==Math.sign(x))p.vx=clamp(p.vx+x*acc,-speed,speed)}else p.vx*=.985;}
   else if(x){let target=speed*x,delta=target-p.vx,brake=Math.sign(p.vx)!==Math.sign(x)||Math.abs(p.vx)>Math.abs(target);let rate=acc*(brake?1.65:1.12);p.vx+=clamp(delta,-rate,rate)}
   else{let drag=p.attack?.kind==='attack'?.89:p.f.style==='swift'?.82:p.f.style==='heavy'?.86:.84;p.vx*=drag;if(Math.abs(p.vx)<.08)p.vx=0}
  }else p.vx*=p.guard?.57:(p.launch?(p.ground&&p.launch.sliding?.80:p.launch.drag):.985);
@@ -2438,7 +2498,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
   const [g,terminal]=airProfile(p);gravity*=g;maxFall*=terminal
  }if(L?.bounce&&!L.bounced)maxFall=Math.max(maxFall,36);else if(L&&p.vy>maxFall)maxFall=Math.max(maxFall,p.vy*.98);
  p.vy=Math.min(p.vy+gravity+(y>.4&&!p.attack&&!p.stun&&p.vy>0?.43:0),maxFall)}
- if(!p.legacyArena)rideStep(m,p,input);
+ if(!p.legacyArena){rideStep(m,p,input);airBrake(m,p)}
  let prevX=p.x,prevY=p.y,wasGround=p.ground,standingOn=p.groundOn;p.x+=p.vx;p.y+=p.vy;
  if(!p.legacyArena&&p.f.role==='cat'){
   const groundedWarp=p.attack?.warp&&!p.attack.air;
@@ -2455,7 +2515,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
    burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
    if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});break;
   }
-  p.y=pl.y;p.vy=0;p.hover=0;p.arc=null;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:p.legacyArena?5:3;p.attack=null}p.ground=true;p.groundOn=pl;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;break}}}
+  p.y=pl.y;p.vy=0;p.hover=0;p.arc=null;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:p.legacyArena?5:3;p.attack=null}p.ground=true;p.groundOn=pl;p.absorbLiftUsed=false;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;break}}}
  if(!wasGround&&p.ground&&p.attack?.hip&&!p.attack.landed){
   Object.assign(p.attack,{landed:true,radial:true,dropSlam:false,start:0,t:0,active:5,end:25,r:72,angle:-1.05,flight:'lift',dmg:12,k:9,hit:new Set()});burst(m,p.x,p.y,'#ffc480',25)
  }
@@ -3084,9 +3144,31 @@ function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){
  if(p.hold){ax=35+(p.hold.pummel>8?6:0);ay=p.hold.throwDir==='up'?-58:-34}
  if(p.throwAnim){ax=p.throwAnim.dir==='back'?-39:39;ay=p.throwAnim.dir==='up'?-62:p.throwAnim.dir==='down'?5:-34}
  if(a?.action&&a.dir==='down'){ax=15;ay=-39;down=false}
+ const motionPose=pose?attackPose(p):null;
+ let swing=0;
+ if(motionPose?.heavy){
+  const {draw,extend}=motionPose,up=a.dir==='up',low=a.dir==='down';
+  ax=22-39*draw+(up?-14:low?12:25)*extend;
+  ay=-31+(up?18:-32)*draw+(up?-41:low?27:-5)*extend;
+  swing=(up?2.5:low?-3.6:-2.35)*draw;
+  if(low&&!a.air)swing-=1.31*extend;
+  walk-=5*(draw+extend)
+ }else if(motionPose&&a.dir==='down'){
+  ax=20+22*motionPose.extend;ay=-31+19*motionPose.extend;swing=-1.38*motionPose.extend
+ }else if(motionPose?.roll!=null){
+  spread=true;ax=38;ay=-36
+ }else if(p.hold?.finish?.style==='wheel'){
+  const angle=Math.PI*p.hold.age/p.hold.finish.frames;
+  ax=39*Math.cos(angle);ay=-34-44*Math.sin(angle)
+ }
  const active=!!a||!!p.hold||!!p.throwAnim,grab=a?.kind==='grab'||p.hold;
  const lean=p.heldBy!=null?-.25:p.throwAnim?(p.throwAnim.dir==='back'?-.3:.3):p.stun?-.27:moving?.1:0;
- c.save();c.translate(x,y+bob-1);c.scale((face||1)*scale,scale);c.rotate(lean);if(spread)c.rotate(Math.sin(a.t*.4)*.13);if(p.hitFlash)c.globalAlpha*=.86;
+ c.save();c.translate(x,y+bob-1);c.scale((face||1)*scale,scale);if(motionPose){
+  const {shift,duck,roll}=motionPose;
+  // Shear around planted feet. Rolls pivot through the torso.
+  c.transform(1,0,-shift/40,1-duck,0,0);
+  if(roll!=null){c.translate(0,-38);c.rotate(roll);c.translate(0,38)}
+ }else c.rotate(lean);if(spread&&!motionPose)c.rotate(Math.sin(a.t*.4)*.13);if(p.hitFlash)c.globalAlpha*=.86;
  const S=(d,col,st=edge,w=2.2)=>ink(c,d,col,st,w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,col,st,th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,col,w);
  const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g};
  const metal=G(-75,-5,'#d6d3c3','#8f99a3','#454d61','#93999b','#333846'),bone=G(-82,-40,'#e8e2d4','#bbb9b1','#737e8d'),gold=G(-80,-15,'#e8cea0','#a68c5c','#53443c','#9c8159');
@@ -3101,7 +3183,7 @@ function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){
  const eyes=(x1,y1,x2,y2,col,w=4)=>{if(p.stun){D(x1-3,y1,x1+3,y1,col,1.4);D(x2-3,y2,x2+3,y2,col,1.4)}else{S([['M',x1-w,y1-2],['L',x1+w,y1],['L',x1+w*.1,y1+3],['Z']],col,null);S([['M',x2-w,y2],['L',x2+w,y2-2],['L',x2-w*.1,y2+3],['Z']],col,null)}};
  const sword=(hx,hy,angle,sz=1,col='#d7ddd9')=>{c.save();c.translate(hx,hy);c.rotate(angle);c.scale(sz,sz);D(-9,0,7,0,'#40383b',6);S([['M',5,-7],['L',10,-4],['L',10,4],['L',5,7],['L',3,0],['Z']],gold);S([['M',10,-4],['L',39,-2.7],['L',48,0],['L',38,3],['L',10,4],['Z']],col,edge,1.4);D(12,0,43,0,'#777f87',1);c.restore()};
  const staff=(hx,hy,angle,light='#dfc681')=>{c.save();c.translate(hx,hy);c.rotate(angle);D(-13,0,28,0,edge,6);D(-13,0,28,0,'#8d7662',3);S([['M',23,-7],['L',32,-11],['L',38,0],['L',32,11],['L',23,7],['Z']],gold);gem(31,0,7,light);c.restore()};
- const aim=back?Math.PI:a?.dir==='up'?-Math.PI/2:a?.dir==='down'?Math.PI/2:.03;
+ const aim=swing+(back?Math.PI:a?.dir==='up'?-Math.PI/2:a?.dir==='down'?Math.PI/2:.03);
  if(f.arenaNew){
   const species=f.role,fur=G(-83,0,f.color,f.dark,'#222a32'),light=G(-84,-35,'#ebdeca',f.color,f.dark),t=f.dark,eye='#f2d9a1';
   const ellipse=(x,y,w,h,col,st=edge,th=2)=>E(x,y,w,h,col,st,th);
@@ -3667,7 +3749,9 @@ function draw(m,c,steady=false){
  if(b.style==='field'){for(let j=0;j<4;j++)circle(c,b.x+Math.sin(b.life*.3+j)*12,b.y-10-j*12,19-j*2,col+'70');continue}if(b.style==='bomb'){circle(c,b.x,b.y,r,'#283144',col,2);circle(c,b.x+3,b.y-4,3,b.life%10<5?'#ffb060':'#fff');continue}if(b.style==='disc'||b.style==='return'){c.save();c.translate(b.x,b.y);c.rotate(b.life*.5);for(let j=0;j<4;j++){c.rotate(Math.PI/2);path(c,[[0,0],[5,-11],[0,-18],[-5,-8]],col)}c.restore();continue}if(b.style==='ember')col='#ff8747';if(b.style==='ray'){line(c,b.x-b.vx*2,b.y,b.x,b.y,col,5);continue}circle(c,b.x,b.y,r+5,col+'55');line(c,b.x-b.vx*2,b.y-(b.vy||0)*2,b.x,b.y,col,Math.max(3,r*.6));circle(c,b.x,b.y,Math.max(4,r*.65),'#edffff')}
  if(gameUI.prefs.Particles)for(let p of m.particles){c.globalAlpha=clamp(p.life/15,0,1);c.fillStyle=p.color;c.fillRect(p.x,p.y,p.size,p.size)}c.globalAlpha=1;
  if(m.s.mode==='training'&&m.training.trajectory&&m.launchTrace){let t=m.launchTrace,pts=t.points;for(let i=1;i<pts.length;i++)line(c,pts[i-1].x,pts[i-1].y,pts[i].x,pts[i].y,'#f0de8b99',2);for(let i=0;i<pts.length;i+=3)circle(c,pts[i].x,pts[i].y,2.5,'#fff0a5');for(let v of pts)if(v.bounce)circle(c,v.x,v.y,7,null,'#fff0a5',2);if(pts.length){let v=pts[0];circle(c,v.x,v.y,5,null,'#fff0a5',2);c.fillStyle='#fff0a5';c.font='bold 12px system-ui';c.textAlign='center';c.fillText(FLIGHT[t.profile].name,v.x,v.y-12)}}
- if(m.s.mode==='training'&&m.training.hitboxes){for(const p of m.players){if(p.dead)continue;let b=hurtbox(p);round(c,b.x-b.r,b.top-b.r,b.r*2,b.bottom-b.top+b.r*2,b.r,'#41ff4430','#74ff8c');if(p.attack){let h=hitbox(p,p.attack);let active=p.attack.t>=p.attack.start&&p.attack.t<p.attack.start+p.attack.active;if(h.r)circle(c,h.x,h.y,h.r,active?'#ff446540':'#ffe19915',active?'#ff5577':'#ffe199',2);let sweet=meteorBox(p,p.attack);if(sweet&&active&&meteorActive(p.attack))circle(c,sweet.x,sweet.y,sweet.r,'#ff9b4860','#ffba6d',2);c.font='bold 12px monospace';c.fillStyle='#fff';c.textAlign='center';c.fillText(p.attack.kind+' '+p.attack.t+'/'+p.attack.end,p.x,p.y-110)}}}
+ if(m.s.mode==='training'&&m.training.hitboxes){for(const p of m.players){if(p.dead)continue;let b=hurtbox(p);round(c,b.x-b.r,b.top-b.r,b.r*2,b.bottom-b.top+b.r*2,b.r,'#41ff4430','#74ff8c');if(p.attack){let h=hitbox(p,p.attack);let active=p.attack.t>=p.attack.start&&p.attack.t<p.attack.start+p.attack.active;if(p.attack.kind==='grab'&&!p.legacyArena){
+  round(c,Math.min(p.x,h.x)-h.r,h.y-h.r,Math.abs(p.x-h.x)+2*h.r,2*h.r,h.r,active?'#ff446540':'#ffe19915',active?'#ff5577':'#ffe199')
+ }else if(h.r)circle(c,h.x,h.y,h.r,active?'#ff446540':'#ffe19915',active?'#ff5577':'#ffe199',2);let sweet=meteorBox(p,p.attack);if(sweet&&active&&meteorActive(p.attack))circle(c,sweet.x,sweet.y,sweet.r,'#ff9b4860','#ffba6d',2);c.font='bold 12px monospace';c.fillStyle='#fff';c.textAlign='center';c.fillText(p.attack.kind+' '+p.attack.t+'/'+p.attack.end,p.x,p.y-110)}}}
  c.restore();
  if(m.course?.targets){
   const co=m.course,x=W-175,y=18,w=157,h=88;c.save();round(c,x,y,w,h,5,'#101521e8','#897358');
@@ -3693,7 +3777,7 @@ function draw(m,c,steady=false){
  for(let p of m.players){if(p.combo>1&&m.frame-p.lastHit<55){c.font='italic 900 17px system-ui';c.textAlign=p.i?'right':'left';c.fillStyle='#ffffff';c.fillText(p.combo+' HIT',p.i?W-26:26,35)}}
 }
 function cover(){let c=$('cover').getContext('2d');c.save();c.scale(660/W,500/H);backdrop(c,STAGES[0],0);let pl={x:140,y:461,w:720,main:true};platform(c,pl,STAGES[0]);c.globalAlpha=.13;path(c,[[960,0],[960,540],[410,540],[650,0]],'#c9fbff');c.globalAlpha=1;let a={attack:{kind:'heavy',dir:'side',start:0,t:6},f:FIGHTERS[0],face:1};let b={attack:{kind:'attack',dir:'up',start:0,t:6},f:FIGHTERS[2],face:-1};avatar(c,a,285,464,2.85,1);avatar(c,b,705,430,3.15,-1);c.save();c.strokeStyle='#e7ff93';c.lineWidth=16;c.beginPath();c.arc(470,352,99,-1.2,.8);c.stroke();c.restore();for(let i=0;i<18;i++){let x=470+(i*47%180)-90,y=350+(i*73%140)-70;line(c,x,y,x+9,y-9,'#ffe0a9',3)}c.restore()}
-const arenaTips={"rush":"横必殺「疾風三連」から必殺をあと2回。追加入力の上で打ち上げ、下で叩き落とし、横で撃墜。上必殺は1〜5F無敵。 下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","ranged":"通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。","power":"通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。 横必殺は突進の出始めが強力。ガード成功後24F以内にガードを離して下必殺で盾返し。通常の下必殺はゲージ充填。","trap":"通常必殺で飛び道具を反射（3〜26F、失敗後30F硬直）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は2Fで結晶足場を展開。最大3回、1.5秒で1回分回復。すぐにジャンプして追撃できる。 2基同時に起爆すると間を光線が貫く。","grappler":"通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。地上横必殺は相手を頭上で回し、背後へ投げる「金剛返し」（15％）。","phase":"通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。","morph":"通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。","wing":"通常必殺は往復するブーメラン。横必殺は引き込み多段斬り。下必殺は下へ叩きつけ、自分は着地まで一度浮き上がる。空中ジャンプ7回。","resonance":"通常必殺の共鳴核が命中すると音符を1つ獲得。横必殺で全消費し、音符ごとに追撃が1回増える。最大3つ。被ダメージで吹っ飛ばしも増加。 下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","martial":"通常必殺を長押しして掌底。最大溜めで放すと出始め6F無敵。右向きで ↓↘→＋必殺は気弾、→↓↘＋必殺は無敵付きの昇り拳。簡易入力は↓→＋必殺で気弾、→↓＋必殺で昇り拳、←↓→＋必殺で灼熱弾。→↓＋弱で精密拳。左向きは左右反転。 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。 下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","glider":"通常必殺を長押しで弓を引く。上下で狙い、離して射る。長く引くほど高速・高威力。ジャンプ長押しで滑空。斜め下で加速して上に引くと上昇。離すと解除。着地まで合計2秒。下必殺「旋風四連」は周囲を巻き込んで打ち上げる。 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。","trickdog":"通常必殺で影分身を残す。3秒間、分身がその場から通常攻撃を少し遅れて再現。横必殺は帰還輪、下必殺は影抜け。発動5Fから14F無敵で前に滑り、攻撃をすり抜けて背後を取る。攻撃判定なし、再使用2.5秒。","blood":"通常必殺の構え中（4〜29F、失敗後36F硬直）に攻撃を受けると、ダメージを半減して次の一撃を最大2倍に。つかみには無効。攻撃時の自傷に注意。 横必殺を当てると7％回復。","threshold":"通常必殺で正面を吸い込み、地上で近づいた相手を捕獲。捕獲後は自動で正面へ低く吐き出す（12％）。空中は吸引のみ。100%以上で下必殺が覚醒。 下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","bear":"通常必殺はヒップドロップ。地上横必殺は抱えて叩きつけ、床で跳ね返す（18％）。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。","cat":"横必殺で前方に瞬間移動して斬る。地上では足場の端で止まり、空中では崖外へも転移できる（着地まで1回）。近くの相手には背後から斬りかかる。下必殺の短押しは影抜け。5Fから14F無敵で前に滑り、攻撃を回避する（再使用2.5秒）。必殺を0.3秒押し続けると「影替え」で最も遠い敵と位置交換（再使用8秒）。味方・無敵中・つかみ中の相手・巨大ボスは対象外。","demon":"通常必殺で敵の飛び道具を吸収（受付24F、失敗後30F硬直）し、威力に応じて最大12%回復。横必殺は地を這う火、下必殺は急降下。空中ジャンプ4回。 横・下必殺で炎上させる。ガードを続けると消火。","automaton":"下必殺でゼンマイを巻く。3巻きで装甲が金色に変わり、移動・ジャンプ・攻撃が1.2倍。横必殺で全段消費し、巻き込み連撃から大きく吹き飛ばす。3巻きなら突進の開始から2.5秒以内に下必殺で元の位置へ戻れる。通常必殺は戻る歯車。","anteater":"通常必殺は手前から奥へ3か所を順に突き上げる「蟻塚崩し」。地上横必殺は舌で絡め取り、自動で真上へ投げる（10％）。空中横必殺は舌先で突く。","goblin":"通常必殺の跳ねる爆弾は再入力で起爆。下必殺で時限爆弾を貼り付け、2.5秒後に上へ爆破。横必殺の棍棒で即座に横へ爆破。貼られた側は反撃するたびに威力を削り、3ヒットで解除。","relay":"下必殺を短く押すと順に交代。長押し中に上で霧灯（浮遊）、左で錆筒（射撃）、右で疾輪（回転）を選び、離して交代。交代直後は再使用待ち。","duet":"下必殺で灯霊を分離・合流。横必殺で灯霊を前に送り、長押しで自分も接近。分離中は灯霊が通常攻撃を追撃し、通常必殺を放つ。","chain":"上必殺は空中で2回。横必殺を当てると横・上必殺へ連携。下必殺で急降下し、命中で跳ね返って上必殺が再使用可能。","flameform":"下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・昇拳・灼熱弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。","limitblade":"攻撃を当てる、攻撃を受ける、下必殺で臨界を蓄積。満タン中は移動・ジャンプ・与ダメージが1.2倍。下必殺で全消費し、周囲を吹き飛ばす「月蝕」を放つ。","relic":"遺物は6個。使い切ると10秒後に全回復。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。","harvest":"地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場を作る。相手の横移動を阻むブロックは4秒間残る。","parrot":"横必殺の雷羽で相手を23Fしびれさせる。空中下必殺で3〜20Fに敵弾を受けると、左右入力方向へ跳び、弾を逆方向へ弾く。失敗後は30F硬直。空中ジャンプ6回。","tiger":"横必殺の突進中、逆方向を入力すると一度だけ反転。足元の火花が青、橙、桃の順に強くなる。下必殺は向かい合う敵をひるませる。背を向ければ硬直を軽減。","sloth":"横必殺は蔓を伸ばして引き寄せる。地上で下必殺を出すと冬眠し最大12％回復。眠っている間は無防備。","weasel":"横必殺は上下にうねる突進。逆方向へ一度だけ反転可能。下必殺で印を置き、3秒以内に再入力すると元の位置に戻る。アスレチックでは帰還不可。","mouse":"横必殺で木の実を当て、4秒以内につなぐと3個目で破裂。下必殺で周囲を28F感電させる。通常必殺は木の実爆弾。"};
+const arenaTips={"rush":"横必殺「疾風三連」から必殺をあと2回。追加入力の上で打ち上げ、下で叩き落とし、横で撃墜。上必殺は1〜5F無敵。 空中では一瞬落下を止める。下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","ranged":"通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。","power":"通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。 横必殺は突進の出始めが強力。ガード成功後24F以内にガードを離して下必殺で盾返し。通常の下必殺はゲージ充填。","trap":"通常必殺で飛び道具を反射（3〜26F、失敗後30F硬直）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は2Fで結晶足場を展開。最大3回、1.5秒で1回分回復。すぐにジャンプして追撃できる。 空中では小さく浮き、反射終了後に通常必殺で再浮上。2基同時に起爆すると間を光線が貫く。","grappler":"通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。空中横必殺は掴み判定が終わるか投げるまで落下停止。地上・空中とも相手を頭上で回し、背後へ投げる「金剛返し」（15％）。","phase":"通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。","morph":"通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。","wing":"通常必殺は往復するブーメラン。横必殺は引き込み多段斬り。下必殺は下へ叩きつけ、自分は着地まで一度浮き上がる。空中ジャンプ7回。","resonance":"通常必殺の共鳴核が命中すると音符を1つ獲得。横必殺で全消費し、音符ごとに追撃が1回増える。最大3つ。被ダメージで吹っ飛ばしも増加。 空中では一瞬落下を止める。下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","martial":"通常必殺を長押しして掌底。最大溜めで放すと出始め6F無敵。右向きで ↓↘→＋必殺は気弾、→↓↘＋必殺は無敵付きの昇り拳。簡易入力は↓→＋必殺で気弾、→↓＋必殺で昇り拳、←↓→＋必殺で灼熱弾。→↓＋弱で精密拳。左向きは左右反転。 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。 空中では一瞬落下を止める。下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","glider":"通常必殺を長押しで弓を引く。上下で狙い、離して射る。長く引くほど高速・高威力。ジャンプ長押しで滑空。斜め下で加速して上に引くと上昇。離すと解除。着地まで合計2秒。下必殺「旋風四連」は周囲を巻き込んで打ち上げる。 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。","trickdog":"通常必殺で影分身を残す。3秒間、分身がその場から通常攻撃を少し遅れて再現。横必殺は帰還輪、下必殺は影抜け。発動5Fから14F無敵で前に滑り、攻撃をすり抜けて背後を取る。攻撃判定なし、再使用2.5秒。","blood":"通常必殺の構え中（4〜29F、失敗後36F硬直）に攻撃を受けると、ダメージを半減して次の一撃を最大2倍に。つかみには無効。攻撃時の自傷に注意。 横必殺を当てると7％回復。","threshold":"通常必殺で正面を吸い込み、地上で近づいた相手を捕獲。捕獲後は自動で正面へ低く吐き出す（12％）。空中は吸引のみ。100%以上で下必殺が覚醒。 空中では一瞬落下を止める。下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。","bear":"通常必殺はヒップドロップ。地上横必殺は抱えて叩きつけ、床で跳ね返す（18％）。地上下必殺の地割れは同じ高さに立つ相手を打ち上げる。ジャンプで回避可能。","cat":"横必殺で前方に瞬間移動して斬る。地上では足場の端で止まり、空中では崖外へも転移できる（着地まで1回）。近くの相手には背後から斬りかかる。下必殺の短押しは影抜け。5Fから14F無敵で前に滑り、攻撃を回避する（再使用2.5秒）。必殺を0.3秒押し続けると「影替え」で最も遠い敵と位置交換（再使用8秒）。味方・無敵中・つかみ中の相手・巨大ボスは対象外。","demon":"通常必殺で敵の飛び道具を吸収（受付24F、失敗後30F硬直）し、威力に応じて最大12%回復。横必殺は地を這う火、下必殺は急降下。空中ジャンプ4回。 空中では着地まで初回だけ浮き上がり、以降はゆっくり落下。横・下必殺で炎上させる。ガードを続けると消火。","automaton":"下必殺でゼンマイを巻く。3巻きで装甲が金色に変わり、移動・ジャンプ・攻撃が1.2倍。横必殺で全段消費し、巻き込み連撃から大きく吹き飛ばす。3巻きなら突進の開始から2.5秒以内に下必殺で元の位置へ戻れる。通常必殺は戻る歯車。","anteater":"通常必殺は手前から奥へ3か所を順に突き上げる「蟻塚崩し」。地上横必殺は舌で絡め取り、自動で真上へ投げる（10％）。空中横必殺は舌先で突く。","goblin":"通常必殺の跳ねる爆弾は再入力で起爆。下必殺で時限爆弾を貼り付け、2.5秒後に上へ爆破。横必殺の棍棒で即座に横へ爆破。貼られた側は反撃するたびに威力を削り、3ヒットで解除。","relay":"下必殺を短く押すと順に交代。長押し中に上で霧灯（浮遊）、左で錆筒（射撃）、右で疾輪（回転）を選び、離して交代。交代直後は再使用待ち。","duet":"下必殺で灯霊を分離・合流。横必殺で灯霊を前に送り、長押しで自分も接近。分離中は灯霊が通常攻撃を追撃し、通常必殺を放つ。","chain":"上必殺は空中で2回。横必殺を当てると横・上必殺へ連携。下必殺で急降下し、命中で跳ね返って上必殺が再使用可能。","flameform":"下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・昇拳・灼熱弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。","limitblade":"攻撃を当てる、攻撃を受ける、下必殺で臨界を蓄積。満タン中は移動・ジャンプ・与ダメージが1.2倍。下必殺で全消費し、周囲を吹き飛ばす「月蝕」を放つ。","relic":"遺物は6個。使い切ると10秒後に全回復。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。","harvest":"地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場を作る。相手の横移動を阻むブロックは4秒間残る。","parrot":"横必殺の雷羽で相手を23Fしびれさせる。空中下必殺で3〜20Fに敵弾を受けると、左右入力方向へ跳び、弾を逆方向へ弾く。失敗後は30F硬直。空中ジャンプ6回。","tiger":"横必殺の突進中、逆方向を入力すると一度だけ反転。足元の火花が青、橙、桃の順に強くなる。下必殺は向かい合う敵をひるませる。背を向ければ硬直を軽減。","sloth":"横必殺は蔓を伸ばして引き寄せる。地上で下必殺を出すと冬眠し最大12％回復。眠っている間は無防備。","weasel":"横必殺は上下にうねる突進。逆方向へ一度だけ反転可能。下必殺で印を置き、3秒以内に再入力すると元の位置に戻る。アスレチックでは帰還不可。","mouse":"横必殺で木の実を当て、4秒以内につなぐと3個目で破裂。下必殺で周囲を28F感電させる。通常必殺は木の実爆弾。"};
  for(const f of FIGHTERS)if(arenaTips[f.role])f.desc=arenaTips[f.role];
  function arenaMeter(p){
    if(p.relicTimer)return ['回復 '+Math.ceil(p.relicTimer/60)+'秒',(600-p.relicTimer)/6];
@@ -3860,6 +3944,20 @@ function arenaFX(c,p,m){
    if(p.attack?.mark!=null&&m.players[p.attack.mark]){
     const q=m.players[p.attack.mark];circle(c,q.x,q.y-28,38,'#cf7aff22','#ecd3ff',2);line(c,p.x,p.y-25,q.x,q.y-28,'#d6a6ff9b',1)
    }moonFX(c,p,m);
+ if(p.attack?.kind==='heavy'){
+  const a=p.attack,left=a.start-a.t;
+  if(a.just&&left>=-7){
+   c.save();c.translate(p.x,p.y-37);c.globalAlpha=Math.min(1,(left+8)/5);
+   for(let i=0;i<8;i++){
+    c.rotate(Math.PI/4);const r=37+(6-left)*1.35;
+    path(c,[[r,-3],[r+12+(i%2)*9,0],[r,3]],'#ffe6a0')
+   }
+   c.font='bold 15px serif';c.textAlign='center';c.fillStyle='#fff2bf';
+   c.strokeStyle='#371a0b';c.lineWidth=3;c.strokeText('一閃',0,-66);c.fillText('一閃',0,-66);c.restore()
+  }else if(!a.triedTiming&&left>0){
+   circle(c,p.x,p.y-37,33+left*1.5,null,left<=6?'#ffdc83':'#ffedbd77',left<=6?3:1)
+  }
+ }
  if(p.anchorClock||p.wind===3||p.attack?.wind!=null){
   c.save();
   const q=p.anchorClock,spin=p.attack?.wind!=null;

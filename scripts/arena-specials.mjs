@@ -1,3 +1,4 @@
+import {motion} from './arena-motion.mjs';
 import {installCPU} from './cpu.mjs';
 function autoThrow(m,p,v,h){
  const a=h.finish,u=Math.min(1,h.age/a.frames),arc=Math.sin(Math.PI*u);
@@ -306,7 +307,7 @@ const tips={
  ranged:'通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。',
  power:'通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。',
  trap:'通常必殺で飛び道具を反射（3〜26F、失敗後30F硬直）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は2Fで結晶足場を展開。最大3回、1.5秒で1回分回復。すぐにジャンプして追撃できる。',
- grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。地上横必殺は相手を頭上で回し、背後へ投げる「金剛返し」（15％）。',
+ grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。空中横必殺は掴み判定が終わるか投げるまで落下停止。地上・空中とも相手を頭上で回し、背後へ投げる「金剛返し」（15％）。',
  phase:'通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。',
  morph:'通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。',
  wing:'通常必殺のブーメランは貫通し、行きと帰りで各1回ヒット。横必殺は回転攻撃。空中ジャンプ7回。',
@@ -326,7 +327,7 @@ const tips={
 Object.assign(tips,{
  relay:'下必殺を短く押すと順に交代。長押し中に上で霧灯（浮遊）、左で錆筒（射撃）、右で疾輪（回転）を選び、離して交代。交代直後は再使用待ち。',
  power:tips.power+' 横必殺は突進の出始めが強力。ガード成功後24F以内にガードを離して下必殺で盾返し。通常の下必殺はゲージ充填。',
- trap:tips.trap+' 2基同時に起爆すると間を光線が貫く。',
+ trap:tips.trap+' 空中では小さく浮き、反射終了後に通常必殺で再浮上。2基同時に起爆すると間を光線が貫く。',
  wing:'通常必殺は往復するブーメラン。横必殺は引き込み多段斬り。下必殺は下へ叩きつけ、自分は着地まで一度浮き上がる。空中ジャンプ7回。',
  duet:'下必殺で灯霊を分離・合流。横必殺で灯霊を前に送り、長押しで自分も接近。分離中は灯霊が通常攻撃を追撃し、通常必殺を放つ。',
  chain:'上必殺は空中で2回。横必殺を当てると横・上必殺へ連携。下必殺で急降下し、命中で跳ね返って上必殺が再使用可能。',
@@ -344,7 +345,7 @@ Object.assign(tips,{
  weasel:'横必殺は上下にうねる突進。逆方向へ一度だけ反転可能。下必殺で印を置き、3秒以内に再入力すると元の位置に戻る。アスレチックでは帰還不可。',
  mouse:'横必殺で木の実を当て、4秒以内につなぐと3個目で破裂。下必殺で周囲を28F感電させる。通常必殺は木の実爆弾。',
  goblin:'通常必殺の跳ねる爆弾は再入力で起爆。下必殺で時限爆弾を貼り付け、2.5秒後に上へ爆破。横必殺の棍棒で即座に横へ爆破。貼られた側は反撃するたびに威力を削り、3ヒットで解除。',
- demon:tips.demon+' 横・下必殺で炎上させる。ガードを続けると消火。'
+ demon:tips.demon+' 空中では着地まで初回だけ浮き上がり、以降はゆっくり落下。横・下必殺で炎上させる。ガードを続けると消火。'
 });
 function arenaMove(p,a,command){
  const role=p.f.role,d=a.dir,n=d==='neutral',s=d==='side',u=d==='up';
@@ -361,6 +362,7 @@ function arenaMove(p,a,command){
  if(role==='ranged'&&n&&a.projectile)Object.assign(a,{label:'通常必殺・炸裂火球',blast:53,boltLife:45});
  if(role==='power'&&n)return set('城門割り',12,6,39,53,11,8,{holdMax:60,armor:true});
  if(role==='trap'&&n)return set('晶の鏡',3,17,35,0,0,0,{ward:'reflect',action:'mirror'});
+ if(role==='grappler'&&s&&a.air)return set('金剛返し',10,8,34,26,0,0,{kind:'grab',grabRange:46,dash:6,airClamp:true});
  if(role==='grappler'&&n)return set('鉄鎖旋回',5,21,43,54,3,2.4,{radial:true,repeatEvery:7,growth:.02,spin:true});
  if(role==='phase'&&n)return set('月の引力',24,6,46,52,9,7,{pull:195,angle:-1.32});
  if(role==='morph'&&p.form!=='beast'&&s)return set('追牙',6,13,39,34,9,7.3,{seek:true});
@@ -497,6 +499,20 @@ function arenaEcho(m,p,hits){
  if(eligible(o)&&touches(h,o))hits.push({p,o,h,a:{kind:'special',remote:true,face:q.face,dir:q.dir,label:'影の追撃',dmg:5,k:4,growth:.045,angle:-.62}})
 }
 function arenaFX(c,p,m){
+ if(p.attack?.kind==='heavy'){
+  const a=p.attack,left=a.start-a.t;
+  if(a.just&&left>=-7){
+   c.save();c.translate(p.x,p.y-37);c.globalAlpha=Math.min(1,(left+8)/5);
+   for(let i=0;i<8;i++){
+    c.rotate(Math.PI/4);const r=37+(6-left)*1.35;
+    path(c,[[r,-3],[r+12+(i%2)*9,0],[r,3]],'#ffe6a0')
+   }
+   c.font='bold 15px serif';c.textAlign='center';c.fillStyle='#fff2bf';
+   c.strokeStyle='#371a0b';c.lineWidth=3;c.strokeText('一閃',0,-66);c.fillText('一閃',0,-66);c.restore()
+  }else if(!a.triedTiming&&left>0){
+   circle(c,p.x,p.y-37,33+left*1.5,null,left<=6?'#ffdc83':'#ffedbd77',left<=6?3:1)
+  }
+ }
  if(p.anchorClock||p.wind===3||p.attack?.wind!=null){
   c.save();
   const q=p.anchorClock,spin=p.attack?.wind!=null;
@@ -574,11 +590,12 @@ function defenseWindow(a){
  return a
 }
 for(const role of ['rush','martial','resonance','threshold']){
- tips[role]+=' 下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。'
+ tips[role]+=' 空中では一瞬落下を止める。下必殺の構えで近接攻撃を23F受け付けて反撃。つかみ・飛び道具は不可。空振り後は36F無防備。'
 }
 export function specials(source){
  let h=source;
  function hook(from,to){if(!h.includes(from))throw Error('special hook '+from);h=h.replace(from,()=>to)}
+ motion(hook,h.includes('function avatar('));
  const library=[defenseWindow,autoThrow,grabArt,pickMove,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
  hook('function move(p,kind,dir,face,command){',library+'\nfunction move(p,kind,dir,face,command){');
  hook(' return a\n}\nfunction hitbox(p,a){',` if(kind==='special'&&!p.legacyArena){const skill=defenseWindow(arenaMove(p,a,command));return skill.kind==='grab'?grabArt(p,skill):skill}
@@ -626,7 +643,7 @@ function hitbox(p,a){
  }
  collideCourseWalls(m,p,coursePrevX,coursePrevY);`);
  hook('if(pl===p.dropThrough||pl.disabled)continue;',`if(pl===p.dropThrough||pl.disabled||(!p.legacyArena&&p.f.role==='glider'&&p.glide&&y>.32&&pl!==mainPlatform(m)))continue;`);
- hook(' let prevX=p.x,prevY=p.y,wasGround=', ' if(!p.legacyArena)rideStep(m,p,input);\n let prevX=p.x,prevY=p.y,wasGround=');
+ hook(' let prevX=p.x,prevY=p.y,wasGround=', ' if(!p.legacyArena){rideStep(m,p,input);airBrake(m,p)}\n let prevX=p.x,prevY=p.y,wasGround=');
  hook(' const coursePrevX=p.x',' if(!p.legacyArena)statusTick(m,p);\n const coursePrevX=p.x');
  hook('function aerialContact(p,a,o){','function aerialContact(p,a,o){if(a.quake&&(!o.ground||Math.abs(p.y-o.y)>12))return null;');
  hook(' m.lastHitInfo={attacker:att.i',' if(m.s.arena!==false)inflict(m,att,def,a);\n m.lastHitInfo={attacker:att.i');
@@ -647,7 +664,7 @@ function hitbox(p,a){
  hook("def.shield-a.dmg*1.55","def.shield-a.dmg*(a.crush?4.5:1.55)");
  hook(' if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){',` if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){`);
- hook("p.hold={target:o.i,age:0,", "p.hold={target:o.i,age:0,finish:a.finish,reach:Math.abs(p.x-o.x),");
+ hook("p.hold={target:o.i,age:0,", "p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),");
  hook("  if(h.phase==='throw'){if(++h.throwT", "  if(h.finish){autoThrow(m,p,v,h);continue}\n  if(h.phase==='throw'){if(++h.throwT");
  hook("notify(m,'GRAB!');return true","notify(m,a.finish?.label||'GRAB!');return true");
  hook(" if(a.kind==='grab')return startGrab", " if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);\n if(a.kind==='grab')return startGrab");
