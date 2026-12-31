@@ -3,7 +3,27 @@ import {createMusicDirector} from './music-director.mjs';
 // which share an audio bank). No selection is sent to the room or saved as a song.
 function makeMusicOdds(base){
  const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
- const menu=['versus','vanguard','ignition','overdrive','starfall','rushlight','turnkey'];
+ // Keep this order stable. The song library and the local mix both use saved indices.
+ const additions=[
+  ['kickoff','KICKOFF','fusion エレクトロスウィング ブラス','♬',156,['menu']],
+  ['hyperdrive','HYPERDRIVE','electro フューチャーレイヴ','ϟ',150,['menu']],
+  ['skylance','SKY LANCE','rock ポップパンク ドラムンベース','➤',176,['CITADEL ROOF','星渡りの城塞','湾岸スカイライン']],
+  ['cinder','火花の剣','rock シンフォニックメタル','♨',168,['ASHEN COURT','灰の断崖','日蝕の闘技場']],
+  ['matsuri','祭雷','world 和太鼓 三味線 EDM','◉',164,['MOON SANCTUM','月影の桜','日蝕の闘技場']],
+  ['brassknuckle','BRASS KNUCKLE','fusion ビッグバンド ファンク トロンボーン','♬',152,['IRON DUNES','ASHEN COURT','鐘楼の門']],
+  ['aurora','極光の彼方','electro トランス ドラムンベース','❄',172,['FROST CAUSEWAY','霜の大峡谷','星渡りの城塞']],
+  ['violetfire','紫炎のフーガ','electro オルガン ダブステップ','♜',160,['VIOLET VAULT','紫紺の大聖堂','鐘楼の門']],
+  ['sunstreak','SUNSTREAK','house サンバハウス ラテン','☀',144,['湾岸スカイライン','MOON SANCTUM','IRON DUNES']],
+  ['overclock','OVERCLOCK','chip チップチューン ドラムンベース','ϟ',175,['ネオン環状線','CITADEL ROOF','VIOLET VAULT']],
+  ['tempest','嵐を駆ける','fusion ケルティックロック フィドル','✦',158,['霜の大峡谷','灰の断崖','月影の桜']],
+  ['thunderhead','THUNDERHEAD','fusion マーチング ドラムライン ブラス','⚡',170,['FROST CAUSEWAY','ネオン環状線','紫紺の大聖堂']]
+ ];
+ const bonus=new Map();
+ for(const [key,,,,,scenes] of additions)for(const scene of scenes){
+  if(!bonus.has(scene))bonus.set(scene,[]);
+  bonus.get(scene).push(key)
+ }
+ const menu=['versus','vanguard','ignition','overdrive','starfall','rushlight','turnkey',...bonus.get('menu')];
  const results=resultLoops.map(t=>t.key);
  // Alternate layouts inherit their original arena's electronic track.
  const electro=['airburst','furnace','petalstorm','shockrail','glacier','nightbell'];
@@ -28,8 +48,8 @@ function makeMusicOdds(base){
   const bank=STAGE_MUSIC_BANK[stage.base??scene]||STAGE_MUSIC_BANK[0];
   const original=urban.includes(score)?[score,...urban.filter(k=>k!==score)]:score?[...bank,score]:bank;
   const list=original.concat(extra[stage.name]||[]);
-  if(urban.includes(score))return list.concat(score==='skyline'?['airburst','shockrail']:['shockrail','furnace']);
-  return list.concat(electro[stage.base??scene]??electro[0])
+  const previous=urban.includes(score)?(score==='skyline'?['airburst','shockrail']:['shockrail','furnace']):electro[stage.base??scene]??electro[0];
+  return list.concat(previous,bonus.get(stage.name)||[])
  }
  function track(scene,bank,index){
   const name=pool(scene)[index];
@@ -67,7 +87,7 @@ function makeMusicOdds(base){
   for(let i=0;i<values.length;i++)if((target-=values[i])<0)return i;
   return 0
  }
- return {menu,weights,set,pick,pool,track,url}
+ return {menu,additions,weights,set,pick,pool,track,url}
 }
 
 // Run in the game's lexical scope so all editions use the same master mute.
