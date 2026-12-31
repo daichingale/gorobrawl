@@ -1,3 +1,6 @@
+import {tournament} from './goro-cup.mjs';
+import {drawModes} from './goro-draft.mjs';
+import {practiceTools} from './goro-practice.mjs';
 import {namedMoves} from './goro-moves.mjs';
 import {createHash} from 'node:crypto';
 import {goroSettings} from './goro-settings.mjs';
@@ -44,7 +47,7 @@ const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
-fs.writeFileSync('public/index.html',namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks)))));
+fs.writeFileSync('public/index.html',tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks))))))));
 
 // Stable for identical builds. A client or room code change updates both visible labels.
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];

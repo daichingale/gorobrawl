@@ -151,6 +151,30 @@ function guideRows(i,book){
  return rows
 }
 
+function filterGuide(rows){
+ const search=$('artSearch'),group=$('artGroup');
+ search.value='';group.value='';
+ const norm=v=>v.normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+ const sections=[];
+ for(const html of rows){
+  const text=html.replace(/<[^>]*>/g,' ');
+  if(html.includes('class="moveGroup"'))sections.push({html,text,items:[]});
+  else sections.at(-1).items.push({html,key:norm(html.split('</small>')[0].replace(/<[^>]*>/g,''))});
+ }
+ function refresh(){
+  const query=norm(search.value),out=[];let count=0;
+  for(const section of sections){
+   if(group.value&&!section.text.includes(group.value))continue;
+   const hits=section.items.filter(a=>a.key.includes(query)||norm(section.text).includes(query));
+   if(hits.length){out.push(section.html,...hits.map(a=>a.html));count+=hits.length}
+  }
+  $('moveTable').querySelector('tbody').innerHTML=out.join('');
+  $('artCount').textContent=count?count+'件':'該当なし';
+ }
+ search.oninput=group.onchange=refresh;
+ $('artClear').onclick=()=>{group.value=search.value='';refresh()};
+ $('artCount').textContent=sections.reduce((n,g)=>n+g.items.length,0)+'件';
+}
 export function namedMoves(html){
  const names=Object.fromEntries(Object.entries(book).map(([key,line])=>{
   const groups=line.split('|').map(g=>g.split(' ').map(n=>n.replaceAll('_',' ')));
@@ -159,9 +183,15 @@ export function namedMoves(html){
  }));
  const start=html.indexOf('function renderMoveGuide(i){'),end=html.indexOf('const posture=crouchKind(FIGHTERS[i]);',start);
  if(start<0||end<0)throw Error('Missing Goro move guide');
- return (html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const rows=guideRows(i,goroArts);\n'+html.slice(end))
+ return (html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+filterGuide.toString()+'\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const rows=guideRows(i,goroArts);\n'+html.slice(end))
+ .replace('<div id="moveTable">',`<div id="artFilters"><input id="artSearch" type="search" placeholder="技名・操作・形態" aria-label="技を検索"><select id="artGroup" aria-label="技の種類"><option value="">すべて</option><option>弱</option><option>地上攻撃</option><option>空中攻撃</option><option>強打</option><option>必殺技</option><option>コマンド技</option><option>つかみ・投げ</option></select><button type="button" id="artClear">解除</button><output id="artCount"></output></div><div id="moveTable">`)
+ .replace("rows.join('')+'</tbody></table>';","rows.join('')+'</tbody></table>';filterGuide(rows);")
  .replace('<th>技</th><th>発生','<th>技名 ／ 操作</th><th>発生')
  .replace('</head>',`<style>
+ #artFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0, .8fr) auto;gap:6px;align-items:center;margin:8px 0}
+ #artFilters>*{min-width:0;padding:7px 5px;font-size:13px}
+ #artFilters input{font-size:16px;background:#10151d;color:#fff;border:1px solid #766447;border-radius:5px}
+ #artFilters output{grid-column:1/-1;padding:0;color:#e6cd94}
  #moveTable .artName{display:block;color:#ffe4a3;font:600 14px/1.4 Georgia,"Yu Mincho",serif;overflow-wrap:anywhere}
  #moveTable td small{display:block;font-size:11px;color:#bbc4d1;line-height:1.4}
  #moveTable td:first-child{white-space:normal;min-width:88px;max-width:15em;padding-block:7px}

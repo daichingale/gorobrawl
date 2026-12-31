@@ -105,3 +105,27 @@ for(const [id,labels] of [[6,['石英針','牙狼']],[11,['白霧','ボルト','
  for(const label of labels)assert(IDs.moveTable.innerHTML.includes(label),label)
 }
 console.log('PASS Goro names and controls for '+namedCount+' entries across 36 fighters');
+run(`{
+ const cfg={mode:'cpu',stage:0,level:1,stocks:3};
+ const d=draftMatch(newMatch,cfg,[[0,1,2],[3,4,5]]);
+ d.players[0].lives=1;
+ for(let j=0;j<3;j++){
+  d.over=true;d.players[1].lives=0;d.winner=0;
+  advanceDraft(d,newMatch);
+  if(j<2&&(d.over||d.players[1].type!==4+j||d.players[0].lives!==1))throw Error('draft order');
+ }
+ if(!d.over||d.winner!==0)throw Error('draft result');
+ const s=squadMatch(newMatch,cfg,[[0,18,6,11,1],[5,4,3,2,7]]);
+ const foe=s.players[1],stage=s.stage;foe.damage=99;
+ for(const next of [18,6,11,1]){
+  const p=s.players[0];p.dead=85;p.lives--;rotateStock(s,newMatch);
+  if(s.players[0].type!==next||s.players[1]!==foe||foe.damage!==99||s.stage!==stage)throw Error('stock swap');
+ }
+ const t=newMatch({...cfg,mode:'training',p1:0,p2:1});
+ for(let j=0;j<10;j++){
+  t.frame=j;t.lastHitInfo={label:'弱1',damage:1};
+  trainingHit(t,t.players[0],{kind:'attack',jab:1})
+ }
+ if(t.training.recentHits.length!==8||t.training.recentHits[0].label!=='袈裟時雨（弱1）')throw Error('hit history')
+}`);
+console.log('PASS Goro draft, stock rotation, practice history');

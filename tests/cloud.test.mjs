@@ -479,3 +479,49 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  assert.equal((await request('party?create=1&fighter=7&pass='+passKey)).status,403);
  pass('Ness: isolated account, legacy IDs, quote trigger, locked titles, one-time raid ticket');
 }
+
+for(const draw of ['draft','random','squad3','squad5']){
+ const request=path=>worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
+ const host=(await request('room?create=1')).webSocket;
+ const code=last(host,'room').room.code,room=env.ROOMS.objects.get(code).instance;
+ const other=(await request('room?code='+code)).webSocket;
+ await send(room,host,{type:'rules',draw,stocks:1});
+ assert.equal(last(other,'room').room.draw,draw);
+ const orders=[];
+ for(const [seat,s] of [host,other].entries())await send(room,s,{type:'seat',seat,fighter:seat});
+ for(const [seat,s] of [host,other].entries()){
+  await send(room,s,{type:'start'});
+  if(draw!=='random'){
+   const {hand}=last(s,'draftHand');
+   assert.equal(new Set(hand).size,draw==='draft'?5:8);
+   assert(hand.every(i=>[0,1,2,3,4,5,7,9].includes(i)));
+   const order=hand.slice(0,draw==='squad5'?5:3);
+   orders.push(order);
+   for(const bad of [[...order.slice(1),35],order.map(()=>order[0])]){
+    await send(room,s,{type:'start',order:bad});
+    assert.deepEqual(last(s,'draftHand').hand,hand);
+    assert(!room.seats[seat].ready);
+   }
+   assert(!room.running());await send(room,s,{type:'start',order});
+  }
+  if(!seat)assert(!room.running());
+ }
+ room.stopTimer();
+ assert(room.running(),draw);
+ const m=room.match;
+ if(draw==='random')assert(m.players.every(p=>[0,1,2,3,4,5,7,9].includes(p.type)));
+ else{
+  assert.deepEqual(m.squad||m.draft.teams,orders);
+  assert.equal(m.s.stocks,draw==='squad5'?5:3);
+  m.count=0;m.players[0].damage=76;
+  if(m.draft){m.players[1].lives=1;m.players[0].lives=2}
+  m.players[1].y=4000;
+  room.last=Date.now()-40;room.tick();
+  assert(room.running());
+  assert.equal(m.players[1].type,orders[1][1]);
+  assert.equal(m.players[0].damage,m.draft?0:76);
+  assert.equal(m.players[0].lives,m.draft?2:m.s.stocks);
+  assert.equal(m.players[1].lives,m.draft?3:m.s.stocks-1);
+ }
+ pass('Online Goro '+draw+' readiness, roster and battle');
+}

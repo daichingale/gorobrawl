@@ -1,0 +1,60 @@
+// Shared by the local match and the authoritative room.
+export function deal(pool,n,random=Math.random){
+ const bag=[...new Set(pool)],hand=[];
+ while(hand.length<n&&bag.length)hand.push(bag.splice(Math.floor(random()*bag.length),1)[0]);
+ return hand
+}
+export function draftMatch(create,settings,teams){
+ const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:3});
+ m.draft={teams,at:[0,0]};
+ return m
+}
+export function advanceDraft(m,create){
+ if(!m.draft||!m.over)return;
+ const {teams,at}=m.draft;
+ if(m.left<=0){
+  const [a,b]=m.players.map((p,i)=>p.lives+3*(2-at[i]));
+  if(a!==b)m.winner=a>b?0:1;
+  m.reason='時間切れ・総ストック '+a+' 対 '+b;
+  return
+ }
+ const lost=m.players.map(p=>p.lives<=0);
+ if(!lost.some(Boolean))return;
+ const out=lost.map((v,i)=>v&&at[i]===2);
+ if(out.some(Boolean)){
+  m.winner=out[0]&&out[1]?-1:out[0]?1:0;
+  m.reason=m.winner<0?'大将同士の相打ち！':'大将撃破！';
+  return
+ }
+ lost.forEach((v,i)=>{if(v)at[i]++});
+ const next=create({...m.s,p1:teams[0][at[0]],p2:teams[1][at[1]],seed:m.seed});
+ next.players.forEach((p,i)=>{
+  if(!lost[i])p.lives=m.players[i].lives;
+  p.stats=m.players[i].stats
+ });
+ // Keep the same match identity for achievement tracking and the online clock.
+ Object.assign(m,next,{frame:m.frame,left:m.left,count:120});
+}
+export function squadSize(rule){
+ return rule==='squad3'?3:rule==='squad5'?5:0
+}
+export function squadMatch(create,settings,teams){
+ const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:teams[0].length});
+ m.squad=teams;
+ return m
+}
+// Replace the eliminated fighter during the respawn delay. The other player,
+// stage, clock, lingering projectiles and accumulated damage stay in play.
+export function rotateStock(m,create){
+ if(m.over)return;
+ for(let i=0;i<2;i++){
+  const p=m.players[i],next=m.squad[i][m.s.stocks-p.lives];
+  if(!p.dead||p.lives<=0||next===p.type)continue;
+  const slot=i?'p2':'p1';
+  m.s[slot]=next;
+  const fresh=create(m.s).players[i];
+  Object.assign(fresh,{dead:p.dead,lives:p.lives,stats:p.stats});
+  if(fresh.twin)fresh.twin.dead=9999;
+  m.players[i]=fresh;
+ }
+}
