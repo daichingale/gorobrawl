@@ -123,7 +123,7 @@ export function modeHtml(html,hooks,arena=false){
  patch("'新たなファイターが選択可能になりました。'","'称号【'+modeTitles.recruitName(id)+'】獲得！'");
  patch("if(match.course){trackAthletic();return}let ko=","modeTitles.cpuEnd(match);if(match.course){trackAthletic();return}let ko=");
  patch('({newMatch,step,blank,applyHit})','({newMatch,step,blank,applyHit,startFeats:modeTitles.startFeats})');
- patch("finished=true;show('expResult',true);","finished=true;if(kind==='story')modeTitles.storyEnd(s);show('expResult',true);");
+ patch("finished=true;show('expResult',true);","finished=true;if(kind==='story'&&chapter>=6)modeTitles.storyEnd(s);show('expResult',true);");
  patch("if(m.type==='welcome'){myId=m.id;", "if(m.type==='raidTitles'){if(m.saved&&profileKey)profileQueue('get').catch(()=>profileStatus('称号の再読込に失敗しました'));else if(!profileKey&&m.keys)modeTitles.guest(m.keys);else if(m.saved===false)set('expStatus','称号を保存できませんでした。');return}if(m.type==='welcome'){myId=m.id;");
  patch('profileData=data;profileRefreshLocks();','profileData=data;modeTitles.flush();profileRefreshLocks();');
  patch('<div id="guestChallenges"','<details><summary id="guestTitleCount">獲得した称号</summary><div id="guestTitles" class="profile-list"></div></details><div id="guestChallenges"');

@@ -88,3 +88,31 @@ groupRaid.players[0].relay=2;
 const groupView=K.snapshot(groupRaid);
 assert.equal(groupView.players[0].relay,2);
 assert.ok(groupView.players[1].twin);
+
+for(let hero=0;hero<36;hero++){
+ const road=K.route(hero,undefined,()=>.36);
+ assert.deepEqual(road.map(r=>r.type),['duel','duel','duel','gate','duel','duel','rival','king']);
+ const ids=road.filter(r=>r.type==='duel').map(r=>r.id);
+ assert.equal(new Set(ids).size,5);assert(!ids.includes(hero));
+ const player={id:'solo',fighter:hero};
+ assert.equal(K.battle(player,road[6],false).boss.name,K.foes[hero][1]);
+ assert.equal(K.battle(player,road[7],false).chapter,1);
+ const gate=K.battle(player,road[3],false);
+ for(let i=0;i<140;i++)K.step(gate);
+ assert.ok(gate.boss.stock&&gate.boss.serial>0);
+ const s=K.battle(player,road[0],false);
+ const m=s.duel,[self,cpu]=m.players;
+ const oldX=cpu.x;
+ for(let i=0;i<245;i++)K.step(s);
+ assert.ok(cpu.x!==oldX||cpu.attack);
+ cpu.lives=1;cpu.x=1600;cpu.inv=0;cpu.dead=0;m.freeze=0;
+ K.step(s);assert.equal(s.status,'won');
+ const loss=K.battle(player,road[0],true);
+ assert.equal(loss.level,4);loss.duel.count=0;
+ Object.assign(loss.players[0],{x:-1200,lives:1,inv:0});K.step(loss);assert.equal(loss.status,'lost');
+ const retry=K.battle(player,road[0],true);
+ assert.equal(retry.duel.players[1].type,cpu.type);
+ assert.equal(retry.duel.s.stage,m.s.stage);assert.equal(retry.players[0].lives,2)
+}
+assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.type==='duel').map(r=>r.id),[1,2,3,4,5]);
+console.log('PASS 36 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
