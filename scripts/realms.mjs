@@ -22,6 +22,25 @@ function realm(c,id,t){
   tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
   bg.fillStyle=tone;bg.fillRect(0,0,960,540);
   const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173','#ffb2d0','#ff995c','#64eeff'][id];
+  if(id===3){
+   // The ring is tied to the original solar disc in the cached 960×540 sky.
+   const x=365,y=182;
+   const corona=bg.createRadialGradient(x,y,51,x,y,390);
+   corona.addColorStop(0,'#ffda86');corona.addColorStop(.02,'#ff983199');corona.addColorStop(.20,'#59203869');corona.addColorStop(1,'#130f25a1');
+   bg.fillStyle=corona;bg.fillRect(0,0,960,540);
+   bg.save();bg.translate(x,y);
+   bg.globalCompositeOperation='lighter';
+   for(let i=0;i<240;i++){
+    const len=56+14*Math.sin(i*31)**4+23*Math.cos(i*.1)**12;
+    bg.beginPath();bg.moveTo(-1,52);bg.lineTo(0,len);bg.lineTo(1,52);
+    bg.fillStyle='#ffbe6c39';bg.fill();bg.rotate(Math.PI/120)
+   }
+   bg.globalCompositeOperation='source-over';
+   const shade=bg.createRadialGradient(-10,-9,3,0,0,53);
+   shade.addColorStop(0,'#090b18');shade.addColorStop(.91,'#200e21');shade.addColorStop(1,'#702622');
+   bg.beginPath();bg.arc(0,0,53,0,Math.PI*2);bg.fillStyle=shade;bg.fill();
+   bg.strokeStyle='#fff4b7';bg.lineWidth=2;bg.stroke();bg.restore()
+  }
   const mist=cache?.mist||document.createElement('canvas');
   mist.width=580;mist.height=128;
   const fog=mist.getContext('2d');if(!fog)return false;
@@ -36,17 +55,26 @@ function realm(c,id,t){
  if(reduced.matches)t=0;
  c.save();
  const phase=t*.005+id*1.9;
- c.drawImage(sky,-6+5*Math.sin(phase),-4+2*Math.cos(phase*.67),972,548);
+ const dx=-6+5*Math.sin(phase),dy=-4+2*Math.cos(phase*.67);
+ c.drawImage(sky,dx,dy,972,548);
  const mod=(x,n)=>(x%n+n)%n;
  const sin=Math.sin;
  if(id>=9){
-  // Distant warning lights and the hologram, without a moving foreground.
+  // Animate only the corona, suspended fragments and broken rail contacts.
+  c.translate(dx,dy);c.scale(972/960,548/540);
   c.globalCompositeOperation='lighter';
-  const x=id===9?101:800,y=id===9?31:85;
-  const glow=c.createRadialGradient(x,y,0,x,y,id===9?12:172);
-  glow.addColorStop(0,id===9?'#ff774c':'#ff428737');glow.addColorStop(1,'#ff446600');
-  c.globalAlpha=.55+.35*sin(phase*5);
-  c.fillStyle=glow;c.fillRect(0,0,960,540);
+  const bay=id===9,x=bay?524:797,y=bay?78:87;
+  const glow=c.createRadialGradient(x,y,bay?42:78,x,y,bay?122:164);
+  glow.addColorStop(0,'#ff925105');glow.addColorStop(.13,bay?'#ff932c74':'#ff326f44');glow.addColorStop(1,'#ff446600');
+  c.globalAlpha=.48+.24*sin(phase*4);c.fillStyle=glow;c.fillRect(x-172,y-172,344,344);
+  const cycle=(t%210)/210;
+  const px=bay?116:562,py=bay?117:241;
+  c.fillStyle=bay?'#ffab57':'#a8eaff';
+  for(let i=0;i<14;i++){
+   const life=mod(cycle+i*.618,1);
+   c.globalAlpha=.74*sin(life*Math.PI)**2;
+   c.fillRect(px+sin(i*7.2)*18*life,py+life*life*70,1.4,1.6+life*2.4)
+  }
   c.restore();return true
  }
  c.globalCompositeOperation='lighter';
@@ -57,7 +85,11 @@ function realm(c,id,t){
  c.rotate(id%2?.21:-.21);c.scale(1.5,2.4);
  c.drawImage(mist,-290,-64);c.restore();
  // Keep the sand and low haze still, without streaks across the fighters.
- if(id===3){c.restore();return true}
+ if(id===3){
+  c.globalAlpha=.32+.14*sin(phase*4);
+  c.drawImage(mist,dx+365*972/960-150,dy+182*548/540-50,300,100);
+  c.restore();return true
+ }
  if(id===4){
   const g=c.createLinearGradient(0,-112,0,0);g.addColorStop(0,'#39fabc00');g.addColorStop(1,'#57ffb522');
   for(let j=0;j<60;j++){
