@@ -89,12 +89,40 @@ const groupView=K.snapshot(groupRaid);
 assert.equal(groupView.players[0].relay,2);
 assert.ok(groupView.players[1].twin);
 
+// Hold down before, during and after jumping, as on the touch stick.
+function checkFloorJump(s){
+ s.intro=0;s.boss.cd=300;
+ const down=Object.fromEntries(s.players.map(p=>[p.id,{y:1}]));
+ const jump=Object.fromEntries(s.players.map(p=>[p.id,{y:1,jump:true}]));
+ for(let i=0;i<5;i++)K.step(s,down);
+ for(const p of s.players)assert(p.ground);
+ K.step(s,jump);
+ for(const p of s.players){
+  assert(p.vy<0&&p.y<388,s.encounter||s.kind);
+  assert.equal(p.dropThrough,null)
+ }
+ for(let i=0;i<80;i++)K.step(s,down);
+ for(const p of s.players){
+  assert.equal(p.groundOn,s.pairs[p.id].stage.platforms[0]);
+  assert.equal(p.lives,3)
+ }
+}
+for(const fighter of [0,36]){
+ const route=K.route(fighter);
+ for(const stage of [3,6,7])checkFloorJump(K.battle({id:'solo',fighter},route[stage],'normal'))
+}
+const floorRaid=K.make(party,'raid');
+K.join(floorRaid,{id:'late',fighter:41},1);
+checkFloorJump(floorRaid);
+console.log('PASS down+jump takes off and lands on the main floor at the gate, rival, both final bosses and raid');
+
 for(let hero=0;hero<42;hero++){
  const road=K.route(hero,undefined,()=>.36);
  assert.deepEqual(road.map(r=>r.type),['duel','duel','horde','gate','pair','giant','rival','king']);
  for(const node of road){
   const s=K.battle({id:'size',fighter:hero},node,false);
   const floor=s.pairs.size.stage.platforms[0];
+  assert.equal(floor.main,true,node.type);
   assert(node.type==='horde'?floor.w===750:floor.w<=540,node.type);
  }
  const ids=road.filter(r=>r.id!=null).map(r=>r.id);
