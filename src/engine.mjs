@@ -591,11 +591,73 @@ function rideStep(m,p,input){
   if(a.ride==='wind')p.vy=Math.sin(t*.35)*4
  }
 }
-const UP_ROUTES={"ranged":["火輪噴射","#ff9756","上昇しながら足元に火の玉を1発放つ。左右で反動の向きを選べる。火の玉は4％。"],"phase":["月のゆりかご","#bda2ff","浮き上がりながら相手を巻き込む。最終段のあとも必殺を押し続けると宙に留まり、左右で移動できる。"],"trickdog":["影縫い渡り","#ae95ff","発動直後に左右を入れて転移先を決める。真上なら高く、斜めなら遠くへ移り、出現時に斬る。"],"parrot":["虹羽三連","#73ffdc","3回の羽ばたきで相手を運ぶ。羽ばたくたびに左右を入れ直せる。最後の一蹴で真上に飛ばす。"],"bear":["峰返し","#ffc273","上昇後に下を入れると急降下。着地時に左右へ12％の衝撃波を放つ。崖外では下を入れずに戻ろう。"],"sloth":["蔓渡り","#a7ef82","崖の外で崖側に倒すと蔓を伸ばす。真上ならそのまま浮上。蔓を離すには反対方向か下を入力。"],"weasel":["風切り抜け","#81eaff","上昇から横へ切り返す。浮き上がったら左右を倒して横に突進。左右を入れなければ真上に伸びる。"],"mouse":["稲光二段","#ffef76","連続で2回跳ぶ。黄色い輪が消えるまでに左右を入れ直すと2段目の方向が変わる。左右を離せば真上へ。"],"automaton":["蓄勢ばね","#ffcf65","短押しですぐ跳び、必殺長押しでばねを圧縮。離すか最大まで溜めると高く跳ぶ。ゼンマイは消費しない。"]};
+function echoNote(m,p){
+ return m.bolts?.find(b=>b.style==='echoStar'&&b.p===p.i&&!b.a.reflected&&b.life>0)
+}
+function steerStar(m,p,input){
+ const a=p.attack,t=a.t;
+ if(a.fired){
+  const u=t-a.start;
+  if(u<a.active){p.vx=a.dx*17;p.vy=a.dy*17}
+  else if(u===a.active){p.vx*=.32;p.vy*=.32}
+  return
+ }
+ if(a.lost)return;
+ // A little lift at cast keeps the caster clear of the floor.
+ p.vx=t===0?a.aim*1.4:0;p.vy=t<3?-2:0;
+ if(t<a.start)return;
+ if(t===a.start){
+  const dx=-.72*a.aim,v=6.8/Math.hypot(dx,1);
+  m.bolts.push({style:'echoStar',p:p.i,x:p.x,y:p.y-26,vx:dx*v,vy:v,
+   r:10,life:a.active,a:{kind:'special',remote:true,dir:'up',label:'廻音星・音弾',
+    dmg:5,k:4.2,growth:.055,angle:-.78,flight:'arc',face:a.face}})
+ }
+ const b=echoNote(m,p);
+ if(!b){
+  a.lost=true;a.end=t+8;a.active=t-a.start;
+  return
+ }
+ if(t-a.start<10)return;
+ const mag=Math.hypot(input.x,input.y);
+ const speed=mag>.22?8.5/Math.max(1,mag):0;
+ // Leave extra time to line up a return after a deliberate detour.
+ if(!a.extended&&speed&&(input.y>=0||Math.abs(input.x)>.6)){
+  a.extended=true;b.life+=36;a.active+=36;a.end+=36
+ }
+ b.vx=speed?input.x*speed:0;b.vy=speed?input.y*speed:0;
+ if(Math.abs(b.vx)>.1)b.a.face=sign(b.vx);
+ // Limit the control radius. Reversing the stick always brings the note back.
+ const x=b.x+b.vx-p.x,y=b.y+b.vy-p.y+26,d=Math.hypot(x,y);
+ if(d>192){b.vx-=x*(1-192/d);b.vy-=y*(1-192/d)}
+}
+function catchStar(m,p,b){
+ const a=p.attack;
+ if(a?.routeKey!=='resonance'||a.fired||a.lost||p.dead||p.stun){
+  b.life=0;return true
+ }
+ const speed=Math.hypot(b.vx,b.vy);
+ if(a.t-a.start<10||speed<1||Math.hypot(p.x-b.x,p.y-26-b.y)>22)return false;
+ b.life=0;
+ a.fired=true;a.dx=b.vx/speed;a.dy=b.vy/speed;
+ if(Math.abs(a.dx)>.1)p.face=a.face=sign(a.dx);
+ a.start=a.t+1;a.active=12;a.end=a.start+23;
+ a.r=37;a.radial=true;a.label='上必殺・廻音星・共鳴突進';
+ a.angle=a.angleHigh=clamp(Math.atan2(a.dy,Math.abs(a.dx)),-1.49,.95);
+ a.flight=a.dy<-.6?'lift':'drive';
+ burst(m,p.x,p.y-26,'#76f6ff',18);tone(740,.1,'sine',.06);
+ return true
+}
+const UP_ROUTES={"resonance":["廻音星","#80fff4","足元の音弾をスティックで操作。離すと弾が止まる。自分の輪に当てると弾の進行方向へ突進（12％）。真上復帰は上を維持。斜め復帰は崖と反対側の下から自分を狙う。敵に当たると5％で弾が消える。"],"rush":["翠刃返し","#90ffb5","出始めの5Fは無敵。二段斬りの途中で逆方向を入れると振り返って背後に斬り込む。"],"power":["玄岩砕天","#ffbf73","拳を構える間に8％以下の攻撃を一度だけ耐える。ダメージは受けるが、反動で高く跳び上がる。"],"grappler":["天鎖跳ね","#ffd688","相手を空中で捕まえて打ち上げ、反動でもう一度上昇する。命中時の左右入力で跳ぶ方向を選べる。"],"wing":["蒼翼旋回","#79caff","三段の回転斬り。左右を倒し続けると徐々に傾き、低く遠くへ飛ぶ。離すと再び上向きになる。"],"glider":["帆風抜刀","#b8ffed","上昇斬りの後半にジャンプを押し続けると、そのまま滑空へ。斜め下で勢いをため、上で上昇。"],"cat":["宵の足掛け","#eba4ff","紫の輪が見える間にジャンプを押すと、空中ジャンプを1回使い、左右に蹴り出せる。"],"tiger":["虎牙追天","#ff9d5c","上必殺を押し続けると、斜め上の近い敵を狙って跳びかかる。短押しなら狙わず上昇。"],"demon":["双焔の翼","#ff799e","翼を広げると左右へ魔火を1発ずつ放つ。各4％。上昇中に左右を入れると火を放った後に横へ移動。"],"ranged":["火輪噴射","#ff9756","上昇しながら足元に火の玉を1発放つ。左右で反動の向きを選べる。火の玉は4％。"],"phase":["月のゆりかご","#bda2ff","浮き上がりながら相手を巻き込む。最終段のあとも必殺を押し続けると宙に留まり、左右で移動できる。"],"trickdog":["影縫い渡り","#ae95ff","発動直後に左右を入れて転移先を決める。真上なら高く、斜めなら遠くへ移り、出現時に斬る。"],"parrot":["虹羽三連","#73ffdc","3回の羽ばたきで相手を運ぶ。羽ばたくたびに左右を入れ直せる。最後の一蹴で真上に飛ばす。"],"bear":["峰返し","#ffc273","上昇後に下を入れると急降下。着地時に左右へ12％の衝撃波を放つ。崖外では下を入れずに戻ろう。"],"sloth":["蔓渡り","#a7ef82","崖の外で崖側に倒すと蔓を伸ばす。真上ならそのまま浮上。蔓を離すには反対方向か下を入力。"],"weasel":["風切り抜け","#81eaff","上昇から横へ切り返す。浮き上がったら左右を倒して横に突進。左右を入れなければ真上に伸びる。"],"mouse":["稲光二段","#ffef76","連続で2回跳ぶ。黄色い輪が消えるまでに左右を入れ直すと2段目の方向が変わる。左右を離せば真上へ。"],"automaton":["蓄勢ばね","#ffcf65","短押しですぐ跳び、必殺長押しでばねを圧縮。離すか最大まで溜めると高く跳ぶ。ゼンマイは消費しない。"]};
 function routeMove(role,a){
  const route=UP_ROUTES[role];
  a.routeKey=role;
  a.recoverMode='route';
+ if(role==='resonance')Object.assign(a,{start:3,active:54,end:65,r:0,dmg:12,k:a.k*1.17});
+ if(role==='rush')Object.assign(a,{safe:5,start:4,active:16,end:34,repeatEvery:8,chainLink:true,upFinish:true,dmg:4.8,r:43});
+ if(role==='power')Object.assign(a,{start:7,active:10,lift:.6});
+ if(role==='wing')a.radial=true;
+ if(role==='cat')a.end=36;
+ if(role==='demon')a.dmg=7;
  if(role==='phase'||role==='sloth')a.recoverMode='float';
  if(role==='mouse'||role==='parrot'){
   const mouse=role==='mouse';
@@ -616,6 +678,76 @@ function routeStep(m,p,input){
  const spark=()=>burst(m,p.x,p.y-24,UP_ROUTES[key][1],9);
  if(a.landed)return;
  switch(key){
+ case 'resonance':
+  steerStar(m,p,input);
+  break;
+ case 'rush':
+  if(t===12&&axis*a.face<0){
+   p.face=a.face=-a.face;a.turned=true;spark()
+  }
+  if(a.turned&&t<20){p.vx=a.face*10;p.vy=-5}
+  if(a.turned&&t===20)p.vx*=.42;
+  break;
+ case 'power':
+  if(!u){p.vy=a.braced?-16.6:-14;p.vx=(axis||a.aim)*5;spark()}
+  break;
+ case 'grappler':
+  if(a.caught&&!a.kicked){
+   a.kicked=true;p.vy=-14;p.vx=axis*7;a.active=u;a.end=t+13;spark()
+  }
+  break;
+ case 'wing':
+  if(u>=0&&u<a.active){
+   a.bank=clamp((a.bank||0)+clamp(axis-(a.bank||0),-.14,.14),-1,1);
+   p.vx=9*a.bank;p.vy=-10+5*Math.abs(a.bank);
+   if(u%6===0)spark()
+  }else if(u===a.active)p.vx*=.5;
+  break;
+ case 'glider':
+  if(u>=a.active&&input.jump&&(p.sailLeft??120)>0){
+   p.sailHold=11;p.attack=null;delete p.buffer.jump;
+   sailStep(p,input);spark()
+  }
+  break;
+ case 'cat':
+  if(t>=12&&t<=24&&!a.kicked&&p.jumps>0&&p.buffer.jump){
+   delete p.buffer.jump;p.jumps--;a.kicked=true;
+   p.vx=axis*10;p.vy=axis?-9:-12;
+   a.end=t+10;spark()
+  }
+  break;
+ case 'tiger':
+  if(t<a.start&&input.special){
+   let best=188;
+   delete a.prey;
+   for(const o of rivals(m,p,true)){
+    const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);
+    if(d<best&&dy<-26&&eligible(o)&&(!axis||dx*axis>=0)){
+     a.prey=o.i;best=d
+    }
+   }
+  }else if(t<=a.start&&!input.special)delete a.prey;
+  if(!u&&a.prey!=null){
+   const o=m.players[a.prey];
+   if(o&&eligible(o)&&o.y<p.y){
+    a.pounce=clamp(Math.atan2(o.x-p.x,p.y-o.y),-1.18,1.18);
+    if(a.pounce)p.face=a.face=sign(a.pounce);
+    spark()
+   }
+   delete a.prey
+  }
+  if(a.pounce!=null&&u<a.active){p.vx=14*Math.sin(a.pounce);p.vy=-14*Math.cos(a.pounce)}
+  if(a.pounce!=null&&u===a.active){p.vx*=.32;p.vy*=.55}
+  break;
+ case 'demon':
+  if(!u){
+   for(const side of [-1,1])m.bolts.push({style:'fire',p:p.i,x:p.x+side*21,y:p.y-22,
+    vx:side*6.4,vy:1.4,gravity:.13,r:9,life:24,a:{kind:'special',dir:'up',face:side,
+     label:'双焔の翼・魔火',remote:true,dmg:4,k:3.6,growth:.065,angle:-.51,flight:'arc'}});
+   spark()
+  }
+  if(u>=0&&u<a.active)p.vx+=clamp(axis*8-p.vx,-1.3,1.3);
+  break;
  case 'ranged':
   if(!u){
    const aim=axis||a.aim;
@@ -2215,6 +2347,10 @@ function applyHit(m,att,def,a,point){
  if(stance?.action==='revenge'&&stance.t>=stance.start&&stance.t<stance.start+stance.active&&a.kind!=='throw'){
   def.revenge=1+Math.min(1,a.dmg/16);def.damage+=a.dmg*.5;att.stats.hits++;att.stats.damage+=a.dmg*.5;def.attack=null;def.inv=8;burst(m,def.x,def.y-25,'#ff8475',20);notify(m,'報復 ×'+def.revenge.toFixed(2));return true
  }
+ if(stance?.routeKey==='power'&&!stance.braced&&stance.t<stance.start&&a.kind!=='throw'&&!a.airCatch&&a.dmg>0&&a.dmg<=8){
+  stance.braced=true;def.damage+=a.dmg;att.stats.hits++;att.stats.damage+=a.dmg;
+  def.hitFlash=4;burst(m,def.x,def.y-26,'#ffbf73',10);return true
+ }
  if(stance?.armor&&!stance.released&&stance.held>=12&&a.kind!=='throw'){
   def.damage+=a.dmg;att.stats.hits++;att.stats.damage+=a.dmg;def.hitFlash=5;burst(m,def.x,def.y-24,'#ffd985',10);notify(m,'アーマー');return true
  }
@@ -2246,7 +2382,7 @@ function applyHit(m,att,def,a,point){
  if(!L.sliding){if(def.ground)def.jumps=Math.min(def.jumps,def.f.airJumps);def.ground=false;def.groundOn=null}
  def.arc=null;def.charging=false;def.dropThrough=null;def.drop=0;def.coyote=0;def.jumpCut=0;def.ledge=null;def.attack=null;def.guard=false;def.guardAge=0;def.crouch=0;def.stun=a.roundKick?Math.max(23,L.stun):L.stun;def.hitFlash=9;
  if(m.s.mode==='training')m.launchTrace={target:def.i,profile:L.profile,points:[{x:def.x,y:def.y-24}],start:m.frame,done:false};
- if(a.airCatch){gainPower(m,att,18);notify(m,'AIR CATCH!')}if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
+ if(a.airCatch){gainPower(m,att,18);if(att.attack?.routeKey==='grappler')att.attack.caught=true;notify(m,'AIR CATCH!')}if(a.kind==='attack')gainNormalPower(m,att,a);else if(a.kind==='throw')gainPower(m,att,12);att.stats.hits++;att.stats.damage+=a.dmg;att.combo=trueCombo?att.combo+1:1;att.stats.maxCombo=Math.max(att.stats.maxCombo,att.combo);att.lastHit=m.frame;att.lastCombo=m.frame;
  if(m.s.arena!==false){inflict(m,att,def,a);if(att.f.regalia)royalImpact(m,att,def,a)}
  hitFeat(m,att,def,a);m.lastHitInfo={attacker:att.i,target:def.i,move:a.kind,label:a.label||a.kind,dir:a.dir,damage:a.dmg,stun:def.stun,knockback:power,flight:L.profile,angle:Math.round(L.angle*180/Math.PI),vx:L.vx,vy:L.vy,frame:m.frame};
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!');return true
@@ -2430,6 +2566,14 @@ function cpu(m,p,o,level){
  const b=blank(),pl=mainPlatform(m);
  level=[1,2,3,4].includes(Number(level))?Number(level):2;
  if(p.dead||m.count||m.over)return b;
+ if(p.attack?.routeKey==="resonance"&&!p.attack.fired){
+  const star=echoNote(m,p);
+  if(star){
+   const dx=p.x-star.x,dy=p.y-26-star.y,len=Math.hypot(dx,dy)||1;
+   b.x=dx/len;b.y=dy/len
+  }
+  return b
+ }
  if(m.s.mode==='training'&&m.training.dummy!=='cpu'){
   if(p.heldBy!=null)return b;
   if(m.training.dummy==='guard')b.guard=true;
@@ -2753,8 +2897,8 @@ function combat(m){
  for(const b of m.bolts){let prev=b.x,prevY=b.y,o=closest(m,m.players[b.p],b),p=m.players[b.p];if(b.homing){b.vy=clamp(b.vy+(o.y-24-b.y)*.013,-2.2,2.2);b.vx+=sign(o.x-b.x)*b.homing;b.vx=clamp(b.vx,-7,7);if(Math.abs(b.vx)>.5)b.a.face=sign(b.vx)}
   if(b.a.wingReturn&&b.life===45)b.returning=true;
   if(b.style==='return'&&b.life<46){b.vx+=clamp((p.x-b.x)*.05-b.vx,-1.8,1.8);b.vy=clamp((p.y-24-b.y)*.08,-5,5);if(b.life<36&&Math.hypot(p.x-b.x,p.y-24-b.y)<18){b.life=0;continue}}
-  b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
-  let terrain=m.stage.platforms.find(pl=>(b.floorY==null||pl.y>=b.floorY-1)&&!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
+  b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;if(b.style==='echoStar'&&!b.a.reflected&&catchStar(m,p,b))continue;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
+  let terrain=b.style!=='echoStar'&&m.stage.platforms.find(pl=>(b.floorY==null||pl.y>=b.floorY-1)&&!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
   if(m.rule?rivals(m,p).some(q=>arenaIntercept(m,b,q,{...h,x:clamp(q.x,Math.min(prev,b.x),Math.max(prev,b.x))})):arenaIntercept(m,b,o,h))continue;
   if(o.justWindow||o.twin?.justWindow){
    let box=b.a.blast&&(terrain||b.life<=0)?{x:b.x,y:b.y,r:b.a.blast}:
@@ -2799,7 +2943,7 @@ function combat(m){
   }
   if(b){if(b.style!=='field'&&!b.a.wingReturn)b.life=0;}else if(a.hit)a.hit.add(o.secondary?'twin'+o.i:o.i);if(p.secondary){const owner=m.players[p.i];owner.stats.hits+=p.stats.hits-beforeHits;owner.stats.damage+=p.stats.damage-beforeDamage;owner.stats.maxCombo=Math.max(owner.stats.maxCombo,p.stats.maxCombo)}}}
  if(hits.length===2&&hits.every(h=>!h.b&&!h.trap)&&hits[0].p===hits[1].o&&hits[1].p===hits[0].o)notify(m,'TRADE!')
- m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<courseWidth(m)+60);
+ m.bolts=m.bolts.filter(b=>b.life>0&&(b.style!=='echoStar'||b.a.reflected||m.players[b.p].attack?.routeKey==='resonance')&&b.x>-60&&b.x<courseWidth(m)+60);
  for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}
 }
 // Solo course shares movement and landing physics, but never counts as a fight.

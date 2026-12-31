@@ -161,6 +161,14 @@ function cpu(m,p,o,level){
  const b=blank(),pl=mainPlatform(m);
  level=[1,2,3,4].includes(Number(level))?Number(level):2;
  if(p.dead||m.count||m.over)return b;
+ if(p.attack?.routeKey==="resonance"&&!p.attack.fired){
+  const star=echoNote(m,p);
+  if(star){
+   const dx=p.x-star.x,dy=p.y-26-star.y,len=Math.hypot(dx,dy)||1;
+   b.x=dx/len;b.y=dy/len
+  }
+  return b
+ }
  if(m.s.mode==='training'&&m.training.dummy!=='cpu'){
   if(p.heldBy!=null)return b;
   if(m.training.dummy==='guard')b.guard=true;

@@ -1,5 +1,15 @@
+import {installStar} from './echo-star.mjs';
 // Short role keys travel with the attack. Help text and colors stay local.
 const routes={
+ resonance:['廻音星','#80fff4','足元の音弾をスティックで操作。離すと弾が止まる。自分の輪に当てると弾の進行方向へ突進（12％）。真上復帰は上を維持。斜め復帰は崖と反対側の下から自分を狙う。敵に当たると5％で弾が消える。'],
+ rush:['翠刃返し','#90ffb5','出始めの5Fは無敵。二段斬りの途中で逆方向を入れると振り返って背後に斬り込む。'],
+ power:['玄岩砕天','#ffbf73','拳を構える間に8％以下の攻撃を一度だけ耐える。ダメージは受けるが、反動で高く跳び上がる。'],
+ grappler:['天鎖跳ね','#ffd688','相手を空中で捕まえて打ち上げ、反動でもう一度上昇する。命中時の左右入力で跳ぶ方向を選べる。'],
+ wing:['蒼翼旋回','#79caff','三段の回転斬り。左右を倒し続けると徐々に傾き、低く遠くへ飛ぶ。離すと再び上向きになる。'],
+ glider:['帆風抜刀','#b8ffed','上昇斬りの後半にジャンプを押し続けると、そのまま滑空へ。斜め下で勢いをため、上で上昇。'],
+ cat:['宵の足掛け','#eba4ff','紫の輪が見える間にジャンプを押すと、空中ジャンプを1回使い、左右に蹴り出せる。'],
+ tiger:['虎牙追天','#ff9d5c','上必殺を押し続けると、斜め上の近い敵を狙って跳びかかる。短押しなら狙わず上昇。'],
+ demon:['双焔の翼','#ff799e','翼を広げると左右へ魔火を1発ずつ放つ。各4％。上昇中に左右を入れると火を放った後に横へ移動。'],
  ranged:['火輪噴射','#ff9756','上昇しながら足元に火の玉を1発放つ。左右で反動の向きを選べる。火の玉は4％。'],
  phase:['月のゆりかご','#bda2ff','浮き上がりながら相手を巻き込む。最終段のあとも必殺を押し続けると宙に留まり、左右で移動できる。'],
  trickdog:['影縫い渡り','#ae95ff','発動直後に左右を入れて転移先を決める。真上なら高く、斜めなら遠くへ移り、出現時に斬る。'],
@@ -15,6 +25,12 @@ function routeMove(role,a){
  const route=UP_ROUTES[role];
  a.routeKey=role;
  a.recoverMode='route';
+ if(role==='resonance')Object.assign(a,{start:3,active:54,end:65,r:0,dmg:12,k:a.k*1.17});
+ if(role==='rush')Object.assign(a,{safe:5,start:4,active:16,end:34,repeatEvery:8,chainLink:true,upFinish:true,dmg:4.8,r:43});
+ if(role==='power')Object.assign(a,{start:7,active:10,lift:.6});
+ if(role==='wing')a.radial=true;
+ if(role==='cat')a.end=36;
+ if(role==='demon')a.dmg=7;
  if(role==='phase'||role==='sloth')a.recoverMode='float';
  if(role==='mouse'||role==='parrot'){
   const mouse=role==='mouse';
@@ -38,6 +54,76 @@ function routeStep(m,p,input){
  const spark=()=>burst(m,p.x,p.y-24,UP_ROUTES[key][1],9);
  if(a.landed)return;
  switch(key){
+ case 'resonance':
+  steerStar(m,p,input);
+  break;
+ case 'rush':
+  if(t===12&&axis*a.face<0){
+   p.face=a.face=-a.face;a.turned=true;spark()
+  }
+  if(a.turned&&t<20){p.vx=a.face*10;p.vy=-5}
+  if(a.turned&&t===20)p.vx*=.42;
+  break;
+ case 'power':
+  if(!u){p.vy=a.braced?-16.6:-14;p.vx=(axis||a.aim)*5;spark()}
+  break;
+ case 'grappler':
+  if(a.caught&&!a.kicked){
+   a.kicked=true;p.vy=-14;p.vx=axis*7;a.active=u;a.end=t+13;spark()
+  }
+  break;
+ case 'wing':
+  if(u>=0&&u<a.active){
+   a.bank=clamp((a.bank||0)+clamp(axis-(a.bank||0),-.14,.14),-1,1);
+   p.vx=9*a.bank;p.vy=-10+5*Math.abs(a.bank);
+   if(u%6===0)spark()
+  }else if(u===a.active)p.vx*=.5;
+  break;
+ case 'glider':
+  if(u>=a.active&&input.jump&&(p.sailLeft??120)>0){
+   p.sailHold=11;p.attack=null;delete p.buffer.jump;
+   sailStep(p,input);spark()
+  }
+  break;
+ case 'cat':
+  if(t>=12&&t<=24&&!a.kicked&&p.jumps>0&&p.buffer.jump){
+   delete p.buffer.jump;p.jumps--;a.kicked=true;
+   p.vx=axis*10;p.vy=axis?-9:-12;
+   a.end=t+10;spark()
+  }
+  break;
+ case 'tiger':
+  if(t<a.start&&input.special){
+   let best=188;
+   delete a.prey;
+   for(const o of rivals(m,p,true)){
+    const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);
+    if(d<best&&dy<-26&&eligible(o)&&(!axis||dx*axis>=0)){
+     a.prey=o.i;best=d
+    }
+   }
+  }else if(t<=a.start&&!input.special)delete a.prey;
+  if(!u&&a.prey!=null){
+   const o=m.players[a.prey];
+   if(o&&eligible(o)&&o.y<p.y){
+    a.pounce=clamp(Math.atan2(o.x-p.x,p.y-o.y),-1.18,1.18);
+    if(a.pounce)p.face=a.face=sign(a.pounce);
+    spark()
+   }
+   delete a.prey
+  }
+  if(a.pounce!=null&&u<a.active){p.vx=14*Math.sin(a.pounce);p.vy=-14*Math.cos(a.pounce)}
+  if(a.pounce!=null&&u===a.active){p.vx*=.32;p.vy*=.55}
+  break;
+ case 'demon':
+  if(!u){
+   for(const side of [-1,1])m.bolts.push({style:'fire',p:p.i,x:p.x+side*21,y:p.y-22,
+    vx:side*6.4,vy:1.4,gravity:.13,r:9,life:24,a:{kind:'special',dir:'up',face:side,
+     label:'双焔の翼・魔火',remote:true,dmg:4,k:3.6,growth:.065,angle:-.51,flight:'arc'}});
+   spark()
+  }
+  if(u>=0&&u<a.active)p.vx+=clamp(axis*8-p.vx,-1.3,1.3);
+  break;
  case 'ranged':
   if(!u){
    const aim=axis||a.aim;
@@ -133,7 +219,26 @@ function routeFX(c,p,m){
  if(a.landed)return;
  const x=p.x,y=p.y-28;
  c.save();
- if(a.vine){
+ if(key==='resonance'&&!a.fired&&!a.lost){
+  circle(c,x,y,22,'#75fdff15',col,2);
+  c.beginPath();c.arc(x,y,27,-Math.PI/2,Math.PI*2*(1-t/(a.start+a.active))-Math.PI/2);
+  c.strokeStyle=col;c.lineWidth=3;c.stroke();
+  const b=echoNote(m,p);
+  if(b){
+   line(c,x,y,b.x,b.y,'#a2ffe97a',1);
+   const angle=Math.atan2(y-b.y,x-b.x);
+   c.translate(x,y);c.rotate(angle);
+   path(c,[[54,0],[34,-6],[37,0],[34,6]],col)
+  }
+ }else if(key==='cat'&&!a.kicked&&t>=12&&t<=24&&p.jumps>0){
+  circle(c,x,y,28+(24-t)*.85,null,col,3)
+ }else if(key==='power'&&t<a.start){
+  circle(c,x,y,39,a.braced?'#ffdf8055':'#ffbf7314',col,a.braced?5:2)
+ }else if(a.prey!=null&&m.players[a.prey]){
+  const o=m.players[a.prey];
+  circle(c,o.x,o.y-27,31-t,null,col,2);
+  line(c,x,y,o.x,o.y-27,col+'88',1)
+ }else if(a.vine&&m.stage?.platforms?.length){
   const pl=mainPlatform(m),end=a.vine>0?pl.x:pl.x+pl.w;
   line(c,x,y,end,pl.y,'#365131',5);line(c,x,y,end,pl.y,col,2);
   circle(c,end,pl.y,6,'#284232',col,2)
@@ -162,6 +267,15 @@ function routeFX(c,p,m){
 }
 
 export function installRecoveries(hook,client){
+ installStar(hook,client);
+ const stance='if(stance?.armor&&!stance.released';
+ hook(stance,`if(stance?.routeKey==='power'&&!stance.braced&&stance.t<stance.start&&a.kind!=='throw'&&!a.airCatch&&a.dmg>0&&a.dmg<=8){
+  stance.braced=true;def.damage+=a.dmg;att.stats.hits++;att.stats.damage+=a.dmg;
+  def.hitFlash=4;burst(m,def.x,def.y-26,'#ffbf73',10);return true
+ }
+ `+stance);
+ const caught='if(a.airCatch){gainPower(m,att,18);';
+ hook(caught,caught+"if(att.attack?.routeKey==='grappler')att.attack.caught=true;");
  const marker='function arenaMove(p,a,command){';
  hook(marker,'const UP_ROUTES='+JSON.stringify(routes)+';\n'+routeMove+'\n'+routeStep+'\n'+marker+
   "\n if(a.dir==='up'&&!command&&UP_ROUTES[p.f.role])return routeMove(p.f.role,a);");

@@ -1042,7 +1042,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     if(!h||h.dead)continue;
     const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};c.save();
     if(h.inv%5>2)c.globalAlpha=.5;
-    avatar(c,fig,h.x,h.y,1,h.face,t,true);arenaFX(c,fig,{frame:t,players:[fig,b]});
+    avatar(c,fig,h.x,h.y,1,h.face,t,true);
+    const fx=s.pairs?.[p.id]||s.effects?.find(e=>e.owner===p.id);
+    arenaFX(c,fig,{frame:t,players:[fig,b],bolts:fx?.bolts,stage:fx?.stage});
     if(h.guard)orb(h.x,h.y-27,36,'#87f9ff44','#99ffff',2);
     const strike=h.attack;
     if(strike?.r&&strike.t>=strike.start&&strike.t<strike.start+strike.active){const box=hitbox(fig,strike);glow(box.x,box.y,box.r*1.6,'#fff6b978');orb(box.x,box.y,box.r,null,'#fffce2aa',2)}
@@ -1057,7 +1059,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
   for(const m of s.effects||Object.values(s.pairs)){
    for(const z of m.particles)orb(z.x,z.y,z.size,z.color);
-   for(const z of m.bolts){if(z.style==='cart'){mountFX(c,z.x,z.y+16,t);continue}glow(z.x,z.y,z.r*3,'#62f8ffbb');orb(z.x,z.y,z.r,bone,'#6bdaff',2)}
+   for(const z of m.bolts){if(z.style==='echoStar'){starFX(c,z);continue}if(z.style==='cart'){mountFX(c,z.x,z.y+16,t);continue}glow(z.x,z.y,z.r*3,'#62f8ffbb');orb(z.x,z.y,z.r,bone,'#6bdaff',2)}
    for(const z of m.traps)orb(z.x,z.y,9,'#ee8e44',bone);
    for(const z of m.stage?.platforms.slice(1)||[]){if(resourcePlatform(c,z))continue;c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
   }
