@@ -2,16 +2,16 @@
 // which share an audio bank). No selection is sent to the room or saved as a song.
 function makeMusicOdds(){
  const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
- const menu=['versus','flamenco','taiko','nocturne'];
+ const menu=['versus','flamenco','taiko','nocturne','rally','veil'];
  let saved={};
  try{
   const data=JSON.parse(localStorage.getItem(key));
   if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
  }catch{}
  function weights(scene){
-  const count=scene==='menu'?menu.length:3,values=saved[scene];
-  if(Array.isArray(values)&&values.length===count&&values.some(Boolean)&&
-     values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))return values.slice();
+  const count=scene==='menu'?menu.length:(STAGE_MUSIC_BANK[STAGES[scene]?.base??scene]?.length||3),values=saved[scene];
+  if(Array.isArray(values)&&values.length<=count&&values.some(Boolean)&&
+     values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))return values.concat(Array(count-values.length).fill(values.some(v=>v===0)?0:5));
   return Array(count).fill(5)
  }
  function set(scene,values){
@@ -58,7 +58,7 @@ function installMenuAudio(base){
   const allowed=track&&!away&&!document.hidden&&!muted&&musicEnabled&&level&&!test.open&&!$('listenTheme')?.dataset.active;
   if(!allowed||current!==track)music.pause();
   if(!allowed)return;
-  if(track!==current){current=track;music.src=base+track+'.mp3'}
+  if(track!==current){current=track;music.src=(chapterCatalog[track]?chapterAudio:base)+track+'.mp3'}
   music.volume=level*.55;
   if(music.paused)music.play().catch(()=>{}) // Retry on the next user gesture.
  }
@@ -105,7 +105,22 @@ function installMenuAudio(base){
  window.addEventListener('pagehide',()=>{away=true;sync()});
  window.addEventListener('pageshow',()=>{away=false;sync()})
 }
-export function menuAudio(html){
+import catalog from './chapter-audio.json' with {type:'json'};
+export function menuAudio(html,ness){
+ const origin=ness?'https://gorobrawl.trombonedaidai.workers.dev':'';
+ const extra=[
+  ['citadel-4','citadel-5'],['ashen-4'],['moon-4','moon-5'],['iron-4','iron-5'],['frost-4','frost-5'],['violet-4','violet-5']
+ ];
+ const chapterBanks=[
+  ['sakura-1','sakura-2'],['colosseum-1','colosseum-2'],['ocean-1','ocean-2'],
+  ['clock-1'],['sky-1'],['lava-1'],['city-1'],['crown'],['acorn'],['candy'],['lagoon'],['dream']
+ ];
+ for(const name of [...extra,...chapterBanks].flat())if(!catalog[name])throw Error('Unknown track '+name);
+ const setup='const chapterAudio='+JSON.stringify(origin+'/audio/chapter/')+',chapterCatalog='+JSON.stringify(catalog)+';\n';
+ html=html.replace('const W=960,H=540,dt=1/60;',m=>setup+m)
+  .replace('const STAGE_MUSIC_INLINE=',m=>JSON.stringify(extra)+'.forEach((names,i)=>STAGE_MUSIC_BANK[i].push(...names));'+JSON.stringify(chapterBanks)+'.forEach((names,i)=>STAGE_MUSIC_BANK[11+i]=names);'+m)
+  .replace('function battleMusicSource(track){',m=>m+"if(!track.fallback&&!track.theme&&chapterCatalog[track.name])return chapterAudio+track.name+'.mp3';");
+
  const base=html.match(/url:'([^']*victory\/)anthem\.mp3'/)?.[1];
  if(!base)throw Error('Missing title track');
  const prior='const index=Math.min(2,Math.max(0,Math.floor((Number.isFinite(roll)?roll:0)*3)));';

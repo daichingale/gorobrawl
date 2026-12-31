@@ -21,7 +21,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  </details>
  <div role="status" id="stNotice"></div>
  </section>
- <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
+ <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="jingle">ジングル</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
  <input id="stSearch" placeholder="キャラ名・曲名で検索" type="search" aria-label="楽曲検索">
  <div id="stList"></div></section>
  </div></dialog>`;
@@ -35,6 +35,9 @@ function soundTest(){
   ['獣王・咆哮','beast2@lion beast4@lion'],['異形・重唱','king2@abyssPlayer kingB1@abyssPlayer'],
   ['織手・戦声','fh1@weaver fh2@weaver'],['白鶴・鳴声','crane0 crane1'],['六翼・重唱','fh2@seraph fh0@seraph']
  ];
+ if(typeof chapterCatalog!=='undefined')for(const [id,[label,kind]] of Object.entries(chapterCatalog)){
+  if(kind==='fx')pads.push([label,id])
+ }
  if(typeof battleFx==='undefined')$('stCombat').hidden=true;
  else for(const [label,keys] of pads){
   const button=document.createElement('button');button.type='button';button.textContent=label;
@@ -45,8 +48,11 @@ function soundTest(){
   $('stPads').append(button)
  }
  const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
+ function stageName(i){
+  const s=STAGES[i];return s.need&&HIDDEN_FIGHTERS.length&&!(challengeStats().totalKo>=s.need)?'隠しステージ '+(i-10):s.name
+ }
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
- STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
+ STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.slice(0,stage<6?3:0).forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
  tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',category:'story',icon:'✦',url:'./victory/clear.mp3'});
  tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',category:'story',icon:'⚔',url:'./victory/challenger.mp3'});
  tracks.push(
@@ -62,8 +68,20 @@ function soundTest(){
   {title:'火花を散らせ · 和太鼓',by:'大太鼓と締太鼓',category:'menu',icon:'◉',mix:'taiko',url:'./victory/taiko.mp3'},
   {title:'火花を散らせ · 夜想曲',by:'オルゴールと弦楽',category:'menu',icon:'☽',mix:'nocturne',url:'./victory/nocturne.mp3'}
  );
+ // Preserve every original index for saved favorites.
+ if(typeof chapterCatalog!=='undefined'){
+  STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>{
+   if(!chapterCatalog[name])return;
+   tracks.push({title:chapterCatalog[name][0],icon:'♬',get by(){return stageName(stage)},stage,url:battleMusicSource({name,stage,index})})
+  }));
+  for(const [name,[title,kind]] of Object.entries(chapterCatalog)){
+   const url=chapterAudio+name+'.mp3';
+   if(name==='rally'||name==='veil')tracks.push({title,by:'メニュー・オンライン',category:'menu',icon:'☽',mix:name,url});
+   if(kind==='jingles')tracks.push({title,by:'ジングル',category:'jingle',icon:'♪',url})
+  }
+ }
  const category=t=>t.category||(t.win?'win':'stage');
- const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
+ const tags={jingle:'JINGLE',story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
  const fav=new Set(Array.isArray(prefs.fav)?prefs.fav:[]),bands=[0,1,2].map(i=>$('stBand'+i));
  let id=tracks[prefs.id]?Number(prefs.id):0,player,ctx,gain,analyser,filters=[],data,frame,group='all',order=null,repeat=0,shuffle=false,resume=false,serial=0;
@@ -241,10 +259,11 @@ function soundTest(){
  }
  function filter(){order=null;library();$('stList').scrollTop=0}
  const sceneSelect=$('stScene'),balance=$('stBalance'),rows=$('stWeights');
- for(const [value,name] of [['menu','メニュー・オンライン'],...STAGES.map((s,i)=>[String(i),s.name])]){
+ for(const [value,name] of [['menu','メニュー・オンライン'],...STAGES.map((s,i)=>[String(i),stageName(i)])]){
   const opt=document.createElement('option');opt.value=value;opt.textContent=name;sceneSelect.appendChild(opt)
  }
  function renderWeights(){
+  for(const option of sceneSelect.options||[])if(option.value!=='menu')option.textContent=stageName(+option.value);
   const key=sceneSelect.value,menu=key==='menu',stage=STAGES[key]?.base??Number(key);
   const choices=menu?musicOdds.menu.map(mix=>tracks.find(t=>t.mix===mix)):tracks.filter(t=>t.stage===stage);
   const weights=musicOdds.weights(key),outputs=[];
@@ -261,7 +280,7 @@ function soundTest(){
   choices.forEach((t,i)=>{
    const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');
    const slider=document.createElement('input'),out=document.createElement('output');
-   const title=menu?(t.title.split(' · ')[1]||'オリジナル'):t.title;
+   const title=menu?(t.title.split(' · ')[1]||(t.mix==='versus'?'オリジナル':t.title)):t.title;
    name.textContent=title;name.htmlFor=slider.id='stWeight'+i;
    btn.dataset.track=tracks.indexOf(t);btn.setAttribute('aria-label',title+'の試聴・停止');
    btn.onclick=()=>{

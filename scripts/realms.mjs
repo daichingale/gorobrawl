@@ -4,7 +4,7 @@ function realm(c,id,t){
  const bank=id>>2;
  if(!realm.images)realm.images=[];
  if(!realm.images[bank]){
-  const image=new Image();image.decoding='async';image.src='/arena/realm-'+bank+'.webp';realm.images[bank]=image
+  const image=new Image();image.decoding='async';image.src=(bank>=2?chapterAudio:'/arena/')+'realm-'+bank+'.webp';realm.images[bank]=image
  }
  const img=realm.images[bank];if(!img.naturalWidth)return false;
  // Only the currently displayed realm is retained. The sky tint and atlas
@@ -20,7 +20,9 @@ function realm(c,id,t){
   const tone=bg.createLinearGradient(0,0,0,540);
   tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
   bg.fillStyle=tone;bg.fillRect(0,0,960,540);
-  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173',
+   '#ffa9ce','#ffab56','#6adfff','#ffd977','#fff0a2','#ff622f','#70abff','#be97ff',
+   '#ffca6f','#ffa9cc','#7cffee','#ffdf86'][id];
   const mist=cache?.mist||document.createElement('canvas');
   mist.width=580;mist.height=128;
   const fog=mist.getContext('2d');if(!fog)return false;
@@ -54,7 +56,7 @@ function realm(c,id,t){
    c.save();c.translate(x,y);c.fillStyle=g;c.fillRect(0,-112,10,112);c.restore()
   }
  }
- const wet=id===0||id===7;
+ const wet=id===0||id===7||id===14;
  for(let i=0;i<(wet?94:54);i++){
   const z=.45+(i%7)*.14;
   let x=mod(i*163,1000)-20;
@@ -64,7 +66,7 @@ function realm(c,id,t){
    c.strokeStyle=tint;c.lineWidth=z;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+16*z);c.stroke()
   }else{
    x+=sin(t*.017+i)*23;y+=14*sin(i+t*.027);
-   if(id===5){c.save();c.translate(x,y);c.rotate(i+t*.018);c.fillRect(-z,-4*z,z*2,z*8);c.restore()}
+   if(id===5||id===8||id===16){c.save();c.translate(x,y);c.rotate(i+t*.018);c.fillRect(-z,-4*z,z*2,z*8);c.restore()}
    else{c.beginPath();c.arc(x,y,z*(id===4?2:1.55),0,Math.PI*2);c.fill()}
   }
  }
@@ -92,5 +94,5 @@ function ornament(c,p,s){
 export function addRealms(h){
  const start='function backdrop(c,s,frame,cover=false){',end="line(c,x,y,x+w,y,s.trim,p.main?4:2.7);";
  if(!h.includes(start)||!h.includes(end))throw Error('landscape hook');
- return h.replace(start,()=>realm+'\n'+ornament+'\n'+start+'if(realm(c,STAGES.findIndex(v=>v.theme===s.theme),frame))return;').replace(end,end+'ornament(c,p,s);')
+ return h.replace(start,()=>realm+'\n'+ornament+'\n'+start+'if(realm(c,s.sceneId??STAGES.findIndex(v=>v.theme===s.theme),frame))return;').replace(end,end+'ornament(c,p,s);')
 }

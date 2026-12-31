@@ -89,6 +89,32 @@ function createMixer(url,cues){
    }).catch(()=>{}).finally(()=>{loading=null})
   return loading
  }
+ const extras=new Map();
+ function loadCue(id){
+  if(!extras.has(id)){
+   const pending=fetch(chapterAudio+id+'.mp3').then(r=>{
+    if(!r.ok)throw Error('Missing cue');return r.arrayBuffer()
+   }).then(bytes=>new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail)))
+    .catch(()=>{extras.delete(id);return null});
+   extras.set(id,pending)
+  }
+  return extras.get(id)
+ }
+ async function cue(id,level=.42,preview=false){
+  if(!sound||muted||document.hidden||(!preview&&test.open)||!chapterCatalog[id]||typeof fetch!=='function')return;
+  const song=chapterCatalog[id][1]==='jingles',token=sequence,t=sound.currentTime;
+  if(!preview&&t-(recent.get(id)??-5)<(song?2:.13))return;
+  recent.set(id,t);
+  const buffer=await loadCue(id);
+  if(!buffer||token!==sequence||muted||document.hidden||!!test.open!==preview||active.size>=7)return;
+  if(!preview&&sound.currentTime-t>(song?.65:.24))return;
+  const vol=song?(musicEnabled?prefs().Bgm:0):prefs().Se;
+  if(!vol)return;
+  const src=sound.createBufferSource(),g=sound.createGain();
+  src.buffer=buffer;g.gain.value=level*vol/100;
+  src.connect(g).connect(bus||sound.destination);active.add(src);
+  src.onended=()=>{active.delete(src);src.disconnect();g.disconnect()};src.start(0)
+ }
  function stop(){
   sequence++;
   for(const s of active)try{s.stop()}catch{}
@@ -171,11 +197,23 @@ function createMixer(url,cues){
  function fighter(p,key,id){
   const x=p.x,a=p.attack,old=previous.get(key),strike=a&&a.t>=Math.max(0,(a.start||0)-(a.projectile?0:2));
   const now={id,t:a?.t,kind:a?.kind,strike:!!strike,damage:p.damage,lives:p.lives,parry:p.parryLock,
-   block:p.blockLag,blast:p.blastFX,fuse:p.fuse,grab:!!p.hold,jumps:p.jumps,form:p.form};
+   block:p.blockLag,blast:p.blastFX,fuse:p.fuse,grab:!!p.hold,jumps:p.jumps,form:p.form,ground:p.ground,vy:p.vy,ledge:!!p.ledge,
+   guard:p.guard,shield:p.shield,dead:p.dead,dodge:p.dodge,wall:p.wallKickLock,charge:p.powerMeter,score:p.score,cut:p.jumpCut};
   previous.set(key,now);
   if(!old||old.id!==id)return;
-  if(p.lives<old.lives){play('break',x,1.12);cry(id,x,true,true);return}
+  if(p.lives<old.lives){if(p.lives===1&&old.lives===2)cue('last',.25);play('break',x,1.12);cry(id,x,true,true);return}
   if(p.dead||p.down)return;
+  if(old.dead)cue('spawn',.35);
+  else if(p.wallKickLock>(old.wall||0))cue('wall',.25);
+  else if(p.ledge&&!old.ledge)cue('ledge',.24);
+  else if(p.jumpCut>(old.cut||0)&&p.vy<0)cue(old.ground?'leap':'double',.16);
+  else if(p.ground&&!old.ground&&old.vy>3)cue(old.vy>13?'slam':'land',.18);
+  if(p.guard&&!old.guard)cue('shield',.19);
+  if(p.dodge>(old.dodge||0))cue('dodge',.22);
+  if(old.shield>0&&p.shield<=0&&p.stun>30)cue('shatter',.56);
+  if(old.charge<100&&p.powerMeter>=100)cue('full',.24);
+  if(p.score>old.score&&match?.rule==='coins')cue('coin',.24);
+  if(p.damage>old.damage&&p.vy>10&&old.vy<=0)cue('meteor',.28);
   if(p.blastFX>(old.blast||0))play('boom0',x);
   if(p.fuse&&!old.fuse)play('mech0',x,.67);
   if(p.hold&&!old.grab)play('fist3',x,.68);
@@ -198,6 +236,7 @@ function createMixer(url,cues){
   if(id===36)name=a.projectile?'steel4':big?'cleave':'steel1';
   if(id===37)name=a.projectile?'boom0':a.radial?'boom1':'claw';
   if(id===38&&skill)name=a.mound?'break':a.dropSlam?'boom2':'punch';
+  if(a.warp||a.action==='blink')cue('teleport',.28);
   if(a.kind==='grab')name='fist1';
   if(['trap','set','build','mirror'].includes(a.action))name='mech0';
   if(a.beam)name='canon';
@@ -206,6 +245,7 @@ function createMixer(url,cues){
  }
  function boss(s){
   const b=s.boss,a=b.attack,x=b.x,king=s.kind==='story'&&s.chapter===1&&!b.loom;
+
   if(!royal||royal.form!==s.form){
    royal={form:s.form,hp:b.hp,damage:b.damage,serial:-1,intro:false,won:false};
   }
@@ -232,6 +272,7 @@ function createMixer(url,cues){
   if(king&&a?.type==='void'&&!a.age&&a.t<=30&&royal.warned!==b.serial){
    if(play('kingB3',x,1,1,'king'))royal.warned=b.serial
   }
+  if(a&&!a.age&&a.t<=18&&royal.tell!==b.serial){royal.tell=b.serial;cue('warning',.18)}
   if(!a||!a.age)return;
   // Cross thresholds instead of checking equality. A remote snapshot or a
   // dropped frame can skip one or more of the active ticks.
@@ -268,6 +309,10 @@ function createMixer(url,cues){
   if(!s||!sound||muted||document.hidden||test.open||!exp&&paused)return;
   const m=s.duel||s,mode=exp?s.kind+':'+s.encounter+':'+s.form:'battle';
   if(mode!==lastMode||m.frame<lastFrame){previous.clear();royal=null;lastMode=mode;stop()}
+  if(!exp&&lastFrame!==m.frame&&m.frame<=2&&m.frame>0&&m.stage?.sceneId){
+   const intro={8:'bell',9:'crowd',10:'water',11:'clock',18:'water'}[m.stage.sceneId];
+   if(intro)cue(intro,.32)
+  }
   lastFrame=m.frame;
   if(exp&&!s.duel)boss(s);
   for(const p of m.players){
@@ -283,13 +328,14 @@ function createMixer(url,cues){
   if(token!==sequence||!test.open)return '';
   if(!data)return '音源を読み込めませんでした。';
   const [raw,voice]=next(list,'preview').split('@');
+  if(chapterCatalog[raw]?.[1]==='fx'){await cue(raw,.66,true);return prefs().Se?'':'効果音の音量を確認してください。'}
   if(raw.startsWith('crane'))await warmBird();
   if(token!==sequence||!test.open)return '';
   const key=raw,actor=voice||(/^(king|mh|mn|ml|fh|beast|roar|crane)/.test(key)?'preview':'');
   return play(key,480,key==='king0'||key==='king7'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {warm,stop,mix,frame,preview,trim,haltMusic,startMusic,trap(x){
+ return {warm,stop,cue,mix,frame,preview,trim,haltMusic,startMusic,trap(x){
   if(!data)return false;
   if(typeof cupSimulating==='undefined'||!cupSimulating)play('boom0',x);
   return true
@@ -325,5 +371,19 @@ export function combatAudio(html,ness=false){
  },{capture:true,passive:true});`);
  patch("if(!battleMusic.paused)return;","battleFx.mix(battleMusic,battleTrack);if(!battleMusic.paused)return;");
  patch('a.loop=true;a.volume='+(ness?'.65':'gameUI.prefs.Bgm/100')+";a.preload='auto';","a.loop=true;a.preload='auto';");
+ html=html.replace("if(newBest)record.best=frames;","if(newBest){record.best=frames;battleFx.cue('record',.45)}")
+  .replace("function achievementNotice(earned){","function achievementNotice(earned){if(earned?.length&&scene!=='game'&&gameUI.prefs.Notice)battleFx.cue('medal',.38);")
+  .replace("function playResultMusic(){","function playResultMusic(){if(match?.winner===-1){battleFx.cue('draw',.55);return}")
+  .replace("if(msg.type==='welcome'){","if(msg.type==='welcome'){battleFx.cue('join',.32);")
+  .replace("function roomSend(data){","function roomSend(data){if(data.type==='start'&&data.ready!==false)battleFx.cue('ready',.32);")
+  .replace("if(t.broken)return;t.broken=true;","if(t.broken)return;if(scene==='game'&&match===m)battleFx.cue('target',.35);t.broken=true;")
+  .replace("playBattle(state);","playBattle(state);battleFx.cue('phase',.32);")
+  .replace("K.battle(player,road[ch],difficulty,checkpoint))","K.battle(player,road[ch],difficulty,checkpoint));if(retry)battleFx.cue('revive',.3)")
+  .replace("function unlockSound(){",`document.addEventListener('click',e=>{
+   if(scene==='game'||scene==='expedition-game'||$('soundTest').open)return;
+   const btn=e.target?.closest?.('button');if(!btn||btn.disabled)return;
+   battleFx.cue(/戻る|閉じる|キャンセル/.test(btn.textContent)?'cancel':btn.classList.contains('fighter')?'cursor':'confirm',.13)
+  });function unlockSound(){`)
+  .replace("scene='game';match=onlineLatest;","scene='game';match=onlineLatest;if(match.count>0)battleFx.cue('allset',.35);");
  return html
 }

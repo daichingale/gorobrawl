@@ -84,6 +84,7 @@ function installDraw(){
  function room(r,host){
   online.value=r.draw||'fixed';online.disabled=!host||r.running||!!r.multi;
   $('drawRoomHint').textContent=squadSize(r.draw)?'おかわり ／ '+squadSize(r.draw)+'体・1体1ストック':r.draw==='draft'?'特おま ／ 5体から3体を選出。双方の確定後に候補と出場順を公開':r.draw==='random'?'おまかせ ／ 開始時に両者を抽選':'';
+  if(['draft','random'].includes(r.draw)&&r.drawCount)$('drawRoomHint').textContent+='　共有 '+r.drawCount+'体';
   $('drawRoomHint').hidden=!$('drawRoomHint').textContent;
   if(remote&&dlg.open&&(r.running||remote!==r.draw||onlineSeat<0))dlg.close()
  }

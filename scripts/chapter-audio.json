@@ -1,0 +1,242 @@
+{
+ "citadel-4": [
+  "暁の旗手",
+  "tracks"
+ ],
+ "citadel-5": [
+  "尖塔を駆ける",
+  "tracks"
+ ],
+ "ashen-4": [
+  "灰燼のタンゴ",
+  "tracks"
+ ],
+ "moon-4": [
+  "月の底の庭",
+  "tracks"
+ ],
+ "moon-5": [
+  "白夜の狩人",
+  "tracks"
+ ],
+ "iron-4": [
+  "砂海を裂く",
+  "tracks"
+ ],
+ "iron-5": [
+  "鋼鉄の隊商",
+  "tracks"
+ ],
+ "frost-4": [
+  "氷河の脈拍",
+  "tracks"
+ ],
+ "frost-5": [
+  "凍土の誓い",
+  "tracks"
+ ],
+ "violet-4": [
+  "紫電回廊",
+  "tracks"
+ ],
+ "violet-5": [
+  "魔窟のフーガ",
+  "tracks"
+ ],
+ "sakura-1": [
+  "千本灯籠",
+  "future"
+ ],
+ "sakura-2": [
+  "夜桜、ひとひら",
+  "future"
+ ],
+ "colosseum-1": [
+  "凱旋門をくぐれ",
+  "future"
+ ],
+ "colosseum-2": [
+  "最後の一騎",
+  "future"
+ ],
+ "ocean-1": [
+  "白帆の彼方",
+  "future"
+ ],
+ "ocean-2": [
+  "逆巻く群青",
+  "future"
+ ],
+ "clock-1": [
+  "十三時の機巧塔",
+  "future"
+ ],
+ "sky-1": [
+  "雲よりも高く",
+  "future"
+ ],
+ "lava-1": [
+  "熔岩の心臓",
+  "future"
+ ],
+ "city-1": [
+  "雨のネオン街",
+  "future"
+ ],
+ "acorn": [
+  "どんぐり郵便局",
+  "cute"
+ ],
+ "candy": [
+  "おやつは決闘のあとで",
+  "cute"
+ ],
+ "lagoon": [
+  "珊瑚のかくれんぼ",
+  "cute"
+ ],
+ "dream": [
+  "雲の毛布",
+  "cute"
+ ],
+ "veil": [
+  "灯火のそばで",
+  "bonus"
+ ],
+ "crown": [
+  "王冠の重さ",
+  "bonus"
+ ],
+ "rally": [
+  "集合、あと一人",
+  "bonus"
+ ],
+ "leap": [
+  "踏み切り",
+  "fx"
+ ],
+ "double": [
+  "空中ジャンプ",
+  "fx"
+ ],
+ "land": [
+  "着地",
+  "fx"
+ ],
+ "slam": [
+  "重着地",
+  "fx"
+ ],
+ "dodge": [
+  "緊急回避",
+  "fx"
+ ],
+ "ledge": [
+  "崖つかまり",
+  "fx"
+ ],
+ "wall": [
+  "壁キック",
+  "fx"
+ ],
+ "shield": [
+  "ガード開始",
+  "fx"
+ ],
+ "shatter": [
+  "シールド破壊",
+  "fx"
+ ],
+ "spawn": [
+  "復活",
+  "fx"
+ ],
+ "full": [
+  "ゲージ満タン",
+  "fx"
+ ],
+ "teleport": [
+  "瞬間移動",
+  "fx"
+ ],
+ "cursor": [
+  "カーソル",
+  "fx"
+ ],
+ "confirm": [
+  "決定",
+  "fx"
+ ],
+ "cancel": [
+  "戻る",
+  "fx"
+ ],
+ "ready": [
+  "準備完了",
+  "fx"
+ ],
+ "coin": [
+  "コイン取得",
+  "fx"
+ ],
+ "target": [
+  "ターゲット破壊",
+  "fx"
+ ],
+ "warning": [
+  "攻撃予兆",
+  "fx"
+ ],
+ "meteor": [
+  "メテオ",
+  "fx"
+ ],
+ "water": [
+  "水しぶき",
+  "fx"
+ ],
+ "bell": [
+  "寺の鐘",
+  "fx"
+ ],
+ "crowd": [
+  "歓声",
+  "fx"
+ ],
+ "clock": [
+  "歯車",
+  "fx"
+ ],
+ "join": [
+  "入室",
+  "jingles"
+ ],
+ "allset": [
+  "全員準備完了",
+  "jingles"
+ ],
+ "last": [
+  "ラストストック",
+  "jingles"
+ ],
+ "draw": [
+  "引き分け",
+  "jingles"
+ ],
+ "record": [
+  "自己ベスト",
+  "jingles"
+ ],
+ "medal": [
+  "称号獲得",
+  "jingles"
+ ],
+ "revive": [
+  "コンティニュー",
+  "jingles"
+ ],
+ "phase": [
+  "ボス形態変化",
+  "jingles"
+ ]
+}

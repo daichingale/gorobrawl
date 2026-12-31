@@ -93,7 +93,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   if(s.boss.loom)loadRoyalArt(true,s.form);
-  expMusicStage=s.duel?.s.stage??(kind==='raid'?3:chapter===7?5:chapter===6?2:1);
+  // Indexed by stable fighter ID across the three sets of display names.
+  const homes=[15,16,0,4,12,2,19,15,5,4,11,17,14,18,11,13,19,12,20,16,2,16,12,18,14,
+    22,21,12,19,20,22,19,20,14,19,16,18,12,2,18,21,14];
+  if(s.encounter==='rival')s.homeStage=homes[s.players[0].fighter]??0;
+  expMusicStage=s.homeStage??s.duel?.s.stage??(kind==='raid'?3:chapter===7?5:chapter===6?2:1);
   playBattle(s)}
  function playBattle(s){
   const track=selectBattleTrack(expMusicStage);
@@ -357,12 +361,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const img=skies[s.kind==='raid'||s.chapter?0:1];
   c.fillStyle='#151830';c.fillRect(0,0,960,540);
   const id=s.kind==='raid'?7:s.chapter?6:s.encounter==='gate'?4:({rush:0,fire:1,rain:2,slam:3}[s.boss.style]+(s.boss.variant%3)*2)%6;
-  const painted=realm(c,id,t);
+  const home=STAGES[s.homeStage];
+  const painted=realm(c,home?.sceneId??s.homeStage??id,t);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
   const g=c.createLinearGradient(0,245,0,540);g.addColorStop(0,'#11193300');g.addColorStop(.55,col+'21');g.addColorStop(1,'#05091a');c.fillStyle=g;c.fillRect(0,245,960,295);
   for(let j=0;j<1;j++){c.save();c.globalAlpha=.09;for(let i=0;i<6;i++)glow(((i*249+t*(.18+j*.19))%1510)-220,340+j*64+17*Math.sin(i+t*.02),190,col+'88');c.restore()}
-  for(let side of [-1,1]){
+  if(!(home?.sceneId>=16))for(let side of [-1,1]){
    c.save();c.translate(side===1?0:960,0);c.scale(side,1);
    path('M0 0H175 Q41 35 38 214 L47 217 43 242 32 247 39 540H0Z','#080c19');
    path('M14 205 Q21 45 154 0 M30 240 L32 435',null,'#977e6055',2);

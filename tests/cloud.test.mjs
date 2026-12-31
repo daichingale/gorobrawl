@@ -690,3 +690,50 @@ for(const edition of ['arena','goro']){
  assert.equal((await join()).status,403);
  pass('Arena feats and raid identity independent of Goro unlocks');
 }
+
+// Distinct unlocks, an overlapping unlock and a spectator-owned stage.
+// Use the production wire protocol after seeding account state in the fake room.
+for(const edition of ['goro','ness']){
+ const origin=edition==='ness'?'https://brawl.internal':'https://example.workers.dev';
+ const openRoom=async query=>(await worker.fetch(new Request(origin+'/'+edition+'/room?'+query,
+  {headers:{Origin:origin,Upgrade:'websocket'}}),env)).webSocket;
+ const host=await openRoom('create=1'),code=last(host,'room').room.code;
+ const room=env.ROOMS.objects.get((edition==='ness'?'ness:':'')+code).instance;
+ const other=await openRoom('code='+code),watch=await openRoom('code='+code);
+ const a=room.members.get(host.peer),b=room.members.get(other.peer),w=room.members.get(watch.peer);
+ const base=edition==='ness'?6:16;
+ Object.assign(a,{unlocked:[base,base+1],totalKo:2});
+ Object.assign(b,{unlocked:[base+1,base+2],totalKo:10});
+ Object.assign(w,{unlocked:[base+3],totalKo:45});
+ await send(room,watch,{type:'profile',crowns:1});
+ await send(room,host,{type:'rules',draw:'draft',stage:18,stagePool:[18]});
+ assert.equal(room.roomState().stage,18);
+ assert.equal(room.roomState().drawCount,base+5);
+ assert(!room.allowed(a,base+2),'normal choice remains personal');
+ assert.deepEqual(room.drawPool(a),room.drawPool(b));
+ assert(room.drawPool(a).includes(36));
+ await room.webSocketClose(watch.peer,1000,'leave');
+ assert.equal(room.roomState().stage,-1);
+ assert(!room.roomState().stagePool.includes(18));
+ assert(!room.drawPool(a).includes(36));
+ await send(room,host,{type:'rules',stage:13,draw:'random'});
+ assert.equal(room.roomState().stage,13);
+ assert.deepEqual(room.drawPool(a),Array.from({length:base+3},(_,i)=>i));
+ await send(room,host,{type:'rules',draw:'draft'});
+ await send(room,host,{type:'seat',seat:0,fighter:0});
+ await send(room,other,{type:'seat',seat:1,fighter:1});
+ const orig=Math.random;
+ try{
+  Math.random=()=>.9999999;
+  for(const player of [host,other]){
+   await send(room,player,{type:'start'});
+   const hand=last(player,'draftHand').hand;
+   assert.equal(hand.length,5);assert.equal(hand[0],base+2);
+   await send(room,player,{type:'start',order:hand.slice(0,3)})
+  }
+ }finally{Math.random=orig;room.stopTimer()}
+ assert(room.running());assert.equal(room.match.s.stage,13);
+ assert.equal(room.match.draft.teams[0][0],base+2);
+ assert.deepEqual(a.unlocked,[base,base+1]);
+ pass(edition+' room union, private ownership, shared stage, departure and draft')
+}

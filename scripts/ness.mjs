@@ -1,3 +1,4 @@
+import {drawModes} from './goro-draft.mjs';
 import {goroColors} from './goro-colors.mjs';
 import {namedMoves} from './goro-moves.mjs';
 import {goroLore} from './goro.mjs';
@@ -137,5 +138,5 @@ function trackLocalProgress(){
  };
 `);
  if(/miuchi-goroku|身内語録|\/goro\//.test(h))throw Error('Unexpected external community link');
- return goroColors(namedMoves(h,rename),true).replace('gorobrawl.fighter.colors.v1','tokuoma.brawl.fighter.colors.v1');
+ return goroColors(drawModes(namedMoves(h,rename)),true).replace('gorobrawl.fighter.colors.v1','tokuoma.brawl.fighter.colors.v1');
 }

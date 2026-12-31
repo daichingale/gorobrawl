@@ -29,3 +29,25 @@ for(const [stage,sub] of [[0,false],[2,false],[6,true],[8,true],[10,true]]){
  assert(!layer(context.screen,{...m,course:{}}))
 }
 console.log('PASS one BGM instance per match, moving, vanishing and built platforms remain dynamic')
+
+// Default and migrated weights, including the sparse stage banks.
+assert.equal(run('Object.keys(chapterCatalog).length'),60);
+assert.equal(run('musicOdds.weights("menu").length'),6);
+run('musicOdds.set("menu",[0,5,0,0])');
+assert.equal(run('musicOdds.pick("menu",.99999)'),1);
+assert.equal(run('localPool.read().length'),11);
+run('guestProgress.ko=45;renderHomeProgress()');
+assert.equal(run('localPool.read().length'),23);
+for(const [i,stage] of E.STAGES.entries()){
+ const bank=run('STAGE_MUSIC_BANK['+(stage.base??i)+']');
+ assert.equal(run('musicOdds.weights('+i+').length'),bank.length);
+ for(const [j,name] of bank.entries()){
+  const selected=run('selectBattleTrack('+i+','+((j+.5)/bank.length)+')');
+  assert.equal(selected.name,name);
+  if(stage.need||j>=3){
+   assert(run('battleMusicSource(battleTrack)').endsWith('/audio/chapter/'+name+'.mp3'));
+   assert(require('fs').statSync('public/audio/chapter/'+name+'.mp3').size>4096)
+  }
+ }
+}
+console.log('PASS Chapter stages, menu migration and weighted audio paths');

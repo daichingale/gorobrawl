@@ -128,26 +128,26 @@ assert.deepEqual(await evaluate('sentBot.map(b=>[b.action,b.seat,b.botId,b.fight
 assert(await evaluate("roomState.hostId='p1';renderRoom();$('seat3').disabled"));
 await evaluate("roomState.hostId=onlineId;true");
 console.log('PASS Host CPU editor on mobile and desktop sends a single seat update');
-assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[5,5,5,5]);
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[5,5,5,5,5,5]);
 await evaluate("$('stOpen').click();$('stOdds').click();true");
 for(const [w,h] of [[320,568],[393,852],[844,390]]){
  await size(w,h);await delay(80);
  assert(await evaluate(`$('soundTest').open&&$('stWeight0').clientWidth>130&&
    $('soundTest').scrollWidth<=$('soundTest').clientWidth+1`),'Music sliders at '+w);
 }
-assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(4).fill('25%'));
-await evaluate(`[0,1,3,2].forEach(i=>{
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(6).fill('16.7%'));
+await evaluate(`[0,1,3,4,5,2].forEach(i=>{
  const slider=$('stWeight'+i);
  slider.value=0;slider.dispatchEvent(new Event('input',{bubbles:true}))
 });true`);
-assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),['0%','0%','100%','0%']);
-assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[0,0,1,0]);
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),['0%','0%','100%','0%','0%','0%']);
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[0,0,1,0,0,0]);
 assert.deepEqual(await evaluate("[0,.25,.5,.999999].map(v=>musicOdds.pick('menu',v))"),[2,2,2,2]);
-assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),[5,5,5,5]);
+assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),[5,5,5,5,5,5]);
 console.log('PASS A single menu track can reach 100%, survive the last slider reaching zero and reset');
 await evaluate("$('stClose').click();true");
-assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4]);[.05,.15,.45,.75].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3]);
-assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,2]);
+assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4,5,5]);[.02,.1,.2,.4,.62,.9].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3,4,5]);
+assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,4]);
 console.log('PASS Weighted menu selection and independent preferences for shared stage music');
 await evaluate("roomState.team=false;renderRoom();true");
 assert.deepEqual((await teamStyles()).map(x=>x.badge),['P1','P2','P3','P4']);

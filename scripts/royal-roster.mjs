@@ -89,7 +89,7 @@ export function royalClient(html,allOpen=false){
  patch(" c.restore();\n if(m.course?.targets){"," royalEffects(m,c,camera,cameraY);\n c.restore();\n if(m.course?.targets){");
  patch("function arenaMeter(p){","function arenaMeter(p){if(p.f.regalia)return vowMeter(p);");
  const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
- patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
+ patch("function roomSend(data){","function roomSend(data){if(data.type==='start'||data.type==='profile')data.crowns=royalRoster.mask;");
  patch('</head>',edictCSS+'</head>');
  patch('function clearInput(){','function clearInput(){crowns.reset();');
  patch('}return b}\nfunction clearInput()', '}return crowns.take(i,b)}\nfunction clearInput()');

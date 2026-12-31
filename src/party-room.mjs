@@ -30,19 +30,26 @@ class PartyRoom{
  get running(){return this.match&&!this.match.over}
  send(ws,data){if(ws.readyState===1&&!(ws.bufferedAmount>96000))try{ws.send(data)}catch{}}
  resetReady(){for(const p of this.people.values())p.ready=false}
+ stageRules(){
+  const best=Math.max(0,...Array.from(this.people.values(),p=>p.allowed==null?Infinity:p.totalKo||0));
+  const stageAccess=STAGES.flatMap((s,i)=>(s.need||0)<=best?[i]:[]);
+  const picked=stageAccess.filter(i=>this.rules.stagePool?.includes(i));
+  return {...this.rules,stageAccess,stage:stageAccess.includes(this.rules.stage)?this.rules.stage:-1,
+   stagePool:picked.length?picked:stageAccess}
+ }
  broadcast(){
   const list=[...this.people.values()],members=list.map(({type,label,team,ready})=>({type,label,team,ready}));
   for(const [ws,p] of this.people){
    const seat=list.indexOf(p);
-   ws.serializeAttachment({partyMember:true,member:{...members[seat],allowed:p.allowed},rules:this.rules});
-   this.send(ws,JSON.stringify({type:'room',code:this.code,seat,members,rules:this.rules,running:!!this.running}))
+   ws.serializeAttachment({partyMember:true,member:{...members[seat],allowed:p.allowed,totalKo:p.totalKo},rules:this.rules});
+   this.send(ws,JSON.stringify({type:'room',code:this.code,seat,members,rules:this.stageRules(),running:!!this.running}))
   }
  }
  connect(req){
   if(this.running||this.people.size>=4)return new Response('Full or playing',{status:409});
   const [client,server]=Object.values(new WebSocketPair());this.ctx.acceptWebSocket(server);
   const u=new URL(req.url),id=Number(u.searchParams.get('fighter'));
-  this.resetReady();this.people.set(server,{allowed:u.searchParams.has('allowed')?JSON.parse(u.searchParams.get('allowed')):null,label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
+  this.resetReady();this.people.set(server,{totalKo:Number(u.searchParams.get('totalKo'))||0,allowed:u.searchParams.has('allowed')?JSON.parse(u.searchParams.get('allowed')):null,label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
   this.broadcast();return new Response(null,{status:101,webSocket:client})
  }
  message(ws,raw){
@@ -64,8 +71,10 @@ class PartyRoom{
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
    if(!['stock','team','coins','throne'].includes(data.party)||![60,120,180,300].includes(data.seconds)||![2,3,4].includes(data.size))return;
-   this.resetReady();this.rules={stage:Number.isInteger(data.stage)&&data.stage>=-1&&data.stage<STAGES.length?data.stage:undefined,
-    stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
+   const access=this.stageRules().stageAccess;
+   const pool=access.filter(i=>Array.isArray(data.stagePool)&&data.stagePool.includes(i));
+   this.resetReady();this.rules={stage:access.includes(data.stage)?data.stage:-1,
+    stagePool:pool.length&&pool.length<access.length?pool:undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){
    p.outfit=typeof data.outfits==='string'&&/^[0-7]{36,39}$/.test(data.outfits)?Number(data.outfits[p.type]||0):0;
@@ -80,7 +89,7 @@ class PartyRoom{
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return
    }
-   this.match=newMatch({...this.rules,seats});
+   this.match=newMatch({...this.stageRules(),seats});
    this.match.s.outfits=[...this.people.values()].map(v=>({[v.type]:v.outfit||0}));
    if(this.ness)this.match.ness=true;this.slots=new Map();
    for(const [peer,x] of this.people){x.input=blank();this.slots.set(peer,this.slots.size)}

@@ -50,7 +50,7 @@ function setupParty(){
   modal.showModal();modal.scrollTop=0
  }
  function disconnect(){
-  const s=ws;ws=room=null;s?.close();$('ptRoom').hidden=$('ptQR').hidden=true;$('ptOffline').hidden=false;
+  const s=ws;ws=room=null;pool.sync(null,true);s?.close();$('ptRoom').hidden=$('ptQR').hidden=true;$('ptOffline').hidden=false;
   $('ptRules').disabled=$('ptStart').disabled=false;$('ptStart').textContent='CPUと遊ぶ';$('ptPick').disabled=false;
   $('ptCreate').disabled=$('ptJoin').disabled=false
  }
@@ -68,7 +68,7 @@ function setupParty(){
  function render(r){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
-  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
+  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host,rule.stageAccess);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
   $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
   $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();
