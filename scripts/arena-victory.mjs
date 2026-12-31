@@ -28,7 +28,8 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
  const active=()=>epoch===resultAudioEpoch;
  const done=()=>{if(active())stopResultMusic()};
  const url=trackUrl||victorySource(id);
- const next=!preview&&follow?musicOdds.url(resultLoops[musicOdds.pick('result')].key):null;
+ const pick=!preview&&follow?resultLoops[musicOdds.pick('result')].key:null;
+ const next=pick?musicOdds.url(pick):null;
  const ctx=sound;
  // Reuse the same media element on devices without a running AudioContext.
  if(preview||!ctx||ctx.state!=='running'||(location.protocol==='file:'&&!url.startsWith('data:'))){
@@ -48,7 +49,10 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
     audio.play().catch(done)
    };
    const sync=()=>{if(document.hidden)audio.pause();else if(active())audio.play().catch(done)};
-   resultAudioSource={sync,stop(){
+   resultAudioSource={sync,release:preview?null:function(){
+    clearInterval(timer);audio.onended=audio.onerror=null;
+    musicDirector.handoff({audio,result:true,key:audio.loop?pick:null,position:()=>audio.currentTime,stop:this.stop})
+   },stop(){
     clearInterval(timer);audio.onended=audio.onerror=null;audio.pause();audio.removeAttribute('src')
    }};
    sync()
@@ -57,14 +61,24 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
  }
  const controller=new AbortController(),bus=ctx.createGain(),sources=[];
  bus.connect(ctx.destination);
+ let end=0,loopAt=Infinity;
  const sync=()=>{bus.gain.value=document.hidden?0:volume};
- resultAudioSource={sync,stop(){
+ resultAudioSource={sync,release(){
+  controller.abort();
+  if(!sources.length||ctx.state!=='running')return this.stop();
+  const looping=ctx.currentTime>=loopAt;
+  if(!looping&&sources[1])sources.pop().stop();
+  for(const node of sources)node.onended=null;
+  musicDirector.handoff({bus,result:true,key:looping?pick:null,end:looping?Infinity:end,
+   position:()=>ctx.currentTime-loopAt,stop:this.stop})
+ },stop(){
   controller.abort();
   for(const node of sources){node.onended=null;node.stop()}
   bus.disconnect()
  }};
  sync();
  async function load(path){
+  if(musicDirector)return musicDirector.load(path,controller.signal);
   const res=await fetch(path,{signal:controller.signal});
   if(!res.ok)throw Error('victory');
   return ctx.decodeAudioData(await res.arrayBuffer())
@@ -75,6 +89,7 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
  load(url).then(buf=>{
   if(!active())return;
   const jingle=source(buf),start=ctx.currentTime;
+  end=start+buf.duration;
   jingle.connect(bus);jingle.start(start);
   if(!next){jingle.onended=done;return}
   // The jingle starts immediately. Only the selected loop is fetched.
@@ -82,6 +97,7 @@ function victoryTheme(id,preview=false,trackUrl,follow=true){
    if(!active())return;
    const loop=source(music),fade=ctx.createGain();
    const at=Math.max(ctx.currentTime,start+resultJoin(buf));
+   loopAt=at;
    fade.gain.setValueAtTime(0,at);
    fade.gain.linearRampToValueAtTime(1,at+1.1);
    loop.loop=true;loop.connect(fade);fade.connect(bus);loop.start(at)
@@ -121,13 +137,18 @@ export function addVictory(h){
  if(begin<0||end<0)throw Error('victory audio markers');
  const old=h.slice(begin,end);
  const unlock=old.slice(old.indexOf('function unlockSound()'),old.indexOf('function stopResultMusic()')).replace('loadResultMusic()','');
- const reset=old.slice(old.indexOf('function resetResult()'),old.indexOf('function playResultMusic()'));
+ const reset=old.slice(old.indexOf('function resetResult()'),old.indexOf('function playResultMusic()')).replace('stopResultMusic()','stopResultMusic(true)');
  h=h.slice(0,begin)+`
+ let musicDirector=null,syncMenuAudio=null;
  let resultFramePainted=false,resultShown=false,resultAudioSource=null,resultAudioEpoch=0;
  ${unlock}
- function stopResultMusic(){
+ function stopResultMusic(transition=false){
   resultAudioEpoch++;
-  if(resultAudioSource){try{resultAudioSource.stop()}catch{}resultAudioSource=null}
+  const old=resultAudioSource;resultAudioSource=null;
+  if(old){
+   if(transition&&musicDirector&&old.release)old.release();
+   else old.stop()
+  }
   const b=$('listenTheme');b.dataset.active='';b.textContent='♫ 勝利曲を聴く'
  }
  ${reset}
