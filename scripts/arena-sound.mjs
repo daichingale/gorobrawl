@@ -24,7 +24,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
  <div class="stFilters"><select id="stGenre" aria-label="ジャンル"><option value="">全ジャンル</option></select>
  <input id="stSearch" placeholder="曲名・キャラ名" type="search" aria-label="楽曲検索"></div>
- <div class="stMatches"><output id="stCount" aria-live="polite"></output><button id="stClear" hidden>絞り込み解除</button></div>
+ <div class="stMatches"><output id="stCount" aria-live="polite"></output><button id="stNew" type="button" aria-pressed="false">新曲</button><button id="stClear" hidden>絞り込み解除</button></div>
  <div id="stList"></div></section>
  </div></dialog>`;
 function soundTest(){
@@ -143,7 +143,11 @@ function soundTest(){
   ['glacier','GLACIER','electro アップリフティングトランス','❄'],
   ['nightbell','夜を裂く鐘','electro ゴシックエレクトロ','♜']
  ].map(mixedTrack));
- const genre=$('stGenre');
+ for(const entry of musicOdds.additions){
+  tracks.push({...mixedTrack(entry),recent:true,bpm:entry[4]})
+ }
+ const genre=$('stGenre'),recent=$('stNew');
+ let recentOnly=false;
  const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
  for(const [value,[label]] of Object.entries(families)){
   const opt=document.createElement('option');opt.value=value;opt.textContent=label;genre.appendChild(opt)
@@ -151,7 +155,7 @@ function soundTest(){
  for(const t of tracks){
   const [family,...description]=t.style.split(' ');
   t.genre=family;t.style=description.join(' ');
-  t.search=normalize([t.title,...families[family],t.style].join(' '))
+  t.search=normalize([t.title,...families[family],t.style,t.bpm?t.bpm+' BPM':''].join(' '))
  }
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -277,7 +281,7 @@ function soundTest(){
  function filtered(){
   const q=normalize($('stSearch').value);
   return tracks.map((t,i)=>i).filter(i=>{
-   const t=tracks[i];return (group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(!genre.value||t.genre===genre.value)&&(t.search.includes(q)||normalize(t.by).includes(q))
+   const t=tracks[i];return (!recentOnly||t.recent)&&(group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(!genre.value||t.genre===genre.value)&&(t.search.includes(q)||normalize(t.by).includes(q))
   })
  }
  function queue(){
@@ -300,12 +304,13 @@ function soundTest(){
   const list=$('stList');list.replaceChildren();
   const ids=queue();
   $('stCount').textContent=ids.length+' 曲';
-  $('stClear').hidden=!(group!=='all'||genre.value||$('stSearch').value);
+  recent.setAttribute('aria-pressed',String(recentOnly));
+  $('stClear').hidden=!(recentOnly||group!=='all'||genre.value||$('stSearch').value);
   for(const i of ids){
    const t=tracks[i],row=document.createElement('div'),b=document.createElement('button'),heart=document.createElement('button');
    row.dataset.current=String(id===i);b.innerHTML='<i></i><span></span><small></small>';
    if(t.win)insignia(b,t.fighter);else b.querySelector('i').textContent=t.icon||'♫';
-   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=t.by;
+   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=(t.bpm?t.bpm+' BPM · ':'')+t.by;
    b.onclick=()=>{bookmark=null;choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
    heart.onclick=()=>{if(fav.has(i))fav.delete(i);else fav.add(i);if(group==='fav')order=null;save();library()};
@@ -420,7 +425,8 @@ function soundTest(){
  for(const b of $('stTabs').children)b.onclick=()=>{group=b.dataset.group;filter()};
  $('stSearch').oninput=filter;
  genre.onchange=filter;
- $('stClear').onclick=()=>{group='all';genre.value='';$('stSearch').value='';filter()};
+ recent.onclick=()=>{recentOnly=!recentOnly;filter()};
+ $('stClear').onclick=()=>{recentOnly=false;group='all';genre.value='';$('stSearch').value='';filter()};
  bands.forEach((b,i)=>{b.value=prefs.eq?.[i]??0;b.oninput=levels});
  $('stVol').value=prefs.vol??70;$('stVol').oninput=levels;
  for(const b of dialog.querySelectorAll('[data-eq]'))b.onclick=()=>{b.dataset.eq.split(',').forEach((v,i)=>bands[i].value=v);levels()};
@@ -494,6 +500,8 @@ const skin=`
 
 #soundTest .stFilters{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7px;margin-top:8px}
 #soundTest .stMatches{display:flex;min-height:34px;align-items:center;justify-content:space-between}
+#soundTest #stNew{margin:0 10px 0 auto;min-height:32px;padding:3px 12px;font:600 13px system-ui;color:#ffda91;border:1px solid #b9995e77;border-radius:3px}
+#soundTest #stNew[aria-pressed=true]{background:#e6cd99;color:#161720}
 #soundTest #stClear{font:12px system-ui;color:#f5d394;letter-spacing:0;padding:3px 0;min-height:34px}
 #soundTest #stClear[hidden]{display:none}
 #soundTest #stList :is(small,span){overflow-wrap:anywhere;letter-spacing:.03em}

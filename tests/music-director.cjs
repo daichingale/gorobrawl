@@ -59,5 +59,12 @@ const expire=()=>{for(const fn of [...timers.keys()])fn()};
  mix.play('turnkey',.3);
  IDs.soundTest.open=true;media.at(-1).onplaying();
  assert(jingle.stopped&&media.every(a=>a.paused));assert.equal(timers.size,0);
+ IDs.soundTest.open=false;
+ for(const [key,bpm] of [['kickoff',156],['hyperdrive',150]]){
+  mix.play(key,.4);media.at(-1).onplaying();media.at(-1).currentTime=.11;
+  mix.play('versus',.4);media.at(-1).onplaying();
+  assert(Math.abs(delays.at(-1).value-(60/bpm-.11-.025))<.001,key);
+  mix.leave(true)
+ }
  console.log('PASS music timing, delayed media, rapid navigation, five tempo exits, compressed reuse and immediate silence')
 })().catch(e=>{console.error(e);process.exitCode=1})

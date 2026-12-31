@@ -143,13 +143,18 @@ assert.deepEqual(await evaluate('sentBot.map(b=>[b.action,b.seat,b.botId,b.fight
 assert(await evaluate("roomState.hostId='p1';renderRoom();$('seat3').disabled"));
 await evaluate("roomState.hostId=onlineId;true");
 console.log('PASS Host CPU editor on mobile and desktop sends a single seat update');
-assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[5,5,5,5,5,5,5]);
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),Array(9).fill(5));
 await evaluate("$('stOpen').click();true");
 const genreTitles=(value,query='')=>evaluate(`(()=>{
  $('stGenre').value='${value}';$('stGenre').onchange();$('stSearch').value='${query}';$('stSearch').oninput();
  return [...$('stList').querySelectorAll('span')].map(t=>t.textContent)
 })()`);
 const allTitles=await genreTitles('');
+await evaluate("$('stNew').click();true");
+assert.deepEqual(await genreTitles(''),['KICKOFF','HYPERDRIVE','SKY LANCE','火花の剣','祭雷','BRASS KNUCKLE','極光の彼方','紫炎のフーガ','SUNSTREAK','OVERCLOCK','嵐を駆ける','THUNDERHEAD']);
+assert.deepEqual(await genreTitles('fusion','170 BPM'),['THUNDERHEAD']);
+await evaluate("$('stClear').click();true");
+assert.equal(await evaluate("$('stNew').getAttribute('aria-pressed')"),'false');
 const wins=await evaluate(`(()=>{
  document.querySelector('#stTabs [data-group=win]').click();
  const titles=[...$('stList').querySelectorAll('span')].map(x=>x.textContent);
@@ -165,17 +170,17 @@ for(const value of groups){
  const titles=await genreTitles(value);assert(titles.length);classified.push(...titles);
 }
 assert.deepEqual(classified.sort(),allTitles.sort());
-assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK','SIDE STREET']);
+assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK','SIDE STREET','SUNSTREAK']);
 assert.deepEqual(await genreTitles('wave'),['GRIDLOCK','AFTERGLOW','BLACKOUT RUN','BLUE HOUR']);
 assert.deepEqual(await genreTitles('electro','リザルト'),['LOW ORBIT','VOLT STEP','SPARKLINE']);
-assert.deepEqual((await genreTitles('electro')).slice(-8),['RUSH LIGHT','TURNKEY','AIRBURST','FURNACE','花吹雪','SHOCK RAIL','GLACIER','夜を裂く鐘']);
-assert.deepEqual(await genreTitles('chip'),['RED SHIFT','BITSTORM']);
+assert.deepEqual((await genreTitles('electro')).slice(-11),['RUSH LIGHT','TURNKEY','AIRBURST','FURNACE','花吹雪','SHOCK RAIL','GLACIER','夜を裂く鐘','HYPERDRIVE','極光の彼方','紫炎のフーガ']);
+assert.deepEqual(await genreTitles('chip'),['RED SHIFT','BITSTORM','OVERCLOCK']);
 assert.deepEqual(await genreTitles('house','ディープハウス'),['TIDAL SIGNAL']);
 assert.equal(await evaluate("$('stList').textContent.includes('ハウス')"),false);
 await evaluate("document.querySelector('#stTabs [data-group=stage]').click();true");
-assert.deepEqual(await genreTitles('house'),['BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK']);
+assert.deepEqual(await genreTitles('house'),['BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK','SUNSTREAK']);
 await evaluate("$('stShuffle').click();$('stShuffle').click();true");
-assert.deepEqual(await evaluate("[$('stGenre').value,$('stList').children.length]"),['house',3]);
+assert.deepEqual(await evaluate("[$('stGenre').value,$('stList').children.length]"),['house',4]);
 assert.deepEqual(await genreTitles('wave','ＮＯＴＦＯＵＮＤ'),[]);
 await evaluate("$('stClear').click();true");
 assert.equal(await evaluate("$('stList').children.length"),allTitles.length);
@@ -190,30 +195,33 @@ for(const [w,h] of [[320,568],[393,852],[844,390]]){
  assert(await evaluate(`$('soundTest').open&&$('stWeight0').clientWidth>130&&
    $('soundTest').scrollWidth<=$('soundTest').clientWidth+1`),'Music sliders at '+w);
 }
-assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(7).fill('14.3%'));
-await evaluate(`[0,1,3,4,5,6,2].forEach(i=>{
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(9).fill('11.1%'));
+await evaluate(`[0,1,3,4,5,6,7,8,2].forEach(i=>{
  const slider=$('stWeight'+i);
  slider.value=0;slider.dispatchEvent(new Event('input',{bubbles:true}))
 });true`);
-assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),['0%','0%','100%','0%','0%','0%','0%']);
-assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[0,0,1,0,0,0,0]);
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),['0%','0%','100%','0%','0%','0%','0%','0%','0%']);
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[0,0,1,0,0,0,0,0,0]);
 assert.deepEqual(await evaluate("[0,.25,.5,.999999].map(v=>musicOdds.pick('menu',v))"),[2,2,2,2]);
-assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),[5,5,5,5,5,5,5]);
+assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),Array(9).fill(5));
 console.log('PASS A single menu track can reach 100%, survive the last slider reaching zero and reset');
-assert.deepEqual(await evaluate("musicOdds.menu"),['versus','vanguard','ignition','overdrive','starfall','rushlight','turnkey']);
+assert.deepEqual(await evaluate("musicOdds.menu"),['versus','vanguard','ignition','overdrive','starfall','rushlight','turnkey','kickoff','hyperdrive']);
 // Older favourites and weighted mixes keep the same order. Equal mixes gain the new songs.
-assert.deepEqual(await evaluate("musicOdds.set(8,[0,0,0,12]);musicOdds.weights(8)"),[0,0,0,12,0,0]);
-assert.deepEqual(await evaluate("musicOdds.set(8,[3,2,1]);musicOdds.weights(8)"),[3,2,1,0,0,0]);
-assert.deepEqual(await evaluate("musicOdds.set(13,[2,2,2]);musicOdds.weights(13)"),[2,2,2,2,2,2,2,2]);
-assert.deepEqual(await evaluate("musicOdds.set(13,[0,0,0,10]);musicOdds.weights(13)"),[0,0,0,10,0,0,0,0]);
-for(const [stage,mix,count] of [[8,'nocturne',6],[11,'flamenco',6],[12,'taiko',5],[13,'skyline',8],[14,'gridlock',7],
- [0,'kestrel',5],[1,'lavaflow',5],[5,'bitstorm',5],[11,'redshift',6],
- [13,'tidal',8],[13,'afterglow',8],[14,'blackout',7],[14,'switchback',7],
- [13,'slipstream',8],[4,'underice',5],[9,'underice',5],[2,'wildwood',5],[3,'ratchet',5],[8,'cloudwake',6],
- [0,'airburst',5],[1,'furnace',5],[2,'petalstorm',5],[3,'shockrail',5],[4,'glacier',5],[5,'nightbell',5],
- [6,'furnace',4],[7,'nightbell',4],[8,'airburst',6],[9,'glacier',5],[10,'nightbell',4],[11,'furnace',6],
- [12,'petalstorm',5],[13,'airburst',8],[13,'shockrail',8],[14,'shockrail',7],[14,'furnace',7],
- ['result','sparkline',5],['menu','rushlight',7],['menu','turnkey',7]]){
+assert.deepEqual(await evaluate("musicOdds.set(8,[0,0,0,12]);musicOdds.weights(8)"),[0,0,0,12,0,0,0,0]);
+assert.deepEqual(await evaluate("musicOdds.set(8,[3,2,1]);musicOdds.weights(8)"),[3,2,1,0,0,0,0,0]);
+assert.deepEqual(await evaluate("musicOdds.set(13,[2,2,2]);musicOdds.weights(13)"),[2,2,2,2,2,2,2,2,2,2]);
+assert.deepEqual(await evaluate("musicOdds.set(13,[0,0,0,10]);musicOdds.weights(13)"),[0,0,0,10,0,0,0,0,0,0]);
+for(const [stage,mix,count] of [[8,'nocturne',8],[11,'flamenco',8],[12,'taiko',7],[13,'skyline',10],[14,'gridlock',9],
+ [0,'kestrel',7],[1,'lavaflow',7],[5,'bitstorm',7],[11,'redshift',8],
+ [13,'tidal',10],[13,'afterglow',10],[14,'blackout',9],[14,'switchback',9],
+ [13,'slipstream',10],[4,'underice',7],[9,'underice',7],[2,'wildwood',7],[3,'ratchet',7],[8,'cloudwake',8],
+ [0,'airburst',7],[1,'furnace',7],[2,'petalstorm',7],[3,'shockrail',7],[4,'glacier',7],[5,'nightbell',7],
+ [6,'furnace',6],[7,'nightbell',6],[8,'airburst',8],[9,'glacier',7],[10,'nightbell',6],[11,'furnace',8],
+ [12,'petalstorm',7],[13,'airburst',10],[13,'shockrail',10],[14,'shockrail',9],[14,'furnace',9],
+ ['result','sparkline',5],['menu','rushlight',9],['menu','turnkey',9],
+ ['menu','kickoff',9],['menu','hyperdrive',9],[0,'skylance',7],[1,'cinder',7],[2,'matsuri',7],
+ [3,'brassknuckle',7],[4,'aurora',7],[5,'violetfire',7],[13,'sunstreak',10],[14,'overclock',9],
+ [9,'tempest',7],[10,'thunderhead',6]]){
  const result=await evaluate(`(()=>{
   const stage=${JSON.stringify(stage)},mix='${mix}',select=$('stScene');
   select.value=String(stage);select.onchange();$('stEqual').click();
@@ -231,7 +239,7 @@ for(const [stage,mix,count] of [[8,'nocturne',6],[11,'flamenco',6],[12,'taiko',5
 console.log('PASS Stage sliders and battle audio agree for moved arrangements and both city stages');
 await evaluate("$('stClose').click();true");
 assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4,10]);[.01,.1,.22,.4,.95].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3,4]);
-assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,4]);
+assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).name]"),[0,'violetfire']);
 console.log('PASS Weighted menu selection and independent preferences for shared stage music');
 await evaluate("roomState.team=false;renderRoom();true");
 assert.deepEqual((await teamStyles()).map(x=>x.badge),['P1','P2','P3','P4']);

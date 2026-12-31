@@ -2,6 +2,7 @@
 // deck audible until the next one can play, then schedule on the audio clock.
 export function createMusicDirector(){
  const tempo={anthem:144,versus:120,vanguard:160,ignition:180,overdrive:150,starfall:174,rushlight:150,turnkey:140};
+ for(const [key,,,,bpm] of musicOdds.additions)tempo[key]=bpm;
  for(const song of resultLoops)tempo[song.key]=song.bpm;
  let live=null,pending=null,tail=null,deadline,resume=null;
  const running=()=>sound?.state==='running';
@@ -171,7 +172,7 @@ export function createMusicDirector(){
    const at=bus&&running()?joinTime(live):0;
    if(node){origin=at-offset;node.start(at,offset)}
    else if(delay&&live){
-    const lead=key==='haven' ? .31 : ['turnkey','rushlight'].includes(key) ? 0 : .025;
+    const lead=key==='haven' ? .31 : ['turnkey','rushlight','kickoff','hyperdrive'].includes(key) ? 0 : .025;
     delay.delayTime.value=Math.min(.9,Math.max(0,at-sound.currentTime+audio.currentTime-offset-lead))
    }
    deck.volume(deck.level);
