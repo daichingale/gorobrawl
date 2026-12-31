@@ -1,3 +1,5 @@
+import {installCrouch} from './arena-crouch.mjs';
+import {installJabs} from './arena-jabs.mjs';
 import {arenaAir} from "./arena-air.mjs";
 import {partyEngine} from "./arena-party.mjs";
 import {resources} from "./arena-resources.mjs";
@@ -36,7 +38,12 @@ export function expandedArenaEngine(source){
  if(!h.includes('for(const x of ARENA_ADDITIONS){NORMALS.push')||!h.includes('data.specials[slot]'))throw Error('Arena fighter rules missing');
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
- return arenaAir(partyEngine(resources(specials(h))));
+ h=arenaAir(partyEngine(resources(specials(h))));
+ for(const install of [installJabs,installCrouch])install((from,to)=>{
+  if(!h.includes(from))throw Error('Missing ground combat hook '+from);
+  h=h.replace(from,()=>to)
+ },h.includes('function avatar('));
+ return h;
 }
 export function expandedArenaArt(source){
  const marker=' switch(f.role){';

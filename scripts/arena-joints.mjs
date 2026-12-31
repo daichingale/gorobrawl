@@ -12,7 +12,17 @@ export function sampleRig(p,frame,pose){
  const light=p.f.style==='swift',heavy=p.f.style==='heavy';
  const aim=(x,y,angle,weight=1)=>Object.assign(q,{x,y,angle,weight});
  if(air)q.tuck=.42+.46*smooth((2-(p.vy||0))/10);
- if(p.heldBy!=null||p.stun){
+ const crouch=crouchLevel(p);
+ if(crouch){
+  q.crouch=crouch;q.mode=crouchKind(p.f);q.run=0;
+  const gait=Math.sin(frame*.32)*Math.min(1,Math.abs(p.vx)*.8);
+  if(q.mode==='crawl'){
+   q.tuck=.6;q.trail=-10*gait;q.kneel=gait;
+   aim(14,-57-12*gait,-1.5,crouch)
+  }else{
+   q.step=6*crouch;q.lean=.15*crouch;aim(27,-34,.02,crouch)
+  }
+ }else if(p.heldBy!=null||p.stun){
   const recoil=Math.min(1,(p.stun||10)/10);
   q.lean=-.28*recoil;q.tuck=air?.9:0;aim(-9,-22,1.8,recoil)
  }else if(p.hold||p.throwAnim){
@@ -37,7 +47,33 @@ export function sampleRig(p,frame,pose){
   q.weight=ready*settle;q.trail=(pull-hit*.7)*10;
   q.step=(force?7:dash?9:4)*q.weight;
   q.lean=pose?0:(.10*hit-.065*pull);
-  if(pose?.roll!=null){
+  if(a.lowReach){
+   // Extend at ankle height, point just below the wrist.
+   aim(12+31*fire,-30+13*fire,-.22+.32*fire,q.weight);
+   q.step=8*q.weight;q.trail=-9*hit
+  }else if(a.roundKick||a.jabStyle==='蹴'){
+   const turn=smooth((t+2)/3),follow=smooth(t/n);
+   q.round=turn*settle;q.kick=q.round;q.sweep=true;
+   q.chamber=pull;q.arcHeight=(a.roundKick?9:16)+13*follow;
+   q.reach=32+14*Math.sin(Math.PI*follow);
+   q.lean=-.26*q.round+.09*pull;q.step=4*pull;
+   aim(14+10*pull,-49+8*follow,-.55,q.weight)
+  }else if(a.jab){
+   const even=a.jab%2===0;
+   q.step=(even?6:4)*hit;q.lean=.13*hit-.09*pull;
+   switch(a.jabStyle){
+    case '拳':{
+     const cross=even&&['martial','flameform','grappler'].includes(r);
+     aim(cross?16:14+30*fire,cross?-48:-43+(even?4:-3)*fire,0,q.weight);
+     q.crossPunch=cross?hit:0;break
+    }
+    case '突':aim(8+35*fire,-35+(even?-7:3)*fire,even?-.12:.06,q.weight);break;
+    case '昇':aim(21-7*fire,-19-48*fire,1.03-2.51*fire,q.weight);q.lean=-.09*hit;break;
+    case '払':aim(9+31*fire,-26-9*fire,.65-1.05*fire,q.weight);break;
+    case '爪':aim(18+23*fire,-48+22*(even?1-fire:fire),.76*fire,q.weight);break;
+    default:aim(6+33*fire,-55+26*fire,-1.72+2.08*fire,q.weight)
+   }
+  }else if(pose?.roll!=null){
    aim(23+15*hit,-32-7*hit,.2+.25*beat,q.weight);q.tuck=.8*hit
   }else if(a.series){
    // First a descending cut, then the reverse cut. The finisher follows the launch direction.
@@ -130,6 +166,7 @@ export function sampleRig(p,frame,pose){
  if(!air&&q.roll)q.drop-=13*(1-Math.cos(q.roll))*.5;
  q.offX=8*q.run*Math.sin(stride)+q.trail*.65;
  q.offY=-5*q.run*Math.abs(Math.sin(stride))-q.weight*5;
+ if(q.crossPunch){q.offX+=58*q.crossPunch;q.offY-=7*q.crossPunch}
  if(q.cross){q.offX+=14*Math.abs(q.cross);q.offY+=q.cross*13}
  if(q.load){q.offX+=13*q.load;q.offY-=8*q.load}
  if(p.guard||a?.defensive){q.offX=15*q.weight;q.offY=-17*q.weight}
@@ -152,7 +189,10 @@ export function footTarget(q,side,span,air){
   y+=q.drop;
   x=side*(span+5+3*q.tuck)-5*q.tuck;y-=q.tuck*(side>0?8:12)
  }
- if(q.kick&&side===(q.rear?-1:1)){
+ if(side===1&&q.chamber){x-=14*q.chamber;y-=15*q.chamber}
+ if(q.round&&side===1){
+  x+=(q.reach-x)*q.round;y+=(-q.arcHeight-q.drop-y)*q.round
+ }else if(q.kick&&side===(q.rear?-1:1)){
   x+=((q.heel?9:q.rear?-39:39)-x)*q.kick;
   y+=((q.heel?9:q.sweep?-5:-21)-y)*q.kick
  }
@@ -180,6 +220,13 @@ export function articulatedArt(html){
   walk+=rig.trail;bob=rig.drop+(rig.run||a||!p.ground?0:Math.sin(frame*.1)*.7);ext=Math.max(ext,rig.kick)
  }`);
  replace('c.rotate(lean);if(spread)',`if(rig){
+  if(rig.crouch){
+   const v=rig.crouch;
+   if(rig.mode==='crawl'){
+    c.translate(0,-40+28*v);c.scale(1-.12*v,1-.51*v);
+    c.rotate(v*Math.PI/2);c.translate(0,40)
+   }else c.scale(1+(rig.mode==='flat'?.24:.09)*v,1-(rig.mode==='flat'?.78:.4)*v)
+  }
   c.transform(1,0,-rig.tilt,1,0,0);
   if(rig.roll){c.translate(0,-38);c.rotate(rig.roll);c.translate(0,38)}
  }else c.rotate(lean);if(spread&&!rig)`);
@@ -195,8 +242,9 @@ export function articulatedArt(html){
  replace('const legs=(col,w=7)=>{',`const planted=(col,w,span)=>{
   for(const side of [-1,1]){
    const [tx,ty]=footTarget(rig,side,span,!p.ground);
-   limb(side*8,-25,tx,ty-1,col,w,side);
-   c.save();c.translate(tx,ty);
+   const ankle=ty+(rig.kneel||0)*side*9;
+   limb(side*8,-25,tx,ankle-1,col,w,side);
+   c.save();c.translate(tx,ankle);
    c.rotate(rig.kick&&(rig.rear?-1:1)===side?(rig.heel?1.2:rig.rear?-1.9:-.58)*rig.kick:-rig.tuck*.28);
    foot(0,0,col,w);c.restore()
   }

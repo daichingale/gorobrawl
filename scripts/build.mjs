@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {goroSettings} from './goro-settings.mjs';
 import {modeHtml} from './mode-client.mjs';
 import {addEclipse} from './eclipse.mjs';
@@ -42,3 +43,15 @@ const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
 fs.writeFileSync('public/index.html',goroSettings(addEclipse(modeHtml(mainHtml,hooks))));
+
+// Stable for identical builds. A client or room code change updates both visible labels.
+const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
+const digest=createHash('sha256');
+for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
+const rev=digest.digest('hex').slice(0,7);
+for(const file of editions){
+ const page=fs.readFileSync(file,'utf8');
+ const updated=page.replace(/(Version \d+\.\d+|class="version">\d+\.\d+)/g,'$1 Rev.'+rev);
+ if(updated===page)throw Error('No visible revision in '+file);
+ fs.writeFileSync(file,updated)
+}

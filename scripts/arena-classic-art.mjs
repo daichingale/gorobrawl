@@ -29,7 +29,7 @@ export function applyClassicArt(html){
   const belt=(y=-23,x=0,w=16)=>{stroke(x-w,y,x+w,y,'#695649',4);E(x,y,4,3,brass)};
   const support=(sx,sy,x,y,col,w)=>{
    const tx=x+(rig?.offX||0),ty=y+(rig?.offY||0);
-   limb(sx,sy,tx,ty,col,w);return [tx,ty]
+   limb(sx+22*(rig?.crossPunch||0),sy,tx,ty,col,w);return [tx,ty]
   };
   const wrist=(sx,sy,ix,iy,color,w=6)=>{let hx=active?ax:ix,hy=active?ay:iy;if(rig)[hx,hy,sx]=grip(sx,sy,ix,iy);limb(sx,sy,hx,hy,color,w);E(hx,hy,w*.67,w*.6,color);return [hx,hy]};
   const jewel=(x,y,col=f.color,s=4)=>gem(x,y,s,col);

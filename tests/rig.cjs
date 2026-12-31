@@ -31,7 +31,8 @@ for(const [index,[kind,dir,air]] of passes.entries()){
    assert(q.weight>=0&&q.weight<=1,tag);
    for(const side of [-1,1]){
     const [x,y]=footTarget(q,side,12,air);numeric(x,y);
-    if(!air&&!q.kick&&!q.roll&&!q.run)assert(Math.abs(y+q.drop+3)<.001,tag);
+    if(!air&&side===1&&q.chamber)assert(y+q.drop<-3,tag);
+    if(!air&&(side===-1||!q.kick&&!q.chamber)&&!q.roll&&!q.run)assert(Math.abs(y+q.drop+3)<.001,tag);
     numeric(...jointXY(side*8,-25,x,y,13,-1))
    }
    if(drawAt.has(t))for(const f of [-1,1]){
