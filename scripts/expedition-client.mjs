@@ -218,16 +218,17 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function preview(index,outcome,text=''){
   waiting=true;clear();
   if(outcome!=='end'&&(typeof gameUI==='undefined'||gameUI.prefs.Bgm))victoryTheme(Number(hero.value),false,'./victory/challenger.mp3');
-  if(outcome==='next')checkpoint=state.easy?3:state.players[0].lives;
+  if(outcome==='loss')checkpoint=3;
+  else if(outcome==='next')checkpoint=state.easy?3:state.players[0].lives;
   const resume=outcome==='loss'&&road[index].type==='king'?state.royalSave:null;
-  if(resume)text='第'+(resume.form+1)+'形態から再挑戦　·　ダメージ 0％';
+  if(resume)text='第'+(resume.form+1)+'形態から再挑戦　·　3ストック／0％';
   set('expRetry',resume?'第'+(resume.form+1)+'形態に再挑戦':'再挑戦');
   const node=road[index],win=outcome==='end',loss=outcome==='loss',first=outcome==='start';
   n('expResult').dataset.route='yes';
   show('expResult',true);show('expRoad',true);
   set('expResultTitle',win?'巡礼完遂':loss?'第'+(index+1)+'戦　敗北':first?'永夜の巡礼':'第'+index+'戦　勝利');
   set('expStage','STAGE '+String(index+1).padStart(2,'0'));
-  set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:resume?.lives??checkpoint));
+  set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
   set('roadP2',resume?K.lastEnemy(Number(hero.value)).forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
@@ -1060,7 +1061,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    set('expReturn',won?'終幕を見る':'部屋へ戻る');set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'仲間と王骸を討ち果たした。':'再び立ち上がれ。');
    show('expNext',false);show('expRetry',false);return
   }
-  if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　同じ相手にもう一度挑めます。');return}
+  if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　3ストック／0％で再挑戦');return}
   results(s)
  }}
  n('expReplay').onclick=()=>{

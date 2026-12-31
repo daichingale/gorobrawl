@@ -185,12 +185,14 @@ export function createExpeditionKernel(E){
    s.event=node.name
   }
   s.players[0].lives=Math.max(1,Math.min(3,lives));
+  if(node.type==='king')s.startingLives=s.players[0].lives;
   return s
  }
  // Store only completed phases. Rebuild transient physics and attacks on every retry.
  function retryKing(player,node,difficulty,save){
   if(node.type!=='king'||![1,2].includes(save?.form))throw Error('Invalid royal checkpoint');
-  const s=battle(player,node,difficulty,save.lives);
+  // Resume the saved phase with a full stock, keeping completed-phase stats.
+  const s=battle(player,node,difficulty);
   s.form=save.form;
   spawn(s);
   s.frame=save.frame;
@@ -549,6 +551,7 @@ export function createExpeditionKernel(E){
   if(dead&&!p.dead)r.respawn=s.frame;
   if(form!==s.form){
    // spawn has already rolled up the previous form's damage, parries and max combo.
+   if(p.lives<s.startingLives)s.usedStock=true;
    s.royalSave={form:s.form,lives:p.lives,frame:s.frame,remaining:s.remaining,extraTime:s.extraTime||0,
     wounded:s.wounded,usedStock:s.usedStock,records:{...r},book:{...s.pairs[p.id].bossBook}};
   }else{
