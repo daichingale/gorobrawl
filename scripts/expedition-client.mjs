@@ -64,15 +64,84 @@ export function setupExpedition(K,online){
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
  function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
- function setup(){waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear()}
  let road=[],waiting=false;
+ let tally=[],retries=0,frames=[],cursor=0,recorded=0,replay=0;
+ const quiet=typeof matchMedia==='undefined'?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
+ const fmt=v=>v.toLocaleString('ja-JP');
+ function capture(s,now){
+  if(quiet.matches||now-recorded<31||s.intro||s.duel?.count)return;
+  if(!s.boss.stock&&s.form<2)return;
+  recorded=now;
+  const p=s.players[0],scale=960/(s.duel?.stage.width||960);
+  const x=p.x*scale,y=(p.y-30)*scale;
+  if(p.dead||x<0||x>960||y<0||y>540)return;
+  const cell=frames[cursor]||(frames[cursor]={image:document.createElement('canvas')});
+  if(cell.image.width!==800){cell.image.width=800;cell.image.height=450}
+  cell.image.getContext('2d').drawImage(canvas,0,0,800,450);
+  cell.x=x;cell.y=y;
+  cell.hero={...p,attack:p.attack&&{...p.attack}};
+  cell.frame=s.frame;cell.scale=scale;cell.duel=!!s.duel;
+  cursor=(cursor+1)%22
+ }
+ function finishShot(now){
+  if(quiet.matches||frames.length<5)return false;
+  if(!replay){replay=now;clear()}
+  const t=(now-replay)/1500;
+  if(t>=1)return false;
+  const a=frames[(cursor+Math.floor(Math.min(1,t*1.13)*(frames.length-1)))%frames.length];
+  const u=1-(1-t)**3,z=1+1.5*u;
+  const x=Math.max(960-960*z,Math.min(0,480-(480+(a.x-480)*u)*z));
+  const y=Math.max(540-540*z,Math.min(0,270-(270+(a.y-270)*u)*z));
+  c.save();c.drawImage(a.image,x,y,960*z,540*z);
+  c.save();c.translate(x,y);c.scale(z*a.scale,z*a.scale);
+  const h=a.hero;
+  c.globalAlpha=u;glow(h.x,h.y-30,74,'#ffda7755');
+  c.shadowColor='#ffe0a0';c.shadowBlur=10;
+  avatar(c,h,h.x,h.y,a.duel ? .92 : 1,h.face,a.frame,!a.duel);
+  c.restore();
+  const v=c.createRadialGradient(480,270,90,480,270,530);
+  v.addColorStop(0,'#fff1be00');v.addColorStop(1,'#100c09cc');
+  c.fillStyle=v;c.fillRect(0,0,960,540);
+  c.fillStyle='#08090e';c.fillRect(0,0,960,43*u);c.fillRect(0,540-43*u,960,43*u);
+  c.fillStyle='#ffdc92';c.fillRect(0,43*u,960,1);c.fillRect(0,539-43*u,960,1);
+  c.textAlign='center';c.font='bold 20px Georgia';c.fillText('✦   F I N I S H   ✦',480,569-42*u);
+  c.restore();return true
+ }
+ const board=n('expScore');
+ function results(s){
+  waiting=true;clear();
+  const r=K.score(s,checkpoint,retries),end=chapter===7;
+  tally[chapter]=r.points;
+  const total=tally.reduce((a,v)=>a+v,0);
+  let best=0;
+  const key='story.best.'+location.pathname+'.'+hero.value+'.'+hard.value;
+  try{best=Number(localStorage.getItem(key))||0;if(end&&total>best)localStorage.setItem(key,String(total))}catch{}
+  const rows=items=>items.map(([k,v])=>'<div><span>'+k+'</span><b>+'+fmt(v)+'</b></div>').join('');
+  const special=r.bonus.length?rows(r.bonus):'<small>今回はボーナスなし</small>';
+  board.innerHTML='<header>STAGE 0'+(chapter+1)+'　／　'+(s.hard?'HARD':'NORMAL')+'</header>'+
+   '<strong>'+(end?'ALL CLEAR':'STAGE CLEAR')+'</strong><section><article><h3>戦績</h3>'+rows(r.base)+
+   '</article><article><h3>特別ボーナス</h3>'+special+'</article></section>'+
+   '<footer><span>今回の得点<b>+'+fmt(r.points)+'</b></span><span>巡礼スコア<b id="expTotal">'+fmt(total)+'</b></span></footer>'+
+   (end?'<details><summary>'+(total>best?'自己ベスト更新':'自己ベスト　'+fmt(best))+'　·　全8戦の記録</summary>'+rows(tally.map((v,i)=>['第'+(i+1)+'戦',v]))+'</details>':'')+
+   '<button type="button" id="scoreNext">'+(end?'結末を見る':'次の対戦を見る')+'　›</button>';
+  n('expResult').dataset.route='yes';n('expResult').scrollTop=0;show('expScore',true);
+  const counter=n('expTotal'),start=performance.now();
+  if(!quiet.matches)requestAnimationFrame(function tick(now){
+   if(!counter.isConnected||board.hidden)return;
+   const t=Math.min(1,Math.max(0,(now-start)/850));
+   counter.textContent=fmt(total-Math.round(r.points*(1-t)**3));
+   if(t<1)requestAnimationFrame(tick)
+  });
+  n('scoreNext').onclick=()=>{if(!board.hidden){show('expScore',false);afterWin(s)}}
+ }
  let checkpoint=3;
  function solo(ch){
-  waiting=false;chapter=ch;
+  frames=[];cursor=replay=recorded=0;waiting=false;chapter=ch;
   const id=Number(hero.value)||0;
   start(K.battle({id:'solo',fighter:id,label:K.names[id]},road[ch],hard.value==='hard',checkpoint))
  }
@@ -141,7 +210,7 @@ export function setupExpedition(K,online){
   const id=Number(hero.value)||0;
   const available=FIGHTERS.map((_,i)=>i).filter(i=>!hero.options?.[i]?.disabled);
   road=K.route(id,available);
-  chapter=0;checkpoint=3;finished=false;state=null;scene='expedition-game';
+  chapter=0;checkpoint=3;tally=[];retries=0;finished=false;state=null;scene='expedition-game';
   document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);
   show('expBattleInvite',false);preview(0,'start')
  }
@@ -463,17 +532,25 @@ export function setupExpedition(K,online){
   set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
   const call=a&&!a.age?names[a.type]+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
   set('expEvent',s.event||(b.stagger?'体勢崩し　与ダメージ ×1.35':call));
- if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
+ if(kind==='story'&&!finished){
+   if(s.status==='running')capture(s,performance.now());
+   if(s.status==='won'&&finishShot(performance.now()))return;
+   if(s.status!=='running')frames=[]
+  }
+ if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won&&kind==='story')victoryTheme(s.players[0].fighter,false,'./victory/clear.mp3');else if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
    set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'仲間と王骸を討ち果たした。':'再び立ち上がれ。');
    show('expNext',false);show('expRetry',false);return
   }
+  if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　同じ相手にもう一度挑めます。');return}
+  results(s)
+ }}
+ function afterWin(s){
   const lore=arenaLore[K.names[s.players[0].fighter]];
-  if(!won)preview(chapter,'loss','同じ相手にもう一度挑めます。');
-  else if(chapter===7){
+  if(chapter===7){
    try{localStorage.setItem('brawlarena.story.'+hero.value+'.'+hard.value,'1')}catch{}
    preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。')
   }else preview(chapter+1,'next',chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
- }}
+ }
  function loop(now){try{if(scene==='expedition-game'&&state&&!waiting){let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){K.step(state,{solo:input()},cpu);acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
  if(online&&typeof location!=='undefined'){const code=new URLSearchParams(location.search).get('raid');if(/^[A-F0-9]{12}$/.test(code||'')){enter('raid');n('expCode').value=code;connect(false,code)}}
 }

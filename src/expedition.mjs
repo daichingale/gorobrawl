@@ -332,5 +332,36 @@ export function createExpeditionKernel(E){
   view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style})=>({x,y,r,style})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
  }
- return {route,battle,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
+ function score(s,startingLives,retries){
+  if(s.status!=='won'||s.kind!=='story')return null;
+  const p=s.players[0],stats=p.stats,book=s.pairs[p.id].bossBook;
+  const seconds=Math.max(0,Math.floor(s.remaining/60));
+  const damage=Math.round(s.encounter==='king'&&book?book.dealt:stats.damage);
+  const combo=Math.max(stats.maxCombo,book?.combo||0),parries=stats.parries+(book?.parries||0);
+  const bonus=[],add=(label,value)=>bonus.push([label,value]);
+  if(p.lives===startingLives){
+   add('不落の誓い · ノーミス',3000);
+   if(!s.wounded&&!p.damage)add('無傷の凱旋',6000)
+  }
+  if(s.frame<=1800)add('電光石火 · 30秒以内',2500);
+  if(combo>=4)add('連撃の舞 · '+combo+' HIT',Math.min(5000,combo*300));
+  if(parries)add('見切り · パリィ ×'+parries,Math.min(5000,parries*1000));
+  if(p.lives===1&&p.damage>=100)add('背水の陣',4000);
+  if(s.encounter==='horde')add('軍団撃破 · 20体',4000);
+  if(s.duel?.players.some(v=>v.i&&v.team===0&&v.lives))add('戦友と生還',2000);
+  if(s.encounter==='giant')add('巨人狩り',3000);
+  if(s.encounter==='king'){
+   add('巡礼完遂',10000);
+   if(!retries)add('不屈 · 再挑戦なし',12000)
+  }
+  const base=[['勝利',5000],['残り時間　'+seconds+'秒',seconds*30],['与ダメージ　'+damage,damage*50]];
+  if(s.hard)add('難しい · 基礎点＋50%',base.reduce((a,r)=>a+r[1],0)/2);
+  return {base,bonus,points:[...base,...bonus].reduce((a,r)=>a+r[1],0)}
+ }
+ function step(s,...args){
+  const result=advance(s,...args);
+  if(s.kind==='story'&&s.players[0]?.damage>0)s.wounded=true;
+  return result
+ }
+ return {route,score,battle,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
 }

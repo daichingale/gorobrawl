@@ -165,3 +165,20 @@ function launchSpeed(i){
 const normalSpeed=launchSpeed(4);
 assert(launchSpeed(2)>normalSpeed&&normalSpeed>launchSpeed(5));
 console.log('PASS miniature and giant launch speeds relative to normal');
+{
+ const s=K.battle(party[0],road[2],false,3);
+ assert.equal(K.score(s,3,0),null);
+ s.status='won';s.frame=1801;s.remaining=60*90;
+ Object.assign(s.players[0].stats,{damage:120,parries:1,maxCombo:5});
+ const clear=K.score(s,3,0);
+ assert.equal(clear.points,5000+2700+6000+3000+6000+1500+1000+4000);
+ s.wounded=true;
+ assert.equal(K.score(s,3,0).points,clear.points-6000);
+ s.players[0].lives=2;
+ assert.equal(K.score(s,3,0).points,clear.points-9000);
+ s.status='lost';assert.equal(K.score(s,3,0),null);
+ const king=K.battle(party[0],road[7],true,3);
+ king.status='won';
+ assert.equal(K.score(king,3,0).points-K.score(king,3,1).points,12000);
+ console.log('PASS stage points, no damage, lost stock, defeat and retry bonus');
+}

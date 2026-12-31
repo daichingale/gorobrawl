@@ -25,6 +25,7 @@ function soundTest(){
  const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
  STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
+ tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',win:true,url:'./victory/clear.mp3'});
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
  const fav=new Set(Array.isArray(prefs.fav)?prefs.fav:[]),bands=[0,1,2].map(i=>$('stBand'+i));
  let id=tracks[prefs.id]?Number(prefs.id):0,player,ctx,gain,analyser,filters=[],data,frame,group='all',history=[],bag=[],repeat=0,shuffle=false,resume=false,serial=0;
@@ -158,7 +159,7 @@ export function addSoundTest(h){
  .replace('function syncBattleMusic(gesture=false){',"function syncBattleMusic(gesture=false){if($('soundTest').open)return;")
  .replace("if(scene==='game'&&$('gameChat').hidden", "if(scene==='game'&&!$('soundTest').open&&$('gameChat').hidden")
  .replace('function inputFor(i){',"function inputFor(i){if($('soundTest').open)return blank();")
- .replace('function victoryTheme(id,preview=false){',"function victoryTheme(id,preview=false){if($('soundTest').open)return;")
+ .replace('function victoryTheme(id,preview=false,trackUrl){',"function victoryTheme(id,preview=false,trackUrl){if($('soundTest').open)return;")
  .replace('</script></body>',()=>';if(document.getElementById("soundTest").showModal&&typeof Audio==="function"&&document.getElementById("stTabs").children)('+soundTest.toString()+')();</script></body>')
  .replace('</style>',skin+'</style>')
 }
