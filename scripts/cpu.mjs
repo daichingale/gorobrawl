@@ -12,6 +12,10 @@ function recoverCPU(m,p,pl,level){
   return b
  }
  const usable=!p.recovery||p.f.role==='chain'&&p.recoveryUses<2;
+ const grip=m.s.arena!==false&&GRAPPLE_BOOK[p.f.role];
+ if(level>=3&&grip?.[0]&&!usable&&!p.ledgeLock&&canAirGrab(p)&&falling&&depth>10&&
+    Math.hypot((inward>0?pl.x:pl.x+pl.w)-p.x,depth-29)<grip[2]-6)
+  return {...b,grab:true,pulses:['grab']};
  if(usable&&(falling||depth>64&&p.vy>-3)&&depth>(skilled?-42:-12)){
   // Equal x/y maps to side special. Keep full drift, aim strictly upward.
   b.y=-1;b.special=true;b.dirs={special:{x:inward*.65,y:-1}};b.pulses=['special']
@@ -73,6 +77,11 @@ function fightCPU(m,p,o,lv){
     if(!p.airDodge&&safe)return act('guard',dir)
    }
   }
+ }
+ const grip=m.s.arena!==false&&GRAPPLE_BOOK[role];
+ if(grip&&lv>=3&&!o.inv&&!o.grabImmune&&!o.dodge&&Math.abs(dy)<25&&d<=grip[2]){
+  if(p.ground&&grip[0]&&o.guard&&d>54)return act('grab',dir);
+  if(!p.ground&&canAirGrab(p)&&safe&&(o.guard||!o.ground&&o.vy>=0)&&rng(m)<.46)return act('grab',dir)
  }
  if(!p.ground){
   const y=dy+(o.vy-p.vy)*4;

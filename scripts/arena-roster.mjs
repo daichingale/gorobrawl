@@ -1,3 +1,4 @@
+import {installGrapples} from './grapples.mjs';
 import {installRecoveries} from './recoveries.mjs';
 import {installRoyalCombat} from './royal-combat.mjs';
 import {installLinks} from './air-links.mjs';
@@ -72,7 +73,7 @@ export function expandedArenaEngine(source){
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
  h=arenaAir(partyEngine(resources(specials(h))));
- for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat,installRecoveries])install((from,to)=>{
+ for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat,installRecoveries,installGrapples])install((from,to)=>{
   if(!h.includes(from))throw Error('Missing ground combat hook '+from);
   h=h.replace(from,()=>to)
  },h.includes('function avatar('));
