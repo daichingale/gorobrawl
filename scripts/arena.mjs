@@ -1,3 +1,4 @@
+import {battleStyle} from './arena-battle-style.mjs';
 import {articulatedArt} from './arena-joints.mjs';
 import {addRealms} from "./realms.mjs";
 import {goroClient,goroLore,goroRoster,goroStory} from './goro.mjs';
@@ -327,7 +328,16 @@ export function makeArena(original,{online=true,goro=false}={}){
  h=applyArenaPresentation(h,{online});
  h=applyArenaOnlinePicker(h);
  h=addSoundTest(addVictory(adorn(partyClient(polishHall(applyArenaAtmosphere(h))))));
+ replace('function setArenaOptions(open){',`window.matchMedia?.('(orientation:landscape) and (max-height:550px)')?.addEventListener?.('change',e=>{
+  setArenaOptions(false);
+  if(scene!=='game'||mode!=='training')return;
+  $('trainingTools').hidden=e.matches;
+  $('arenaTraining').setAttribute('aria-expanded',String(!e.matches));
+  clearInput();
+ });
+ function setArenaOptions(open){`);
  h=addRealms(ringLobby(h));
+ replace('</head>',battleStyle+'</head>');
  if(online)replace("<script>\n'use strict';","<script>\n'use strict';\nwindow.GOROBRAWL_ROOM_ENDPOINT='same-origin';window.GOROBRAWL_STAGE_MUSIC_BASE='/music/';");
  else replace('id="openOnline"','id="openOnline" hidden style="display:none"');
  if(goro){

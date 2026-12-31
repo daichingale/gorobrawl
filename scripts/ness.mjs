@@ -1,3 +1,4 @@
+import {namedMoves} from './goro-moves.mjs';
 import {goroLore} from './goro.mjs';
 import {goroNames} from '../src/arena-names.mjs';
 import {legacyIds,nessNames,nessReady,recruits} from '../src/ness.mjs';
@@ -134,5 +135,5 @@ function trackLocalProgress(){
  };
 `);
  if(/miuchi-goroku|身内語録|\/goro\//.test(h))throw Error('Unexpected external community link');
- return h;
+ return namedMoves(h,rename);
 }

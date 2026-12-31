@@ -261,7 +261,7 @@ body:not(.playing):not(.expedition-playing):not(.arena-title-open){background:li
 #arenaOnlinePicker{background:linear-gradient(145deg,#171e23ed,#10161af9),url("./eternal-night.webp") center/cover}
 #arenaOnlinePicker .arena-picker-head{background:linear-gradient(100deg,#2e2c24,#151d22);border-bottom-color:#b59a65}
 #arenaOnlinePicker .arena-picker-card{background:linear-gradient(145deg,#31332b,#171e22);border-color:#78694c}
-#arenaOnlinePicker .arena-picker-card canvas{background:radial-gradient(ellipse,#7b796343,transparent 70%),#151d22}
+#arenaOnlinePicker .arena-picker-card img{background:radial-gradient(ellipse,#7b796343,transparent 70%),#151d22}
 #arenaFighterDialog{width:min(540px,calc(100vw - 24px));background:linear-gradient(140deg,#151b21f5,#0e151bf5),url("./eternal-night.webp") center/cover}
 #arenaFighterDialog .arena-fighter-head{background:linear-gradient(90deg,#171c23b0,#10161b40),url("./eternal-night.webp") right 40%/cover;padding:12px;border:1px solid #776342;border-radius:3px}
 #arenaFighterDialog #arenaFighterArt{background:radial-gradient(ellipse,#80715655,transparent 70%);border-color:transparent}
