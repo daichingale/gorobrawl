@@ -47,11 +47,11 @@ export function createExpeditionKernel(E){
  function join(s,v,i){
   const fighter=validFighter(v.fighter)?v.fighter:0;
   const m=E.newMatch({arena:true,mode:'vs',stage:0,stocks:3,p1:fighter,p2:2,seed:37+i});
-  m.count=0;m.left=1e8;m.stage.platforms=[{x:102,y:388,w:756,h:40}];
+  m.count=0;m.left=1e8;const width=s.kind==='raid'?756:540;m.stage.platforms=[{x:480-width/2,y:388,w:width,h:40}];
   const [p,q]=m.players;
-  Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:210+78*i,y:388,inv:0,down:false});
+  Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:(s.kind==='raid'?210:290)+78*i,y:388,inv:0,down:false});
   if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
-  Object.assign(q,{x:728,y:388,inv:0,lives:s.hard?5:3});
+  Object.assign(q,{x:s.kind==='raid'?728:670,y:388,inv:0,lives:s.hard?5:3});
   if(E.startFeats){
    E.startFeats(m);
    m.bossBook={late:s.frame>0,multi:i>0,bonus:0,breaks:0,dealt:0,combo:0,parries:0};
@@ -66,12 +66,12 @@ export function createExpeditionKernel(E){
   const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
   const [name,style,base,r]=raidMode?[raid,'abyss',raidHealth(s.players.length,false),108]:stock?[f[1],f[3],0,48]:forms[s.form];
   const hp=raidMode?raidHealth(s.players.length,s.hard):Math.round(base*(s.hard?4.5:1));
-  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:728,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:96,attack:null,serial:0,flash:0,variant:i};
+  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:96,attack:null,serial:0,flash:0,variant:i};
   for(const p of s.players){
    const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
    const q=m.players[1];q.f={...q.f,size:r/33,weight:stock?1.13:2};
    if(s.form&&m.bossBook){const r=m.bossBook;r.combo=Math.max(r.combo,p.stats.maxCombo);r.parries+=p.stats.parries;r.last=null}
-   if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:224,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:728,y:388})}
+   if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:290,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:s.kind==='raid'?728:670,y:388})}
   }
   s.intro=s.form?144:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
  }
@@ -95,7 +95,9 @@ export function createExpeditionKernel(E){
    const swap=ids.findIndex((id,i)=>i!==2&&i!==4&&single(id));
    if(swap>=0)[ids[swap],ids[slot]]=[ids[slot],ids[swap]]
   }
-  const stages=sample([0,1,2,3,4,5],5);
+  // Standard or compact fields, reserving the extra-large causeway for six simultaneous enemies.
+  const stages=sample([0,2,3,5],4);
+  stages.splice(2,0,4);
   const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:i<3?1:2}));
   const others=(omit,count)=>sample(available.filter(i=>validFighter(i)&&i!==hero&&!omit.includes(i)),count);
   Object.assign(road[2],{type:'horde',name:names[ids[2]]+'軍団'});
@@ -167,7 +169,7 @@ export function createExpeditionKernel(E){
   if(b.phase>=2&&type==='fall')type='torrent';
   if(b.phase===3&&type==='wave')type='wheel';
   const t=(s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0),dir=target.x>=b.x?1:-1;
-  const clamp=x=>Math.max(123,Math.min(837,x));
+  const edge=raid?123:231,clamp=x=>Math.max(edge,Math.min(960-edge,x));
   let x=clamp(target.x+(type==='rush'?dir*76:0));
   if(type==='slash')x=b.x+dir*126;
   const len={rush:24,slash:19,wave:46,dive:35,fall:26,pounce:30,wheel:57,torrent:58}[type];
@@ -270,7 +272,7 @@ export function createExpeditionKernel(E){
   else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
    const stride=b.serial===0?.014:b.style==='beast'?.038:.023;
    b.x+=Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
-   b.y=388-(b.serial>0&&b.style==='abyss'?15+14*Math.sin(s.frame*.065):0);b.x=Math.max(126,Math.min(834,b.x))}
+   b.y=388-(b.serial>0&&b.style==='abyss'?15+14*Math.sin(s.frame*.065):0);const edge=s.kind==='raid'?126:234;b.x=Math.max(edge,Math.min(960-edge,b.x))}
   b.effects=[];
   for(const p of s.players){
    if(p.down)continue;
@@ -282,12 +284,12 @@ export function createExpeditionKernel(E){
    }else if(free){
     if(a&&a.age&&['dive','rush','pounce'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
     else if(!a){
-     if(!q.ground&&(q.x<110||q.x>850)){bot.x=q.x<480?1:-1;bot.jump=q.vy>1&&q.y>320&&q.jumps>0;if(!q.jumps&&q.y>404){bot.special=true;bot.y=-1}}
+     if(!q.ground&&(q.x<218||q.x>742)){bot.x=q.x<480?1:-1;bot.jump=q.vy>1&&q.y>320&&q.jumps>0;if(!q.jumps&&q.y>404){bot.special=true;bot.y=-1}}
      else if(target&&q.ground){
       const gap=Math.abs(q.x-target.x),dir=Math.sign(target.x-q.x);
       const range={rush:72,fire:175,rain:220,slam:96}[b.style]||120;
       const move=gap>range+20?dir:gap<range-35?-dir:0;
-      if((move>0&&q.x<812)||(move<0&&q.x>148))bot.x=move*(b.style==='rush'?.94:.62)
+      if((move>0&&q.x<704)||(move<0&&q.x>256))bot.x=move*(b.style==='rush'?.94:.62)
      }
     }
    }

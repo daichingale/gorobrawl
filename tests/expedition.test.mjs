@@ -92,6 +92,11 @@ assert.ok(groupView.players[1].twin);
 for(let hero=0;hero<36;hero++){
  const road=K.route(hero,undefined,()=>.36);
  assert.deepEqual(road.map(r=>r.type),['duel','duel','horde','gate','pair','giant','rival','king']);
+ for(const node of road){
+  const s=K.battle({id:'size',fighter:hero},node,false);
+  const floor=s.pairs.size.stage.platforms[0];
+  assert(node.type==='horde'?floor.w===750:floor.w<=540,node.type);
+ }
  const ids=road.filter(r=>r.id!=null).map(r=>r.id);
  assert.equal(new Set(ids).size,5);assert(!ids.includes(hero));
  const player={id:'solo',fighter:hero};
