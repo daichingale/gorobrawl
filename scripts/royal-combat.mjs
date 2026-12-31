@@ -1,9 +1,10 @@
-import {edicts,awaken} from './royal-awakening.mjs';
-import {skyArts,skyCommand,skyRain,signatureInput,signatureTick,catchSun,releaseSun} from './sky-arts.mjs';
+import {edicts,awaken,vows,fulfill,vowMeter} from './royal-awakening.mjs';
+import {shadowStep,castArt,tickRites,skyArts,skyCommand,skyRain,signatureInput,signatureTick,catchSun,releaseSun} from './sky-arts.mjs';
 // Installed after the common move, defense and link rules for all editions.
 // State travels with the fighter so a spectator sees the actual equipped blade.
 const blades=[
- ['聖剣','#ffdb88','王の剣'],['雷剣','#b7a0ff','速攻'],['炎剣','#ff783d','威力'],['氷剣','#70dfff','凍結'],['風剣','#66ffbb','間合い']
+ ['聖剣','#ffdb88','王の剣'],['雷剣','#b7a0ff','倍速・双撃','雷迅閃'],['炎剣','#ff783d','強打×5','煉獄斬'],
+ ['氷剣','#70dfff','氷砕回復','絶零界'],['風剣','#66ffbb','無限跳躍','嵐天翼']
 ];
 // Shared by authoritative matches and the local simulation. Hold-to-glide
 // never cancels recovery, an attack, or knockback. Solar pull respects teams.
@@ -47,7 +48,8 @@ function royalMove(p,a){
  }else if(heavy){
   a.start=Math.max(8,a.start-(id===3?6:3));a.active+=2;a.end-=3;
   a.r+=10;a.dmg*=1.12;a.royalEnd=true;
-  if(p.powerMeter>=100||p.royalCharge){
+  if(p.heavyBank&&(blade===2||id===6))a.banked=true;
+  if(p.powerMeter>=100||p.royalCharge||a.banked){
    a.finisher=['','天断・日蝕剣','三獣・紅蓮裂','崩星・虚無天','天衣・千針葬','追憶・白夜翔','終天・暁光'][id];
    a.label+='・'+a.finisher;
    a.r+=id===3?19:14;a.dmg*=1.12;a.k*=1.1;a.growth*=1.12;
@@ -80,15 +82,27 @@ function royalMove(p,a){
  if(blade===1){
   a.start=Math.max(1,a.start-2);a.end=Math.max(a.start+a.active+3,a.end-4);
   if(a.projectile)a.boltSpeed+=4;
+  if(side){a.dash=14;a.safe=5}
   if(a.jab&&!a.royalEnd)a.dmg+=.65
  }
- if(blade===2){a.dmg*=1.22;a.k*=1.08;if(side||heavy||a.moonRing)a.burn=true}
- if(blade===3&&(a.moonRing||a.kind==='attack'&&!a.air&&a.dir==='side'))a.frost=true;
+ if(a.kind==='attack'&&(blade===1||p.fury)){
+  // airBeat also works on grounded attacks. Keep the original hitbox and
+  // launch angle, with the knockback reserved for the last beat.
+  a.swings=p.fury?3:2;a.repeatEvery=2;
+  a.totalDamage=a.dmg*(p.fury?1.95:1.65);a.r+=p.fury?12:8;
+  a.active=a.swings*2;a.end=Math.max(a.end,a.start+a.active+3);
+  a.label+='・'+a.swings+'連';airBeat(a,0)
+ }
+ if(blade===2){a.dmg*=1.38;a.k*=1.12;a.burn=true}
+ if(blade===3){
+  if(a.moonRing||a.kind==='attack'||side)a.frost=true;
+  a.dmg*=1.18
+ }
  if(blade===4){
-  if(a.r)a.r+=14;
+  if(a.r)a.r+=23;
   if(a.moonRing)a.boltRadius+=7;
   if(side)a.dash+=5;
-  if(a.royalSeries)a.lift*=1.15
+  if(a.royalSeries)a.lift=(a.lift||1)*1.24
  }
  if(p.royalCharge&&(side||heavy)){
   a.decree=true;a.r+=12;a.dmg*=1.25;a.k*=1.18;a.growth*=1.15;a.label+=p.f.aurelia?'・加護':'・王命'
@@ -117,6 +131,7 @@ function royalTick(m,p,input){
  if(input.guard||!input.special){
   if(!input.guard&&a.choice){
    p.blade=a.choice;p.bladeFlash=30;
+   if(p.blade===2&&!p.fireLock&&!p.heavyBank){p.heavyBank=5;p.fireLock=720}
    burst(m,p.x,p.y-36,ROYAL_BLADES[p.blade][1],25);notify(m,ROYAL_BLADES[p.blade][0]+'・抜刀')
   }
   p.attack=null;return
@@ -138,6 +153,10 @@ function royalParry(m,p,o){
  notify(m,p.f.aurelia?'時封・加護':'時封・王命');m.freeze=Math.max(m.freeze,7)
 }
 function royalImpact(m,p,o,a){
+ if(p.f.regalia===1&&a.blade&&a.dmg>0&&!p.drawLock&&!a.remote&&!a.projectile&&!a.moonRing&&!a.edict){
+  if(!p.firstBlade){p.firstBlade=a.blade;notify(m,ROYAL_BLADES[a.blade][0]+'・一印')}
+  else if(p.firstBlade!==a.blade)fulfill(m,p,1)
+ }
  if(p.f.regalia===2&&a.spinDash&&a.finalBeat&&!o.secondary){
   p.thread={target:o.i,left:20}
  }
@@ -147,12 +166,15 @@ function royalImpact(m,p,o,a){
   p.ground=false;p.groundOn=null;p.vy=-12;p.vx*=.32;
   p.jumps=Math.min(p.f.airJumps,p.jumps+1);burst(m,p.x,p.y,p.f.color,20)
  }
+ if(a.rite==='bite'&&p.attack&&!p.attack.fed){
+  p.attack.fed=true;p.damage=Math.max(0,p.damage-18);notify(m,'喰命牙・吸収')
+ }
  if(a.jab&&p.attack){p.attack.linked=true;gainPower(m,p,4)}
  if(a.needle&&!o.frostLock&&!o.hpBoss){
-  royalBind(m,p,o,24,'#ff7992');o.frostLock=86
+  royalBind(m,p,o,a.rite==='pin'?40:24,'#ff7992');o.frostLock=86
  }
- if(a.frost&&!o.frostLock&&!o.hpBoss){
-  royalBind(m,p,o,23,ROYAL_BLADES[3][1]);o.frostLock=95
+ if(a.frost&&(!o.frostLock||a.edict===1)&&!o.hpBoss){
+  royalBind(m,p,o,a.edict===1?55:38,ROYAL_BLADES[3][1]);o.frostLock=92
  }
  if(!a.royalEnd||a.royalSeries&&!a.finalBeat)return;
  const col=a.blade?ROYAL_BLADES[a.blade][1]:p.f.color;
@@ -162,13 +184,31 @@ function royalImpact(m,p,o,a){
 }
 
 export function installRoyalCombat(hook){
- const core='const EDICTS='+JSON.stringify(edicts)+';\n'+awaken.toString()+'\nconst SKY_ARTS='+JSON.stringify(skyArts)+';\n'+skyCommand.toString()+'\n'+skyRain.toString()+'\nconst ROYAL_BLADES='+JSON.stringify(blades)+';\n'+[signatureInput,signatureTick,catchSun,releaseSun,aureliaTick,royalMove,royalTick,royalBind,royalParry,royalImpact].join('\n')+'\n';
+ const core='const vows='+JSON.stringify(vows)+';\nconst EDICTS='+JSON.stringify(edicts)+';\n'+awaken.toString()+'\nconst SKY_ARTS='+JSON.stringify(skyArts)+';\n'+skyCommand.toString()+'\n'+skyRain.toString()+'\nconst ROYAL_BLADES='+JSON.stringify(blades)+';\n'+[fulfill,vowMeter,shadowStep,castArt,tickRites,signatureInput,signatureTick,catchSun,releaseSun,aureliaTick,royalMove,royalTick,royalBind,royalParry,royalImpact].join('\n')+'\n';
+ hook('p.dodge=17;p.justWindow=4;',`p.dodge=17;p.justWindow=4;
+    if(p.f.regalia===3&&!p.drawLock&&rivals(m,p,true).some(o=>o&&!o.dead&&o.lives>0&&Math.hypot(o.x-p.x,o.y-p.y)<=240)){
+     p.vowCount=(p.vowCount||0)+1;
+     if(p.vowCount>=2)fulfill(m,p,3);else notify(m,'深淵歩　1 / 2')
+    }`);
+ hook('p.crouch=o.crouch=0;p.hold={','fulfill(m,p,2);p.crouch=o.crouch=0;p.hold={');
+ hook('if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);',
+  `if(def.hpBoss&&a.kind==='grab'&&att.f.regalia===2){
+   const hit=applyHit(m,att,def,{kind:'throw',dir:'side',face:a.face,dmg:12,k:7,growth:.07,angle:-.6,flight:'arc',label:'獣王牙'},point);
+   if(hit)fulfill(m,att,2);return hit
+  }
+  if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);`);
+ hook('if(!eligible(def)){if(def.justWindow)', 'if(!eligible(def)){if(att.hpBoss&&def.justWindow)justDodge(m,att,def,a);if(def.justWindow)');
+ hook("notify(m,'ジャスト回避！')","notify(m,'ジャスト回避！');fulfill(m,o,3)");
+ hook('def.stats.blocks++;',`if(def.f.regalia===4&&!def.drawLock){
+   def.vowCount=(def.vowCount||0)+1;if(def.vowCount>=2)fulfill(m,def,4)
+  }
+  def.stats.blocks++;`);
  hook('function arenaStart(m,p,a){',`function arenaStart(m,p,a){
  if(a.action==='royalDive'&&!a.tapped){a.pendingDive=true;a.hip=a.dropSlam=false}`);
  hook("else if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action", "else if(kind==='special'&&dir==='down'&&!p.ground&&!(p.f.regalia>1)&&!p.attack.action");
  hook("let terrain=m.stage.platforms.find(pl=>!pl.disabled&&b.x", "let terrain=m.stage.platforms.find(pl=>(b.floorY==null||pl.y>=b.floorY-1)&&!pl.disabled&&b.x");
- hook('switch(a.action){',"switch(a.action){case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;");
- hook('function respawn(m,p){','function respawn(m,p){p.skyUsed=false;p.thread=p.gate=null;p.suns=0;');
+ hook('switch(a.action){',"switch(a.action){case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;");
+ hook('function respawn(m,p){','function respawn(m,p){p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;');
  hook('function arenaTick(m,p,input){',core+'function arenaTick(m,p,input){\n if(p.f.regalia)royalTick(m,p,input);');
  hook("else if(power>21)notify(m,'BREAKOUT!')","else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!')");
  hook("return skill.kind==='grab'?grabArt(p,skill):", "if(p.f.regalia)return royalMove(p,skill);return skill.kind==='grab'?grabArt(p,skill):");
@@ -176,7 +216,7 @@ export function installRoyalCombat(hook){
  hook('function arenaIntercept(m,b,o,h){','function arenaIntercept(m,b,o,h){if(catchSun(m,b,o,h))return true;');
  hook('function captureInput(p,input){',`function captureInput(p,input){
  if(p.f.regalia&&!p.legacyArena&&Number.isInteger(input.edict)&&input.edict>=1&&input.edict<=3&&
-    (p.powerMeter>=100||p.royalCharge>0))p.buffer.edict={pick:input.edict,ttl:18};`);
+    p.drawCharge>0)p.buffer.edict={pick:input.edict,ttl:18};`);
  hook(' nextLight(p,input);',` if(p.buffer.edict)awaken(m,p);
  if(!p.legacyArena&&p.f.regalia>1)signatureInput(m,p,input);
  if(p.f.regalia&&p.attack?.linked&&p.attack.jab<p.attack.jabCount&&
@@ -185,6 +225,7 @@ export function installRoyalCombat(hook){
  hook(' if(!p.legacyArena)arenaTick(m,p,input);',` if(!p.legacyArena)arenaTick(m,p,input);
  if(p.attack?.wheel){x=y=0;if(p.ground)p.vx=0}`);
  hook(' if(p.lives<=0)return;\n if(p.awakeLock',` if(p.lives<=0)return;
+ if(p.f.regalia&&!p.legacyArena)tickRites(m,p);
  if(p.royalImpact&&--p.royalImpact.t<=0)p.royalImpact=null;
  if(p.frostLock>0)p.frostLock--;
  if(p.sealed>0&&p.stun>0&&p.heldBy==null){
@@ -192,11 +233,27 @@ export function installRoyalCombat(hook){
  }
  p.sealed=0;
  if(p.awakeLock`);
- hook('chargeHeavy(p.attack,p.powerMeter);','chargeHeavy(p.attack,p.f.regalia?Math.max(p.attack.decree?90:40,p.powerMeter):p.powerMeter);');
+ hook('chargeHeavy(p.attack,p.powerMeter);p.powerMeter=0;',`if(p.attack.banked){
+     chargeHeavy(p.attack,100);p.heavyBank--
+    }else{chargeHeavy(p.attack,p.f.regalia?Math.max(p.attack.decree?90:40,p.powerMeter):p.powerMeter);p.powerMeter=0}`);
+ hook("  else if(pressed('jump')&&(p.jumps>0||p.coyote>0))", "  else if(pressed('jump')&&(p.jumps>0||p.coyote>0||p.blade===4||p.soar>0))");
+ hook("else if(p.jumps>0||p.coyote>0){let fromGround", "else if(p.jumps>0||p.coyote>0||p.blade===4||p.soar>0){let fromGround");
+ hook("acc=(p.ground?p.f.acc:p.f.airAcc)*mul;",`acc=(p.ground?p.f.acc:p.f.airAcc)*mul;
+  if(p.f.regalia&&!p.legacyArena){
+   const boost=p.blade===1?2:p.fury?1.6:p.soar&&!p.ground?1.5:p.blade===4?1.25:1;
+   speed*=boost;acc*=boost
+  }`);
  hook('function respawn(m,p){','function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;');
- hook(' let counter=def.attack;', ' def.sealed=0;\n let counter=def.attack;');
+ hook(' let counter=def.attack;', ` const ice=def.sealed>0&&def.sealTint===ROYAL_BLADES[3][1];
+ def.sealed=0;
+ let counter=def.attack;`);
+ hook(" if(a.roundKick&&att.attack?.roundKick)",` if(ice&&a.blade===3&&!a.remote&&a.dmg>0){
+  a={...a,dmg:a.dmg+12,k:a.k*1.22};att.damage=Math.max(0,att.damage-12);
+  burst(m,def.x,def.y-30,'#70dfff',32);notify(m,'氷砕・命還')
+ }
+ if(a.roundKick&&att.attack?.roundKick)`);
  hook("label:'返刃反撃'},{x:att.x,y:att.y-25});return true","label:'返刃反撃'},{x:att.x,y:att.y-25});if((def.f.regalia===1||def.f.aurelia===1)&&!def.legacyArena)royalParry(m,def,att);return true");
- hook('registerParry(m,att,def);return true','registerParry(m,att,def);if(def.f.regalia&&!def.legacyArena&&!a.remote)royalParry(m,def,att);return true');
+ hook('registerParry(m,att,def);return true','registerParry(m,att,def);if(def.f.regalia&&!def.legacyArena&&!a.remote){royalParry(m,def,att);fulfill(m,def,4)}return true');
  hook('if(m.s.arena!==false)inflict(m,att,def,a);','if(m.s.arena!==false){inflict(m,att,def,a);if(att.f.regalia)royalImpact(m,att,def,a)}');
  hook("r:72,angle:-1.05,flight:'lift',dmg:12,k:9,hit:new Set()", "r:72,angle:-1.05,flight:'lift',dmg:12,k:9,...(p.f.regalia===3?{r:98,dmg:16,k:10.5,growth:.112,royalEnd:true}:{}),hit:new Set()");
 }

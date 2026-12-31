@@ -87,7 +87,7 @@ export function royalClient(html,allOpen=false){
  patch("if(z.style==='cart'){mountFX", "if(z.a?.moonRing||z.a?.royalFan||z.a?.sky||z.a?.needle||z.a?.eclipseRing){drawRoyalBolt(c,z);continue}if(z.style==='cart'){mountFX");
  const media=html.includes("tokuoma.brawl.arena.story.")?"https://gorobrawl.trombonedaidai.workers.dev/eldias/":"/eldias/";
  patch(" c.restore();\n if(m.course?.targets){"," royalEffects(m,c,camera,cameraY);\n c.restore();\n if(m.course?.targets){");
- patch("function arenaMeter(p){","function arenaMeter(p){if(p.royalCharge)return [(p.f.aurelia?'加護 ':'王命 ')+(p.royalCharge/60).toFixed(1),p.royalCharge/1.8];if(p.f.regalia===1)return [ROYAL_BLADES[p.blade||0][0],100];");
+ patch("function arenaMeter(p){","function arenaMeter(p){if(p.f.regalia)return vowMeter(p);");
  const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
  patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
  patch('</head>',edictCSS+'</head>');

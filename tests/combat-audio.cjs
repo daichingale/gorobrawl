@@ -8,7 +8,7 @@ function node(){
  return {gain:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),playbackRate:param(),
   connect(to){return to},disconnect(){},start(t,offset,len){
    const key=Object.keys(cues).find(k=>cues[k][0]===offset&&cues[k][1]===len);
-   assert(key);if(key.startsWith('king'))assert.equal(this.playbackRate.value,1);starts.push(key)
+   assert(key);if(key.startsWith('king'))assert([1,.76,.54].includes(this.playbackRate.value));starts.push(key)
   },stop(){}}
 }
 const device={currentTime:1,state:'running',destination:node(),createGain:node,createMediaElementSource:node,
@@ -29,9 +29,9 @@ const run=code=>vm.runInContext(code,context);
  assert.equal(starts.length,1);assert(starts[0].startsWith('hurt'));
  run('gameUI.prefs.Se=0;gameUI.prefs.Voice=85');
  fx.reset();starts.length=0;
- for(const [id,call] of [[36,'king2'],[37,'beast2'],[38,'king2'],[36,'kingB1']]){
+ for(const [id,call,layers=1] of [[36,'king2'],[37,'beast2'],[38,'king2',3],[36,'kingB1'],[39,'fh2'],[40,'crane1'],[41,'fh2',3]]){
   p.type=id;p.attack=null;fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);
-  assert.deepEqual(starts,[call]);fx.reset();starts.length=0
+  assert.deepEqual(starts,Array(layers).fill(call));fx.reset();starts.length=0
  }
  p.type=0;p.attack=null;
  IDs.soundTest.open=true;await fx.preview(['king0','king7']);
@@ -51,11 +51,11 @@ const run=code=>vm.runInContext(code,context);
  device.currentTime+=.5;boss.attack.age=1;fx.frame(s,true);
  assert.equal(starts.at(-1),'boom1');
  device.currentTime+=3;
- assert.equal(starts.filter(k=>k==='kingB3').length,1);
- fx.frame(s,true);assert.equal(starts.filter(k=>k==='kingB3').length,1);
+ assert.equal(starts.filter(k=>k==='kingB3').length,3);
+ fx.frame(s,true);assert.equal(starts.filter(k=>k==='kingB3').length,3);
  boss.attack.age=38;fx.frame(s,true);assert.equal(starts.at(-1),'boom2');
  s.status='won';fx.frame(s,true);fx.frame(s,true);
- assert.equal(starts.at(-1),'king6');assert.equal(starts.filter(k=>k==='king6').length,1);
+ assert.equal(starts.at(-1),'king6');assert.equal(starts.filter(k=>k==='king6').length,3);
  const count=starts.length;run('muted=true');boss.serial++;fx.frame(s,true);
  assert.equal(starts.length,count);run('muted=false');IDs.soundTest.open=true;
  for(const key of Object.keys(cues)){assert.equal(await fx.preview([key]),'');assert.equal(starts.at(-1),key)}
@@ -77,5 +77,5 @@ const run=code=>vm.runInContext(code,context);
  run('stopBattleMusic(true)');finish({});await delayed;
  assert.equal(loops,1,'A late decode must not start music after leaving');
  console.log('PASS Team music recovery after denied playback, no duplicate loops or late starts');
- console.log('PASS combat clips, voice/SE/mute isolation, music trim and duck, snapshot deduplication and three royal forms')
+ console.log('PASS combat clips, voice/SE/mute isolation, music trim and duck, snapshot deduplication and six royal forms')
 })().catch(e=>{console.error(e);process.exitCode=1});

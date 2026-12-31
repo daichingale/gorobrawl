@@ -22,16 +22,23 @@ for(let id=37;id<=41;id++){
   for(let i=0;i<15;i++)tick({special:true,y:1});
   assert(p.attack.wheel);assert.equal(p.y,y0);
   tick({special:true,x,y});assert.equal(p.attack.choice,pick);
-  tick();assert(p.attack.label.endsWith(arts.names[pick-1]));
+  const {name,kind,params}=arts[pick-1];p.damage=48;
+  tick();assert(p.attack.label.endsWith(name));
+  if(kind==='blink')assert(p.x>q.x&&p.face===-1);
+  if(kind==='twin')assert(p.echo?.life>350);
+  if(kind==='orbit')assert(p.orbit>100);
   commands.add(p.attack.label);
   let bolts=0,hits=0;
   for(let i=0;i<100;i++){
    const prev=q.damage;tick();if(q.damage>prev)hits++;
    bolts=Math.max(bolts,m.bolts.length)
   }
-  if(pick===1){assert.equal(bolts,arts.rain[0]);assert(hits)}
-  if(pick===2){assert.equal(hits,arts.flight[0]);assert(p.x>385)}
-  if(pick===4)assert.equal(hits,arts.finish[0]);
+  if(kind==='rain'){assert.equal(bolts,params[0]);assert(hits)}
+  if(kind==='fly'){assert.equal(hits,params[0]);assert(p.x>385)}
+  if(kind==='finish')assert.equal(hits,params[0]);
+  if(kind==='mend')assert.equal(p.damage,23);
+  if(kind==='bite')assert.equal(p.damage,30);
+  if(['pin','blink','gravity','orbit'].includes(kind))assert(hits>0);
   assert(!p.attack)
  }
  const {p,tick}=duel(id,120);
@@ -87,14 +94,16 @@ const names=new Set();
 for(let id=36;id<=41;id++)for(const edict of [1,2,3]){
  const {p,q,tick,m}=duel(id,edict===2?190:48);
  tick({edict});assert(!p.attack);
- if(edict===2)p.royalCharge=160;else p.powerMeter=100;
+ p.powerMeter=100;p.royalCharge=160;
+ tick({edict});assert(!p.attack);
+ p.drawCharge=160;
  tick({edict:7});assert(!p.attack);
  p.damage=54;
  const base=p.y;
  tick({edict});
  assert.equal(p.attack.edict,edict);
  names.add(p.attack.label);
- assert.equal(p.powerMeter,0);assert.equal(p.royalCharge,0);
+ assert.equal(p.powerMeter,100);assert.equal(p.drawCharge,0);
  let bolts=0,ascended=false;
  for(let t=0;t<82;t++){
   tick();bolts=Math.max(bolts,m.bolts.length);
@@ -106,3 +115,76 @@ for(let id=36;id<=41;id++)for(const edict of [1,2,3]){
 }
 assert.equal(names.size,18);
 console.log('PASS 18 awakening buttons, meter gating, charge spending, projectile rain, heal and ascent');
+
+function run(tick,n,i={},o={}){while(n-->0)tick(i,o)}
+function equip(tick,blade){
+ run(tick,18,{y:1,special:true});
+ run(tick,2,{special:true,...[{y:-1},{x:1},{y:1},{x:-1}][blade-1]});tick()
+}
+{
+ const {p,tick}=duel(36,43);
+ equip(tick,1);assert(!p.drawCharge);
+ run(tick,7,{attack:true});assert.equal(p.stats.hits,2);assert.equal(p.firstBlade,1);assert(!p.drawCharge);
+ run(tick,21);equip(tick,2);run(tick,8,{attack:true});
+ assert(p.drawCharge>0);assert.equal(p.heavyBank,5)
+}
+{
+ const {p,tick}=duel(36,97);
+ equip(tick,3);tick({special:true});run(tick,21);assert(!p.firstBlade)
+}
+for(let blade=1;blade<=4;blade++){
+ const {p,tick,q}=duel(36,45);
+ equip(tick,blade);p.drawCharge=380;tick({edict:1});
+ assert.equal(p.attack.label,['雷迅閃','煉獄斬','絶零界','嵐天翼'][blade-1]);
+ run(tick,28);assert(q.damage>0,'skill '+blade)
+}
+{
+ const {p,tick}=duel(36,360);equip(tick,2);
+ for(let j=4;j>=0;j--){
+  tick({heavy:true});assert(p.attack.finisher);assert.equal(p.attack.charge,100);
+  assert.equal(p.heavyBank,j);run(tick,65)
+ }
+ tick({heavy:true});assert(!p.attack.finisher)
+}
+{
+ const {p,tick}=duel(36,330);equip(tick,4);
+ for(let j=0;j<10;j++){
+  p.y=258;p.ground=false;p.jumps=0;p.vy=1;
+  tick({jump:true});assert(p.vy<0);tick()
+ }
+}
+{
+ const {p,q,tick}=duel(36,42);equip(tick,3);p.damage=35;
+ run(tick,24,{attack:true});assert(p.damage<=23&&q.damage>12)
+}
+{
+ const {p,tick}=duel(37,43);
+ tick({grab:true});run(tick,16);assert(p.hold&&p.fury&&p.drawCharge)
+}
+{
+ const {p,tick}=duel(37,43);p.fury=480;
+ run(tick,105,{attack:true});assert(p.stats.hits>=18)
+}
+{
+ const {p,tick}=duel(38,43);
+ tick({guard:true,x:1});assert.equal(p.vowCount,1);
+ run(tick,36);tick({jump:true});run(tick,3);tick({guard:true,x:-1});
+ assert(p.drawCharge&&!p.ground)
+}
+{
+ const {p,tick}=duel(38,380);tick({guard:true,x:-1});assert(!p.vowCount)
+}
+{
+ const {p,tick}=duel(39,43);p.damage=40;
+ tick({}, {attack:true});run(tick,11,{guard:true});assert(p.drawCharge&&p.damage===28)
+}
+{
+ const {p,tick}=duel(40,190);
+ for(let i=0;i<7&&!p.soar;i++){tick({jump:true});run(tick,44)}
+ assert(p.soar&&p.drawCharge)
+}
+{
+ const {p,tick}=duel(41,200);run(tick,898);assert(!p.drawCharge);
+ tick();assert(p.drawCharge);assert.equal(p.heavyBank,5)
+}
+console.log('PASS separate awakening conditions, sword skills, multihit frenzy, mixed dodges, infinite jumps, frost healing, five charged attacks')

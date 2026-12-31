@@ -654,15 +654,17 @@ function arenaStart(m,p,a){
  if(a.warp){if(m.course){a.warp=false;a.dash=10}else if(!p.ground&&p.warpUsed){p.attack={...a,warp:false,r:0,end:12};notify(m,'着地で転移回復')}else if(!p.ground)p.warpUsed=true}
  if(a.remoteBomb){const b=m.bolts.find(b=>b.p===p.i&&b.a.remoteBomb);if(b){b.life=1;a.projectile=false;a.end=16}}
 }
+const vows=[null,["二剣共鳴","同じストック中に異なる2属性の剣で近接攻撃を当てる。飛び道具とガードは対象外。"],["血爪解放","つかみ成功。8秒間、移動速度1.6倍。すべての地上・空中弱が3ヒット。"],["深淵歩","相手の近くで回避2回。地上は左右を入れてガード、空中はガード。地上と空中の合計でよい。ジャスト回避は1回で覚醒。影渡りも再使用可能に。"],["命の織機","2回ガード、または近接ジャストガード1回。発動時に12％回復。"],["天翔無窮","空中で合計3秒行動。8秒間、空中移動速度1.5倍で空中ジャンプ無制限。"],["終焉五刻","生存15秒ごとに最大威力の強打を5回分装填。"]];
 const EDICTS=[null,["天断剣","星葬雨","聖還"],["滅爪葬","紅蓮雨","獣王咆"],["虚無天","砕月","冥転"],["断命鋏","千針葬","命紡ぎ"],["白夜翔","流星羽","転生羽"],["終天輪","日蝕雨","再創世"]];
 function awaken(m,p){
  const pick=p.buffer.edict?.pick,id=p.f.regalia;
  if(!pick||!id||p.legacyArena||p.dead||p.stun||p.guard||p.dodge||p.ledge||p.hold||p.heldBy!=null)return;
- if(!(p.powerMeter>=100||p.royalCharge>0)){delete p.buffer.edict;return}
+ if(!(p.drawCharge>0)){delete p.buffer.edict;return}
  if(p.attack&&!p.attack.linked&&!p.attack.wheel)return;
- const label=EDICTS[id][pick-1],o=closest(m,p),face=p.face;
+ const blade=id===1?p.blade||0:0;
+ const label=pick===1&&blade?ROYAL_BLADES[blade][3]:EDICTS[id][pick-1],o=closest(m,p),face=p.face;
  const a={kind:'special',face,dir:'side',air:!p.ground,label,t:0,hit:new Set(),decree:true,
-  edict:pick,royalEnd:true,tint:p.f.color,growth:.118,angle:-.66,flight:'arc'};
+  edict:pick,blade,royalEnd:true,tint:blade?ROYAL_BLADES[blade][1]:p.f.color,growth:.118,angle:-.66,flight:'arc'};
  if(pick===1){
   Object.assign(a,{finisher:label,start:id===3||id===6?11:7,active:7,end:40,
    dmg:[0,26,25,30,26,24,28][id],k:13,r:[0,96,83,102,88,76,113][id],radial:true,sky:id===2||id===3?4:0});
@@ -672,7 +674,18 @@ function awaken(m,p){
     dmg:id===2?4:4.6,end:44})
   }
   if(id===5)Object.assign(a,{spinDash:true,spinSpeed:14,active:12,angle:-.42});
-  p.vx=face*4
+  p.vx=face*4;
+  if(blade===1){
+   shadowStep(m,p,a,o);
+   Object.assign(a,{start:2,active:9,repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,dmg:6})
+  }
+  if(blade===2)Object.assign(a,{burn:true,r:119,dmg:36,k:15});
+  if(blade===3)Object.assign(a,{frost:true,r:150,dmg:20});
+  if(blade===4){
+   p.ground=false;p.arc=p.groundOn=null;p.vy=-9;
+   Object.assign(a,{dir:'up',start:1,active:18,repeatEvery:3,chainLink:true,royalSeries:true,
+    upFinish:true,dmg:4.5,r:90,angle:-1.49})
+  }
  }else if(pick===2){
   Object.assign(a,{start:15,active:1,end:41,r:0,count:5,spread:53,radius:19,
    dmg:13,k:10,sky:1,targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'})
@@ -681,16 +694,16 @@ function awaken(m,p){
   p.damage=Math.max(0,p.damage-15);p.inv=Math.max(p.inv,14);
   p.ground=false;p.groundOn=null;p.coyote=0;p.vy=-12;p.vx=face*2
  }
- p.attack=a;p.buffer={};p.powerMeter=p.royalCharge=0;
+ p.attack=a;p.buffer={};p.drawCharge=0;
  burst(m,p.x,p.y-33,p.f.color,28);notify(m,label)
 }
-const SKY_ARTS=[null,null,{"names":["炎星雨","飛獣牙","獅子の咆哮","七爪乱舞"],"rain":[3,66,14,8],"flight":[4,3,3.1,10.4],"finish":[7,3,2.6,60]},{"names":["落月","虚空突","墜星","天壊掌"],"rain":[1,0,35,23],"flight":[1,13,20,9.4],"finish":[1,8,26,67]},{"names":["天針雨","飛燕縫","返し縫い","千鳥縫い"],"rain":[5,47,10,6],"flight":[3,4,4,11],"finish":[6,3,2.8,53]},{"names":["羽時雨","渡り風","鏡羽の舞","一閃嘴"],"rain":[5,59,13,6.6],"flight":[5,3,2.9,12.2],"finish":[1,6,21,58]},{"names":["天罰","光翼突","始まりの朝","六重環"],"rain":[3,85,22,11],"flight":[1,14,19,9.1],"finish":[6,4,3,77]}];
+const SKY_ARTS=[null,null,[{"name":"炎星雨","tag":"降撃","tip":"相手がいた位置へ上空から3発落とす。","kind":"rain","wait":0,"params":[3,66,14,8]},{"name":"飛獣牙","tag":"滑空突撃","tip":"上下で高度を変えて突撃。空中では着地まで一度。","kind":"fly","wait":0,"params":[4,3,3.1,10.4]},{"name":"喰命牙","tag":"吸血","tip":"踏み込んで噛みつく。命中時に自分のダメージを18％回復。","kind":"bite","wait":420},{"name":"七爪乱舞","tag":"7連撃","tip":"近距離で7段。最後の一撃で吹き飛ばす。","kind":"finish","wait":0,"params":[7,3,2.6,60]}],[{"name":"影渡り","tag":"瞬間移動","tip":"最も近い敵の背後へ瞬間移動し、振り向きざまに斬る。","kind":"blink","wait":210},{"name":"虚空突","tag":"滑空突撃","tip":"上下で高度を変えて突撃。空中では着地まで一度。","kind":"fly","wait":0,"params":[1,13,20,9.4]},{"name":"奈落核","tag":"重力崩壊","tip":"周囲の敵を引き寄せ、中心で重力を爆発させる。ガード中の相手は引き寄せない。","kind":"gravity","wait":300},{"name":"天壊掌","tag":"一撃","tip":"一撃で遠くへ吹き飛ばす。","kind":"finish","wait":0,"params":[1,8,26,67]}],[{"name":"天針雨","tag":"降撃","tip":"相手がいた位置へ上空から5発落とす。","kind":"rain","wait":0,"params":[5,47,10,6]},{"name":"紅糸牢","tag":"縫い止め","tip":"前方に太い糸を飛ばす。命中した敵を縫い止め、必殺をもう一度押すと糸渡りで追撃。","kind":"pin","wait":210},{"name":"命紡ぎ","tag":"25％回復","tip":"詠唱が終わると25％回復し、炎上を消す。詠唱中に攻撃されると失敗。","kind":"mend","wait":720},{"name":"千鳥縫い","tag":"6連撃","tip":"近距離で6段。最後の一撃で吹き飛ばす。","kind":"finish","wait":0,"params":[6,3,2.8,53]}],[{"name":"天翔","tag":"上昇","tip":"風を巻き起こして上昇し、敵を打ち上げる。","kind":"ascend","wait":240},{"name":"渡り風","tag":"滑空突撃","tip":"上下で高度を変えて突撃。空中では着地まで一度。","kind":"fly","wait":0,"params":[5,3,2.9,12.2]},{"name":"双羽の舞","tag":"分身","tip":"その場に分身を6秒間残す。本体が弱攻撃を放つと、分身も少し遅れて攻撃する。","kind":"twin","wait":480},{"name":"一閃嘴","tag":"一撃","tip":"一撃で遠くへ吹き飛ばす。","kind":"finish","wait":0,"params":[1,6,21,58]}],[{"name":"天罰","tag":"降撃","tip":"相手がいた位置へ上空から3発落とす。","kind":"rain","wait":0,"params":[3,85,22,11]},{"name":"星の眷属","tag":"自動射撃","tip":"3つの光球が周囲を巡り、近い敵へ順番に飛ぶ。召喚後は自由に動ける。","kind":"orbit","wait":360},{"name":"始まりの朝","tag":"吸収反撃","tip":"↓のまま長押しで敵弾を3発まで吸収。離すと周囲を吹き飛ばし、光弾を撃ち返す。","kind":"solar","wait":0},{"name":"六重環","tag":"6連撃","tip":"近距離で6段。最後の一撃で吹き飛ばす。","kind":"finish","wait":0,"params":[6,4,3,77]}]];
 function skyCommand(m,p,input,a){
  const id=p.f.regalia,data=SKY_ARTS[id];
  if(p.ground)p.skyUsed=false;
  if(!data||!a||p.stun)return;
  if(a.sky){
-  if(a.sky===2&&a.t>=a.start&&a.t<a.start+a.active){
+  if(a.rite==='fly'&&a.t>=a.start&&a.t<a.start+a.active){
    p.vy=clamp(input.y,-1,1)*4.3-p.f.gravity;
    if(p.vy<0&&input.y<-.2){p.ground=false;p.groundOn=null}
   }
@@ -720,36 +733,7 @@ function skyCommand(m,p,input,a){
   if(Math.max(Math.abs(x),Math.abs(y))>.48)a.choice=Math.abs(x)>Math.abs(y)?(x>0?2:4):(y>0?3:1);
   return
  }
- const pick=a.choice;
- if(pick===3){
-  const normal=p.attack=move(p,'special','down',p.face);
-  normal.tapped=true;
-  if(normal.solar)normal.held=Math.min(40,9+(a.focus||0));
-  if(normal.hip&&p.ground)arenaStart(m,p,normal);
-  return
- }
- if(pick===2&&!p.ground&&p.skyUsed){p.attack=null;notify(m,'着地で突撃回復');return}
- const o=closest(m,p),face=p.face;
- const art=p.attack={kind:'special',dir:pick===1?'neutral':'side',face,air:!p.ground,
-  sky:pick,label:data.names[pick-1],t:0,hit:new Set(),spawned:false,royalEnd:true,
-  angle:-.55,growth:.11,flight:'arc',tint:p.f.color};
- if(pick===1){
-  const [count,spread,radius,dmg]=data.rain;
-  Object.assign(art,{count,spread,radius,dmg,k:count===1?12:7.8,start:17,active:1,end:44,r:0,
-   targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'});
- }else{
-  const glide=pick===2,[count,beat,dmg,extent]=glide?data.flight:data.finish;
-  const start=glide?5:count===1?12:6,active=count*beat,chain=count>1;
-  Object.assign(art,{start,active,end:start+active+(glide?17:21),dmg,k:chain?9.6:12,
-   r:glide?44:extent,radial:!glide&&(id===6||id===2),spinDash:glide,spinSpeed:glide?extent:0,
-   repeatEvery:chain?beat:0,chainLink:chain,royalSeries:chain,upFinish:chain});
-  if(glide){
-   if(id===3)p.gate={x:p.x,y:p.y,left:35};
-   p.skyUsed=true;
-   if(p.ground){p.vy=-3.5;p.ground=false;p.groundOn=null;p.coyote=0}
-  }
- }
- notify(m,art.label);burst(m,p.x,p.y-35,p.f.color,12)
+ castArt(m,p,a.choice,a.focus||0)
 }
 function skyRain(m,p,a){
  for(let i=0;i<a.count;i++){
@@ -760,7 +744,130 @@ function skyRain(m,p,a){
     tint:a.tint,dmg:a.dmg,k:a.k,growth:a.growth,angle:a.angle,flight:'arc'}})
  }
 }
-const ROYAL_BLADES=[["聖剣","#ffdb88","王の剣"],["雷剣","#b7a0ff","速攻"],["炎剣","#ff783d","威力"],["氷剣","#70dfff","凍結"],["風剣","#66ffbb","間合い"]];
+const ROYAL_BLADES=[["聖剣","#ffdb88","王の剣"],["雷剣","#b7a0ff","倍速・双撃","雷迅閃"],["炎剣","#ff783d","強打×5","煉獄斬"],["氷剣","#70dfff","氷砕回復","絶零界"],["風剣","#66ffbb","無限跳躍","嵐天翼"]];
+function fulfill(m,p,id){
+ if(p.f.regalia!==id||p.legacyArena||p.dead||p.lives<=0||p.drawLock>0)return;
+ p.drawCharge=480;p.drawLock=id===6?0:720;p.vowCount=p.firstBlade=0;
+ if(id===2)p.fury=480;
+ if(id===3&&p.artLocks)p.artLocks[0]=0;
+ if(id===4)p.damage=Math.max(0,p.damage-12);
+ if(id===5)p.soar=480;
+ if(id===6)p.heavyBank=5;
+ burst(m,p.x,p.y-25,p.f.color,24);notify(m,vows[id][0]+'・覚醒')
+}
+function vowMeter(p){
+ const id=p.f.regalia,n=p.vowCount||0;
+ if(p.heavyBank&&id===6)return ['強×'+p.heavyBank+' '+Math.ceil((900-n)/60)+'秒',p.heavyBank*20];
+ if(p.fury||p.soar)return [(p.fury?'三重爪 ':'跳躍∞ ')+Math.ceil((p.fury||p.soar)/60)+'秒',(p.fury||p.soar)/4.8];
+ if(p.drawCharge)return ['覚醒 '+Math.ceil(p.drawCharge/60)+'秒',p.drawCharge/4.8];
+ if(p.drawLock)return ['再覚醒 '+Math.ceil(p.drawLock/60)+'秒',100-p.drawLock/7.2];
+ if(id===1)return [ROYAL_BLADES[p.blade||0][0]+' '+(p.firstBlade?ROYAL_BLADES[p.firstBlade][0][0]+'済':'0/2'),p.firstBlade?50:0];
+ if(id===2)return ['つかみ',0];
+ if(id===3)return ['回避 '+n+'/2',n*50];
+ if(id===4)return ['防御 '+n+'/2',n*50];
+ if(id===5)return ['滞空 '+(n/60).toFixed(1)+'/3',n/1.8];
+ if(id===6)return ['五刻 '+Math.ceil((900-n)/60)+'秒',n/9]
+}
+function shadowStep(m,p,a,o){
+ if(!o||o.dead||!o.lives||m.course)return;
+ const toward=sign(o.x-p.x)||p.face;
+ const side=o.face||-toward;
+ const pl=o.groundOn||mainPlatform(m);
+ const behind=o.x-side*(o.hpBoss?69:43);
+ const x=o.ground&&pl?clamp(behind,pl.x+8,pl.x+pl.w-8):clamp(behind,18,courseWidth(m)-18);
+ const y=clamp(o.y,45,courseHeight(m)-25);
+ p.shift={x:p.x,y:p.y,left:14};
+ burst(m,p.x,p.y-32,a.tint,18);
+ p.x=x;p.y=y-2;p.vx=p.vy=0;p.arc=p.groundOn=p.chainCarry=null;p.ground=false;p.coyote=0;
+ a.face=p.face=sign(o.x-x)||toward;p.inv=Math.max(p.inv,7);
+ burst(m,x,y-35,a.tint,18)
+}
+function castArt(m,p,pick,focus){
+ const id=p.f.regalia,data=SKY_ARTS[id][pick-1],{kind,params,wait,name}=data;
+ const locks=p.artLocks??=[0,0,0,0];
+ if(locks[pick-1]||kind==='fly'&&!p.ground&&p.skyUsed||kind==='blink'&&m.course){
+  p.attack=null;
+  notify(m,locks[pick-1]?name+'　あと'+Math.ceil(locks[pick-1]/60)+'秒':kind==='blink'?'転移先なし':'着地で突撃回復');
+  return
+ }
+ if(kind==='solar'){
+  const normal=p.attack=move(p,'special','down',p.face);
+  normal.tapped=true;normal.held=Math.min(40,9+focus);return
+ }
+ locks[pick-1]=wait;
+ const o=closest(m,p),face=p.face;
+ const a=p.attack={kind:'special',dir:'side',face,air:!p.ground,label:name,t:0,hit:new Set(),
+  rite:kind,start:3,active:1,end:13,r:0,dmg:0,k:0,royalEnd:true,angle:-.55,growth:.11,flight:'arc',tint:p.f.color};
+ switch(kind){
+ case 'bite':
+  Object.assign(a,{sky:2,start:5,active:9,end:32,r:48,dmg:15,k:10,spinDash:true,spinSpeed:8.5});break;
+ case 'blink':
+  shadowStep(m,p,a,o);
+  Object.assign(a,{sky:4,r:58,dmg:19,k:10,start:6,active:5,end:30});break;
+ case 'gravity':
+  Object.assign(a,{sky:1,radial:true,r:115,start:39,active:6,end:65,dmg:24,k:12.6,angle:-1.1});break;
+ case 'pin':
+  Object.assign(a,{dir:'neutral',start:5,end:20,dmg:9,k:4,projectile:true,needle:true,
+   boltRadius:18,boltLife:34,boltSpeed:18,boltStyle:'ray'});break;
+ case 'mend':Object.assign(a,{start:20,end:32,action:'royalMend'});break;
+ case 'ascend':
+  p.ground=false;p.groundOn=null;p.coyote=0;p.vy=-9;p.arc=null;
+  Object.assign(a,{dir:'up',radial:true,r:51,dmg:8,k:7,start:1,active:7});break;
+ case 'twin':p.echo={x:p.x,y:p.y,face,life:360};break;
+ case 'orbit':p.orbit=108;break;
+ case 'rain':{
+  const [count,spread,radius,dmg]=params;
+  Object.assign(a,{sky:1,dir:'neutral',count,spread,radius,dmg,k:7.8,start:17,end:44,
+   targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'});break
+ }
+ case 'fly':case 'finish':{
+  const glide=kind==='fly',[count,beat,dmg,extent]=params;
+  const start=glide?5:count===1?12:6,active=count*beat,chain=count>1;
+  Object.assign(a,{sky:pick,start,active,end:start+active+(glide?17:21),dmg,k:chain?9.6:12,
+   r:glide?44:extent,radial:!glide&&(id===2||id===6),spinDash:glide,spinSpeed:glide?extent:0,
+   repeatEvery:chain?beat:0,chainLink:chain,royalSeries:chain,upFinish:chain});
+  if(glide){
+   if(id===3)p.gate={x:p.x,y:p.y,left:35};
+   p.skyUsed=true;
+   if(p.ground){p.vy=-3.5;p.ground=false;p.groundOn=null;p.coyote=0}
+  }
+ }
+ }
+ notify(m,name);burst(m,p.x,p.y-35,p.f.color,15)
+}
+function tickRites(m,p){
+ const id=p.f.regalia;
+ if(id===6||id===5&&!p.drawLock&&!p.ground&&!p.stun&&!p.ledge&&!p.hold&&p.heldBy==null){
+  p.vowCount=(p.vowCount||0)+1;
+  if(p.vowCount>=(id===6?900:180))fulfill(m,p,id)
+ }
+ if(p.artLocks)for(let i=0;i<4;i++)if(p.artLocks[i]>0)p.artLocks[i]--;
+ if(p.shift&&!--p.shift.left)p.shift=null;
+ if(p.drawLock>0)p.drawLock--;
+ if(p.drawCharge>0)p.drawCharge--;
+ if(p.fireLock>0)p.fireLock--;
+ if(p.fury>0)p.fury--;
+ if(p.soar>0)p.soar--;
+ if(p.orbit>0&&--p.orbit%36===0){
+  const o=closest(m,p);
+  if(!o||o.dead||o.lives<=0)return;
+  const x=p.x,y=p.y-47,dx=o.x-x,dy=o.y-25-y,d=Math.hypot(dx,dy)||1;
+  m.bolts.push({x,y,vx:dx/d*12,vy:dy/d*12,life:70,r:16,p:p.i,style:'sun',
+   a:{kind:'special',dir:'neutral',face:sign(dx)||p.face,remote:true,eclipseRing:true,label:'星の眷属',
+    tint:p.f.color,dmg:8,k:6,growth:.08,angle:-.7,flight:'arc'}})
+ }
+ const a=p.attack;
+ if(a?.rite==='gravity'&&a.t<a.start&&!p.stun){
+  for(const o of rivals(m,p,true)){
+   if(!eligible(o)||o.hpBoss||o.guard||o.ledge||o.hold||o.heldBy!=null)continue;
+   const dx=p.x-o.x,dy=p.y-o.y;
+   if(Math.hypot(dx,dy)<295){
+    o.vx=clamp(dx*.13,-11,11);
+    if(!o.ground)o.vy=clamp(dy*.1,-7,7)
+   }
+  }
+ }
+}
 function signatureInput(m,p,input){
  const id=p.f.regalia,a=p.attack,link=p.thread;
  if(p.gate&&--p.gate.left<=0)p.gate=null;
@@ -875,7 +982,8 @@ function royalMove(p,a){
  }else if(heavy){
   a.start=Math.max(8,a.start-(id===3?6:3));a.active+=2;a.end-=3;
   a.r+=10;a.dmg*=1.12;a.royalEnd=true;
-  if(p.powerMeter>=100||p.royalCharge){
+  if(p.heavyBank&&(blade===2||id===6))a.banked=true;
+  if(p.powerMeter>=100||p.royalCharge||a.banked){
    a.finisher=['','天断・日蝕剣','三獣・紅蓮裂','崩星・虚無天','天衣・千針葬','追憶・白夜翔','終天・暁光'][id];
    a.label+='・'+a.finisher;
    a.r+=id===3?19:14;a.dmg*=1.12;a.k*=1.1;a.growth*=1.12;
@@ -908,15 +1016,27 @@ function royalMove(p,a){
  if(blade===1){
   a.start=Math.max(1,a.start-2);a.end=Math.max(a.start+a.active+3,a.end-4);
   if(a.projectile)a.boltSpeed+=4;
+  if(side){a.dash=14;a.safe=5}
   if(a.jab&&!a.royalEnd)a.dmg+=.65
  }
- if(blade===2){a.dmg*=1.22;a.k*=1.08;if(side||heavy||a.moonRing)a.burn=true}
- if(blade===3&&(a.moonRing||a.kind==='attack'&&!a.air&&a.dir==='side'))a.frost=true;
+ if(a.kind==='attack'&&(blade===1||p.fury)){
+  // airBeat also works on grounded attacks. Keep the original hitbox and
+  // launch angle, with the knockback reserved for the last beat.
+  a.swings=p.fury?3:2;a.repeatEvery=2;
+  a.totalDamage=a.dmg*(p.fury?1.95:1.65);a.r+=p.fury?12:8;
+  a.active=a.swings*2;a.end=Math.max(a.end,a.start+a.active+3);
+  a.label+='・'+a.swings+'連';airBeat(a,0)
+ }
+ if(blade===2){a.dmg*=1.38;a.k*=1.12;a.burn=true}
+ if(blade===3){
+  if(a.moonRing||a.kind==='attack'||side)a.frost=true;
+  a.dmg*=1.18
+ }
  if(blade===4){
-  if(a.r)a.r+=14;
+  if(a.r)a.r+=23;
   if(a.moonRing)a.boltRadius+=7;
   if(side)a.dash+=5;
-  if(a.royalSeries)a.lift*=1.15
+  if(a.royalSeries)a.lift=(a.lift||1)*1.24
  }
  if(p.royalCharge&&(side||heavy)){
   a.decree=true;a.r+=12;a.dmg*=1.25;a.k*=1.18;a.growth*=1.15;a.label+=p.f.aurelia?'・加護':'・王命'
@@ -945,6 +1065,7 @@ function royalTick(m,p,input){
  if(input.guard||!input.special){
   if(!input.guard&&a.choice){
    p.blade=a.choice;p.bladeFlash=30;
+   if(p.blade===2&&!p.fireLock&&!p.heavyBank){p.heavyBank=5;p.fireLock=720}
    burst(m,p.x,p.y-36,ROYAL_BLADES[p.blade][1],25);notify(m,ROYAL_BLADES[p.blade][0]+'・抜刀')
   }
   p.attack=null;return
@@ -966,6 +1087,10 @@ function royalParry(m,p,o){
  notify(m,p.f.aurelia?'時封・加護':'時封・王命');m.freeze=Math.max(m.freeze,7)
 }
 function royalImpact(m,p,o,a){
+ if(p.f.regalia===1&&a.blade&&a.dmg>0&&!p.drawLock&&!a.remote&&!a.projectile&&!a.moonRing&&!a.edict){
+  if(!p.firstBlade){p.firstBlade=a.blade;notify(m,ROYAL_BLADES[a.blade][0]+'・一印')}
+  else if(p.firstBlade!==a.blade)fulfill(m,p,1)
+ }
  if(p.f.regalia===2&&a.spinDash&&a.finalBeat&&!o.secondary){
   p.thread={target:o.i,left:20}
  }
@@ -975,12 +1100,15 @@ function royalImpact(m,p,o,a){
   p.ground=false;p.groundOn=null;p.vy=-12;p.vx*=.32;
   p.jumps=Math.min(p.f.airJumps,p.jumps+1);burst(m,p.x,p.y,p.f.color,20)
  }
+ if(a.rite==='bite'&&p.attack&&!p.attack.fed){
+  p.attack.fed=true;p.damage=Math.max(0,p.damage-18);notify(m,'喰命牙・吸収')
+ }
  if(a.jab&&p.attack){p.attack.linked=true;gainPower(m,p,4)}
  if(a.needle&&!o.frostLock&&!o.hpBoss){
-  royalBind(m,p,o,24,'#ff7992');o.frostLock=86
+  royalBind(m,p,o,a.rite==='pin'?40:24,'#ff7992');o.frostLock=86
  }
- if(a.frost&&!o.frostLock&&!o.hpBoss){
-  royalBind(m,p,o,23,ROYAL_BLADES[3][1]);o.frostLock=95
+ if(a.frost&&(!o.frostLock||a.edict===1)&&!o.hpBoss){
+  royalBind(m,p,o,a.edict===1?55:38,ROYAL_BLADES[3][1]);o.frostLock=92
  }
  if(!a.royalEnd||a.royalSeries&&!a.finalBeat)return;
  const col=a.blade?ROYAL_BLADES[a.blade][1]:p.f.color;
@@ -1724,7 +1852,7 @@ function touches(h,p){
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
  if(p.f.regalia&&!p.legacyArena&&Number.isInteger(input.edict)&&input.edict>=1&&input.edict<=3&&
-    (p.powerMeter>=100||p.royalCharge>0))p.buffer.edict={pick:input.edict,ttl:18};
+    p.drawCharge>0)p.buffer.edict={pick:input.edict,ttl:18};
  if(['martial','flameform'].includes(p.f.role)){
   p.cmdFrame=(p.cmdFrame||0)+1;p.cmdHistory=(p.cmdHistory||[]).filter(v=>p.cmdFrame-v.t<=(p.legacyArena?29:52));
   if(!p.legacyArena&&p.cmdHistory.length&&p.cmdFrame-p.cmdHistory.at(-1).t>24)p.cmdHistory=[];
@@ -1762,7 +1890,7 @@ function releaseGrab(m,holder,escape=false){
 }
 function startGrab(m,p,o,a,point){
  if(!eligible(o)||o.heldBy!==null||o.hold||o.grabImmune||p.hold||p.heldBy!==null||p.dead||(!p.ground&&!a.airClamp)||Math.abs(p.y-o.y)>43||(o.x-p.x)*a.face<0)return false;
- p.crouch=o.crouch=0;p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),time:Math.round(clamp((p.f.role==='grappler'?61:52)+o.damage*.26,52,110)),lastDir:throwDirection(p.observed.x,p.observed.y,p.face),pummel:0,phase:'hold',throwDir:null,throwT:0};
+ fulfill(m,p,2);p.crouch=o.crouch=0;p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),time:Math.round(clamp((p.f.role==='grappler'?61:52)+o.damage*.26,52,110)),lastDir:throwDirection(p.observed.x,p.observed.y,p.face),pummel:0,phase:'hold',throwDir:null,throwT:0};
  p.attack=null;p.vx=p.vy=0;p.face=a.face;o.heldBy=p.i;o.attack=null;o.launch=null;o.guard=false;o.guardAge=0;o.stun=0;o.dodge=0;o.vx=o.vy=0;o.ledge=null;o.jumpCut=0;o.buffer={};
  p.powerGroundStreak=0;p.powerGroundFrame=-999;gainPower(m,p,26);m.freeze=Math.max(m.freeze,3);burst(m,point.x,point.y,'#fff0a5',8);tone(180,.08,'triangle',.035);notify(m,a.finish?.label||'GRAB!');return true
 }
@@ -1858,16 +1986,21 @@ function justDodge(m,p,o,a){
  o.justWindow=0;o.evadeBoost=true;
  m.freeze=Math.max(m.freeze,4);
  burst(m,o.x,o.y-26,'#6efbff',18);
- notify(m,'ジャスト回避！')
+ notify(m,'ジャスト回避！');fulfill(m,o,3)
 }
 function applyHit(m,att,def,a,point){
  if(m.horde&&def.i===0&&att.team===1){
   // Include projectiles and specials that bypass the fighter power multiplier.
   a={...a,dmg:Math.min(a.dmg,att.level>1?11:8),k:a.k*(att.level>1?.9:.8)}
  }
- if(m.rule&&!m.friendly&&m.players[att.i].team===m.players[def.i].team)return false;if(!eligible(def)){if(def.justWindow)justDodge(m,att,def,a);return false}
- if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);
+ if(m.rule&&!m.friendly&&m.players[att.i].team===m.players[def.i].team)return false;if(!eligible(def)){if(att.hpBoss&&def.justWindow)justDodge(m,att,def,a);if(def.justWindow)justDodge(m,att,def,a);return false}
+ if(def.hpBoss&&a.kind==='grab'&&att.f.regalia===2){
+   const hit=applyHit(m,att,def,{kind:'throw',dir:'side',face:a.face,dmg:12,k:7,growth:.07,angle:-.6,flight:'arc',label:'獣王牙'},point);
+   if(hit)fulfill(m,att,2);return hit
+  }
+  if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);
  if(a.moonBurst)a={...a,face:def.x>=att.x?1:-1};if(a.kind==='grab')return startGrab(m,att,def,a,point);
+ const ice=def.sealed>0&&def.sealTint===ROYAL_BLADES[3][1];
  def.sealed=0;
  let counter=def.attack;
  if(counter?.counter&&!a.remote&&!a.counterStrike&&!a.airCatch&&counter.t>=counter.start&&counter.t<counter.start+counter.active&&!def.stun&&Math.hypot(att.x-def.x,att.y-def.y)<115){
@@ -1876,7 +2009,10 @@ function applyHit(m,att,def,a,point){
  if(def.hold)releaseGrab(m,def,true);if(def.heldBy!==null)releaseGrab(m,m.players[def.heldBy]);
  if(powered(att)&&a.dmg>0&&!a.moonBurst)a={...a,dmg:a.dmg*1.2};if(def.guard&&a.kind!=='grab'&&!a.airCatch){
   if(m.s.arena!==false&&def.f.role==='power')def.riposte=24;
-  if(def.guardAge<=3&&def.guardAge>0){parryFeat(m,def);def.stats.parries++;def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,29);def.shield=Math.max(0,def.shield-2);if(!a.remote){att.stun=Math.max(att.stun,18);att.attack=null;}burst(m,point.x,point.y,'#f3ffb0',20);tone(880,.13,'sine',.055);m.freeze=Math.max(m.freeze,6);registerParry(m,att,def);if(def.f.regalia&&!def.legacyArena&&!a.remote)royalParry(m,def,att);return true}
+  if(def.guardAge<=3&&def.guardAge>0){parryFeat(m,def);def.stats.parries++;def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,29);def.shield=Math.max(0,def.shield-2);if(!a.remote){att.stun=Math.max(att.stun,18);att.attack=null;}burst(m,point.x,point.y,'#f3ffb0',20);tone(880,.13,'sine',.055);m.freeze=Math.max(m.freeze,6);registerParry(m,att,def);if(def.f.regalia&&!def.legacyArena&&!a.remote){royalParry(m,def,att);fulfill(m,def,4)}return true}
+  if(def.f.regalia===4&&!def.drawLock){
+   def.vowCount=(def.vowCount||0)+1;if(def.vowCount>=2)fulfill(m,def,4)
+  }
   def.stats.blocks++;def.shield=Math.max(0,def.shield-a.dmg*(a.crush?4.5:1.55));blockImpact(m,att,def,a);burst(m,point.x,point.y,'#a5defa',8);tone(180,.06,'sine');m.freeze=Math.max(m.freeze,3);
   if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}else{def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,Math.round(clamp(12+a.dmg*.65,14,22)))}return true
  }
@@ -1888,6 +2024,10 @@ function applyHit(m,att,def,a,point){
  }
  if(stance?.armor&&!stance.released&&stance.held>=12&&a.kind!=='throw'){
   def.damage+=a.dmg;att.stats.hits++;att.stats.damage+=a.dmg;def.hitFlash=5;burst(m,def.x,def.y-24,'#ffd985',10);notify(m,'アーマー');return true
+ }
+ if(ice&&a.blade===3&&!a.remote&&a.dmg>0){
+  a={...a,dmg:a.dmg+12,k:a.k*1.22};att.damage=Math.max(0,att.damage-12);
+  burst(m,def.x,def.y-30,'#70dfff',32);notify(m,'氷砕・命還')
  }
  if(a.roundKick&&att.attack?.roundKick)att.attack.kickHit=true;
  let trueCombo=def.stun>0&&m.frame-att.lastHit<90;if(a.chain&&att.attack===a)a.confirmed=true;
@@ -1919,7 +2059,7 @@ function applyHit(m,att,def,a,point){
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.skyUsed=false;p.thread=p.gate=null;p.suns=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.lives=0;p.attack=null;notify(m,'B人形 離脱');return}outFeat(m,p);if(p.twin){p.twin.dead=9999;p.twin.lives=0;p.twin.attack=null;}m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;
  if(m.rule&&p.launch&&p.stun>0){
   const source=m.players[p.launch.source];
@@ -2148,6 +2288,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  if(p.justWindow>0)p.justWindow--;if(p.blockLag>0)p.blockLag--;if(p.parryLock>0)p.parryLock--;if(!p.legacyArena)statusTick(m,p);
  const coursePrevX=p.x,coursePrevY=p.y;if(p.wallKickLock>0)p.wallKickLock--;
  if(p.lives<=0)return;
+ if(p.f.regalia&&!p.legacyArena)tickRites(m,p);
  if(p.royalImpact&&--p.royalImpact.t<=0)p.royalImpact=null;
  if(p.frostLock>0)p.frostLock--;
  if(p.sealed>0&&p.stun>0&&p.heldBy==null){
@@ -2195,12 +2336,16 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  if(p.blockLag>0&&p.guard&&p.ground&&!p.stun){p.guardAge++}else if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){
   if(x&&p.ground)p.face=sign(x);
   if(tryWallKick(m,p,consume)||courseWallKick(m,p,consume)){}
-  else if(pressed('jump')&&(p.jumps>0||p.coyote>0)){p.glide=0;let jumpDir=consume('jump');
+  else if(pressed('jump')&&(p.jumps>0||p.coyote>0||p.blade===4||p.soar>0)){p.glide=0;let jumpDir=consume('jump');
    if(p.ground&&p.groundOn&&!p.groundOn.main&&!p.groundOn.solid&&jumpDir.y>.3){p.drop=17;p.dropThrough=p.groundOn;p.ground=false;p.groundOn=null;p.coyote=0;p.jumps=Math.min(p.jumps,p.f.airJumps);p.y+=1.5;p.vy=2;}
-   else if(p.jumps>0||p.coyote>0){let fromGround=p.ground||p.coyote>0;p.vy=-(fromGround?p.f.jump:p.f.airJump)*(powered(p)?1.2:1)*(p.phase==='anchor'?.86:1);p.ground=false;p.groundOn=null;p.jumps=fromGround?Math.min(p.jumps,p.f.airJumps):Math.max(0,p.jumps-1);p.coyote=0;p.jumpCut=9;if(m.ness&&fromGround&&(jumpDir.low||pressed('attack'))){p.vy*=.68;p.jumpCut=0;if(m.s.mode==='training')notify(m,'小ジャンプ')}if(!p.legacyArena)startArc(p,fromGround,jumpDir.x);if(!fromGround&&p.f.role==='relay'&&p.relay===0){p.hover=65;p.vy=-1.5;p.jumpCut=0}p.guard=false;tone(380,.045,'sine',.016)}
+   else if(p.jumps>0||p.coyote>0||p.blade===4||p.soar>0){let fromGround=p.ground||p.coyote>0;p.vy=-(fromGround?p.f.jump:p.f.airJump)*(powered(p)?1.2:1)*(p.phase==='anchor'?.86:1);p.ground=false;p.groundOn=null;p.jumps=fromGround?Math.min(p.jumps,p.f.airJumps):Math.max(0,p.jumps-1);p.coyote=0;p.jumpCut=9;if(m.ness&&fromGround&&(jumpDir.low||pressed('attack'))){p.vy*=.68;p.jumpCut=0;if(m.s.mode==='training')notify(m,'小ジャンプ')}if(!p.legacyArena)startArc(p,fromGround,jumpDir.x);if(!fromGround&&p.f.role==='relay'&&p.relay===0){p.hover=65;p.vy=-1.5;p.jumpCut=0}p.guard=false;tone(380,.045,'sine',.016)}
   }
   if(input.guard&&p.guardDelay===0&&p.shield>0){
-   if(pressed('guard')&&(!p.ground&&!p.airDodge||p.ground&&Math.abs(x)>.4)){consume('guard');p.dodge=17;p.justWindow=4;p.guard=false;p.vx=x?x*9:p.vx*.2;p.vy=p.ground?0:y*6;p.shield=Math.max(0,p.shield-12);if(!p.ground)p.airDodge=true;p.guardDelay=30}
+   if(pressed('guard')&&(!p.ground&&!p.airDodge||p.ground&&Math.abs(x)>.4)){consume('guard');p.dodge=17;p.justWindow=4;
+    if(p.f.regalia===3&&!p.drawLock&&rivals(m,p,true).some(o=>o&&!o.dead&&o.lives>0&&Math.hypot(o.x-p.x,o.y-p.y)<=240)){
+     p.vowCount=(p.vowCount||0)+1;
+     if(p.vowCount>=2)fulfill(m,p,3);else notify(m,'深淵歩　1 / 2')
+    }p.guard=false;p.vx=x?x*9:p.vx*.2;p.vy=p.ground?0:y*6;p.shield=Math.max(0,p.shield-12);if(!p.ground)p.airDodge=true;p.guardDelay=30}
    else if(p.ground){consume('guard');p.guardAge=p.guard?p.guardAge+1:1;p.guard=true;p.shield-=.38;if(p.shield<=0){p.guard=false;p.stun=95;p.guardDelay=90;notify(m,'GUARD BREAK')}}
   }else p.guard=false;
   let kind=pressed('grab')&&p.ground?'grab':pressed('special')?'special':pressed('heavy')?'heavy':pressed('attack')?'attack':null;
@@ -2214,7 +2359,9 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
    else if(q.x&&dir!=='back'&&Math.abs(q.x)>.36&&(p.ground||kind==='special'))p.face=sign(q.x);
    if(!(kind==='special'&&dir==='up'&&p.recovery&&!p.ground&&(p.f.role!=='chain'||p.recoveryUses>=2))&&!(kind==='special'&&dir==='side'&&p.f.role==='chain'&&!p.ground&&p.airSideUses>=2)){
     p.guard=false;if(p.glide)p.glide=0;p.attack=move(p,kind,dir,p.face,q.command);
-    const special=p.attack;if(reverse)special.nessReverse=reverse;if(!p.legacyArena)arenaStart(m,p,special);if(special.stockCost)p.relic=Math.max(0,p.relic-special.stockCost);if(special.oreCost)p.ore=Math.max(0,p.ore-special.oreCost);if(special.limitSpend)p.limit=0;if(special.awakening)p.awakeLock=180;if(special.oathSpend)p.oathReady=false;if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){chargeHeavy(p.attack,p.f.regalia?Math.max(p.attack.decree?90:40,p.powerMeter):p.powerMeter);p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
+    const special=p.attack;if(reverse)special.nessReverse=reverse;if(!p.legacyArena)arenaStart(m,p,special);if(special.stockCost)p.relic=Math.max(0,p.relic-special.stockCost);if(special.oreCost)p.ore=Math.max(0,p.ore-special.oreCost);if(special.limitSpend)p.limit=0;if(special.awakening)p.awakeLock=180;if(special.oathSpend)p.oathReady=false;if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){if(p.attack.banked){
+     chargeHeavy(p.attack,100);p.heavyBank--
+    }else{chargeHeavy(p.attack,p.f.regalia?Math.max(p.attack.decree?90:40,p.powerMeter):p.powerMeter);p.powerMeter=0}p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
     if(kind==='special'&&dir==='up'){p.hover=0;p.ground=false;p.groundOn=null;p.recovery=true;p.recoveryUses++;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.coyote=0;p.jumps=!p.legacyArena&&keepAirJumps(p)?Math.min(p.jumps,p.f.airJumps):0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
     if(kind==='special'&&dir==='down'&&p.attack.dropSlam&&p.ground){p.ground=false;p.groundOn=null;p.vy=-6.5;p.jumps=Math.min(p.jumps,p.f.airJumps)}else if(kind==='special'&&dir==='down'&&!p.ground&&!(p.f.regalia>1)&&!p.attack.action&&!p.attack.counter)p.vy=p.attack.dropSlam?1:9;
@@ -2239,7 +2386,11 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  if(!p.guard&&!p.dodge&&p.guardDelay===0)p.shield=clamp(p.shield+.28,0,100);
  if(!p.stun&&!p.dodge&&!p.guard){
   let mul=p.attack?(p.attack.kind==='special'?.32:.38):1;
-  let speed=(p.ground?p.f.speed:p.f.air)*(p.phase==='anchor'?.75:1)*mul,acc=(p.ground?p.f.acc:p.f.airAcc)*mul;if(powered(p)){speed*=1.2;acc*=1.2}
+  let speed=(p.ground?p.f.speed:p.f.air)*(p.phase==='anchor'?.75:1)*mul,acc=(p.ground?p.f.acc:p.f.airAcc)*mul;
+  if(p.f.regalia&&!p.legacyArena){
+   const boost=p.blade===1?2:p.fury?1.6:p.soar&&!p.ground?1.5:p.blade===4?1.25:1;
+   speed*=boost;acc*=boost
+  }if(powered(p)){speed*=1.2;acc*=1.2}
   if(p.ground){if(x){if(Math.abs(p.vx)<speed||Math.sign(p.vx)!==Math.sign(x))p.vx=clamp(p.vx+x*acc,-speed,speed)}else p.vx*=.73}
   else if(p.attack?.airClamp){p.vx*=.985}else if(m.ness&&p.reverseDrift>0){p.reverseDrift--;p.vx*=.985}else if(p.attack?.kind==='special'){if(x){if(Math.abs(p.vx)<speed||Math.sign(p.vx)!==Math.sign(x))p.vx=clamp(p.vx+x*acc,-speed,speed)}else p.vx*=.985;}
   else if(x){let target=speed*x,delta=target-p.vx,brake=Math.sign(p.vx)!==Math.sign(x)||Math.abs(p.vx)>Math.abs(target);let rate=acc*(brake?1.65:1.12);p.vx+=clamp(delta,-rate,rate)}
@@ -2312,7 +2463,7 @@ function setMorph(m,p,form,manual=true){
  return true;
 }
 function executeAction(m,p,a){
- switch(a.action){case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;
+ switch(a.action){case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;
  case 'wall':p.wall={x:p.x+a.face*54,y:p.y-40,life:210,hp:2};break;
  case 'trace':{
  if(m.course)break;
