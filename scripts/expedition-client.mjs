@@ -74,7 +74,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
  }
  function stopSong(){if(menuSong){menuSong.pause();menuSong=null}expMusicStage=null;stopBattleMusic(true)}
  function setup(){closeFinale();if(film)endFilm();stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
- function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup();playMenu()}
+ function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();if(k==='story')loadRoyalArt();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup();playMenu()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
@@ -224,6 +224,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
    const style=revealed?e.type:i<2?'duel':'sealed';
    return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
+  if(node.type==='king')loadRoyalArt();
   portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
@@ -416,7 +417,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
  }
  function clash(b,t,col){
   if(!b.stock){
-   const x=Math.max(76,Math.min(884,b.x)),y=b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-b.r*2.38-18);
+   const x=Math.max(76,Math.min(884,b.x)),y=b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-(b.style==='knight'&&state.kind==='story'?174:b.r*2.38+18));
    const ratio=b.stagger?b.stagger/(state.hard?64:94):b.poise/b.limit;
    c.fillStyle='#090c1edb';c.fillRect(x-58,y-4,116,8);
    c.fillStyle=b.stagger?'#fff1b4':col;c.fillRect(x-56,y-2,112*Math.min(1,ratio),4);
@@ -434,6 +435,99 @@ export function setupExpedition(K,online,renderKing,renderRival){
    path('M'+(d*f)+' -2 L'+(d*(1.4+f))+' 0 L'+(d*f)+' 3Z',j%2?bone:col)
   }
   c.restore()
+ }
+ // Atlas coordinates in source pixels. Each pose has its own ground anchor,
+ // display scale and luminous detail (sword, jewel, or exposed heart).
+ const royalFrames={
+  knight:[
+   [0,0,603,632,290,611,.236,565,465],
+   [621,0,633,632,925,610,.236,1184,128],
+   [0,669,703,585,255,1205,.25,693,788],
+   [706,728,548,526,967,1171,.24,1163,827]],
+  beast:[
+   [0,0,613,540,327,508,.273,449,282],
+   [617,0,637,531,942,501,.28,1014,448],
+   [0,657,652,485,334,1081,.295,450,892],
+   [654,548,600,706,955,1235,.255,1047,753]],
+  abyss:[
+   [0,0,624,624,322,611,.48,383,304],
+   [632,0,622,622,963,610,.49,993,346],
+   [0,652,646,602,317,1238,.48,291,991],
+   [646,626,608,628,970,1235,.49,1009,844]]
+ };
+ const sheets={};
+ function loadRoyalArt(){
+  if(typeof Image!=='function')return;
+  for(const key of Object.keys(royalFrames)){
+   if(sheets[key])continue;
+   const image=sheets[key]=new Image();
+   image.decoding='async';
+   image.onerror=()=>{delete sheets[key]};
+   image.src='/eldias/'+key+'.webp'
+  }
+ }
+ function drawRoyal(ctx,b,t,portrait,ghost){
+  const image=sheets[b.style];
+  if(!image?.naturalWidth||!image.complete)return renderKing(ctx,b,t,portrait,ghost);
+  const human=b.style==='knight',beast=b.style==='beast',giant=!human&&!beast;
+  const a=b.attack,move=a?.type||b.follow?.type,post=b.follow;
+  const charge=a&&!a.age?1-a.t/a.total:0,u=a?.age?a.age/a.len:0;
+  const recovery=post?post.left/post.duration:0,fall=b.collapse||0;
+  const spell=['fall','torrent','wheel','wave'].includes(move);
+  let pose=0;
+  if(!portrait){
+   if(fall||b.stagger)pose=human?3:beast?1:2;
+   else if(b.reveal>.18)pose=human?3:beast?1:3;
+   else if(a||recovery>.54){
+    if(spell)pose=human?1:3;
+    else if(move==='dive')pose=a&&u<.73?1:2;
+    else if(move==='slash')pose=a&&u<.52?1:2;
+    else pose=a&&!u?1:2
+   }
+  }
+  const [sx,sy,w,h,px,py,scale,lx,ly]=royalFrames[b.style][pose];
+  const zoom=portrait?(giant?.95:beast?1.8:1.96):1;
+  const stride=portrait?0:b.gaitWeight||0;
+  const breath=portrait?0:Math.sin(t*.069);
+  const wind=Math.sin(Math.PI*charge/2);
+  const drive=Math.sin(u*Math.PI),lean=spell?0:drive*8-wind*7+recovery*5;
+  const float=human?stride*(5+Math.sin(t*.16)*2):0;
+  // Follow the strike through rather than snapping upright on impact.
+  const swing=human&&move==='slash'&&pose===2;
+  const recoil=swing?(u?Math.sin((u-.78)*1.8):.34*recovery):0;
+  const shock=b.flash||0;
+  const color=human?'#ffce64':beast?'#ff5e29':'#d76aff';
+  ctx.save();
+  ctx.translate(b.x,b.y-float);
+  ctx.scale(b.face*zoom,zoom);
+  ctx.translate(lean-shock*.55,0);
+  ctx.rotate(.012*breath+stride*.032+drive*.06-wind*.047+fall*.12+recoil*.38);
+  ctx.scale(scale,scale*(1+breath*.012-.15*fall));
+  ctx.imageSmoothingEnabled=true;
+  // The trailing corner of the kneeling mantle shares the thrust's bounding box.
+  if(human&&pose===2){
+   ctx.beginPath();ctx.moveTo(-px,sy-py);ctx.lineTo(w-px,sy-py);
+   ctx.lineTo(w-px,900-py);ctx.lineTo(620-px,975-py);
+   ctx.lineTo(620-px,1254-py);ctx.lineTo(-px,1254-py);ctx.closePath();ctx.clip()
+  }
+  const paint=()=>ctx.drawImage(image,sx,sy,w,h,sx-px,sy-py,w,h);
+  paint();
+  if(!ghost){
+   if(shock){
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=shock/10;paint();ctx.restore()
+   }
+   const pulse=(1+Math.cos(t*.13))*.5;
+   glow(lx-px,ly-py,23+20*pulse+42*wind,color+'99');
+   if(wind||drive)glow(lx-px,ly-py,10+16*wind,'#fff4e8cc');
+   if(human&&stride>.1&&!a&&!portrait){
+    ctx.globalAlpha*=stride;
+    for(let i=0;i<9;i++){
+     const v=((t+i*11)%38+38)%38/38;
+     glow(-v*260,-6-32*Math.sin(v*Math.PI+i),12*(1-v)+1,'#ffcc78cc')
+    }
+   }
+  }
+  ctx.restore()
  }
  function royalScene(s,b,t,ghost){
   const human=b.style==='knight',beast=b.style==='beast',giant=!human&&!beast;
@@ -464,9 +558,9 @@ export function setupExpedition(K,online,renderKing,renderRival){
    }
    c.restore()
   }
-  renderKing(c,{...b,reveal},t,portrait,ghost);
+  drawRoyal(c,{...b,reveal},t,portrait,ghost);
   if(ghost)return;
-  if(a?.t&&human&&a.type==='slash'){
+  if(a?.t&&human&&a.type==='slash'&&!sheets.knight?.naturalWidth){
    const charge=1-a.t/a.total;
    c.save();c.translate(b.x,b.y-56);c.scale(b.face,1);
    const theta=-.72-1.23*charge*charge*(3-2*charge);
@@ -588,7 +682,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
   const body={...s.boss,style,x:0,y:giant?148:style==='knight'?70:52,face:-1,
    collapse:old?smooth(q):0,reveal:old?0:1-smooth(q*1.9),walk:t*.25,
    gaitWeight:old||giant?0:Math.sin(q*Math.PI)*.7};
-  renderKing(c,body,t,false,false);
+  drawRoyal(c,body,t,false,false);
   c.restore();
   const shade=c.createLinearGradient(0,305,0,478);
   shade.addColorStop(0,'#04040900');shade.addColorStop(1,'#040409');
@@ -629,6 +723,10 @@ export function setupExpedition(K,online,renderKing,renderRival){
    if(b.stock||b.style!=='knight')path('M28 0L131 -17 159 0 131 17Z',bone,col,3);
    else{
     const sweep=f*f*(3-2*f)*2.34;
+    if(sheets.knight?.naturalWidth){
+     glow(129,0,23,'#ffbc44cc');
+     path('M21 0 L111 -4 143 0 111 4Z','#ffefb9')
+    }
     for(let j=0;j<8;j++){
      const len=Math.min(.79,sweep);
      c.beginPath();c.arc(0,0,128,-len*(j+1)/8,-len*j/8);
