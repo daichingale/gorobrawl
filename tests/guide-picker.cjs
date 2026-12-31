@@ -133,3 +133,24 @@ for(const [style,reach,height] of [['knight',26,110],['beast',72,72],['abyss',72
  }
 }
 console.log('PASS royal hit zones at ground and head height, independent of render depth');
+
+{
+ const {ctx}=require('./arena-harness.cjs');
+ const E=run('({FIGHTERS,UP_ROUTES,guideRows,goroArts,newMatch,step,blank,arenaFX})');
+ for(const [role,[name,,tip]] of Object.entries(E.UP_ROUTES)){
+  const i=E.FIGHTERS.findIndex(f=>f.role===role),list=[];
+  E.guideRows(i,E.goroArts,[],list);
+  const row=list.find(r=>r.input==='上必殺'&&r.title===name);
+  assert(row?.tip.includes(tip),JSON.stringify([role,row]));
+  const m=E.newMatch({mode:'online',stage:3,p1:i,p2:0,arena:true,stocks:3,seed:42});
+  const p=m.players[0];m.count=0;
+  const edge=m.stage.platforms[0];
+  Object.assign(p,{x:edge.x-102,y:edge.y+72,ground:false,groundOn:null,inv:0});
+  for(let t=0;t<58;t++){
+   E.step(m,[{...E.blank(),special:t===0||i===33||i===5,y:t===0?-1:i===28?1:0,x:t?1:.65},E.blank()]);
+   if(!t)assert.equal(p.attack.routeKey,role);
+   if(p.attack)E.arenaFX(ctx,p,m)
+  }
+ }
+ console.log('PASS recovery guides, effects and input in',process.argv[2])
+}
