@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="3.0.6-3cfcc79534ebc302694f552c2e559e391fe6bab1afa61a3ef26195d4cfffc561">
+<meta name="build" content="3.0.7-bddfee132a2b77963c6c35b87d1021247998e6b793e5936544c3a450f3de4b14">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GORO BRAWL — 暁の継承者</title>
 <style>
@@ -903,7 +903,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  .cupPair span{font-size:13px;padding:9px 4px;border-bottom:1px solid #423b32}
  .cupPair [data-state=human]{color:#a2d9fa}.cupPair [data-state=win]{color:#ffdf87}.cupPair [data-state=out]{opacity:.5}
  </style></head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.6 · 暁の継承者</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.7 · 暁の継承者</div></div></header>
 <main>
 <dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -921,7 +921,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="skyOpen" type="button" aria-haspopup="dialog">背景変更</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.6</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.7</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -7429,6 +7429,14 @@ setupArenaOnlinePicker();
  night.style.cssText='position:absolute;pointer-events:none';
  scene.appendChild(night);
  let lastScene='',role=-1,bag=[],quietUntil=0;
+ // Lead-in, motion, pause, release in seconds. Keep the lantern bearer’s original loop.
+ const gestures=[[2.3,.92,.65,1.07],[2.8,1.45,.83,1.63],[4.1,.94,.36,1.29],[3.6,1.48,1.04,1.55],[2.1,1.04,.52,1.2]];
+ function visitorFrame(role,elapsed){
+  if(role===5)return Math.floor(elapsed*4)%16;
+  const [start,lift,hold,lower]=gestures[role],time=elapsed-start;
+  const u=Math.max(0,Math.min(1,time/lift,(lift+hold+lower-time)/lower));
+  return Math.round(15*u*u*(3-2*u))
+ }
  function visitors(t){
   if(lastScene!==chosen){lastScene=chosen;visit=quietUntil=0}
   if(chosen==='dawn'||t<quietUntil)return;
@@ -7461,7 +7469,7 @@ setupArenaOnlinePicker();
   if(role===-1)return shinobi(elapsed);
   const c=role===5?nightCtx:ctx;
   const [x,y,size,dir]=perches[role];
-  const frame=Math.floor(elapsed*4)%16;
+  const frame=visitorFrame(role,elapsed);
   c.save();
   if(role===5)c.setTransform(2,0,0,2,-1140,-350);
   c.translate(x,y);c.scale(dir,1);

@@ -164,6 +164,14 @@ function eclipse(){
  night.style.cssText='position:absolute;pointer-events:none';
  scene.appendChild(night);
  let lastScene='',role=-1,bag=[],quietUntil=0;
+ // Lead-in, motion, pause, release in seconds. Keep the lantern bearer’s original loop.
+ const gestures=[[2.3,.92,.65,1.07],[2.8,1.45,.83,1.63],[4.1,.94,.36,1.29],[3.6,1.48,1.04,1.55],[2.1,1.04,.52,1.2]];
+ function visitorFrame(role,elapsed){
+  if(role===5)return Math.floor(elapsed*4)%16;
+  const [start,lift,hold,lower]=gestures[role],time=elapsed-start;
+  const u=Math.max(0,Math.min(1,time/lift,(lift+hold+lower-time)/lower));
+  return Math.round(15*u*u*(3-2*u))
+ }
  function visitors(t){
   if(lastScene!==chosen){lastScene=chosen;visit=quietUntil=0}
   if(chosen==='dawn'||t<quietUntil)return;
@@ -196,7 +204,7 @@ function eclipse(){
   if(role===-1)return shinobi(elapsed);
   const c=role===5?nightCtx:ctx;
   const [x,y,size,dir]=perches[role];
-  const frame=Math.floor(elapsed*4)%16;
+  const frame=visitorFrame(role,elapsed);
   c.save();
   if(role===5)c.setTransform(2,0,0,2,-1140,-350);
   c.translate(x,y);c.scale(dir,1);
