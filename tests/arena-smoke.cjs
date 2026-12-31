@@ -83,7 +83,10 @@ vm.runInContext("closeArenaFighter();$('arenaOnlineFighterInfo').onclick()",cont
 vm.runInContext("closeArenaFighter();$('practiceFighter').value='9';$('arenaPracticeFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterTitle.textContent,'蒼羽');assert.equal(IDs.arenaFighterDialog.open,true);
 vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);assert.equal(IDs.arenaFighterDialog.open,false);
 vm.runInContext("scene='menu'",context);
-const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<42;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
+const routes=vm.runInContext('nightWorld.journeys',context);
+assert.equal(routes.length,42);
+for(const {region,stage,place,memory} of routes)assert.ok(region.label&&stage>=0&&place&&memory);
+const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<42;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLorePlace.textContent.includes(routes[i].place));assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
 assert.equal(loreTitles.size,42);assert.equal(loreTexts.size,42);
 const records=vm.runInContext('arenaLore',context);
 const endings=new Set();

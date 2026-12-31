@@ -29,6 +29,15 @@ for(const [width,height] of [[320,844],[390,844],[844,390]]){
 await import('../scripts/build.mjs');
 await cmd('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../public/arena/index.html')).href});
 await wait(()=>evaluate("location.pathname.endsWith('/arena/index.html') && typeof duelScore==='function' && !!window.RooftopRumble"));
+await size(320,640);
+assert(await evaluate(`(()=>{
+ setArenaTitle(false);
+ const panel=$('stageDescriptionTale');
+ $('stage').value='13';$('stage').onchange();panel.open=true;
+ const ok=!panel.hidden&&panel.offsetWidth>0&&panel.scrollWidth<=panel.clientWidth&&$('stageDescriptionStory').textContent.includes('橋は裂け');
+ $('stage').value='-1';$('stage').onchange();
+ return ok&&panel.hidden
+})()`));
 await evaluate(`(()=>{
  muted=true;setArenaTitle(false);onlineSeat=0;roomState={seats:[]};
  const m=newMatch({mode:'online',arena:true,p1:37,p2:38,stage:0,stocks:3,gimmicks:false,seed:123});
@@ -101,6 +110,12 @@ assert(seats[0].colors.every((v,i)=>v!==seats[2].colors[i]));
 assert.equal(await evaluate("$('confirm1').textContent"),'✓ 準備完了');
 await evaluate("$('side1').click();true");
 assert.deepEqual((await teamStyles())[1].colors,seats[2].colors);
+assert(await evaluate(`(()=>{
+ const panel=$('onlineStageDescriptionTale');
+ if(!panel.hidden)return false;
+ roomState.stage=14;renderRoom();panel.open=true;
+ return !panel.hidden&&panel.offsetWidth>0&&$('onlineStageDescriptionStory').textContent.includes('光の輪')
+})()`));
 for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  await size(w,h);await delay(100);
  const overflow=await evaluate(`(()=>{

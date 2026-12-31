@@ -4,7 +4,17 @@ import {lore} from '../scripts/arena-lore.mjs';
 import {memories,storyReel} from '../scripts/ending.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes,lastEnemy}=createExpeditionKernel({});
+import {places,paths} from '../scripts/chronicle.mjs';
+import {STAGES} from '../src/engine.mjs';
 assert.equal(foes.length,42);
+assert.deepEqual(Object.keys(places),STAGES.map(s=>s.name));
+assert.deepEqual(Object.keys(paths),foes.map(f=>f[0]));
+assert.equal(new Set(Object.values(places).map(p=>p[1])).size,STAGES.length);
+for(const [stage,place,memory] of Object.values(paths)){
+ assert.ok(places[stage]&&place&&memory);
+ assert.ok(!['湾岸スカイライン','ネオン環状線'].includes(stage),'Future visions must not replace a personal memory');
+}
+assert.equal(new Set(Object.values(paths).map(p=>p[2])).size,foes.length);
 assert.equal(memories.length,foes.length);
 for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,42);
 for(const [i,[name,rival]] of foes.entries()){

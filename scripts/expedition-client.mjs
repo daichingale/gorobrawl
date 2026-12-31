@@ -20,7 +20,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '東門を守る盾には、守り切れなかった人々の面影が宿る。今もその背に隠れて震える子がいる。かつての因縁が立ちはだかろうと、ここからは一歩も退けない。',
   '母と手入れした墓地には、もう花が咲かない。大切な人の名まで消えてしまう前に、眠りを乱す者を退け、花を手向けられる春を取り戻す。',
   '牢を開け、七人を逃がそうとした。生き残ったのは自分だけだった。あの夜の宿敵が守る扉を、今度はこの腕で打ち破る。',
-  '妹の澪と星空を見たかった。今は、並んで朝を迎えられたらそれでいい。妹の夢を閉ざした因縁を断つため、夜空を押し上げる。',
+  '妹の澪と星空を見たかった。今はあの子の星図を抱いて、朝を待つ。妹の夢を閉ざした因縁を断つため、夜空を押し上げる。',
   '傷ついた幼獣を助けた日から、ひとりと一匹は家族になった。ふたりを引き裂いた過去に立ち向かい、人も獣も帰れる森を取り戻す。',
   '夜明けを集める器に、母と呼べる人ができた。与えてもらったぬくもりを胸に、光を奪う者へと向かう。朝の光で、もう一度あの顔を見たい。',
   '「続きは明日ね」と本を閉じたまま、朝が来なくなった。子供たちとの約束を果たすため、物語の続きを奪った者に挑む。',
@@ -43,16 +43,16 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '首の鈴は、目の見えない少女が自分を見つけられるようにつけてくれた。家を焼き、少女を連れ去った者を追う。もう一度、あの子に鈴の音を届けたい。',
   '祖父に教わった声まねで、いつも皆が笑ってくれた。声を奪われた仲間のために、覚えている限りの名前を呼びながら、因縁の地へ飛ぶ。',
   '焼け落ちた巣穴には、小さな爪痕が残っていた。家族の居場所を奪った相手を退け、子供たちが背中に寄りかかって眠れる森を取り戻す。',
-  '迷子の兄弟と木の実を分け合い、山小屋で冬を越した。あの子たちを二度と凍えさせないために、寒さをもたらした者の前に立つ。',
+  '迷子の兄弟と木の実を分け合い、山小屋で冬を越した。一人を失い、残った子に毛布をかけた。もう誰も凍えさせないために、食糧を奪った者の前に立つ。',
   '町の誰もが逃げるなか、薬草師の少女だけは隣に座ってくれた。病に倒れた友のため、畑を毒で覆った宿敵を追い、薬草の育つ土を取り戻す。',
   '手を伸ばすのが、ほんの少し遅かった。あの日の悔しさを胸に、森を脅かす者のもとへ歩き続ける。次は必ず、この長い腕で受け止める。',
   'どれほど速く走れても、振り向いたとき弟がいなければ意味がない。二人を引き離した宿敵を追う。帰りは弟の歩幅に合わせて走ると決めた。',
   '地下で待つ子ネズミたちには、パン屑ひとつが明日の朝ごはんだ。食べ物を奪う者の前で、小さな体を精いっぱい大きく見せて立ち上がる。',
-  '戦うための体を直し続けてくれた、年老いた修理工がいる。命令に逆らってでも、あの人を守りたい。歯車を巻くのは、今度こそ自分の意志だ。',
+  '戦うための体を直し続けてくれた、年老いた修理工がいた。あの人が教えてくれた、選ぶ自由を守りたい。歯車を巻くのは、今度こそ自分の意志だ。',
   '村を追われ、町で石を投げられた自分に、少年が布の勲章をくれた。その小さな勇気に報いるため、少年を脅かす相手の前に立つ。',
   '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。',
  '近衛長に剣を預けた日のことを、王はまだ覚えていた。友の手紙から、昨日の出来事だけが消えていた。紙に縫い込まれた赤い糸は、玉座の奥へ続いている。',
-  '首輪を断ち切った朝、三つの耳が遠い鈴の音を拾った。鎖には赤い糸が絡みついていた。糸を辿るたびに、鈴の音が幼くなっていく。',
+  '首輪を断ち切った夜、三つの頭が遠い鈴の音に耳を澄ませた。鎖には赤い糸が絡みついていた。糸を辿るたびに、鈴の音が幼くなっていく。',
   '子供が迷った道には、かつて星が輝いていた。今夜、星図の上を金の針が走り、あの子が書いた星の名を消していく。',
   '少女の記憶から悲しみを抜いたら、母の顔まで消えてしまった。夜の城に預けた赤い糸を、今度はこの手で縫い戻しに行く。',
   '凍った湖を離れた仲間に、春が来たら迎えにくると約束した。王が空を閉ざすなら、この翼で道を開く。',
@@ -93,7 +93,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   if(s.boss.loom)loadRoyalArt(true,s.form);
-  expMusicStage=s.duel?.s.stage??(kind==='raid'?3:chapter===7?5:chapter===6?2:1);
+  expMusicStage=s.duel?.s.stage??(kind==='raid'?3:s.encounter==='rival'?nightWorld.journeys[s.players[0].fighter].stage:s.encounter==='gate'?4:5);
   playBattle(s)}
  function playBattle(s){
   const track=selectBattleTrack(expMusicStage);
@@ -215,6 +215,19 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function crest(type){
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+emblems[type]+'"/></svg>'
  }
+ // Paint the same view behind the two portraits, including the eclipse overlay.
+ function roadSky(node){
+  const sky=n('expSky'),duel=sky.parentElement;
+  if(!duel||typeof Image==='undefined')return;
+  const id=node.type==='rival'?nightWorld.journeys[Number(hero.value)].region.realm:
+   node.type==='gate'?4:node.type==='king'?6:nightWorld.regions[node.stage].realm;
+  delete duel.dataset.sky;sky.hidden=true;sky.dataset.realm=String(id);
+  function paint(){
+   if(sky.dataset.realm!==String(id)||!realm(sky.getContext('2d'),id,0))return false;
+   duel.dataset.sky='';sky.hidden=false;return true
+  }
+  if(!paint())realm.images[id>=9?3:id>>2]?.addEventListener('load',paint,{once:true})
+ }
  function preview(index,outcome,text=''){
   waiting=true;clear();
   if(outcome!=='end'&&(typeof gameUI==='undefined'||gameUI.prefs.Bgm))victoryTheme(Number(hero.value),false,'./victory/challenger.mp3');
@@ -229,6 +242,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expResultTitle',win?'巡礼完遂':loss?'第'+(index+1)+'戦　敗北':first?'永夜の巡礼':'第'+index+'戦　勝利');
   set('expStage','STAGE '+String(index+1).padStart(2,'0'));
   set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
+  if(!loss&&!win&&node.type==='rival'){
+   const path=nightWorld.journeys[Number(hero.value)];
+   text=path.place+'　／　'+path.memory
+  }else if(first)text='赤い糸に触れると、最初の影が立ち上がった。';
+  else if(!text&&node.type==='horde')text='凍河の氷が、ひとつの影を無数に映し出した。';
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
   set('roadP2',resume?K.lastEnemy(Number(hero.value)).forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
@@ -243,7 +261,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
   if(index>=6)loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow,loss?state.form:0);
-  portrait('expLeft',index,true);portrait('expRight',index,false);
+  roadSky(node);portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
   n('expResult').scrollTop=0
@@ -356,7 +374,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function scenery(s,col,t){
   const img=skies[s.kind==='raid'||s.chapter?0:1];
   c.fillStyle='#151830';c.fillRect(0,0,960,540);
-  const id=s.kind==='raid'?7:s.chapter?6:s.encounter==='gate'?4:({rush:0,fire:1,rain:2,slam:3}[s.boss.style]+(s.boss.variant%3)*2)%6;
+  const id=s.kind==='raid'?7:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
   const painted=realm(c,id,t);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
@@ -1184,7 +1202,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const lore=arenaLore[K.names[s.players[0].fighter]];
   if(chapter===7){
 
-   ending(s,()=>preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。'))
+   ending(s,()=>preview(7,'end',lore?.[5]||'永夜が明け、街に朝が戻った。'))
   }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
  function loop(now){try{
