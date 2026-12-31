@@ -87,6 +87,20 @@ await evaluate("$('side1').click();true");
 assert.deepEqual(await evaluate("roomState.sides"),[0,0,0,1]);
 await evaluate("$('evenSides').click();true");
 assert.deepEqual(await evaluate("roomState.sides"),[0,1,0,1]);
+// Reproduce adjacent allies with different seat, ready and CPU accents.
+await evaluate("roomState.sides=[0,0,1,1];roomState.seats[1].ready=true;roomState.seats[2].bot=true;renderRoom();true");
+const teamStyles=()=>evaluate(`[0,1,2,3].map(i=>{
+ const b=$('seat'+i),badge=b.querySelector('.ring-badge'),style=getComputedStyle(b);
+ return {badge:badge.textContent,colors:[style.borderTopColor,style.background,getComputedStyle(badge).backgroundColor,getComputedStyle($('side'+i)).borderTopColor]}
+})`);
+const seats=await teamStyles();
+assert.deepEqual(seats.map(x=>x.badge),['P1　● 蒼組','P2　● 蒼組','P3　◆ 紅組','P4　◆ 紅組']);
+assert.deepEqual(seats[0].colors,seats[1].colors);
+assert.deepEqual(seats[2].colors,seats[3].colors);
+assert(seats[0].colors.every((v,i)=>v!==seats[2].colors[i]));
+assert.equal(await evaluate("$('confirm1').textContent"),'✓ 準備完了');
+await evaluate("$('side1').click();true");
+assert.deepEqual((await teamStyles())[1].colors,seats[2].colors);
 for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  await size(w,h);await delay(100);
  const overflow=await evaluate(`(()=>{
@@ -97,5 +111,8 @@ for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  })()`);
  assert.deepEqual(overflow,[],'Room rules overflow at '+w);
 }
+await evaluate("roomState.team=false;renderRoom();true");
+assert.deepEqual((await teamStyles()).map(x=>x.badge),['P1','P2','P3','P4']);
+console.log('PASS Team palettes stay consistent through CPU readiness, seat swaps and mode changes');
 console.log('PASS Winner portrait, last-stock zoom, team controls and mobile lobby widths');
 }finally{ws?.close();proc.kill();await delay(150);fs.rmSync(profile,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

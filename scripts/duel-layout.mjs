@@ -183,8 +183,7 @@ const styles=`
 .duelScore :is(th,td){padding:clamp(6px,1.1dvh,12px) 2px;text-align:right;white-space:nowrap}
 .duelScore th:first-child{text-align:left}
 .duelScore th[scope=col]{font-size:.89em;color:#c8b996;font-weight:500}
-.duelScore tr[data-side="0"] th{color:#8bdffc}
-.duelScore tr[data-side="1"] th{color:#ffa2aa}
+.duelScore tr[data-side] th{color:white;box-shadow:inset 3px 0 var(--team-edge);padding-left:7px;background:linear-gradient(90deg,var(--team-band),transparent)}
 .duelScore tr+tr{border-top:1px solid #ae956957}
 .duelScore tr:last-child{border-bottom:1px solid #ae956957}
 .duelScore .victor{color:#ffe4ab;background:linear-gradient(90deg,#d9ad521c,transparent);font-weight:700}

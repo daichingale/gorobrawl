@@ -39,6 +39,31 @@ function createMixer(url,cues){
    if(stem.gain.value!==gain)stem.gain.value=gain
   }else a.volume=Math.min(1,gain);
  }
+ // A room starts from a socket message, outside the original ready tap.
+ // If media playback is blocked, use the already unlocked effects context
+ // and the same gain/duck path. Invalidate late decodes on pause or exit.
+ let loop=null,decoding=null,generation=0;
+ function haltMusic(){
+  generation++;decoding=null;
+  if(loop){loop.stop();loop.disconnect();loop=null}
+ }
+ async function startMusic(a){
+  if(loop||decoding===a)return;
+  const token=++generation;
+  try{await a.play();return}catch{}
+  if(token!==generation||music!==a||!a.paused||!stem||!match?.rule||scene!=='game')return;
+  try{
+   decoding=a;
+   const response=await fetch(a.src);
+   if(!response.ok)return;
+   const bytes=await response.arrayBuffer();
+   const buffer=await new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail));
+   if(token!==generation||music!==a||!a.paused||muted||!musicEnabled||paused||document.hidden||test.open||scene!=='game'||!match?.rule||match.over)return;
+   const src=sound.createBufferSource();
+   src.buffer=buffer;src.loop=true;src.connect(stem);src.start(0);loop=src
+  }catch{} // Another touch can retry media playback.
+  finally{if(token===generation)decoding=null}
+ }
  function warm(){
   if(!sound?.decodeAudioData||muted||typeof fetch!=='function')return;
   if(data||loading||Date.now()<attempt)return loading;
@@ -221,7 +246,7 @@ function createMixer(url,cues){
   return play(key,480,key==='king0'||key==='king7'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {warm,stop,mix,frame,preview,trim,trap(x){
+ return {warm,stop,mix,frame,preview,trim,haltMusic,startMusic,trap(x){
   if(!data)return false;
   if(typeof cupSimulating==='undefined'||!cupSimulating)play('boom0',x);
   return true
@@ -241,10 +266,20 @@ export function combatAudio(html,ness=false){
  patch('function stopSong(){if(menuSong)', 'function stopSong(){if(scene!=="expedition-game"||state?.status==="running")battleFx.stop();if(menuSong)');
  patch('function draw(m,c,steady=false){',"function draw(m,c,steady=false){if(scene==='game'&&m===match)battleFx.frame(m);");
  patch('const s=state;if(!s)return;\n  const b=s.boss,a=b.attack','const s=state;if(!s)return;battleFx.frame(s,true);\n  const b=s.boss,a=b.attack');
- patch('function stopBattleMusic(reset=false){','function stopBattleMusic(reset=false){if(muted||paused&&scene==="game"||reset&&scene!=="expedition-game")battleFx.stop();');
+ patch('function stopBattleMusic(reset=false){','function stopBattleMusic(reset=false){battleFx.haltMusic();if(muted||paused&&scene==="game"||reset&&scene!=="expedition-game")battleFx.stop();');
  patch("tone(120,.18,'triangle',.06)", "battleFx.trap(t.x)||tone(120,.18,'triangle',.06)");
  patch('function tone(freq,dur=.08,type=\'triangle\',vol=.04){',"function tone(freq,dur=.08,type='triangle',vol=.04){if(battleFx.ready()&&![380,410,660,120].includes(freq))return;");
  html=html.replace('if(battleMusic)battleMusic.volume=gameUI.prefs.Bgm/100;','');
+ patch('battlePlayAttempted=true;try{battleMusic.play()?.catch(()=>{})}catch{}',
+  'battlePlayAttempted=true;battleFx.startMusic(battleMusic)');
+ // Movement buttons suppress click events. Recover an interrupted mobile
+ // context on a real touch, including when the first play request was denied.
+ patch("document.addEventListener('click',unlockSound,{capture:true});",`document.addEventListener('click',unlockSound,{capture:true});
+ document.addEventListener('touchend',()=>{
+  if(scene!=='game'||!match?.rule||match.over||muted||paused||document.hidden||$('soundTest').open)return;
+  if(sound?.state!=='running'||!battleFx.ready())unlockSound();
+  if(battleMusic?.paused)syncBattleMusic(true)
+ },{capture:true,passive:true});`);
  patch("if(!battleMusic.paused)return;","battleFx.mix(battleMusic,battleTrack);if(!battleMusic.paused)return;");
  patch('a.loop=true;a.volume='+(ness?'.65':'gameUI.prefs.Bgm/100')+";a.preload='auto';","a.loop=true;a.preload='auto';");
  return html

@@ -59,5 +59,23 @@ const run=code=>vm.runInContext(code,context);
  const count=starts.length;run('muted=true');boss.serial++;fx.frame(s,true);
  assert.equal(starts.length,count);run('muted=false');IDs.soundTest.open=true;
  for(const key of Object.keys(cues)){assert.equal(await fx.preview([key]),'');assert.equal(starts.at(-1),key)}
+ // The room server may start play after a mobile browser's user activation expires.
+ IDs.soundTest.open=false;
+ run("scene='game';mode='online';match={rule:'team',over:false};paused=false;musicEnabled=true");
+ const blocked={src:'/music/iron-1.mp3',paused:true,play:async()=>{throw Error('blocked')}};
+ let loops=0,stops=0;
+ device.createBufferSource=()=>({...node(),start(){assert(this.loop);loops++},stop(){stops++}});
+ fx.mix(blocked,{name:'iron-1'});
+ await fx.startMusic(blocked);await fx.startMusic(blocked);
+ assert.equal(loops,1);
+ run('stopBattleMusic(true)');assert.equal(stops,1);
+ let finish;
+ device.decodeAudioData=(_,ok)=>{finish=ok};
+ const delayed=fx.startMusic(blocked);
+ await new Promise(resolve=>setImmediate(resolve));
+ await fx.startMusic(blocked);
+ run('stopBattleMusic(true)');finish({});await delayed;
+ assert.equal(loops,1,'A late decode must not start music after leaving');
+ console.log('PASS Team music recovery after denied playback, no duplicate loops or late starts');
  console.log('PASS combat clips, voice/SE/mute isolation, music trim and duck, snapshot deduplication and three royal forms')
 })().catch(e=>{console.error(e);process.exitCode=1});

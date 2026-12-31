@@ -40,11 +40,23 @@ const css=`#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax
 #hostTools .sideGrid button{display:grid;gap:4px;min-height:57px;line-height:1.25;padding:8px 4px;min-width:0}
 #hostTools .sideGrid b{font-size:14px}
 #hostTools .sideGrid span{font:500 12px/1.4 sans-serif;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#hostTools .sideGrid button[data-side="0"]{color:#a7e5ff;background:#132e42;border-color:#5d9ccb}
-#hostTools .sideGrid button[data-side="1"]{color:#ffb6ad;background:#401d26;border-color:#c37474}
+#hostTools .sideGrid button[data-side]{color:white;background:linear-gradient(140deg,var(--team-band),var(--team-base));border:2px solid var(--team-edge)}
 #hostTools .sideGrid button:disabled{opacity:1}
-#ringHall .ring button[data-side="0"]{--seat:#82d9ff;box-shadow:inset 0 4px #7acfff}
-#ringHall .ring button[data-side="1"]{--seat:#ff939e;box-shadow:inset 0 4px #ff8491}
+/* In teams, affiliation takes precedence over seat number and readiness. */
+#onlineLobby #ringHall[data-team=true] .ring{background:#070e1b}
+#onlineLobby #ringHall[data-team=true] .ring>button{
+ --seat:var(--team-edge);border:2px solid var(--team-edge);padding:0 0 5px;justify-content:flex-start;
+ background:radial-gradient(ellipse 100% 62% at 50% 29%,var(--team-band),transparent),var(--team-base);
+ color:#fff;box-shadow:none
+}
+#onlineLobby #ringHall[data-team=true] .ring>button[data-occupied=false]{border-style:dashed}
+#onlineLobby #ringHall[data-team=true] .ring-badge{
+ align-self:stretch;background:var(--team-band);border-bottom:1px solid var(--team-edge);
+ color:white;font:800 14px/1.75 system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 2px #0007
+}
+#onlineLobby #ringHall[data-team=true] .ringConfirm{margin-top:auto;color:white;letter-spacing:normal}
+#onlineLobby #ringHall[data-team=true] .ring button small{color:#eef4ff}
+#onlineLobby #ringHall[data-team=true] .ring button :is(span,small){padding-inline:4px;overflow-wrap:anywhere}
 #hostTools .bot-actions button{min-width:0;min-height:42px;padding:6px 3px}
 #hostTools label[for=onlineStage],#hostTools label[for=botFighter]{border-top:1px solid #aa8c5a66;padding-top:14px}
 #hostTools .stage-preview{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
@@ -96,6 +108,7 @@ function renderBench(r,host,ready){
  const pending=people.filter(p=>!p.ready),me=r.seats[onlineSeat];
  $('ringHall').dataset.multi=String(!!r.multi);
  const team=!!r.team,sides=r.sides||[0,1,0,1],locked=r.running||!host;
+ $('ringHall').dataset.team=String(team);
  $('hostTools').dataset.multi=String(!!r.multi);
  $('ringTeams').hidden=!team;
  $('ringModeHint').textContent=team?'3〜4人・CPU参加可。蒼組と紅組に分かれて対戦。':r.multi?'3〜4人・最後まで残った人が勝利。':'2人で対戦。CPUも参加できます。';
@@ -110,11 +123,12 @@ function renderBench(r,host,ready){
   const b=$('seat'+i),p=r.seats[i],ok=!!(p?.bot||p?.ready);
   b.hidden=i>=r.seats.length;b.dataset.confirmed=String(ok);
   const state=!p?'':r.running?'対戦中':p.bot?('CPU '+(['','やさしい','ふつう','強い','最強'][p.level]||'')):ok?'✓ 準備完了':'○ 未準備';
-  const side=$('side'+i),group=sides[i]?'紅組':'蒼組';
+  const side=$('side'+i),group=sides[i]?'◆ 紅組':'● 蒼組',badge='P'+(i+1);
   side.disabled=locked;side.dataset.side=String(sides[i]);
-  setText(side.querySelector('b'),'P'+(i+1)+'　'+group);setText(side.querySelector('span'),p?.label||'空席');
+  setText(side.querySelector('b'),badge+'　'+group);setText(side.querySelector('span'),p?.label||'空席');
   b.dataset.side=team?String(sides[i]):'';
-  $('confirm'+i).textContent=(team?group+'　':'')+state;
+  setText(b.querySelector('.ring-badge'),badge+(team?'　'+group:''));
+  $('confirm'+i).textContent=state;
   b.setAttribute('aria-label','P'+(i+1)+' '+(team?group+' ':'')+(p?.label||'空席')+' '+state)
  }
  const both=!team||new Set(fighters.map(p=>sides[p.seat])).size===2;
@@ -200,7 +214,10 @@ export function ringLobby(h){
   for(const p of msg.match.players)p.tint=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'][p.team??p.i]
  }if(!roomPractice`);
  patch("match=onlineLatest;if(!match.over)",`match=onlineLatest;$('game').classList.toggle('partyGame',!!match.rule);
- if(match.rule)$('partyHud').replaceChildren(...match.players.map(()=>document.createElement('div')));
+ if(match.rule){
+  paused=false;unlockSound();
+  $('partyHud').replaceChildren(...match.players.map(()=>document.createElement('div')))
+ }
  if(!match.over)`);
  patch("(p.i?'P2':'P1')+' '+brawlDisplayName(p.f)", "('P'+(p.i+1))+' '+brawlDisplayName(p.f)");
  return h
