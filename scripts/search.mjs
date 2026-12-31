@@ -22,6 +22,7 @@ function matchSearch(path){
   roomSocket=null;roomState=null;onlineId=null;
   if(old.socket?.readyState===1){
    roomSocket=old.socket;roomSocket.onmessage=old.handler;roomState=old.state;onlineId=old.id;
+   network.receive({type:'welcome',stream:1});
    ringToolsUI.message({type:'welcome',id:old.id,resume:old.resume});
    if(typeof syncRoomPool==='function')syncRoomPool(roomState.roster);
    roomSend({type:'zone',zone:old.zone});renderRoom()
@@ -49,7 +50,7 @@ function matchSearch(path){
   s.onclose=()=>{if(s===socket)done('対戦を終了しました')};
   s.onmessage=e=>{
    if(s!==socket)return;
-   const msg=JSON.parse(e.data);
+   const msg=network.receive(JSON.parse(e.data));if(!msg)return;
    if(ringToolsUI.message(msg))return;
    if(msg.type==='welcome'){
     onlineId=msg.id;return

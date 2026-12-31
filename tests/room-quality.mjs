@@ -29,7 +29,7 @@ await page.routeWebSocket(/\/arena\/room/,async s=>{
  for(const m of ws.messages)ws.peer.send(JSON.stringify(m))
 });
 async function guest(){
- const ws=await join('?code='+code);ws.peer.send=raw=>{if(raw.startsWith('{"type":"echo"'))setTimeout(()=>send(ws,"echo",JSON.parse(raw)),50)};peers.push(ws);return ws
+ const ws=await join('?code='+code);await send(ws,'stream',{v:1});ws.peer.send=raw=>{if(raw.startsWith('{"type":"echo"'))setTimeout(()=>send(ws,"echo",JSON.parse(raw)),50)};peers.push(ws);return ws
 }
 try{
  await page.goto('https://localhost/arena/');
@@ -70,6 +70,14 @@ try{
   console.log({rtt,values,median:(sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2,max:sorted[n-1],display});
   if(n>=12&&rtt===200)assert(display.includes('回線低下'))
  }
+ // Check a short touch pulse at high RTT and verify that the server
+ // accepted the jump before testing the interrupted transport.
+ const jump=page.locator('#touchButtons [data-act="jump"]');
+ await jump.tap({timeout:3500});
+ await wait(()=>!onlineLatest.players[0].ground&&onlineLatest.players[0].vy<0);
+ await wait(()=>onlineLatest.players[0].ground);
+ assert(room.members.get(client.peer).stream);
+ console.log('PASS 200ms touch jump and landing');
  // Incoming network changes from 200ms to 100ms. Preserve the live game.
  rtt=100;
  const id=room.seats[0].id,matchId=room.matchId;

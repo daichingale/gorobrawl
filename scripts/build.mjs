@@ -1,3 +1,4 @@
+import {netplay} from "./netplay.mjs";
 import {withSearch} from './search.mjs';
 import {playTools} from "./play-tools.mjs";
 import {padLayout} from "./pad-layout.mjs";
@@ -114,7 +115,7 @@ for(const file of editions){
  const page=fighterLayout(royalClient(menu,file==='public/arena/index.html'));
  const shared=duelLayout(file==='public/arena/index.html'?page:shareFighters(page));
  const tools=playTools(combatAudio(shared,ness),file);
- fs.writeFileSync(file,withSearch(padLayout(ringTools(tools)),file));
+ fs.writeFileSync(file,netplay(withSearch(padLayout(ringTools(tools)),file)));
 }
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
