@@ -44,7 +44,7 @@ function choices(){
     lastGroup=section;
     const i=opt.index,b=el('button','choice-item',opt.label);
     if(s.id==='expHard'){
-     b.textContent=i?'深淵':'巡礼';b.append(el('small','',i?'ABYSS':'NORMAL'))
+     const [jp,en]=opt.label.split(' / ');b.textContent=jp;b.append(el('small','',en))
     }
     b.dataset.index=i;b.disabled=s.disabled||opt.disabled||!!opt.closest('optgroup[disabled]');
     b.setAttribute('aria-pressed',String(opt.selected));
@@ -205,6 +205,10 @@ body #expedition #expSetup{display:grid;gap:14px;max-width:760px;margin:auto;pad
 #cupDialog footer button{padding:6px;font-size:14px}
 #expedition #expSetup button:active,.choice-control button:active,#choicePanel button:active{filter:brightness(1.18)}
 #expedition #expSetup .choice-inline button[aria-pressed=true]{background:linear-gradient(125deg,#604c30,#252018);color:#ffe5a9;border-color:#ebc983}
+#expedition #expSetup #expEasyHint{color:#edcf9a;font-size:13px;line-height:1.6}
+@media(max-width:759px){
+ #expedition #expSetup .choice-inline button{flex-direction:column;gap:3px;font-size:clamp(13px,3.9vw,16px);letter-spacing:.03em;min-width:0}
+}
 @media(min-width:760px){
  #expedition #expSetup .exp-pick{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch}
  #expedition #expSetup .exp-pick label{grid-template-rows:auto 1fr}

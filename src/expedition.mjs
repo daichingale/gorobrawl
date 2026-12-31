@@ -51,7 +51,7 @@ export function createExpeditionKernel(E){
   const [p,q]=m.players;
   Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:(s.kind==='raid'?210:290)+78*i,y:388,inv:0,down:false});
   if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
-  Object.assign(q,{x:s.kind==='raid'?728:670,y:388,inv:0,lives:s.hard?5:3});
+  Object.assign(q,{x:s.kind==='raid'?728:670,y:388,inv:0,lives:s.easy?2:s.hard?5:3});
   if(E.startFeats){
    E.startFeats(m);
    m.bossBook={late:s.frame>0,multi:i>0,bonus:0,breaks:0,dealt:0,combo:0,parries:0};
@@ -66,9 +66,16 @@ export function createExpeditionKernel(E){
  function spawn(s){
   const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
   const [name,style,base,r]=raidMode?[raid,'abyss',raidHealth(s.players.length,false),108]:stock?[f[1],f[3],0,48]:forms[s.form];
-  const hp=raidMode?raidHealth(s.players.length,s.hard):Math.round(base*(s.hard?4.5:1));
-  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:96,attack:null,serial:0,flash:0,variant:i};
+  const hp=raidMode?raidHealth(s.players.length,s.hard):Math.round(base*(s.easy ? 0.6 : s.hard ? 4.5 : 1));
+  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.easy?2:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:s.easy?64:96,attack:null,serial:0,flash:0,variant:i};
+  if(s.easy&&stock)s.boss.maxLives=s.boss.lives;
   for(const p of s.players){
+   // Remember scoring conditions before clearing damage and replenishing stocks.
+   if(s.easy&&s.form){
+    if(p.lives<3)s.usedStock=true;
+    if(p.damage>0)s.wounded=true;
+    p.lives=3;p.damage=0
+   }
    const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
    const q=m.players[1];q.f={...q.f,size:r/33,weight:stock?1.13:2};
    if(s.form&&m.bossBook){const r=m.bossBook;r.combo=Math.max(r.combo,p.stats.maxCombo);r.parries+=p.stats.parries;r.last=null}
@@ -76,8 +83,9 @@ export function createExpeditionKernel(E){
   }
   s.intro=s.form?45:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
  }
- function make(fighters,kind='story',chapter=0,hard=false){
-  const s={kind,chapter,hard,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
+ function make(fighters,kind='story',chapter=0,difficulty=false){
+  const easy=kind==='story'&&difficulty==='easy',hard=difficulty===true||difficulty==='hard';
+  const s={kind,chapter,hard,easy,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
   fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
  }
  // Story routes stay fixed through retries. Boss chapters retain their save and award IDs.
@@ -109,9 +117,9 @@ export function createExpeditionKernel(E){
   road.push({type:'rival',name:foes[hero][1]},{type:'king',name:king});
   return road
  }
- function squad(player,node,hard,lives){
+ function squad(player,node,hard,easy,lives){
   const horde=node.type==='horde',pair=node.type==='pair';
-  const seat=(type,team)=>({type,bot:true,team,label:names[type],level:team===0?2:hard?4:node.level});
+  const seat=(type,team)=>({type,bot:true,team,label:names[type],level:team===0?2:easy?1:hard?4:node.level});
   const seats=[{...seat(player.fighter,0),bot:false},seat(node.id,1)];
   if(horde)for(let i=0;i<5;i++)seats.push(seat(node.id,1));
   else{
@@ -125,6 +133,7 @@ export function createExpeditionKernel(E){
   Object.assign(hero,{id:player.id,fighter:player.fighter,label:player.label,lives});
   for(const p of m.players){
    p.tint=p.team?'#ff8994':p.i?'#83dfff':'#aaffeb';
+   if(easy&&p.team===1)p.f={...p.f,power:p.f.power*.8};
    if(p.team===1&&!pair){
     p.f=horde?{...p.f,size:.60,weight:.28,speed:p.f.speed*(hard?.83:.68),acc:p.f.acc*.8,power:p.f.power*(hard?.5:.4),reach:p.f.reach*.78}:
       {...p.f,size:2.1,weight:2.15,power:p.f.power*1.25,reach:p.f.reach*1.38};
@@ -132,20 +141,23 @@ export function createExpeditionKernel(E){
    }
   }
   const count=horde?20:pair?2:1;
-  return {encounter:node.type,kind:'story',chapter:0,form:0,hard,players:[hero],pairs:{[player.id]:m},duel:m,
-   frame:0,intro:0,event:'',remaining:m.left,status:'running',level:hard?4:node.level,
+  return {encounter:node.type,kind:'story',chapter:0,form:0,hard,easy,players:[hero],pairs:{[player.id]:m},duel:m,
+   frame:0,intro:0,event:'',remaining:m.left,status:'running',level:easy?1:hard?4:node.level,
    boss:{name:node.name,stock:true,lives:count,maxLives:count,damage:0}}
  }
- function battle(player,node,hard,lives=3){
-  if(['horde','pair','giant'].includes(node.type))return squad(player,node,hard,lives);
-  const s=make([player],'story',node.type==='king'?1:0,hard);
+ function battle(player,node,difficulty,lives=3){
+  const easy=difficulty==='easy',hard=difficulty===true||difficulty==='hard';
+  if(easy)lives=3;
+  if(['horde','pair','giant'].includes(node.type))return squad(player,node,hard,easy,lives);
+  const s=make([player],'story',node.type==='king'?1:0,difficulty);
   s.encounter=node.type;
   if(node.type==='duel'){
    const m=E.newMatch({arena:true,mode:'vs',stage:node.stage,stocks:3,p1:player.fighter,p2:node.id,seed:113+node.id*31+node.stage});
    const [p,q]=m.players;
    Object.assign(p,{id:player.id,fighter:player.fighter,label:player.label});
    q.lives=1;
-   s.players=[p];s.pairs[player.id]=m;s.duel=m;s.level=hard?4:node.level;
+   if(easy)q.f={...q.f,power:q.f.power*.8};
+   s.players=[p];s.pairs[player.id]=m;s.duel=m;s.level=easy?1:hard?4:node.level;
    s.intro=0;s.event='';s.remaining=m.left;
    s.boss={name:node.name,stock:true,lives:q.lives,damage:0,maxLives:q.lives}
   }else if(node.type==='gate'){
@@ -157,15 +169,15 @@ export function createExpeditionKernel(E){
   return s
  }
  // Store only completed phases. Rebuild transient physics and attacks on every retry.
- function retryKing(player,node,hard,save){
+ function retryKing(player,node,difficulty,save){
   if(node.type!=='king'||![1,2].includes(save?.form))throw Error('Invalid royal checkpoint');
-  const s=battle(player,node,hard,save.lives);
+  const s=battle(player,node,difficulty,save.lives);
   s.form=save.form;
   spawn(s);
   s.frame=save.frame;
   s.remaining=Math.max(120*60,save.remaining);
   s.extraTime=s.remaining-save.remaining+save.extraTime;
-  s.wounded=save.wounded;
+  s.wounded=save.wounded;s.usedStock=save.usedStock;
   s.records={...save.records};
   s.pairs[player.id].bossBook={...save.book};
   s.royalSave=save;
@@ -225,7 +237,7 @@ export function createExpeditionKernel(E){
   if(b.phase>=2&&type==='fall')type='torrent';
   if(b.phase===3&&type==='wave')type='wheel';
   const art=techniques[type];
-  const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0),dir=target.x>=b.x?1:-1;
+  const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0)+(s.easy?30:0),dir=target.x>=b.x?1:-1;
   const edge=raid?123:231,clamp=x=>Math.max(edge,Math.min(960-edge,x));
   let x=clamp(target.x+(type==='rush'?dir*76:0));
   if(type==='slash')x=b.x+dir*126;
@@ -329,8 +341,8 @@ export function createExpeditionKernel(E){
      const duration=a.type==='slash'?18:12;
      b.follow={type:a.type,left:duration,duration}
     }
-    b.attack=null;b.cd=(s.hard?24:48)-4*b.phase;b.y=388;
-    if((b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13}}
+    b.attack=null;b.cd=s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
+    if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13}}
   else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
    const stride=b.serial===0?.014:b.style==='beast'?.038:.023;
    b.x+=Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
@@ -373,7 +385,7 @@ export function createExpeditionKernel(E){
     }
     q.x=b.x;q.y=b.y;q.vx=q.vy=0
    }else{
-    if(q.damage>was){b.flash=7;b.attack=null;b.cd=14}q.f={...q.f,size:b.r/33,weight:1.13};
+    if(q.damage>was){b.flash=7;b.attack=null;b.cd=s.easy?32:14}q.f={...q.f,size:b.r/33,weight:1.13};
     Object.assign(b,{x:q.x,y:q.y,damage:q.damage,lives:q.lives,dead:q.dead,inv:q.inv,stun:q.stun});
     if(!a)b.face=q.face
    }
@@ -386,7 +398,9 @@ export function createExpeditionKernel(E){
      if(!pt)continue;
      const dir=['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
      const art=techniques[a.type];
-     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2,k:art?.power??(a.type==='dive'?9:7),growth:.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
+     const damage=art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2;
+     const power=art?.power??(a.type==='dive'?9:7);
+     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
       if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock)b.stagger=60}
       a.hit.push(key);m.freeze=Math.max(m.freeze,7);
       b.impact={x:victim.x,y:victim.y-28,dir,life:12}
@@ -428,7 +442,7 @@ export function createExpeditionKernel(E){
   const damage=Math.round(s.encounter==='king'&&book?book.dealt:stats.damage);
   const combo=Math.max(stats.maxCombo,book?.combo||0),parries=stats.parries+(book?.parries||0);
   const bonus=[],add=(label,value)=>bonus.push([label,value]);
-  if(p.lives===startingLives){
+  if(!s.usedStock&&p.lives===startingLives){
    add('不落の誓い · ノーミス',3000);
    if(!s.wounded&&!p.damage)add('無傷の凱旋',6000)
   }
@@ -443,7 +457,7 @@ export function createExpeditionKernel(E){
   if(marks.first)add('先手必勝 · 開幕5秒以内に先制',900);
   if(marks.air>=5)add('空の支配者 · 空中で5発命中',1500);
   if(marks.breakaway)add('反撃の狼煙 · 復活後5秒以内に命中',1000);
-  if(marks.peak>=150&&p.lives===startingLives)add('不死鳥 · 150％を耐え抜く',3200);
+  if(marks.peak>=150&&!s.usedStock&&p.lives===startingLives)add('不死鳥 · 150％を耐え抜く',3200);
   if(marks.hits>=20)add('怒涛の攻勢 · 20発命中',1800);
   if(marks.blocks>=5)add('鉄壁 · ガード5回',1200);
   if(combo>=10)add('終わらぬ剣舞 · 10連撃',2500);
@@ -476,7 +490,7 @@ export function createExpeditionKernel(E){
   if(form!==s.form){
    // spawn has already rolled up the previous form's damage, parries and max combo.
    s.royalSave={form:s.form,lives:p.lives,frame:s.frame,remaining:s.remaining,extraTime:s.extraTime||0,
-    wounded:s.wounded,records:{...r},book:{...s.pairs[p.id].bossBook}};
+    wounded:s.wounded,usedStock:s.usedStock,records:{...r},book:{...s.pairs[p.id].bossBook}};
   }else{
    const landed=Math.max(0,p.stats.hits-hits);
    if(landed){
