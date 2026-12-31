@@ -71,16 +71,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  const book=mountBook(groups,hero,K,memories);
  function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
- let menuSong=null;
- function playMenu(){
-  if(typeof Audio!=='function'||muted||!musicEnabled||document.hidden)return;
-  const level=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
-  if(!level)return;
-  menuSong=new Audio('./victory/haven.mp3');menuSong.loop=true;menuSong.volume=level*.6;
-  menuSong.play()?.catch(()=>{})
- }
- function stopSong(){if(menuSong){menuSong.pause();menuSong=null}expMusicStage=null;stopBattleMusic(true)}
- function setup(){closeFinale();if(film)endFilm();stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function stopSong(){expMusicStage=null;stopBattleMusic(true)}
+ function setup(){closeFinale();if(film)endFilm();stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
  function chooseMode(k){
   if(kind==='story')storyDifficulty=hard.value;
@@ -89,9 +81,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   easy.disabled=easy.hidden=k==='raid';
   hard.value=k==='story'?storyDifficulty:raidDifficulty
  }
- function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup();playMenu()}
+ function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
- function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
+ function leave(){stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   if(s.boss.loom)loadRoyalArt(true,s.form);
   expMusicStage=s.duel?.s.stage??(kind==='raid'?3:s.encounter==='rival'?nightWorld.journeys[s.players[0].fighter].stage:s.encounter==='gate'?4:5);
@@ -350,8 +342,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  },{capture:true,passive:true});
  for(const event of ['pagehide','orientationchange'])window.addEventListener(event,clear);
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clear();menuSong?.pause();if(finale&&!finale.audio.paused)n('finalPause').click()}
-  else if(menuSong&&!muted&&musicEnabled)menuSong.play()?.catch(()=>{})
+  if(document.hidden){clear();if(finale&&!finale.audio.paused)n('finalPause').click()}
  });
  function interrupt(){if(active()&&kind==='raid')send({type:'input',input:K.blank()});clear()}
  window.addEventListener('blur',interrupt);
@@ -1090,7 +1081,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }}
  n('expReplay').onclick=()=>{
   if(kind!=='story'||n('expReplay').hidden||finale)return;
-  ending({kind:'story',players:[{fighter:Number(hero.value)}]},()=>{waiting=false;playMenu()})
+  ending({kind:'story',players:[{fighter:Number(hero.value)}]},()=>{waiting=false})
  };
  let finale=null;
  function closeFinale(complete=false){

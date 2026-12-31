@@ -1,3 +1,4 @@
+import {createMusicDirector} from './music-director.mjs';
 // Independent local preferences for the menu and each stage (including variants
 // which share an audio bank). No selection is sent to the room or saved as a song.
 function makeMusicOdds(base){
@@ -70,13 +71,13 @@ function makeMusicOdds(base){
 }
 
 // Run in the game's lexical scope so all editions use the same master mute.
-function installMenuAudio(){
+function installMenuAudio(createDirector){
  if(typeof HTMLAudioElement==='undefined'||!document.body?.querySelectorAll)return;
  const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
  const key='brawl.output.'+location.pathname;
  const test=$('soundTest'),toggle=$('audio'),bars=[];
- let mode='auto',current='',away=false,screen='',choice='';
+ let mode='auto',away=false,screen='',choice='';
  try{if(localStorage.getItem(key)==='off')mode='off'}catch{}
  // Leave the ringer decision to iOS. No audio probes or inferred switch state.
  function session(type){
@@ -86,23 +87,19 @@ function installMenuAudio(){
    return navigator.audioSession.type===type
   }catch{return false}
  }
- const music=new Audio();
- music.loop=true;
+ musicDirector=createDirector();
+ syncMenuAudio=sync;
  function sync(){
   const level=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
-  const next=scene==='lobby'?'lobby':scene==='menu'?(!$('arenaTitle').hidden?'title':!$('menu').hidden?'menu':''):'';
+  const next=scene==='expedition-menu'&&!$('expFinale')?.open?'story':scene==='lobby'?'lobby':scene==='menu'?(!$('arenaTitle').hidden?'title':!$('menu').hidden?'menu':''):'';
   // Resuming a hidden tab, a sound test or a muted menu must not reroll.
   if(next!==screen){
    screen=next;
-   choice=!next?'':next==='title'?'anthem':musicOdds.menu[musicOdds.pick('menu')]
+   choice=!next?'':next==='title'?'anthem':next==='story'?'haven':musicOdds.menu[musicOdds.pick('menu')]
   }
-  const track=choice;
-  const allowed=track&&!away&&!document.hidden&&!muted&&musicEnabled&&level&&!test.open&&!$('listenTheme')?.dataset.active;
-  if(!allowed||current!==track)music.pause();
-  if(!allowed)return;
-  if(track!==current){current=track;music.src=musicOdds.url(track)}
-  music.volume=level*.55;
-  if(music.paused)music.play().catch(()=>{}) // Retry on the next user gesture.
+  if(away||document.hidden||muted||!musicEnabled||!level||test.open||$('listenTheme')?.dataset.active)return musicDirector.leave(true);
+  if(!choice)return musicDirector.leave();
+  musicDirector.play(choice,level*(choice==='haven' ? .36 : .55))
  }
  function apply(next,initial=false){
   mode=next;
@@ -137,7 +134,7 @@ function installMenuAudio(){
  toggle.onclick=()=>apply(muted?'on':'off');
  apply(mode,true);
  const observer=new MutationObserver(sync);
- for(const node of [$('arenaTitle'),$('menu'),$('onlineLobby'),$('game'),$('expedition'),$('expSetup'),test,$('listenTheme')]){
+ for(const node of [$('arenaTitle'),$('menu'),$('onlineLobby'),$('game'),$('expedition'),$('expSetup'),$('expFinale'),test,$('listenTheme')]){
   if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','open','data-active']})
  }
  document.addEventListener('click',sync);
@@ -163,5 +160,5 @@ body .outputMode{display:flex;align-items:center;justify-content:flex-end;gap:3p
 body :is(#menu,#arenaTitle,#onlineLobby,#soundTest) .outputMode button{display:block;width:auto;min-width:49px;min-height:34px;margin:0;padding:4px 8px;border:1px solid #bfa67869;border-radius:3px;background:#0b101ad9;color:#f6ebd6;font:600 12px system-ui;letter-spacing:.04em}
 body :is(#menu,#arenaTitle,#onlineLobby,#soundTest) .outputMode button[aria-pressed=true]{background:#e6cd99;color:#161720;border-color:#fff0c3}
 </style></head>`)
- .replace('</script></body>',()=>';('+installMenuAudio+')();</script></body>')
+ .replace('</script></body>',()=>';('+installMenuAudio+')('+createMusicDirector+');</script></body>')
 }

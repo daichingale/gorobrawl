@@ -50,8 +50,18 @@ function createMixer(url,cues){
  // If media playback is blocked, use the already unlocked effects context
  // and the same gain/duck path. Invalidate late decodes on pause or exit.
  let loop=null,decoding=null,generation=0;
- function haltMusic(){
+ function haltMusic(reset=false){
   generation++;decoding=null;
+  if(reset&&music&&battleMusic===music&&(!music.paused||loop)&&musicDirector){
+   const audio=music,source=loop,input=stem,output=duck;
+   if(musicDirector.finishBattle(audio,output,()=>{
+    audio.pause();audio.removeAttribute('src');
+    if(source){source.stop();source.disconnect()}
+    input.disconnect();output.disconnect()
+   })){
+    battleMusic=music=stem=duck=loop=null;return
+   }
+  }
   if(loop){loop.stop();loop.disconnect();loop=null}
  }
  async function startMusic(a){
@@ -304,10 +314,10 @@ export function combatAudio(html,ness=false){
  patch('function unlockSound(){','const battleFx=('+createMixer+')('+JSON.stringify(url)+','+JSON.stringify(clips)+');\nfunction unlockSound(){');
  patch("if(sound.state!=='running')sound.resume().catch(()=>{});","if(sound.state!=='running')sound.resume().catch(()=>{});battleFx.warm();");
  patch('state=s;finished=false;acc=0;last=0;', 'state=s;finished=false;acc=0;last=0;battleFx.reset();');
- patch('function stopSong(){if(menuSong)', 'function stopSong(){if(scene!=="expedition-game"||state?.status==="running")battleFx.stop();if(menuSong)');
+ patch('function stopSong(){expMusicStage=null;', 'function stopSong(){if(scene!=="expedition-game"||state?.status==="running")battleFx.stop();expMusicStage=null;');
  patch('function draw(m,c,steady=false){',"function draw(m,c,steady=false){if(scene==='game'&&m===match)battleFx.frame(m);");
  patch('const s=state;if(!s)return;\n  const b=s.boss,a=b.attack','const s=state;if(!s)return;battleFx.frame(s,true);\n  const b=s.boss,a=b.attack');
- patch('function stopBattleMusic(reset=false){','function stopBattleMusic(reset=false){battleFx.haltMusic();if(muted||paused&&scene==="game"||reset&&scene!=="expedition-game")battleFx.stop();');
+ patch('function stopBattleMusic(reset=false){','function stopBattleMusic(reset=false){battleFx.haltMusic(reset);if(muted||paused&&scene==="game"||reset&&scene!=="expedition-game")battleFx.stop();');
  patch("tone(120,.18,'triangle',.06)", "battleFx.trap(t.x)||tone(120,.18,'triangle',.06)");
  patch('function tone(freq,dur=.08,type=\'triangle\',vol=.04){',"function tone(freq,dur=.08,type='triangle',vol=.04){if(battleFx.ready()&&![380,410,660,120].includes(freq))return;");
  html=html.replace('if(battleMusic)battleMusic.volume=gameUI.prefs.Bgm/100;','');
