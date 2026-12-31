@@ -14,7 +14,7 @@ export function sampleRig(p,frame,pose){
  if(air)q.tuck=.42+.46*smooth((2-(p.vy||0))/10);
  const crouch=crouchLevel(p);
  if(crouch){
-  q.crouch=crouch;q.mode=crouchKind(p.f);q.run=0;
+  q.crouch=crouch;q.mode=crouchKind(p.f);q.run=q.mode==='walk'?Math.min(.8,speed*2):0;
   const gait=Math.sin(frame*.32)*Math.min(1,Math.abs(p.vx)*.8);
   if(q.mode==='crawl'){
    q.tuck=.6;q.trail=-10*gait;q.kneel=gait;

@@ -63,7 +63,7 @@ await send(r,o,{type:'profile',name:'  '});assert.match(r.members.get(o.peer).la
 await send(r,o,{type:'profile',name:'観戦者⭐'});await send(r,a,{type:'profile',name:'団長'});pass('Japanese player names broadcast, bounded, resettable and independent of avatars');
 assert.equal(last(a,'room').room.hostId,last(a,'welcome').id);
 await send(r,b,{type:'rules',stocks:5,seconds:60,stage:2});assert.equal(r.meta.stocks,3);assert.equal(r.meta.stage,-1);
-await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:6});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
+await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:10});assert.equal(r.meta.stage,10);await send(r,a,{type:'rules',stage:11});assert.equal(r.meta.stage,10);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
 assert.equal(last(a,'room').room.gimmicks,true);
 await send(r,b,{type:'rules',gimmicks:false});assert.equal(r.meta.gimmicks,true);
 await send(r,a,{type:'rules',gimmicks:false});assert.equal(last(o,'room').room.gimmicks,false);
@@ -99,7 +99,7 @@ await send(r,b,{type:'watch'});assert.equal(last(a,'snapshot').match.winner,0);a
 record.instance=new GameRoom(record.ctx,env);await record.ctx.ready;r=record.instance;assert.equal(r.seats[0].fighter,7);assert.equal(r.seats[1],null);assert.equal(r.meta.stage,2);assert.equal(r.members.size,4);assert.equal(r.members.get(late.peer).zone,'practice');assert.equal(r.members.get(o.peer).avatar,9);assert.equal(r.members.get(o.peer).x,.91);assert.equal(r.members.get(o.peer).label,'観戦者⭐');assert.equal(r.seats[0].label,'団長');pass('hibernation restores seats and room metadata');
 assert.equal(r.seats[0].wins,1);assert.equal(r.seats[0].streak,1);await send(r,a,{type:'account',key});await send(r,a,{type:'bot',seat:1,action:'add',fighter:9,level:3});
 record.instance=new GameRoom(record.ctx,env);await record.ctx.ready;r=record.instance;assert.equal(r.seats[1].bot,true);assert.equal(r.seats[1].fighter,9);assert.equal(r.hostId,last(a,'welcome').id);
-await send(r,a,{type:'stage',stage:-1});await send(r,a,{type:'start'});assert(r.match.s.stage>=0&&r.match.s.stage<6);assert.equal(last(o,'snapshot').match.stage.name,r.match.stage.name);assert.equal(r.meta.stage,-1);r.stopTimer();r.match.count=0;const bot=r.match.players[1];let initial=bot.x;for(let i=0;i<30&&r.running();i++){r.last=Date.now()-100;r.tick()}assert(r.match.frame>0);assert(bot.x!==initial||bot.attack||bot.stats.hits>0);r.match.frame=180;r.finish(0,'ストックを奪い切った！');r.recordResult();await new Promise(r=>setTimeout(r,20));assert.equal((await profile('get',{key})).data.stats.cpuWins,1);assert.equal(r.seats[0].wins,2);assert.equal(r.seats[0].streak,2);assert.equal(r.seats[1].streak,0);pass('real CPU input, hibernation, streaks and idempotent result recording');await send(r,a,{type:'bot',seat:1,action:'remove'});
+await send(r,a,{type:'stage',stage:-1,stagePool:[10,10,999]});await send(r,a,{type:'start'});assert.equal(r.match.s.stage,10);assert.equal(last(o,'snapshot').match.stage.name,r.match.stage.name);assert.equal(r.meta.stage,-1);r.stopTimer();r.match.count=0;const bot=r.match.players[1];let initial=bot.x;for(let i=0;i<30&&r.running();i++){r.last=Date.now()-100;r.tick()}assert(r.match.frame>0);assert(bot.x!==initial||bot.attack||bot.stats.hits>0);r.match.frame=180;r.finish(0,'ストックを奪い切った！');r.recordResult();await new Promise(r=>setTimeout(r,20));assert.equal((await profile('get',{key})).data.stats.cpuWins,1);assert.equal(r.seats[0].wins,2);assert.equal(r.seats[0].streak,2);assert.equal(r.seats[1].streak,0);pass('real CPU input, hibernation, streaks and idempotent result recording');await send(r,a,{type:'bot',seat:1,action:'remove'});
 await send(r,b,{type:'seat',seat:1,fighter:9});let grant=env.GATE.get('daily-utc');for(let i=0;i<28;i++)assert((await grant.fetch('https://internal/match',{method:'POST'})).ok);
 await send(r,a,{type:'start'});assert.match(last(a,'error').message,/無料対戦枠/);assert.equal(r.timer,null);pass('global daily match cap refuses further starts');
 for(let i=0;i<17;i++){const res=await worker.fetch(req('?code='+code),env);if(i<16)assert.equal(res.status,101);else assert.equal(res.status,429)}pass('20 member maximum');
@@ -189,6 +189,18 @@ console.log(JSON.stringify({passed:checks,backend:'local Durable Object API harn
 
 env.RAIDS=NS(RaidRoom,env);
 const raidReq=q=>new Request('https://example.workers.dev/arena/raid'+q,{headers:{Upgrade:'websocket',Origin:'https://example.workers.dev'}});
+for(const size of [2,3,4])for(const hard of [false,true]){
+ const owner=(await worker.fetch(raidReq('?create=1'),env)).webSocket,code=last(owner,'room').room.code;
+ const members=[owner],room=env.RAIDS.objects.get('raid:'+code).instance;
+ while(members.length<size)members.push((await worker.fetch(raidReq('?code='+code),env)).webSocket);
+ await send(room,owner,{type:'rules',hard});
+ const hp=[0,1400,2310,3220,4130][size]*(hard?4.5:1);
+ assert.equal(last(owner,'room').room.bossHp,hp);
+ for(const peer of members){assert.equal(room.running(),false);await send(room,peer,{type:'start',ready:true})}
+ room.stop();assert.equal(room.state.players.length,size);assert.equal(room.state.boss.hp,hp);
+ for(const c of members){await room.webSocketClose(c.peer);c.close()}
+}
+pass('Raid unanimous 2/3/4 players and lobby HP equals normal and hard boss HP');
 const raidA=(await worker.fetch(raidReq('?create=1'),env)).webSocket;
 assert(raidA);const raidCode=last(raidA,'room').room.code;
 const raidClients=[raidA];for(let i=0;i<3;i++){const res=await worker.fetch(raidReq('?code='+raidCode),env);assert.equal(res.status,101);raidClients.push(res.webSocket)}
@@ -197,13 +209,20 @@ assert.equal((await worker.fetch(raidReq('?code='+raidCode),env)).status,409);
 const raidRoom=env.RAIDS.objects.get('raid:'+raidCode).instance;
 await send(raidRoom,raidClients[1],{type:'start',hard:true});assert.equal(raidRoom.state,null);
 for(let i=0;i<4;i++)await send(raidRoom,raidClients[i],{type:'fighter',fighter:i});
-await send(raidRoom,raidA,{type:'start',hard:true});raidRoom.stop();
+await send(raidRoom,raidA,{type:'rules',hard:true});
+for(const peer of raidClients.slice(0,3))await send(raidRoom,peer,{type:'start'});
+assert.equal(raidRoom.state,null);assert.equal(last(raidA,'room').room.members.filter(v=>v.ready).length,3);
+await send(raidRoom,raidA,{type:'start',ready:false});
+await send(raidRoom,raidClients[3],{type:'start'});assert.equal(raidRoom.state,null);
+await send(raidRoom,raidClients[2],{type:'fighter',fighter:4});
+await send(raidRoom,raidA,{type:'start'});assert.equal(raidRoom.state,null);
+await send(raidRoom,raidClients[2],{type:'start'});raidRoom.stop();
 assert.equal(raidRoom.state.players.length,4);assert.equal(raidRoom.state.hard,true);assert(last(raidClients[3],'snapshot').state.boss.hp>10000);
 raidRoom.state.intro=0;const p=raidRoom.state.players[1],px=p.x;
 await send(raidRoom,raidClients[1],{type:'input',input:{x:1}});raidRoom.tick();assert(p.x>px);
 for(const c of raidClients){raidRoom.webSocketClose(c.peer);c.close()}
 assert.equal(raidRoom.timer,null);
-pass('Raid 4-client route, cap, host start, hard HP, independent input and cleanup');
+pass('Raid 4-client route, cap, unanimous start, hard HP, independent input and cleanup');
 
 
 // Late joins preserve the percentage of boss HP and the battle clock; reconnection preserves identity and HP.

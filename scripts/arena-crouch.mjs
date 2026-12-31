@@ -1,5 +1,6 @@
 function crouchKind(f){
  if(['chain','limitblade','sloth','anteater','trickdog'].includes(f.role))return 'crawl';
+ if(['rush','martial','flameform','wing','glider','tiger','morph','blood'].includes(f.role))return 'walk';
  return (f.size||1)<=.88?'flat':'low'
 }
 function crouchLevel(p){
@@ -9,7 +10,7 @@ function crouchStep(p,x,y){
  const down=p.ground&&y>.48&&!p.attack&&!p.dead&&!p.ledge&&!p.hold&&p.heldBy==null&&!p.guard&&!p.stun&&!p.dodge&&!p.throwAnim&&!p.hpBoss&&!p.landing;
  p.crouch=down?Math.min(4,(p.crouch||0)+1):0;
  if(!down)return;
- const crawl=crouchKind(p.f)==='crawl';
+ const crawl=['crawl','walk'].includes(crouchKind(p.f));
  p.vx=crawl?x*1.75:0;
  if(crawl&&x)p.face=Math.sign(x)
 }
@@ -31,5 +32,5 @@ export function installCrouch(hook,client){
  if(!client)return;
  hook('round(c,b.x-b.r,b.top-b.r,b.r*2,b.bottom-b.top+b.r*2,b.r,', 'round(c,b.x-b.r-(b.half||0),b.top-b.r,b.r*2+2*(b.half||0),b.bottom-b.top+b.r*2,b.r,');
  hook("$('moveTable').innerHTML='<table>",`const posture=crouchKind(FIGHTERS[i]);
- $('moveTable').innerHTML='<p>↓ '+(posture==='crawl'?'伏せる ／ 斜め下で匍匐前進':posture==='flat'?'ぺたんこしゃがみ':'しゃがみ')+'　・　↓＋弱で下弱</p><table>`);
+ $('moveTable').innerHTML='<p>↓ '+(posture==='crawl'?'伏せる ／ 斜め下で匍匐前進':posture==='walk'?'しゃがみ歩き ／ 斜め下で移動':posture==='flat'?'ぺたんこしゃがみ':'しゃがみ')+'　・　↓＋弱で下弱</p><table>`);
 }

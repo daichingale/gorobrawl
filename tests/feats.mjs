@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,655);
+assert.equal(initial.achievements.length,675);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});

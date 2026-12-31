@@ -1,12 +1,12 @@
 // Shared by browser CPU matches and the authoritative room simulation.
 function partyMatch(s){
- const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
+ const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stagePool:s.stagePool,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
  const base=m.stage.platforms[0];
- if(s.mode!=='online')m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
+ if(s.mode!=='online'&&s.stage==null)m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
  m.players=s.seats.map(({type,team,bot,label,level},i)=>{
   const pl=m.stage.platforms[0],x=pl.x+pl.w*[.14,.86,.38,.62][i],p=fighter(i,type,x,pl.y,s.stocks??3);
-  Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<480?1:-1});
+  Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<(m.stage.width||960)/2?1:-1});
   if(p.twin)p.twin.face=p.face;
   return p
  });
@@ -46,13 +46,15 @@ function partyDrop(m,x,y,count){
  }
 }
 function partyScore(m){
+ const base=m.stage.platforms[0],floor=base.y-17;
+ const at=t=>base.x+base.w*t;
  if(m.rule==='coins'){
-  if(m.frame===1)for(const x of [280,480,680])partyDrop(m,x,215,1);
-  if(m.frame%82===0)partyDrop(m,130+(m.frame/82*277)%700,140,1);
+  if(m.frame===1)for(const x of [at(.25),at(.5),at(.75)])partyDrop(m,x,215,1);
+  if(m.frame%82===0)partyDrop(m,at(.08+.84*((m.frame/82*277)%700)/700),140,1);
   m.coins=m.coins.filter(q=>{
    q.x+=q.vx;q.vx*=.97;q.y+=q.vy;q.vy+=.35;
-   if(q.y>371){q.y=371;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
-   if(q.x<90||q.x>870)q.vx*=-1;
+   if(q.y>floor){q.y=floor;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
+   if(q.x<base.x+10||q.x>base.x+base.w-10){q.x=clamp(q.x,base.x+10,base.x+base.w-10);q.vx*=-1}
    if(++q.age>10){
     const d=p=>Math.hypot(p.x-q.x,p.y-24-q.y);
     const p=m.players.filter(p=>!p.dead&&d(p)<33).sort((a,b)=>d(a)-d(b))[0];
@@ -61,8 +63,8 @@ function partyScore(m){
    return q.age<600
   })
  }else if(m.rule==='throne'){
-  m.zone=[480,215,745][Math.floor(m.frame/720)%3];
-  const on=m.players.filter(p=>!p.dead&&Math.abs(p.x-m.zone)<=80&&p.y>=300&&p.y<=389);
+  m.zone=[at(.5),at(.16875),at(.83125)][Math.floor(m.frame/720)%3];
+  const on=m.players.filter(p=>!p.dead&&Math.abs(p.x-m.zone)<=80&&p.y>=base.y-88&&p.y<=base.y+1);
   m.crown=on.length===1?on[0].i:-1;
   if(m.crown>=0)on[0].score++
  }

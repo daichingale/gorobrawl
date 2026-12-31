@@ -34,10 +34,11 @@ function closeArenaOnlinePicker(){
  const d=$('arenaOnlinePicker');if(d?.open)d.close();
 }
 function openArenaOnlinePicker(target){
- if(scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target)||$(target).disabled)return;
+ if(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target))return;
+ if($(target).disabled)return;
  closeArenaFighter();
  const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=arenaFighterId(select.value);
- d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
+ d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=target==='expHero'?'ファイターを選ぶ':target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
  FIGHTERS.forEach((f,i)=>{
   const card=document.createElement('button');card.type='button';card.className='arena-picker-card';card.dataset.fighter=String(i);
   card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);card.disabled=!!select.options?.[i]?.disabled;
@@ -50,7 +51,7 @@ function openArenaOnlinePicker(target){
 }
 function selectArenaOnlineFighter(i,e){
  const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),target=d.dataset.target;
- if(!d.open||scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target)||!Number.isInteger(i)||!FIGHTERS[i]||(e?.detail!==0&&grid.dataset.cancelled==='true'))return;
+ if(!d.open||(target==='expHero'?scene!=='expedition-menu':scene!=='lobby'||!['onlineFighter','practiceFighter'].includes(target))||!Number.isInteger(i)||!FIGHTERS[i]||(e?.detail!==0&&grid.dataset.cancelled==='true'))return;
  const select=$(target);if(select.disabled||select.options?.[i]?.disabled)return;
  select.value=String(i);closeArenaOnlinePicker();
  // Reuse the existing change path, omitting the extra details popup.
@@ -69,6 +70,16 @@ function setupArenaOnlinePicker(){
  syncArenaOnlinePicker();
 }
 const pickerCSS=`
+#expHero[hidden]{display:none!important}
+#expSetup .exp-pick{grid-template-columns:minmax(0,1.65fr) minmax(105px,1fr);align-items:center}
+#expSetup #expHeroPick{width:100%;display:flex;align-items:center;justify-content:space-between;padding:5px;text-align:left;background:radial-gradient(ellipse at left,#4c4636,#131920);color:#f7dea4}
+#expHeroArt{width:45%;height:auto}
+#expHeroPick strong,#expHeroPick small{display:block}
+#expHeroPick strong{font:600 21px Georgia,serif;letter-spacing:.08em}
+#expHeroPick small{font-size:11px;color:#dfd5c5}
+#expSetup #expHeroInfo{font-size:12px;width:100%;padding:7px;color:#f0d89e}
+#expMembers .raid-ready{color:#e8ce83}
+
 #onlineFighter[hidden],#practiceFighter[hidden]{display:none!important}
 #onlineLobby .arena-fighter-select{gap:6px}
 #onlineLobby .arena-online-pick{display:grid;grid-template-columns:50px minmax(0,1fr) 9px;align-items:center;gap:8px;flex:1 1 0;min-width:0;padding:4px 9px 4px 4px;text-align:left;min-height:53px;background:linear-gradient(120deg,#323532,#20262b);border-color:#837453;border-radius:4px;white-space:normal}

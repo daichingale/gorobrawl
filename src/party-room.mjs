@@ -1,6 +1,6 @@
 import {recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
-import {newMatch,step,blank,FIGHTERS,HIDDEN_FIGHTERS} from './engine.mjs';
+import {newMatch,step,blank,FIGHTERS,STAGES,HIDDEN_FIGHTERS} from './engine.mjs';
 const keys=['jump','attack','heavy','special','grab','guard'];
 const axis=x=>Number.isFinite(x)?Math.min(1,Math.max(-1,x)):0;
 function clean(i,twin=true){
@@ -64,7 +64,8 @@ class PartyRoom{
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
    if(!['stock','team','coins','throne'].includes(data.party)||![60,120,180,300].includes(data.seconds)||![2,3,4].includes(data.size))return;
-   this.resetReady();this.rules={party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
+   this.resetReady();this.rules={stage:Number.isInteger(data.stage)&&data.stage>=-1&&data.stage<STAGES.length?data.stage:undefined,
+    stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){
    p.ready=data.ready!==false;

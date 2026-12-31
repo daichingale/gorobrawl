@@ -135,11 +135,50 @@ const STAGE_GIMMICKS=[
 const VANISH_CYCLE=420,VANISH_WARNING=240,VANISH_START=300;
 const HIDDEN_FIGHTERS=[{id:6,ko:3,level:1},{id:8,ko:8,level:1},{id:10,ko:15,level:2},{id:11,ko:25,level:2},{id:12,ko:40,level:2},{id:13,ko:48,level:1},{id:14,ko:56,level:1},{id:15,ko:64,level:1},{id:16,ko:72,level:2},{id:17,ko:80,level:2}].map((a,i)=>({...a,comments:[5,12,22,35,55,65,75,85,95,110][i],likes:[3,7,12,18,25,30,35,40,45,50][i],athletic:[1,2,3,5,8,10,12,14,16,18][i]})).concat([{"id":18,"ko":85,"level":1,"comments":115,"likes":53,"athletic":19},{"id":19,"ko":90,"level":1,"comments":120,"likes":56,"athletic":20},{"id":20,"ko":95,"level":1,"comments":125,"likes":60,"athletic":21},{"id":21,"ko":100,"level":1,"comments":135,"likes":64,"athletic":22},{"id":22,"ko":110,"level":1,"comments":145,"likes":68,"athletic":24},{"id":23,"ko":120,"level":1,"comments":155,"likes":72,"athletic":26},{"id":24,"ko":130,"level":1,"comments":165,"likes":76,"athletic":28},{"id":25,"level":1,"ko":5,"comments":8,"likes":5,"athletic":1},{"id":26,"level":1,"ko":11,"comments":16,"likes":9,"athletic":3},{"id":27,"level":1,"ko":19,"comments":28,"likes":15,"athletic":4},{"id":28,"level":1,"ko":32,"comments":44,"likes":21,"athletic":6},{"id":29,"level":1,"ko":44,"comments":60,"likes":27,"athletic":9},{"id":30,"level":1,"ko":52,"comments":70,"likes":32,"athletic":11},{"id":31,"level":1,"ko":60,"comments":80,"likes":38,"athletic":13},{"id":32,"level":1,"ko":68,"comments":90,"likes":43,"athletic":15},{"id":33,"level":1,"ko":76,"comments":102,"likes":48,"athletic":17},{"id":34,"level":1,"ko":105,"comments":140,"likes":66,"athletic":23},{"id":35,"level":1,"ko":125,"comments":160,"likes":74,"athletic":27}]).sort((a,b)=>a.ko-b.ko);
 function challengeReady(ch,stats){return (stats.totalKo||0)>=ch.ko||(stats.comments||0)>=ch.comments||(stats.likes||0)>=ch.likes||(stats.athletic||0)>=ch.athletic}
+function landscape(name,layout,base,width,tiles){
+ return {...STAGES[base],name,layout,width,height:width*9/16,base,
+  platforms:tiles.map(([x,y,w,h],i)=>({x,y,w,h:h||12,solid:!!h,main:i===0}))}
+}
+function wallKickUser(f){
+ return ['rush','morph','wing','chain','martial','glider','trickdog','flameform','cat','weasel','mouse','tiger','parrot','goblin'].includes(f.role)
+}
+function tryWallKick(m,p,consume){
+ if(!m.stage.width||p.ground||p.wallKickLock>0||!p.buffer.jump||!wallKickUser(p.f))return false;
+ for(const pl of m.stage.platforms){
+  if(!pl.solid||p.y<pl.y+5||p.y>pl.y+pl.h+34)continue;
+  const side=p.x<pl.x?-1:p.x>pl.x+pl.w?1:0;
+  if(!side||Math.abs(p.x-(side<0?pl.x:pl.x+pl.w))>22)continue;
+  consume('jump');p.vx=side*9;p.vy=-Math.max(13,p.f.jump*.94);p.face=side;
+  p.jumpCut=0;p.wallKickLock=21;p.coyote=0;p.ledgeLock=16;
+  burst(m,p.x-side*10,p.y-18,'#b3fff5',10);notify(m,'WALL KICK!');return true
+ }
+ return false
+}
+function solidContact(p,z,oldX,oldY){
+ const l=z.x-10,r=z.x+z.w+10,b=z.y+z.h;
+ if(p.x<=l||p.x>=r||p.y<=z.y||p.y-43>=b)return;
+ if(oldY<=z.y&&p.vy>=0&&p.x>z.x-8&&p.x<z.x+z.w+8)return;
+ if(oldY-43>=b&&p.vy<0){p.y=b+43;p.vy=0;return}
+ if(oldX<=l||oldX>=r||oldY<=z.y){
+  p.x=oldX<z.x+z.w/2?l:r;p.vx=0;return
+ }
+ // A teleport or a throw may have ended inside the masonry.
+ const d=Math.min(p.x-l,r-p.x,p.y-z.y,b+43-p.y);
+ if(d===p.y-z.y){p.y=z.y;p.vy=0}
+ else if(d===b+43-p.y){p.y=b+43;p.vy=0}
+ else{p.x=d===p.x-l?l:r;p.vx=0}
+}
+for(const data of [["灰の断崖","絶壁・左右に壁キック",1,960,[[174,390,612,300],[240,275,165],[555,275,165],[403,188,154]]],["鐘楼の門","上空の双塔・下を通過可能",5,960,[[124,413,712,278],[264,135,52,154],[644,135,52,154],[395,242,170],[130,308,108],[722,308,108]]],["星渡りの城塞","広域・空中回廊と地下道",0,1440,[[170,661,1100,310],[76,542,300],[1064,542,300],[410,503,620],[270,379,255],[915,379,255],[586,360,268],[132,249,200],[1108,249,200],[461,221,188],[791,221,188],[290,393,46,108],[1104,393,46,108]]],["霜の大峡谷","広域・段丘と両岸の足場",4,1536,[[322,698,892,320],[91,585,244],[1201,585,244],[386,565,207],[943,565,207],[640,480,256],[174,425,238],[1124,425,238],[481,332,210],[845,332,210],[218,284,65,125],[1253,284,65,125],[692,197,152]]],["紫紺の大聖堂","広域・三層の長廊と尖塔",5,1632,[[135,768,1362,340],[210,623,375],[1047,623,375],[647,610,338],[106,462,222],[1304,462,222],[435,475,762],[310,320,62,126],[1260,320,62,126],[516,304,200],[916,304,200],[722,168,188],[54,311,145],[1433,311,145]]]])STAGES.push(landscape(...data));
 const RANDOM_STAGE=-1;
-function resolveStage(stage,seed){
+function resolveStage(stage,seed,pool){
+ let choices;
+ if(stage===-1&&Array.isArray(pool)){
+  const valid=STAGES.map((_,i)=>i).filter(i=>pool.includes(i));
+  if(valid.length)choices=valid
+ }
  if(Number.isInteger(stage)&&stage>=0&&stage<STAGES.length)return stage;
- if(seed==null)return Math.floor(Math.random()*STAGES.length);
- let h=(seed>>>0)^0x9e3779b9;h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return ((h^(h>>>16))>>>0)%STAGES.length
+ const choose=n=>choices?choices[n%choices.length]:n%STAGES.length;if(seed==null)return choose(Math.floor(Math.random()*(choices?.length||STAGES.length)));
+ let h=(seed>>>0)^0x9e3779b9;h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);return choose((h^(h>>>16))>>>0)
 }
 function stageLabel(stage){return STAGES[stage]?.name||'ランダム（全'+STAGES.length+'）'}
 
@@ -169,13 +208,13 @@ function fighter(i,type,x,y,lives,secondary=false){const p={i,type,f:FIGHTERS[ty
  return p}
 
 function partyMatch(s){
- const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
+ const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stagePool:s.stagePool,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
  const base=m.stage.platforms[0];
- if(s.mode!=='online')m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
+ if(s.mode!=='online'&&s.stage==null)m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
  m.players=s.seats.map(({type,team,bot,label,level},i)=>{
   const pl=m.stage.platforms[0],x=pl.x+pl.w*[.14,.86,.38,.62][i],p=fighter(i,type,x,pl.y,s.stocks??3);
-  Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<480?1:-1});
+  Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<(m.stage.width||960)/2?1:-1});
   if(p.twin)p.twin.face=p.face;
   return p
  });
@@ -215,13 +254,15 @@ function partyDrop(m,x,y,count){
  }
 }
 function partyScore(m){
+ const base=m.stage.platforms[0],floor=base.y-17;
+ const at=t=>base.x+base.w*t;
  if(m.rule==='coins'){
-  if(m.frame===1)for(const x of [280,480,680])partyDrop(m,x,215,1);
-  if(m.frame%82===0)partyDrop(m,130+(m.frame/82*277)%700,140,1);
+  if(m.frame===1)for(const x of [at(.25),at(.5),at(.75)])partyDrop(m,x,215,1);
+  if(m.frame%82===0)partyDrop(m,at(.08+.84*((m.frame/82*277)%700)/700),140,1);
   m.coins=m.coins.filter(q=>{
    q.x+=q.vx;q.vx*=.97;q.y+=q.vy;q.vy+=.35;
-   if(q.y>371){q.y=371;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
-   if(q.x<90||q.x>870)q.vx*=-1;
+   if(q.y>floor){q.y=floor;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
+   if(q.x<base.x+10||q.x>base.x+base.w-10){q.x=clamp(q.x,base.x+10,base.x+base.w-10);q.vx*=-1}
    if(++q.age>10){
     const d=p=>Math.hypot(p.x-q.x,p.y-24-q.y);
     const p=m.players.filter(p=>!p.dead&&d(p)<33).sort((a,b)=>d(a)-d(b))[0];
@@ -230,8 +271,8 @@ function partyScore(m){
    return q.age<600
   })
  }else if(m.rule==='throne'){
-  m.zone=[480,215,745][Math.floor(m.frame/720)%3];
-  const on=m.players.filter(p=>!p.dead&&Math.abs(p.x-m.zone)<=80&&p.y>=300&&p.y<=389);
+  m.zone=[at(.5),at(.16875),at(.83125)][Math.floor(m.frame/720)%3];
+  const on=m.players.filter(p=>!p.dead&&Math.abs(p.x-m.zone)<=80&&p.y>=base.y-88&&p.y<=base.y+1);
   m.crown=on.length===1?on[0].i:-1;
   if(m.crown>=0)on[0].score++
  }
@@ -256,7 +297,7 @@ function partyBot(m,p){
  }
  return input
 }
-function newMatch(s){if(s.party)return partyMatch(s);s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0,selfDamage:0},launchTrace:null,lastHitInfo:null}}
+function newMatch(s){if(s.party)return partyMatch(s);s={...s,stage:resolveStage(s.stage,s.seed,s.stagePool)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0,selfDamage:0},launchTrace:null,lastHitInfo:null}}
 function stageGimmickState(m){
  if(!m.s.gimmicks)return;
  const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;
@@ -474,6 +515,7 @@ function resourceBuild(m,p,ore){
 function blockSides(m,p,oldX,oldY){
  if(p.hpBoss)return;
  for(const z of m.stage.platforms){
+  if(z.solid){solidContact(p,z,oldX,oldY);continue}
   if(!z.oreBlock||z.tempOwner===p.i||p.y<=z.y||oldY<=z.y+1||p.y-44>=z.y+z.h)continue;
   const left=z.x-12,right=z.x+z.w+12;
   if(oldX<=left&&p.x>left){p.x=left;p.vx=0}
@@ -1162,6 +1204,7 @@ function airBrake(m,p){
 }
 function crouchKind(f){
  if(['chain','limitblade','sloth','anteater','trickdog'].includes(f.role))return 'crawl';
+ if(['rush','martial','flameform','wing','glider','tiger','morph','blood'].includes(f.role))return 'walk';
  return (f.size||1)<=.88?'flat':'low'
 }
 function crouchLevel(p){
@@ -1171,7 +1214,7 @@ function crouchStep(p,x,y){
  const down=p.ground&&y>.48&&!p.attack&&!p.dead&&!p.ledge&&!p.hold&&p.heldBy==null&&!p.guard&&!p.stun&&!p.dodge&&!p.throwAnim&&!p.hpBoss&&!p.landing;
  p.crouch=down?Math.min(4,(p.crouch||0)+1):0;
  if(!down)return;
- const crawl=crouchKind(p.f)==='crawl';
+ const crawl=['crawl','walk'].includes(crouchKind(p.f));
  p.vx=crawl?x*1.75:0;
  if(crawl&&x)p.face=Math.sign(x)
 }
@@ -1479,6 +1522,14 @@ function cpu(m,p,o,level){
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
  }
+ if(m.stage.width&&!p.stun&&!p.attack&&!p.ledge){
+  for(const wall of m.stage.platforms){
+   if(!wall.solid||p.y<=wall.y||p.y>wall.y+wall.h+38)continue;
+   const side=p.x<wall.x?-1:1,edge=side<0?wall.x:wall.x+wall.w;
+   if(Math.abs(p.x-edge)>20||(o.x-p.x)*side>=0)continue;
+   if(p.ground||p.jumps>0||wallKickUser(p.f)&&!p.wallKickLock)return {...b,jump:true,pulses:['jump'],x:-side}
+  }
+ }
  if(p.ledge||!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5||p.y>pl.y+10))return recoverCPU(m,p,pl,level);
  if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
   const remaining=VANISH_START-m.frame%VANISH_CYCLE;
@@ -1539,9 +1590,9 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  nextLight(p,input);
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){
   if(x&&p.ground)p.face=sign(x);
-  if(courseWallKick(m,p,consume)){}
+  if(tryWallKick(m,p,consume)||courseWallKick(m,p,consume)){}
   else if(pressed('jump')&&(p.jumps>0||p.coyote>0)){p.glide=0;let jumpDir=consume('jump');
-   if(p.ground&&p.groundOn&&!p.groundOn.main&&jumpDir.y>.3){p.drop=17;p.dropThrough=p.groundOn;p.ground=false;p.groundOn=null;p.coyote=0;p.jumps=Math.min(p.jumps,p.f.airJumps);p.y+=1.5;p.vy=2;}
+   if(p.ground&&p.groundOn&&!p.groundOn.main&&!p.groundOn.solid&&jumpDir.y>.3){p.drop=17;p.dropThrough=p.groundOn;p.ground=false;p.groundOn=null;p.coyote=0;p.jumps=Math.min(p.jumps,p.f.airJumps);p.y+=1.5;p.vy=2;}
    else if(p.jumps>0||p.coyote>0){let fromGround=p.ground||p.coyote>0;p.vy=-(fromGround?p.f.jump:p.f.airJump)*(powered(p)?1.2:1)*(p.phase==='anchor'?.86:1);p.ground=false;p.groundOn=null;p.jumps=fromGround?Math.min(p.jumps,p.f.airJumps):Math.max(0,p.jumps-1);p.coyote=0;p.jumpCut=9;if(m.ness&&fromGround&&(jumpDir.low||pressed('attack'))){p.vy*=.68;p.jumpCut=0;if(m.s.mode==='training')notify(m,'小ジャンプ')}if(!p.legacyArena)startArc(p,fromGround,jumpDir.x);if(!fromGround&&p.f.role==='relay'&&p.relay===0){p.hover=65;p.vy=-1.5;p.jumpCut=0}p.guard=false;tone(380,.045,'sine',.016)}
   }
   if(input.guard&&p.guardDelay===0&&p.shield>0){
@@ -1853,7 +1904,7 @@ function newAthleticMatch(s){
  if(p.twin){p.twin.x=p.x-25;p.twin.y=p.y;p.twin.ground=true;p.twin.groundOn=p.groundOn;p.twin.inv=0}
  return m
 }
-function courseHeight(m){return m.course?.height||H}
+function courseHeight(m){return m.course?.height||m.stage?.height||H}
 function courseCameraY(m){return m.course?.height?clamp(m.players[0].y-H*.64,0,m.course.height-H):0}
 function updateTargetPlatforms(m){
  if(!m.course?.targets)return;
@@ -1881,7 +1932,7 @@ function hitCourseProjectile(m,b,x,y){
  const dx=b.x-x,dy=b.y-y,d=dx*dx+dy*dy;
  for(const t of m.course.targets){if(t.broken)continue;const u=d?clamp(((t.x-x)*dx+(t.y-y)*dy)/d,0,1):0;if(Math.hypot(t.x-x-u*dx,t.y-y-u*dy)<=t.r+(b.r||9)&&!wallBetween(m,x,y,t.x,t.y)){breakTarget(m,t);if(!['bomb','field','fieldSeed'].includes(b.style)){b.life=0;break}}}
 }
-function courseWidth(m){return m.course?.width||W}
+function courseWidth(m){return m.course?.width||m.stage?.width||W}
 function courseCamera(m){return m.course?.width?clamp(m.players[0].x-W*.42,0,m.course.width-W):0}
 function courseWallKick(m,p,consume){
  if(!m.course?.width||p.ground||!p.wallContact||p.wallKickLock>0||!p.buffer.jump)return false;

@@ -7,6 +7,7 @@ import {goroSource,goroRoster} from './goro.mjs';
 import {expandedArenaEngine} from './arena-roster.mjs';
 import fs from 'node:fs';
 import {makeArena,independentTwinEngine} from './arena.mjs';
+const previous=fs.existsSync('public/index.html')?fs.readFileSync('public/index.html','utf8').match(/<meta name="build" content="(\d+)\.(\d+)-([a-f0-9]+)">/):null;
 const html=fs.readFileSync(new URL('../game.html',import.meta.url),'utf8');
 const {version}=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 if(!html.includes('>PLAYTEST '+version+'</div>'))throw new Error('game.html version must match package.json');
@@ -48,10 +49,12 @@ fs.writeFileSync('public/index.html',goroSettings(addEclipse(modeHtml(mainHtml,h
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 const digest=createHash('sha256');
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
-const rev=digest.digest('hex').slice(0,7);
+const fingerprint=digest.digest('hex');
+const release=previous?previous[1]+'.'+(Number(previous[2])+Number(previous[3]!==fingerprint)):'2.21';
 for(const file of editions){
  const page=fs.readFileSync(file,'utf8');
- const updated=page.replace(/(Version \d+\.\d+|class="version">\d+\.\d+)/g,'$1 Rev.'+rev);
- if(updated===page)throw Error('No visible revision in '+file);
+ const updated=page.replace(/(Version |class="version">)\d+\.\d+/g,(_,label)=>label+release)
+  .replace('<head>','<head>\n<meta name="build" content="'+release+'-'+fingerprint+'">');
+ if(!updated.includes('Version '+release)||!updated.includes('name="build"'))throw Error('No visible version in '+file);
  fs.writeFileSync(file,updated)
 }

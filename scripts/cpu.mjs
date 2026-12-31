@@ -139,6 +139,14 @@ function cpu(m,p,o,level){
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
  }
+ if(m.stage.width&&!p.stun&&!p.attack&&!p.ledge){
+  for(const wall of m.stage.platforms){
+   if(!wall.solid||p.y<=wall.y||p.y>wall.y+wall.h+38)continue;
+   const side=p.x<wall.x?-1:1,edge=side<0?wall.x:wall.x+wall.w;
+   if(Math.abs(p.x-edge)>20||(o.x-p.x)*side>=0)continue;
+   if(p.ground||p.jumps>0||wallKickUser(p.f)&&!p.wallKickLock)return {...b,jump:true,pulses:['jump'],x:-side}
+  }
+ }
  if(p.ledge||!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5||p.y>pl.y+10))return recoverCPU(m,p,pl,level);
  if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
   const remaining=VANISH_START-m.frame%VANISH_CYCLE;

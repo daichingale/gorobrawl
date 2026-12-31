@@ -59,10 +59,13 @@ export function createExpeditionKernel(E){
   }
   s.pairs[v.id]=m;s.players.push(p);return p
  }
+ function raidHealth(count,hard){
+  return Math.round((1400+910*(count-1))*(hard?4.5:1))
+ }
  function spawn(s){
   const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
-  const [name,style,base,r]=raidMode?[raid,'abyss',1400*(1+.65*(s.players.length-1)),108]:stock?[f[1],f[3],0,48]:forms[s.form];
-  const hp=Math.round(base*(s.hard?4.5:1));
+  const [name,style,base,r]=raidMode?[raid,'abyss',raidHealth(s.players.length,false),108]:stock?[f[1],f[3],0,48]:forms[s.form];
+  const hp=raidMode?raidHealth(s.players.length,s.hard):Math.round(base*(s.hard?4.5:1));
   s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:728,y:388,face:-1,lives:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:96,attack:null,serial:0,flash:0,variant:i};
   for(const p of s.players){
    const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
@@ -229,5 +232,5 @@ export function createExpeditionKernel(E){
   view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style})=>({x,y,r,style})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
  }
- return {foes,names,king,raid,forms,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
+ return {foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
 }

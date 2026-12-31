@@ -11,7 +11,7 @@ export function partyClient(h){
  <canvas id="ptQR" hidden></canvas><div id="ptSeats"></div><button id="ptTeam">所属を変更</button></div>
  <fieldset id="ptRules"><legend>対戦ルール</legend>
  <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option></select>
- <p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
+ <select id="ptStage" aria-label="ステージ"><option value="-1">ランダム</option></select><p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
  <div class="ptRow"><select id="ptSize" aria-label="参加人数"><option value="4">4人</option><option value="3">3人</option><option value="2">2人</option></select>
  <select id="ptTime" aria-label="制限時間"><option value="60">1分</option><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
  <small>空席にはCPUが参加します。人数設定を超えた場合は参加者全員で対戦。</small></fieldset>
@@ -32,7 +32,8 @@ function setupParty(){
  const modal=$('partyDialog'),key='brawlarena.party',colors=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'];
  let ws=null,room=null,hero=0,invite='',playing=false,nextSend=0,oldMode='cpu';
  const status=t=>$('ptStatus').textContent=t,send=data=>{if(ws?.readyState===1)ws.send(JSON.stringify(data))};
- const rules=()=>({party:$('ptRule').value,seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
+ stageOptions('ptStage');const pool=randomPanel('ptStage');
+ const rules=()=>({stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
  function describe(){
   const r=rules();
   $('ptHint').textContent={stock:'各3ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各3ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
@@ -43,7 +44,7 @@ function setupParty(){
   $('ptMain').hidden=false;$('ptGrid').hidden=true
  }
  function open(){
-  pick(selected);$('ptNick').value=$('entryName').value||'';status('');describe();
+  pool.sync(null,true);pick(selected);$('ptNick').value=$('entryName').value||'';status('');describe();
   try{$('ptRecent').hidden=!localStorage.getItem(key)}catch{}
   modal.showModal();modal.scrollTop=0
  }
@@ -66,7 +67,7 @@ function setupParty(){
  function render(r){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
-  $('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
+  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
   $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
   $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();
@@ -104,6 +105,7 @@ function setupParty(){
  $('ptCreate').onclick=()=>connect('');$('ptJoin').onclick=()=>{const code=$('ptCode').value.trim().toUpperCase();if(code)connect(code);else status('部屋コードを入力してください')};
  $('ptRecent').onclick=()=>connect(localStorage.getItem(key));$('ptTeam').onclick=()=>send({type:'team'});
  $('ptRules').onchange=()=>{describe();send({type:'rules',...rules()})};
+ $('ptStage').onchange=e=>{if(!e)$('ptRules').onchange()};
  $('ptCopy').onclick=async()=>{try{await navigator.clipboard.writeText(invite);status('招待URLをコピーしました')}catch{status(invite)}};
  $('ptInvite').onclick=()=>{
   const can=$('ptQR');can.hidden=!can.hidden;if(can.hidden)return;
@@ -151,11 +153,11 @@ function setupParty(){
   }
   const m=match,local=m.players[m.seat],dual=!!local?.twin&&!local.twin.dead;
   $('twinButtons').hidden=$('twinStick').hidden=!dual;$('game').classList.toggle('dual-controls',dual);
-  draw(m,c,true);c.save();
+  draw(m,c,true);c.save();if(m.stage.width)c.scale(960/m.stage.width,960/m.stage.width);
   if(m.zone){
-   const col=m.crown>=0?m.players[m.crown].tint:'#ffda79';
-   c.fillStyle=col+'33';c.fillRect(m.zone-80,300,160,88);line(c,m.zone-80,386,m.zone+80,386,col,5);
-   c.fillStyle=col;c.textAlign='center';c.font='bold 17px serif';c.fillText('♛ 王座',m.zone,289)
+   const floor=m.stage.platforms[0].y;const col=m.crown>=0?m.players[m.crown].tint:'#ffda79';
+   c.fillStyle=col+'33';c.fillRect(m.zone-80,floor-88,160,88);line(c,m.zone-80,floor-2,m.zone+80,floor-2,col,5);
+   c.fillStyle=col;c.textAlign='center';c.font='bold 17px serif';c.fillText('♛ 王座',m.zone,floor-99)
   }
   for(const q of m.coins){circle(c,q.x,q.y,10,'#e89c26','#fff2a4',2);circle(c,q.x,q.y,6,'#ffda52','#aa5c16',1);line(c,q.x,q.y-4,q.x,q.y+4,'#855516',2)}
   c.restore();

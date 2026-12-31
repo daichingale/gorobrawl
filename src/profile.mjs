@@ -42,7 +42,7 @@ const catalog=[
  ...FIGHTERS.flatMap((f,i)=>[1,5].map(n=>({id:'fighter-'+i+'-'+n,title:f.name+(n===1?'の使い手':'の継承者'),desc:f.name+'で対人戦 '+n+'勝',group:'ファイター',target:n,stat:'fighter:'+i}))),
  ...STAGES.map((s,i)=>({id:'stage-'+i,title:s.name+'の守護者',desc:s.name+'で対人戦3勝',group:'ステージ',target:3,stat:'stage:'+i}))
 ];
-for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const tier=pool?catalog.filter(b=>b.group===a.group).indexOf(a):0;a.lore=pool?pool[tier%pool.length]:family==='fighter'?(a.target===1?FIGHTERS[+a.id.split('-')[1]].name+'の刃には、まだ語られぬ記憶が宿る。':FIGHTERS[+a.id.split('-')[1]].name+'の名を受け継ぐ者は、その記憶よりも深い傷を負う。'):['城壁に残された紋章は、屋根を踏む者を見ていた。','灰の庭には、焼け落ちぬ誓いがある。','月は聖域の守護者だけに、真夜中の道を示した。','鉄の砂漠で足跡を残すこと、それは小さな奇跡だ。','凍った橋には、帰らぬ旅人の息が眠る。','紫の霧は、守護者の名も秘めている。'][+a.id.split('-')[1]]}
+for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const tier=pool?catalog.filter(b=>b.group===a.group).indexOf(a):0;a.lore=pool?pool[tier%pool.length]:family==='fighter'?(a.target===1?FIGHTERS[+a.id.split('-')[1]].name+'の刃には、まだ語られぬ記憶が宿る。':FIGHTERS[+a.id.split('-')[1]].name+'の名を受け継ぐ者は、その記憶よりも深い傷を負う。'):['城壁に残された紋章は、屋根を踏む者を見ていた。','灰の庭には、焼け落ちぬ誓いがある。','月は聖域の守護者だけに、真夜中の道を示した。','鉄の砂漠で足跡を残すこと、それは小さな奇跡だ。','凍った橋には、帰らぬ旅人の息が眠る。','紫の霧は、守護者の名も秘めている。','崖に刻んだ爪痕は、灰の底から帰った証。','双塔の間に、主なき鐘が鳴り響く。','星の橋を渡るたび、城の影が遠ざかる。','凍てつく両岸に、ひとつの足音がこだまする。','三層の回廊を抜け、祈りは尖塔に届いた。'][+a.id.split('-')[1]]}
 const arenaCatalog=catalog.filter(a=>a.stat!=='unlockCount').map(a=>({
  ...a,title:arenaText(a.title),desc:arenaText(a.desc),lore:arenaText(a.lore)
 }));
