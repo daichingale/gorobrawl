@@ -42,6 +42,18 @@ export function createExpeditionKernel(E){
  ['エルディアス・異形','欠月の巫女','欠月の巫女が、王の名を覚えている最後の星を消そうとしていた。','rain']];
  const king='永夜王・エルディアス',raid='第七鐘の王骸';
  const forms=[['人型・空席の王','knight',300,54],['獣型・飢えた王','beast',420,73],['異形・永夜の化身','abyss',600,110]];
+ // Keep the original collision profiles and retry slots. Only the final story
+ // node changes. Neither the personal rivals nor the raid use the loom.
+ const weaver='天縫の女神・アウレリア';
+ const woven=[['金針の織手','knight',300,54],['追憶の白鶴','beast',420,73],['日蝕の六翼','abyss',600,110]];
+ const vows=[
+  ['「剣を抜く前の朝へ、あなたを戻しましょう」','「あの友と交わした約束まで、消させはしない」'],
+  ['「あの子が幼いままの森で、ずっと眠りなさい」','鈴の向こうで、今のあの子が呼んでいる。'],
+  ['「星を奪う前に戻れば、あなたの名も残るのに」','「あの子がつけた星の名は、今にしかない」']
+ ];
+ function lastEnemy(i){
+  return i>=36&&i<39?{name:weaver,forms:woven,vow:vows[i-36]}:{name:king,forms}
+ }
  const names=foes.map(f=>f[0]),validFighter=n=>Number.isInteger(n)&&n>=0&&n<names.length;
  const actions=['jump','attack','heavy','special','guard','grab'],blank=()=>({x:0,y:0,jump:false,attack:false,heavy:false,special:false,guard:false,grab:false});
  const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
@@ -68,9 +80,10 @@ export function createExpeditionKernel(E){
  }
  function spawn(s){
   const i=s.players[0].fighter,f=foes[i],raidMode=s.kind==='raid',stock=!raidMode&&!s.chapter;
-  const [name,style,base,r]=raidMode?[raid,'abyss',raidHealth(s.players.length,false),108]:stock?[f[1],f[3],0,48]:forms[s.form];
+  const final=lastEnemy(i),loom=!!final.vow&&!stock&&!raidMode;
+  const [name,style,base,r]=raidMode?[raid,'abyss',raidHealth(s.players.length,false),108]:stock?[f[1],f[3],0,48]:final.forms[s.form];
   const hp=raidMode?raidHealth(s.players.length,s.hard):Math.round(base*(s.easy ? 0.6 : s.hard ? 4.5 : 1));
-  s.boss={name:raidMode||stock?name:king+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.easy?2:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:s.easy?64:96,attack:null,serial:0,flash:0,variant:i};
+  s.boss={loom,name:raidMode||stock?name:final.name+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.easy?2:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:s.easy?64:96,attack:null,serial:0,flash:0,variant:i};
   if(s.easy&&stock)s.boss.maxLives=s.boss.lives;
   for(const p of s.players){
    // Remember scoring conditions before clearing damage and replenishing stocks.
@@ -84,7 +97,7 @@ export function createExpeditionKernel(E){
    if(s.form&&m.bossBook){const r=m.bossBook;r.combo=Math.max(r.combo,p.stats.maxCombo);r.parries+=p.stats.parries;r.last=null}
    if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:290,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:s.kind==='raid'?728:670,y:388})}
   }
-  s.intro=s.form?45:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
+  s.intro=s.form?45:84;s.event=loom?(s.form?name:'赤い糸をジャストガードで断て'):name;s.freeze=0
  }
  function make(fighters,kind='story',chapter=0,difficulty=false){
   const easy=kind==='story'&&difficulty==='easy',hard=difficulty===true||difficulty==='hard';
@@ -117,7 +130,7 @@ export function createExpeditionKernel(E){
   Object.assign(road[3],{type:'pair',allies:[partner],second,name:names[ids[3]]+'＆'+names[second]});
   Object.assign(road[4],{type:'giant',allies:others([ids[4]],2),name:'ジャイアント'+names[ids[4]]});
   road.splice(3,0,{type:'gate',name:'門衛騎士オルド'});
-  road.push({type:'rival',name:foes[hero][1]},{type:'king',name:king});
+  road.push({type:'rival',name:foes[hero][1]},{type:'king',name:lastEnemy(hero).name});
   return road
  }
  function squad(player,node,hard,easy,lives){
@@ -188,7 +201,21 @@ export function createExpeditionKernel(E){
  }
  // Shared action data. Active frames are relative to release, in 60 Hz ticks.
  // Each path is sampled for both the telegraph and the actual collision tests.
+ const loomArts=[
+  ['thread','stitch','shears','stitch'],
+  ['plume','glide','shuttle','glide'],
+  ['eclipse','spindle','hourglass','spindle']
+ ];
  const arts={
+  thread:['緋糸の一針',37,39,12,7,-.42,'needle'],
+  stitch:['返し縫い',43,48,13,7,-1.18,'needle'],
+  shears:['断ち鋏',47,36,16,8,-.92,'thread'],
+  plume:['風切羽',45,48,12,7,-.78,'feather'],
+  glide:['白鶴渡り',40,43,14,8,-.54,'feather'],
+  shuttle:['月の梭',44,58,13,7,-1.19,'thread'],
+  eclipse:['日蝕環',49,68,15,8,-.79,'sun'],
+  spindle:['星紡ぎ',47,54,14,8,-1.17,'sun'],
+  hourglass:['始まりの朝',61,62,18,10,-.92,'sun'],
   lance:['王の一閃',34,19,12,7,-.34,'blade'],
   rise:['天翔剣',32,24,14,8,-1.43,'blade'],
   returnBlade:['月輪返し',41,58,11,6,-.69,'ring'],
@@ -208,6 +235,20 @@ export function createExpeditionKernel(E){
   const u=t/a.len,x=a.from,at=a.x,sin=Math.sin,pi=Math.PI;
   const front=(offset,h,r)=>[x+d*offset,388-h,r];
   switch(a.type){
+   // The target is recorded at the tell. Evading never moves the hazard.
+   case 'thread':return [front(28+553*u,43+16*sin(pi*u),18)];
+   case 'stitch':return [-1,0,1].flatMap((k,i)=>{
+    const v=(t-10*i)/28;
+    return v>=0&&v<=1?[[at+k*124,405-133*sin(pi*v),20]]:[]
+   });
+   case 'shears':return [-1,1].map(k=>[at+k*218*(1-u),352-96*(1-u)**2,26]);
+   case 'plume':return [-2,-1,0,1,2].map(k=>[at+k*115+84*(1-u),44+347*u*u,17]);
+   case 'glide':return [[x+(at-x)*u,342-78*sin(pi*u),40]];
+   case 'shuttle':return [front(30+490*sin(pi*u),43+94*sin(pi*u)**2,25)];
+   case 'eclipse':return [0,pi].map(phi=>[at+168*Math.cos(t/34*pi+phi),277+81*sin(t/34*pi+phi),27]);
+   case 'spindle':return [-1,1].map(k=>[at+k*(32+u*325),347-53*Math.abs(sin(3*pi*u)),23]);
+   case 'hourglass':return u<.69?[-1,1].map(k=>[at+k*(154-215*u),120+323*u,22]):
+    [[at,348,46+(u-.69)*156]];
    case 'lance':return t>12?[]:[38,81,124,167,210].filter(n=>n<=40+t*31).map(n=>front(n,47,23));
    case 'rise':return [42,88,132].map(n=>front(23+n*Math.cos(u*1.96),24+n*sin(u*1.96),26));
    case 'returnBlade':return [front(38+435*sin(u*pi),39+65*u,28)];
@@ -234,7 +275,7 @@ export function createExpeditionKernel(E){
   };
   const raid=s.kind==='raid',order=raid?['fall','pounce','wheel','dive','torrent','rush','wave']:patterns[b.style];
   const index=b.serial++,gap=Math.abs(target.x-b.x);
-  let type=order[(index+(b.stock?b.variant%order.length:0))%order.length];
+  let type=b.loom?loomArts[s.form][(index+(b.variant-36))%loomArts[s.form].length]:order[(index+(b.stock?b.variant%order.length:0))%order.length];
   if(type==='slash'&&gap>185)type='rush';
   if(type==='rush'&&gap<98&&b.style!=='abyss')type=b.style==='beast'?'pounce':'slash';
   if(b.phase>=2&&type==='fall')type='torrent';
@@ -243,6 +284,7 @@ export function createExpeditionKernel(E){
   const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0)+(s.easy?30:0),dir=target.x>=b.x?1:-1;
   const edge=raid?123:231,clamp=x=>Math.max(edge,Math.min(960-edge,x));
   let x=clamp(target.x+(type==='rush'?dir*76:0));
+  if(type==='glide')x=clamp(target.x+dir*105);
   if(type==='slash')x=b.x+dir*126;
   const len=art?.len??{rush:24,slash:19,wave:46,dive:35,fall:26,pounce:30,wheel:57,torrent:58}[type];
   const lanes=[x];
@@ -258,6 +300,7 @@ export function createExpeditionKernel(E){
  function motion(b,a){
   const u=a.age/a.len,d=b.face,from=a.from,ease=u*u*(3-2*u);
   if(techniques[a.type]){
+   if(a.type==='glide'){b.x=from+(a.x-from)*u;b.y=388-78*Math.sin(Math.PI*u)}
    if(a.type==='bound'){b.x=from+(a.x-from)*u;b.y=388-110*Math.abs(Math.sin(2*Math.PI*u))}
    if(a.type==='claw'&&a.age%11===0)a.hit=[];
    return royalPath(a,d,a.age)
@@ -336,7 +379,7 @@ export function createExpeditionKernel(E){
   if(b.follow&&!--b.follow.left)b.follow=null;
   const target=s.kind==='raid'?alive[b.serial%alive.length]:alive[0];
   if(b.impact&&!--b.impact.life)b.impact=null;
-  if(b.stagger)b.stagger--;
+  if(b.stagger&&!--b.stagger)b.cut=false;
   if(!b.stock&&s.kind==='raid')b.limit=85+38*s.players.length;
   if(b.flash)b.flash--;
   b.phase=b.stock?(b.lives===1?2:1):b.hp<b.maxHp*.33?3:b.hp<b.maxHp*.65?2:1;
@@ -409,8 +452,13 @@ export function createExpeditionKernel(E){
      const art=techniques[a.type];
      const damage=art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2;
      const power=art?.power??(a.type==='dive'?9:7);
+     const before=victim.stats.parries;
      if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
-      if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock){b.stagger=60;if(s.kind==='story')b.staggerTime=60}}
+      if(b.loom&&victim.stats.parries>before){
+       b.stagger=b.staggerTime=s.hard?39:55;b.attack=null;b.y=388;b.cd=26;
+       b.cut=true;b.poise=0;victim.royalCharge=180;
+       if(m.bossBook)m.bossBook.breaks++
+      }else if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock){b.stagger=60;if(s.kind==='story')b.staggerTime=60}}
       a.hit.push(key);m.freeze=Math.max(m.freeze,7);
       b.impact={x:victim.x,y:victim.y-28,dir,life:12}
      }
@@ -478,9 +526,9 @@ export function createExpeditionKernel(E){
   if(s.encounter==='gate'&&stats.blocks>=1&&parries)add('門衛の流儀 · ガードとパリィ',1600);
   if(s.encounter==='rival'&&s.frame<=5400)add('因縁の決着 · 90秒以内',2500);
   if(s.encounter==='king'){
-   if(book?.breaks)add('王冠砕き · 体勢崩し ×'+book.breaks,Math.min(6000,book.breaks*750));
+   if(book?.breaks)add((s.boss.loom?'運命断ち':'王冠砕き')+' · 体勢崩し ×'+book.breaks,Math.min(6000,book.breaks*750));
    if(book?.bonus>=200)add('好機を逃さず · 崩し中に200ダメージ',2200);
-   if(book?.exposed)add('王を討つ一閃 · 体勢崩し中に決着',3500);
+   if(book?.exposed)add(s.boss.loom?'天糸を断つ一閃 · 体勢崩し中に決着':'王を討つ一閃 · 体勢崩し中に決着',3500);
    add('巡礼完遂',10000);
    if(!retries)add('不屈 · 再挑戦なし',12000)
   }
@@ -512,5 +560,5 @@ export function createExpeditionKernel(E){
   }
   return result
  }
- return {techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {lastEnemy,techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
 }
