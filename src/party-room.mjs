@@ -1,6 +1,6 @@
-import {recruits} from './ness.mjs';
+import {roomRoster,storyMask} from './room-roster.mjs';
 import {arenaText} from './arena-names.mjs';
-import {newMatch,step,blank,FIGHTERS,STAGES,HIDDEN_FIGHTERS} from './engine.mjs';
+import {newMatch,step,blank,FIGHTERS,STAGES} from './engine.mjs';
 const keys=['jump','attack','heavy','special','grab','guard'];
 const axis=x=>Number.isFinite(x)?Math.min(1,Math.max(-1,x)):0;
 function clean(i,twin=true){
@@ -30,19 +30,24 @@ class PartyRoom{
  get running(){return this.match&&!this.match.over}
  send(ws,data){if(ws.readyState===1&&!(ws.bufferedAmount>96000))try{ws.send(data)}catch{}}
  resetReady(){for(const p of this.people.values())p.ready=false}
+ roster(){
+  return this.people.values().next().value?.allowed?roomRoster(this.people.values(),this.ness):undefined
+ }
  broadcast(){
+  const roster=this.roster();
+  if(roster&&!this.running)for(const p of this.people.values())if(!roster.includes(p.type)){p.type=0;this.resetReady()}
   const list=[...this.people.values()],members=list.map(({type,label,team,ready})=>({type,label,team,ready}));
   for(const [ws,p] of this.people){
    const seat=list.indexOf(p);
-   ws.serializeAttachment({partyMember:true,member:{...members[seat],allowed:p.allowed},rules:this.rules});
-   this.send(ws,JSON.stringify({type:'room',code:this.code,seat,members,rules:this.rules,running:!!this.running}))
+   ws.serializeAttachment({partyMember:true,member:{...members[seat],allowed:p.allowed,crowns:p.crowns},rules:this.rules});
+   this.send(ws,JSON.stringify({type:'room',roster,code:this.code,seat,members,rules:this.rules,running:!!this.running}))
   }
  }
  connect(req){
   if(this.running||this.people.size>=4)return new Response('Full or playing',{status:409});
   const [client,server]=Object.values(new WebSocketPair());this.ctx.acceptWebSocket(server);
   const u=new URL(req.url),id=Number(u.searchParams.get('fighter'));
-  this.resetReady();this.people.set(server,{allowed:u.searchParams.has('allowed')?JSON.parse(u.searchParams.get('allowed')):null,label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
+  this.resetReady();this.people.set(server,{crowns:storyMask(Number(u.searchParams.get('crowns'))),allowed:u.searchParams.has('allowed')?JSON.parse(u.searchParams.get('allowed')):null,label:(u.searchParams.get('name')||'旅人').replace(/[\u0000-\u001f]/g,'').slice(0,14),type:Number.isInteger(id)&&FIGHTERS[id]?id:0,team:this.people.size%2});
   this.broadcast();return new Response(null,{status:101,webSocket:client})
  }
  message(ws,raw){
@@ -59,7 +64,7 @@ class PartyRoom{
    }
    return
   }
-  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||!(this.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===data.id)||p.allowed.includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
+  if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||this.roster().includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
   if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
@@ -73,9 +78,10 @@ class PartyRoom{
    if(![...this.people.values()].every(v=>v.ready)){this.broadcast();return}
    this.resetReady();this.broadcast();
    const seats=[...this.people.values()].map(({label,type,team},i)=>({label,type,team}));
+   const pool=this.roster()||FIGHTERS.map((_,i)=>i);
    while(seats.length<this.rules.size){
     const team=Number(seats.filter(p=>p.team===0).length>seats.length/2);
-    seats.push({type:Math.floor(Math.random()*(this.ness?6:FIGHTERS.filter(f=>!f.regalia).length)),team,bot:true,label:'CPU'})
+    seats.push({type:pool[Math.floor(Math.random()*pool.length)],team,bot:true,label:'CPU'})
    }
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return

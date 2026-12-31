@@ -1,6 +1,6 @@
 import {accountStub} from './profile.mjs';
 import {startFeats,bossAwards} from './feats.mjs';
-import {recruits} from './ness.mjs';
+import {roomRoster,storyMask} from './room-roster.mjs';
 import {PartyRoom} from './party-room.mjs';
 import {createExpeditionKernel} from './expedition.mjs';
 import * as Core from './engine.mjs';
@@ -11,7 +11,11 @@ export class RaidRoom{
  constructor(ctx,env){this.env=env;this.ctx=ctx;this.members=new Map();this.held=new Map();this.meta=null;this.host=null;this.state=null;this.timer=null;this.ticks=0;this.raidScale=0;ctx.blockConcurrencyWhile(async()=>{this.meta=await ctx.storage.get('meta')||null;if(this.meta?.party){this.party=new PartyRoom(ctx,this.meta.code,this.meta.ness);return}for(const ws of ctx.getWebSockets()){const a=ws.deserializeAttachment();if(a?.id)this.members.set(ws,{...a,token:a.token||newToken(),ws,input:K.blank(),last:0,tokens:90,rate:Date.now()})}this.host=[...this.members.values()].find(p=>p.host)?.id||this.members.values().next().value?.id||null;const saved=await ctx.storage.get('pausedRaid');if(saved?.state?.pairs&&saved.until>Date.now()&&!this.members.size){this.state=saved.state;this.raidScale=saved.raidScale;this.held=new Map(saved.held);this.prune()}})}
  running(){return this.state?.status==='running'}
  send(p,m){try{if(p.ws.readyState===1&&(p.ws.bufferedAmount||0)<160000)p.ws.send(JSON.stringify(m))}catch{}}
- announce(){const room={code:this.meta.code,host:this.host,hard:!!this.meta.hard,bossHp:this.running()?this.state.boss.maxHp:K.raidHealth(this.members.size,this.meta.hard),running:this.running(),reserved:this.held.size,members:[...this.members.values()].map(({id,label,fighter,ready})=>({id,label,fighter,ready:!!ready}))};for(const p of this.members.values()){p.ws.serializeAttachment({account:p.account,allowed:p.allowed,id:p.id,label:p.label,fighter:p.fighter,outfit:p.outfit,ready:!!p.ready,token:p.token,host:p.id===this.host});this.send(p,{type:'room',room})}}
+ roster(){return this.meta.goro||this.meta.ness?roomRoster(this.members.values(),this.meta.ness):undefined}
+ announce(){
+  const roster=this.roster();
+  if(roster&&!this.running())for(const p of this.members.values())if(!roster.includes(p.fighter)){p.fighter=0;p.ready=false}
+  const room={roster,code:this.meta.code,host:this.host,hard:!!this.meta.hard,bossHp:this.running()?this.state.boss.maxHp:K.raidHealth(this.members.size,this.meta.hard),running:this.running(),reserved:this.held.size,members:[...this.members.values()].map(({id,label,fighter,ready})=>({id,label,fighter,ready:!!ready}))};for(const p of this.members.values()){p.ws.serializeAttachment({account:p.account,allowed:p.allowed,crowns:p.crowns,id:p.id,label:p.label,fighter:p.fighter,outfit:p.outfit,ready:!!p.ready,token:p.token,host:p.id===this.host});this.send(p,{type:'room',room})}}
  snapshot(target=null){if(!this.state)return;for(const p of target?[target]:this.members.values())this.send(p,{type:'snapshot',state:K.snapshot(this.state)})}
  prune(now=Date.now()){let changed=false;for(const [token,v] of this.held){if(v.until>now)continue;this.held.delete(token);if(this.state)delete this.state.pairs[v.id];if(this.state)this.state.players=this.state.players.filter(p=>p.id!==v.id);changed=true}if(!this.members.size&&!this.held.size){this.state=null;this.stop()}return changed}
  resumePlayer(p){const a=this.state?.players.find(v=>v.id===p.id);if(!a)return;delete a.disconnected;a.down=a.lives<=0;a.inv=Math.max(a.inv,45);a.prev=K.blank()}
@@ -30,10 +34,10 @@ export class RaidRoom{
  let p;if(active){this.members.delete(active.ws);try{active.ws.close(1000,'Reconnected')}catch{}p={...active,ws:server,input:K.blank(),last:0,tokens:90,rate:Date.now()}}
  else if(held){this.held.delete(token);p={...held,ws:server,input:K.blank(),last:0,tokens:90,rate:Date.now()};this.resumePlayer(p)}
  else{const id=crypto.randomUUID();p={ws:server,id,account,token:newToken(),allowed,label:'PLAYER '+id.slice(0,4).toUpperCase(),fighter:f,outfit:/^[0-7]$/.test(u.searchParams.get('outfit'))?Number(u.searchParams.get('outfit')):0,input:K.blank(),last:0,tokens:90,rate:Date.now()};if(this.running())this.addPlayer(p)}
- this.members.set(server,p);this.host??=p.id;await this.ctx.storage.put('pausedRaid',null);this.send(p,{type:'welcome',id:p.id,resume:p.token,fighter:p.fighter,rejoined:!!(held||active)});this.announce();if(this.running()){this.snapshot(p);this.startTimer()}return new Response(null,{status:101,webSocket:client})}
+ p.crowns=storyMask(Number(u.searchParams.get('crowns')));p.allowed=allowed;this.members.set(server,p);this.host??=p.id;await this.ctx.storage.put('pausedRaid',null);this.send(p,{type:'welcome',id:p.id,resume:p.token,fighter:p.fighter,rejoined:!!(held||active)});this.announce();if(this.running()){this.snapshot(p);this.startTimer()}return new Response(null,{status:101,webSocket:client})}
  async webSocketMessage(ws,raw){if(this.party)return this.party.message(ws,raw);const p=this.members.get(ws);if(!p||typeof raw!=='string'||raw.length>2048)return;const now=Date.now();p.tokens=Math.min(90,p.tokens+(now-p.rate)*.09);p.rate=now;if(p.tokens<1)return;p.tokens--;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
  const running=this.running();if(m.type==='input'&&running){p.input=K.cleanInput(m.input);p.last=now;return}
- if(m.type==='fighter'&&!running&&K.validFighter(m.fighter)&&(!p.allowed||!(this.meta.ness?recruits:Core.HIDDEN_FIGHTERS).some(h=>h.id===m.fighter)||p.allowed.includes(m.fighter))){if(p.fighter!==m.fighter)p.ready=false;p.fighter=m.fighter;this.announce();return}
+ if(m.type==='fighter'&&!running&&K.validFighter(m.fighter)&&(!p.allowed||this.roster().includes(m.fighter))){if(p.fighter!==m.fighter)p.ready=false;p.fighter=m.fighter;this.announce();return}
  if(m.type==='rules'&&!running&&p.id===this.host){
   if(!!this.meta.hard!==(m.hard===true))for(const member of this.members.values())member.ready=false;
   this.meta.hard=m.hard===true;await this.ctx.storage.put('meta',this.meta);this.announce();return}
@@ -64,7 +68,7 @@ export class RaidRoom{
   }
  }
  stop(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
- async webSocketClose(ws){if(this.party)return this.party.close(ws);const p=this.members.get(ws);if(!p)return;this.members.delete(ws);if(!this.running())for(const v of this.members.values())v.ready=false;if(this.running()){const a=this.state.players.find(v=>v.id===p.id);if(a){a.disconnected=true;a.down=true;this.held.set(p.token,{account:p.account,allowed:p.allowed,id:p.id,token:p.token,label:p.label,fighter:p.fighter,until:Date.now()+GRACE})}}
+ async webSocketClose(ws){if(this.party)return this.party.close(ws);const p=this.members.get(ws);if(!p)return;this.members.delete(ws);if(!this.running())for(const v of this.members.values())v.ready=false;if(this.running()){const a=this.state.players.find(v=>v.id===p.id);if(a){a.disconnected=true;a.down=true;this.held.set(p.token,{account:p.account,allowed:p.allowed,crowns:p.crowns,id:p.id,token:p.token,label:p.label,fighter:p.fighter,until:Date.now()+GRACE})}}
  if(p.id===this.host)this.host=this.members.values().next().value?.id||null;if(!this.members.size){this.stop();this.meta.emptySince=Date.now();await this.ctx.storage.put('meta',this.meta);if(!this.members.size&&this.running())await this.ctx.storage.put('pausedRaid',{state:this.state,raidScale:this.raidScale,held:[...this.held],until:Date.now()+GRACE});else if(!this.members.size&&!this.running())this.state=null}this.announce()}
  webSocketError(ws){return this.webSocketClose(ws)}
 }
