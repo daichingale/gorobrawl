@@ -1375,7 +1375,14 @@ function hurtbox(p){let h=(p.f.style==='heavy'?59:p.f.style==='swift'?53:56)*(p.
  const pose=attackPose(p);
  if(pose)h=Math.max(2*r,h*(1-pose.duck));
  return {x:p.x+(pose?pose.shift*p.attack.face*(p.f.size||1):0),top:p.y-h+r,bottom:p.y-r,r}}
-function touches(h,p){let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(Math.max(0,Math.abs(h.x-b.x)-(b.half||0)),h.y-py)<=h.r+b.r}
+function touches(h,p){
+ if(p.royalBody){
+  const x=Math.abs(h.x-p.x),y=p.y-h.y;
+  const body=(half,low,high,r)=>Math.hypot(Math.max(0,x-half),y-clamp(y,low,high))<=h.r+r;
+  if(p.royalBody==='beast'&&body(56,24,62,24))return true;
+  if(p.royalBody==='knight'&&body(9,22,108,22))return true;
+  if(p.royalBody==='abyss'&&(body(42,38,150,38)||body(12,154,222,41)))return true
+ }let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(Math.max(0,Math.abs(h.x-b.x)-(b.half||0)),h.y-py)<=h.r+b.r}
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
  if(['martial','flameform'].includes(p.f.role)){
