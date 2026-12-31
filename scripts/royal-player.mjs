@@ -29,6 +29,7 @@ export function royalPlayerArt(root){
    }
    if(a.counter)return pick(1,[0,1],[2,3,3],[2,1,0]);
    if(id===1){
+    if(a.jab&&a.jab<a.jabCount)return pick(a.jab%2?3:1,[1,2],[3,4,5],[6,7,1]);
     if(a.dir==='up'||a.jabStyle==='昇')return pick(3,[1,2,6],[6,7,8],[8,7,6,1,0]);
     if(a.kind==='heavy'||a.projectile||a.dir==='down'||a.jabStyle==='斬')
      return pick(1,[0,1,2,3,4,5],[5,6,7,8],[8,2,1,0]);
@@ -111,7 +112,7 @@ export function royalPlayerArt(root){
    return false
   }
   const [row,frame]=frameOf(p,id,t,pose);
-  const outfit=p.outfit??canvas?.outfit??0,col=wardrobe.dye(outfit,f.color);
+  const outfit=p.outfit??canvas?.outfit??0,col=p.blade?ROYAL_BLADES[p.blade][1]:wardrobe.dye(outfit,f.color);
   const scale=z*(f.size||1),factor=[0,.83,.9,.8][id]*(id===2&&row===2?1.12:1);
   const idle=!quiet.matches&&pose&&!p.stun&&!p.attack&&p.ground&&Math.abs(p.vx)<.45;
   c.save();c.translate(x,y);
@@ -135,7 +136,7 @@ export function drawRoyalBolt(c,b){
  c.shadowBlur=8;c.shadowColor=b.a.moonRing?'#ffbc60':'#ff5421';
  if(b.a.moonRing){
   c.rotate(b.life*.27);
-  c.strokeStyle='#ffdd83';c.lineWidth=2;c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.stroke();
+  c.strokeStyle=ROYAL_BLADES[b.a.blade||0][1];c.lineWidth=2;c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.stroke();
   for(let j=0;j<3;j++){
    c.rotate(Math.PI*2/3);
    c.fillStyle='#fff9d7';c.beginPath();c.moveTo(3,-7);c.quadraticCurveTo(20,-10,14,10);

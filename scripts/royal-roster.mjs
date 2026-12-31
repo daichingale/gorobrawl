@@ -1,3 +1,4 @@
+import {royalEffects} from './royal-effects.mjs';
 import {royalPlayerArt,drawRoyalBolt} from './royal-player.mjs';
 // Permanent network slots are independent of the order in which the local
 // player earned them. Never register these portraits as regular challengers.
@@ -77,8 +78,10 @@ export function royalClient(html){
  if(b.a.wingReturn){c.save();`);
  patch("if(z.style==='cart'){mountFX", "if(z.a?.moonRing||z.a?.royalFan){drawRoyalBolt(c,z);continue}if(z.style==='cart'){mountFX");
  const media=html.includes("tokuoma.brawl.arena.story.")?"https://gorobrawl.trombonedaidai.workers.dev/eldias/":"/eldias/";
+ patch(" c.restore();\n if(m.course?.targets){"," royalEffects(m,c,camera,cameraY);\n c.restore();\n if(m.course?.targets){");
+ patch("function arenaMeter(p){","function arenaMeter(p){if(p.royalCharge)return ['王命 '+(p.royalCharge/60).toFixed(1),p.royalCharge/1.8];if(p.f.regalia===1)return [ROYAL_BLADES[p.blade||0][0],100];");
  const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
  patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
- patch(avatar,drawRoyalBolt.toString()+"\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+");\n"+avatar+"if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
+ patch(avatar,royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+");\n"+avatar+"if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
  return h
 }

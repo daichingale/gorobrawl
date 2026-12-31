@@ -27,7 +27,7 @@ for(let id=0;id<FIGHTERS.length;id++){
  assert.notEqual(moves[0][2],moves.at(-1)[2]);
  if(id===12||id===14)assert.equal(moves.map(m=>m[1]).join(''),id===12?'突突昇':'拳拳蹴');
 }
-assert.deepEqual(counts,{2:12,3:16,4:5,5:6});assert.equal(auto.length,14);
+assert.deepEqual(counts,{2:11,3:15,4:5,5:7,6:1});assert.equal(auto.length,16);
 for(const id of [4,13,14,19,27,28]){
  init(id,30);run(1,low);
  for(let t=0;t<45&&p.attack;t++){

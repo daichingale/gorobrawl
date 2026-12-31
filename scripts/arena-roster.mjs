@@ -1,3 +1,4 @@
+import {installRoyalCombat} from './royal-combat.mjs';
 import {installLinks} from './air-links.mjs';
 import {installDefense} from './arena-defense.mjs';
 import {installLifts} from './arena-lifts.mjs';
@@ -28,15 +29,15 @@ const list=[
  ['歯車','automaton','からくり人形・機構制圧','自ら巻いたゼンマイで戦う。通常必殺の歯車は帰還し、横必殺は高速回転。下必殺で3回巻くと全開。横必殺後に下必殺で巻き戻せる。','#c7b088','#726049',7,{size:1.02,speed:4.75,acc:.63,air:4.65,weight:1.13,gravity:.48,airJumps:2},[1,1.04,1,.98],[shot('帰還歯車',11,32,8,8.4,6.1,{boltStyle:'return',boltRadius:12,boltLife:85}),b('機関回転',10,16,41,39,3.6,3.2,{repeatEvery:6,spinDash:true,spinSpeed:8.2,specialStyle:'spin',growth:.032}),up('ばね跳躍',36,8,7,1.07,3.5,{recoverMode:'rocket'}),b('ゼンマイ巻き',13,34,65,0,0,0,{action:'limit'})]],
  ['翠助','goblin','ゴブリン・時限爆弾','廃材の棍棒と跳ねる手製爆弾。横必殺で棍棒を振り、下必殺の受け流しで反撃。標準的な性能で扱いやすい。','#9ac78b','#49664c',4,{size:.88,speed:5.5,acc:.75,air:5.1,weight:.92,reach:1.04,airJumps:2},[0,.91,1.03,.95],[shot('廃材爆弾',10,31,6,9,6.3,{boltStyle:'bomb',boltVy:-5,boltGravity:.22,boltLife:75}),b('勇気の棍棒',10,7,32,43,10,7.5,{reachOffset:12,specialStyle:'blade'}),up('荷袋跳ね',34,7.2,6.2,1.0,4.7),counter('仲間を庇う構え',6,13,39)]],
  ['燐','demon','レッサーデーモン・魔火','小さな翼と火炎弾。横必殺は地を這う火、上必殺は翼による上昇。下必殺は空から炎をまとい急降下する。軽めの攻撃型。','#df9791','#743d4e',13,{size:.92,speed:5.8,acc:.82,air:6.15,weight:.85,reach:1.05,airJumps:4,airJump:6.7},[0,1.05,1,1.02],[shot('燐火',11,30,8,8,5.8,{boltStyle:'ember',boltVy:-2,boltGravity:.10,boltLife:82}),shot('地獄の小火',13,36,7.3,10,7.2,{boltStyle:'fieldSeed',boltVy:2.3,boltGravity:.15,boltLife:60}),up('黒翼昇火',36,9,7.4,.87,5.2,{recoverMode:'flare'}),b('火の抱擁',11,15,41,43,12,8.5,{dropSlam:true,angle:1.22,specialStyle:'fist'})]],
- ['エルディアス','crown','永夜王・人型','金の剣で間合いを支配する。通常必殺は手元に戻る月輪。横必殺は踏み込む刺突、上必殺は切り上げ。下必殺で相手の攻撃を受け流して反撃する。','#ffdb88','#744226',0,{regalia:1,style:'balanced',size:1,speed:5.65,acc:.81,air:5.3,weight:1,reach:1.1,airJumps:2,recover:14.4,power:1},[1,1.03,1.07,1.01],[
+ ['エルディアス','crown','永夜王・人型','弱長押しで五連斬。命中中は必殺か強打で追撃できる。下必殺は短押しで反撃、長押しで属性剣を選択。方向を入れて離すと装備、ガードで取消。近接ジャストガードで敵を時封。王命中かゲージ最大で強打が「天断・日蝕剣」に変わる。','#ffdb88','#744226',0,{regalia:1,style:'balanced',size:1,speed:5.65,acc:.81,air:5.3,weight:1,reach:1.1,airJumps:2,recover:14.4,power:1},[1,1.03,1.07,1.01],[
   shot('月輪返し',12,33,9,7,5.2,{boltStyle:'return',wingReturn:true,moonRing:true,boltLife:72,boltRadius:13}),
   b('王の一閃',10,6,34,29,11,7.4,{reachOffset:30,dash:8.6,tip:true,specialStyle:'blade'}),
   up('天翔剣',38,9,7.1,1.02,4.9,{safe:3,specialStyle:'blade'}),counter('鏡の誓約',5,12,40)]],
- ['エルディアス・獣','trilion','ビーストモード','三つの首から炎を扇状に放つ。横必殺の三連牙は前進しながら引き込み、上必殺の流星跳びで斜めに復帰できる。下必殺の咆哮は背後にも届く。','#ff984e','#783720',0,{regalia:2,style:'swift',size:.97,speed:6.85,acc:1.02,air:6.05,weight:.91,reach:.97,airJumps:3,airJump:7.2,recover:13.8,gravity:.54,power:.95},[0,.95,1,.96],[
+ ['エルディアス・獣','trilion','ビーストモード','弱長押しで六連爪。途中から三連牙や六段の流星跳びへ。三方向の炎と背後まで届く咆哮で相手を追い込む。近接ジャストガードで相手を時封。王命中かゲージ最大で強打が「三獣・紅蓮裂」に変わる。','#ff984e','#783720',0,{regalia:2,style:'swift',size:.97,speed:6.85,acc:1.02,air:6.05,weight:.91,reach:.97,airJumps:3,airJump:7.2,recover:13.8,gravity:.54,power:.95},[0,.95,1,.96],[
   shot('三首の炎',15,40,7.8,4.4,4.6,{boltStyle:'ember',boltGravity:.025,boltLife:37,boltRadius:8,royalFan:true}),
   b('三連牙',7,15,37,36,3.4,4.9,{spinDash:true,spinSpeed:8.2,repeatEvery:5,chainLink:true,growth:.063,specialStyle:'spin'}),
   up('流星跳び',33,8,6.2,.96,6.4),b('獅子の咆哮',15,6,43,59,11.5,8.7,{radial:true,action:'roar',angle:-.63})]],
- ['エルディアス・異形','nightfall','アビスモード','重い体と長い腕を持つ。通常必殺は足元から順に荊を三本突き上げる。横必殺は溜められる掌打。上必殺で浮上し、下必殺で着地の衝撃波を起こす。','#c397ff','#482563',2,{regalia:3,style:'heavy',size:1.12,speed:4.15,acc:.57,air:4.2,weight:1.24,reach:1.14,airJumps:1,gravity:.55,fall:17,recover:14.7,power:1.07},[0,.97,1.01,.98],[
+ ['エルディアス・異形','nightfall','アビスモード','弱長押しで四連撃。上必殺は敵を四段で空へ運ぶ。横必殺は溜めると攻撃を耐え、下必殺は着地で周囲を吹き飛ばす。近接ジャストガードで相手を時封。王命中かゲージ最大で全周強打「崩星・虚無天」が発動。','#c397ff','#482563',2,{regalia:3,style:'heavy',size:1.12,speed:4.15,acc:.57,air:4.2,weight:1.24,reach:1.14,airJumps:1,gravity:.55,fall:17,recover:14.7,power:1.07},[0,.97,1.01,.98],[
   b('荊の王座',15,21,55,29,10,7.2,{mound:true,angle:-1.25}),
   b('深淵の掌',13,7,45,43,12.5,8.6,{holdMax:43,reachOffset:15,specialStyle:'fist'}),
   up('蝕の衛星',40,8,6.6,.95,4.1,{recoverMode:'float',active:15,end:40}),
@@ -56,7 +57,7 @@ export function expandedArenaEngine(source){
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
  h=arenaAir(partyEngine(resources(specials(h))));
- for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks])install((from,to)=>{
+ for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat])install((from,to)=>{
   if(!h.includes(from))throw Error('Missing ground combat hook '+from);
   h=h.replace(from,()=>to)
  },h.includes('function avatar('));

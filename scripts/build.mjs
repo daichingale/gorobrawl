@@ -1,3 +1,4 @@
+import {fighterLayout} from './fighter-layout.mjs';
 import {royalClient} from './royal-roster.mjs';
 import {combatAudio} from './combat-audio.mjs';
 import {menuAudio} from "./menu-audio.mjs";
@@ -102,7 +103,7 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 for(const file of editions){
  const ness=file.includes('/ness/');
- const page=royalClient(menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness))));
+ const page=fighterLayout(royalClient(menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)))));
  fs.writeFileSync(file,combatAudio(page,ness));
 }
 const digest=createHash('sha256');
