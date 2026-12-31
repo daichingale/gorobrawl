@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newMatch,applyHit,step,blank,FIGHTERS} from '../src/engine.mjs';
+import {newMatch,applyHit,step,blank,FIGHTERS,STAGES} from '../src/engine.mjs';
 import {startFeats,earnedFeats,featCatalog} from '../src/feats.mjs';
 import {accountAction} from '../src/profile.mjs';
 const catalog=featCatalog(FIGHTERS);
@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,443);
+assert.equal(initial.achievements.length,399+4*STAGES.length);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});

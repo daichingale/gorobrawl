@@ -1,26 +1,27 @@
 // Both atlases have four full-bleed quadrants. Inset sampling prevents colour bleed.
 function realm(c,id,t){
  if(typeof Image==='undefined'||id<0)return false;
- const bank=id>>2;
+ const bank=id>=9?3:id>>2;
  if(!realm.images)realm.images=[];
  if(!realm.images[bank]){
-  const image=new Image();image.decoding='async';image.src='/arena/realm-'+bank+'.webp';realm.images[bank]=image
+  const image=new Image();image.decoding='async';image.src=bank===2?'/skies/sakura.webp':bank===3?'/skies/cities.webp':'/arena/realm-'+bank+'.webp';realm.images[bank]=image
  }
  const img=realm.images[bank];if(!img.naturalWidth)return false;
  // Only the currently displayed realm is retained. The sky tint and atlas
  // crop never change during a match, unlike the rain and embers.
  let cache=realm.cache;
  if(!cache||cache.id!==id){
-  const w=img.naturalWidth/2,h=img.naturalHeight/2;
+  const w=img.naturalWidth/(bank>=2?1:2),h=img.naturalHeight/(bank===2?1:2);
+  const col=bank>=2?0:id%2,row=bank===3?id-9:(id>>1)%2;
   const sky=cache?.sky||document.createElement('canvas');
   sky.width=960;sky.height=540;
   const bg=sky.getContext('2d');
   if(!bg||bg===c)return false;
-  bg.drawImage(img,(id%2)*w+3,((id>>1)%2)*h+3,w-6,h-6,0,0,960,540);
+  bg.drawImage(img,col*w+3,row*h+3,w-6,h-6,0,0,960,540);
   const tone=bg.createLinearGradient(0,0,0,540);
   tone.addColorStop(0,'#070c2433');tone.addColorStop(.26,'#070c2419');tone.addColorStop(.67,'#070d24a6');tone.addColorStop(1,'#060918c7');
   bg.fillStyle=tone;bg.fillRect(0,0,960,540);
-  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173'][id];
+  const tint=['#9fcdfd','#ff8640','#86ffdf','#ffc779','#c0faff','#c896ff','#ffe0a2','#ff6173','#ffb2d0','#ff995c','#64eeff'][id];
   const mist=cache?.mist||document.createElement('canvas');
   mist.width=580;mist.height=128;
   const fog=mist.getContext('2d');if(!fog)return false;
@@ -38,6 +39,16 @@ function realm(c,id,t){
  c.drawImage(sky,-6+5*Math.sin(phase),-4+2*Math.cos(phase*.67),972,548);
  const mod=(x,n)=>(x%n+n)%n;
  const sin=Math.sin;
+ if(id>=9){
+  // Distant warning lights and the hologram, without a moving foreground.
+  c.globalCompositeOperation='lighter';
+  const x=id===9?101:800,y=id===9?31:85;
+  const glow=c.createRadialGradient(x,y,0,x,y,id===9?12:172);
+  glow.addColorStop(0,id===9?'#ff774c':'#ff428737');glow.addColorStop(1,'#ff446600');
+  c.globalAlpha=.55+.35*sin(phase*5);
+  c.fillStyle=glow;c.fillRect(0,0,960,540);
+  c.restore();return true
+ }
  c.globalCompositeOperation='lighter';
  // Soft moving light across the sky, using the existing cached fog texture.
  c.save();
@@ -53,6 +64,14 @@ function realm(c,id,t){
    const x=370+j*10,y=80+33*sin(j*.09+t*.013)+21*sin(j*.17-t*.012);
    c.save();c.translate(x,y);c.fillStyle=g;c.fillRect(0,-112,10,112);c.restore()
   }
+ }
+ if(id===8){
+  for(let j=0;j<28;j++){
+   const a=t*.022+j,px=mod(j*163,940)+10+12*sin(a),py=mod(j*j*17+t*(.38+j%4*.08),560)-10;
+   c.fillStyle='#ffa6cd';c.globalAlpha=.25+.25*sin(a*.6);
+   c.save();c.translate(px,py);c.rotate(a);c.beginPath();c.ellipse(0,0,3,1.4,0,0,Math.PI*2);c.fill();c.restore()
+  }
+  c.restore();return true
  }
  const wet=id===0||id===7;
  for(let i=0;i<(wet?94:54);i++){
@@ -92,5 +111,5 @@ function ornament(c,p,s){
 export function addRealms(h){
  const start='function backdrop(c,s,frame,cover=false){',end="line(c,x,y,x+w,y,s.trim,p.main?4:2.7);";
  if(!h.includes(start)||!h.includes(end))throw Error('landscape hook');
- return h.replace(start,()=>realm+'\n'+ornament+'\n'+start+'if(realm(c,STAGES.findIndex(v=>v.theme===s.theme),frame))return;').replace(end,end+'ornament(c,p,s);')
+ return h.replace(start,()=>realm+'\n'+ornament+'\n'+start+'if(realm(c,s.realmId??STAGES.findIndex(v=>v.theme===s.theme),frame))return;').replace(end,end+'ornament(c,p,s);')
 }

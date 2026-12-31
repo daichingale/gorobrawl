@@ -1,18 +1,40 @@
 // Independent local preferences for the menu and each stage (including variants
 // which share an audio bank). No selection is sent to the room or saved as a song.
-function makeMusicOdds(){
+function makeMusicOdds(base){
  const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
- const menu=['versus','flamenco','taiko','nocturne'];
+ const menu=['versus','vanguard','ignition','overdrive','starfall'];
+ const urban=['skyline','gridlock','prism'];
+ const url=name=>base+name+'.mp3';
+ // One ordered list drives both the preview sliders and the actual in-match draw.
+ function pool(scene){
+  if(scene==='menu')return menu;
+  const stage=STAGES[scene]||STAGES[0],score=stage.score;
+  if(urban.includes(score))return [score,...urban.filter(k=>k!==score)];
+  const bank=STAGE_MUSIC_BANK[stage.base??scene]||STAGE_MUSIC_BANK[0];
+  return score?[...bank,score]:bank
+ }
+ function track(scene,bank,index){
+  const name=pool(scene)[index];
+  return {stage:bank,index,name,theme:STAGE_MUSIC_BANK[bank].includes(name)?null:url(name),fallback:false}
+ }
  let saved={};
  try{
   const data=JSON.parse(localStorage.getItem(key));
   if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
  }catch{}
  function weights(scene){
-  const count=scene==='menu'?menu.length:3,values=saved[scene];
-  if(Array.isArray(values)&&values.length===count&&values.some(Boolean)&&
-     values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))return values.slice();
-  return Array(count).fill(5)
+  const list=pool(scene),values=saved[scene];
+  if(Array.isArray(values)&&values.some(Boolean)&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=20)){
+   if(values.length===list.length)return values.slice();
+   // Retain existing stage mixes and an original-only menu. Never transfer a
+   // fixed arrangement to an unrelated song that now occupies its old slot.
+   if(scene==='menu'&&values.length===4){
+    if(values[0]&&!values.slice(1).some(Boolean))return [values[0],0,0,0,0];
+    if(values.slice(1).some(Boolean))return [values[0],5,5,5,5]
+   }
+   if(scene!=='menu'&&values.length===3&&list.length===4)return [...values,0]
+  }
+  return list.map((k,i)=>i===0&&urban.includes(k)?10:5)
  }
  function set(scene,values){
   saved[scene]=values.slice();
@@ -24,11 +46,11 @@ function makeMusicOdds(){
   for(let i=0;i<values.length;i++)if((target-=values[i])<0)return i;
   return 0
  }
- return {menu,weights,set,pick}
+ return {menu,weights,set,pick,pool,track,url}
 }
 
 // Run in the game's lexical scope so all editions use the same master mute.
-function installMenuAudio(base){
+function installMenuAudio(){
  if(typeof HTMLAudioElement==='undefined'||!document.body?.querySelectorAll)return;
  const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
@@ -58,7 +80,7 @@ function installMenuAudio(base){
   const allowed=track&&!away&&!document.hidden&&!muted&&musicEnabled&&level&&!test.open&&!$('listenTheme')?.dataset.active;
   if(!allowed||current!==track)music.pause();
   if(!allowed)return;
-  if(track!==current){current=track;music.src=base+track+'.mp3'}
+  if(track!==current){current=track;music.src=musicOdds.url(track)}
   music.volume=level*.55;
   if(music.paused)music.play().catch(()=>{}) // Retry on the next user gesture.
  }
@@ -111,8 +133,9 @@ export function menuAudio(html){
  const prior='const index=Math.min(2,Math.max(0,Math.floor((Number.isFinite(roll)?roll:0)*3)));';
  const hook='function selectBattleTrack(stage,roll=Math.random()){';
  if(!html.includes(prior)||!html.includes(hook))throw Error('Missing stage music hook');
- return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')();\n'+hook+'const sourceStage=stage;')
+ return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')('+JSON.stringify(base)+');\n'+hook+'const sourceStage=stage;')
  .replace(prior,"const index=musicOdds.pick(sourceStage,roll);")
+ .replace("battleTrack={stage,index,name:STAGE_MUSIC_BANK[stage][index],fallback:false};","battleTrack=musicOdds.track(sourceStage,stage,index);")
  .replace('!preview&&(muted||!musicEnabled)','muted||(!preview&&!musicEnabled)')
  .replace('</head>',`<style>
 body .outputMode{display:flex;align-items:center;justify-content:flex-end;gap:3px;grid-column:1/-1;margin:6px 0 10px;color:#eed9ad;font:12px system-ui}
@@ -121,5 +144,5 @@ body .outputMode{display:flex;align-items:center;justify-content:flex-end;gap:3p
 body :is(#menu,#arenaTitle,#onlineLobby,#soundTest) .outputMode button{display:block;width:auto;min-width:49px;min-height:34px;margin:0;padding:4px 8px;border:1px solid #bfa67869;border-radius:3px;background:#0b101ad9;color:#f6ebd6;font:600 12px system-ui;letter-spacing:.04em}
 body :is(#menu,#arenaTitle,#onlineLobby,#soundTest) .outputMode button[aria-pressed=true]{background:#e6cd99;color:#161720;border-color:#fff0c3}
 </style></head>`)
- .replace('</script></body>',()=>';('+installMenuAudio+')('+JSON.stringify(base)+');</script></body>')
+ .replace('</script></body>',()=>';('+installMenuAudio+')();</script></body>')
 }

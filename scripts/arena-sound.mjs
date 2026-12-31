@@ -46,7 +46,7 @@ function soundTest(){
  }
  const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
- STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
+ STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,mix:name,url:battleMusicSource({name,stage,index})})));
  tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',category:'story',icon:'✦',url:'./victory/clear.mp3'});
  tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',category:'story',icon:'⚔',url:'./victory/challenger.mp3'});
  tracks.push(
@@ -58,9 +58,24 @@ function soundTest(){
   {title:'黒き暁の行進',by:'旧タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
   {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',mix:'versus',url:'./victory/versus.mp3'},
   {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',url:'./victory/anthem.mp3'},
-  {title:'火花を散らせ · スパニッシュ',by:'フラメンコギターと手拍子',category:'menu',icon:'♬',mix:'flamenco',url:'./victory/flamenco.mp3'},
-  {title:'火花を散らせ · 和太鼓',by:'大太鼓と締太鼓',category:'menu',icon:'◉',mix:'taiko',url:'./victory/taiko.mp3'},
-  {title:'火花を散らせ · 夜想曲',by:'オルゴールと弦楽',category:'menu',icon:'☽',mix:'nocturne',url:'./victory/nocturne.mp3'}
+  // Keep the three moved arrangements at their original library indices.
+  ...[
+   ['flamenco','火花を散らせ · スパニッシュ','日蝕の闘技場','♬'],
+   ['taiko','火花を散らせ · 和太鼓','月影の桜','◉'],
+   ['nocturne','火花を散らせ · 夜想曲','星渡りの城塞','☽'],
+   ['vanguard','勝鬨のファンファーレ','オーケストラ','♜'],
+   ['ignition','限界を越えて','シンフォニックロック','⚔'],
+   ['overdrive','OVERDRIVE','エレクトロハウス','ϟ'],
+   ['starfall','STARFALL','ドラムンベース','✦'],
+   ['skyline','BAYLINE GROOVE','ファンキーハウス','◈'],
+   ['gridlock','GRIDLOCK','シンセウェーブ','⬡'],
+   ['prism','PRISM SHIFT','フューチャーベース','◇']
+  ].map(([mix,title,style,icon])=>{
+   const menu=musicOdds.menu.includes(mix);
+   const stages=STAGES.filter((s,i)=>musicOdds.pool(i).includes(mix)).map(s=>s.name);
+   const by=menu?'対戦・オンライン · '+style:stages.includes(style)?style:style+' · '+stages.join(' / ');
+   return {mix,title,by,category:menu?'menu':'stage',icon,url:musicOdds.url(mix)}
+  })
  );
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -245,8 +260,8 @@ function soundTest(){
   const opt=document.createElement('option');opt.value=value;opt.textContent=name;sceneSelect.appendChild(opt)
  }
  function renderWeights(){
-  const key=sceneSelect.value,menu=key==='menu',stage=STAGES[key]?.base??Number(key);
-  const choices=menu?musicOdds.menu.map(mix=>tracks.find(t=>t.mix===mix)):tracks.filter(t=>t.stage===stage);
+  const key=sceneSelect.value,menu=key==='menu';
+  const choices=musicOdds.pool(key).map(mix=>tracks.find(t=>t.mix===mix));
   const weights=musicOdds.weights(key),outputs=[];
   rows.replaceChildren();
   function refresh(save){
@@ -261,7 +276,7 @@ function soundTest(){
   choices.forEach((t,i)=>{
    const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');
    const slider=document.createElement('input'),out=document.createElement('output');
-   const title=menu?(t.title.split(' · ')[1]||'オリジナル'):t.title;
+   const title=t.mix==='versus'?'火花を散らせ（原曲）':t.title;
    name.textContent=title;name.htmlFor=slider.id='stWeight'+i;
    btn.dataset.track=tracks.indexOf(t);btn.setAttribute('aria-label',title+'の試聴・停止');
    btn.onclick=()=>{

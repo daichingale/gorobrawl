@@ -2,12 +2,16 @@
 const fields=[
  ['灰の断崖','絶壁・左右に壁キック',1,960,[[174,390,612,300],[240,275,165],[555,275,165],[403,188,154]]],
  ['鐘楼の門','上空の双塔・下を通過可能',5,960,[[124,413,712,278],[264,135,52,154],[644,135,52,154],[395,242,170],[130,308,108],[722,308,108]]],
- ['星渡りの城塞','広域・空中回廊と地下道',0,1440,[[170,661,1100,310],[76,542,300],[1064,542,300],[410,503,620],[270,379,255],[915,379,255],[586,360,268],[132,249,200],[1108,249,200],[461,221,188],[791,221,188],[290,393,46,108],[1104,393,46,108]]],
+ ['星渡りの城塞','広域・空中回廊と地下道',0,1440,[[170,661,1100,310],[76,542,300],[1064,542,300],[410,503,620],[270,379,255],[915,379,255],[586,360,268],[132,249,200],[1108,249,200],[461,221,188],[791,221,188],[290,393,46,108],[1104,393,46,108]],{score:'nocturne'}],
  ['霜の大峡谷','広域・段丘と両岸の足場',4,1536,[[322,698,892,320],[91,585,244],[1201,585,244],[386,565,207],[943,565,207],[640,480,256],[174,425,238],[1124,425,238],[481,332,210],[845,332,210],[218,284,65,125],[1253,284,65,125],[692,197,152]]],
- ['紫紺の大聖堂','広域・三層の長廊と尖塔',5,1632,[[135,768,1362,340],[210,623,375],[1047,623,375],[647,610,338],[106,462,222],[1304,462,222],[435,475,762],[310,320,62,126],[1260,320,62,126],[516,304,200],[916,304,200],[722,168,188],[54,311,145],[1433,311,145]]]
+ ['紫紺の大聖堂','広域・三層の長廊と尖塔',5,1632,[[135,768,1362,340],[210,623,375],[1047,623,375],[647,610,338],[106,462,222],[1304,462,222],[435,475,762],[310,320,62,126],[1260,320,62,126],[516,304,200],[916,304,200],[722,168,188],[54,311,145],[1433,311,145]]],
+ ['日蝕の闘技場','円形闘技場・左右の観覧席',1,960,[[155,398,650,270],[172,259,140],[648,259,140]],{realmId:6,score:'flamenco',trim:'#ffd686',ground:'#94543b'}],
+ ['月影の桜','桜の社・二段の舞台',2,960,[[206,399,548,270],[244,263,145],[571,263,145],[400,162,160]],{realmId:8,score:'taiko',trim:'#ffc4db',ground:'#863d51'}],
+ ['湾岸スカイライン','高層ビル・屋上のヘリポート',0,960,[[192,386,576,250],[359,248,242]],{realmId:9,score:'skyline',trim:'#ffd19d',ground:'#415676'}],
+ ['ネオン環状線','電脳都市・空中の高速軌道',5,960,[[157,403,646,240],[81,270,188],[691,270,188],[368,184,224]],{realmId:10,score:'gridlock',trim:'#6cffff',ground:'#55318a'}]
 ];
-function landscape(name,layout,base,width,tiles){
- return {...STAGES[base],name,layout,width,height:width*9/16,base,
+function landscape(name,layout,base,width,tiles,details){
+ return {...STAGES[base],...details,name,layout,width,height:width*9/16,base,
   platforms:tiles.map(([x,y,w,h],i)=>({x,y,w,h:h||12,solid:!!h,main:i===0}))}
 }
 function wallKickUser(f){
@@ -41,6 +45,41 @@ function solidContact(p,z,oldX,oldY){
 }
 function masonry(c,p,s){
  const {x,y,w,h}=p,g=c.createLinearGradient(x,y,x,y+h);
+ if(s.realmId===8){
+  g.addColorStop(0,'#6a243b');g.addColorStop(.45,'#241028');g.addColorStop(1,'#120e20');
+  c.fillStyle=g;c.fillRect(x,y,w,h);
+  for(let i=0;i<=6;i++){
+   const cx=x+10+i*(w-20)/6;
+   c.fillStyle='#340f24';c.fillRect(cx-10,y+10,20,h-10);
+   c.fillStyle='#963843';c.fillRect(cx-9,y+10,6,h-10);
+   for(const side of [-1,1])if(i+side>=0&&i+side<=6){
+    line(c,cx,y+75,cx+side*38,y+32,'#48131e',12);
+    line(c,cx,y+71,cx+side*38,y+28,'#ae5249',3)
+   }
+   c.fillStyle='#d99c6d';c.fillRect(cx-10,y+46,20,5)
+  }
+  for(const dy of [6,25,84]){
+   line(c,x,y+dy,x+w,y+dy,'#441328',13);
+   line(c,x,y+dy-3,x+w,y+dy-3,'#b84941',5)
+  }
+  line(c,x,y,x+w,y,s.trim,5);return
+ }
+ if(s.realmId>=9){
+  // Windows and rail lights stay inside the solid collision surface.
+  const neon=s.realmId===10;
+  g.addColorStop(0,s.ground);g.addColorStop(.16,'#171933');g.addColorStop(1,'#070a19');
+  c.fillStyle=g;c.fillRect(x,y,w,h);
+  for(let col=0;col<w-14;col+=18){
+   for(let row=0;row<h-48;row+=18){
+    const lit=(col*23+row*17+col*row)%67<23;
+    c.fillStyle=lit?(neon?'#30aacc66':'#ffd09966'):'#02061788';
+    c.fillRect(x+5+col,y+33+row,9,11)
+   }
+  }
+  line(c,x,y,x+w,y,s.trim,5);line(c,x,y+16,x+w,y+16,neon?'#ff479d':'#ffe6aa',3);
+  for(const edge of [x,x+w])line(c,edge,y,edge,y+h,s.trim,2);
+  return
+ }
  g.addColorStop(0,s.ground);g.addColorStop(.36,'#242839');g.addColorStop(1,'#090d17');
  c.fillStyle=g;c.fillRect(x,y,w,h);
  for(let i=0;i<w;i+=52){

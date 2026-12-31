@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 function match(stage,p1=0,stagePool){
  const m=newMatch({mode:'cpu',arena:true,stocks:3,p1,p2:4,stage,stagePool,seed:18,gimmicks:true});m.count=0;return m
 }
-assert.equal(STAGES.length,11);
-for(const id of [6,7,8,9,10]){
+assert.equal(STAGES.length,15);
+for(const id of [6,7,8,9,10,11,12,13,14]){
  const m=match(-1,0,[id]);
  assert.equal(m.s.stage,id);assert.equal(m.stage.width/m.stage.height,16/9);
  const [a,b]=m.players;
@@ -28,4 +28,4 @@ for(const id of [0,4,12,32]){
  for(let i=0;i<10;i++)step(m,[{...blank(),x:.6,y:.8},blank()]);
  assert.equal(p.x>x,id===0||id===12);assert.equal(p.crouch,4)
 }
-console.log('PASS stage pool, five landscapes, side and ceiling contact, wall jumps and crouch movement')
+console.log('PASS stage pool, nine landscapes, side and ceiling contact, wall jumps and crouch movement')
