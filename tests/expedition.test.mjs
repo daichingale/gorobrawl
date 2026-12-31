@@ -238,14 +238,14 @@ console.log('PASS miniature and giant launch speeds relative to normal');
    s.players[0].stats.parries=2;
    K.step(s);
    const save=s.royalSave;
-   assert.equal(save.form,form);
+   assert.equal(save.form,form);assert.equal(save.lives,3-form);
    s.pairs.solo.bossBook.dealt+=600;s.records.air=80;
    s.intro=0;s.remaining=1;K.step(s);
    assert.equal(s.status,'lost');assert.equal(K.score(s,3,1),null);
    for(let retry=0;retry<2;retry++){
     s=K.retryKing(player,king,hard,s.royalSave);
     assert.equal(s.form,form);assert.equal(s.players[0].damage,0);
-    assert.equal(s.players[0].lives,3-form);assert.equal(s.boss.hp,K.forms[form][2]*(hard?4.5:1));
+    assert.equal(s.players[0].lives,3);assert.equal(s.boss.hp,K.forms[form][2]*(hard?4.5:1));
     assert.equal(s.pairs.solo.bossBook.dealt,500*form);
     assert.equal(s.pairs.solo.bossBook.parries,form*2);assert.equal(s.records.air,0);
     assert.equal(s.frame,save.frame);assert.equal(s.royalSave,save)
@@ -257,7 +257,7 @@ console.log('PASS miniature and giant launch speeds relative to normal');
   assert(!result.bonus.some(([k])=>/再挑戦なし|ノーミス|無傷/.test(k)));
   assert(result.bonus.some(([k])=>k.includes('明鏡止水')))
  }
- console.log('PASS phase II and III retry, full HP, stock checkpoint and no repeated scoring');
+ console.log('PASS phase II and III retry, full HP, three fresh stocks and no repeated scoring');
 }
 {
  const s=K.battle(party[0],road[7],false);
@@ -361,7 +361,8 @@ console.log('PASS miniature and giant launch speeds relative to normal');
     const b=s.boss;
     assert(b.loom&&b.name===title+' / '+K.lastEnemy(fighter).forms[form][0]);
     if(form){
-     const retry=K.retryKing(me,node,mode,s.royalSave);
+     const retry=K.retryKing(me,node,mode,{...s.royalSave,lives:1});
+     assert.equal(retry.players[0].lives,3);assert.equal(retry.players[0].damage,0);
      assert.equal(retry.boss.name,b.name);assert.equal(retry.boss.hp,b.maxHp)
     }
     s.intro=0;s.freeze=0;b.cd=1;s.players[0].inv=4000;
