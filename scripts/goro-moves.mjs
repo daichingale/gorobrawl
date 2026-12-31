@@ -1,3 +1,4 @@
+import {practiceList} from './practice-moves.mjs';
 // Each line follows the move guide: jab string | ground | air | heavy | grab, pummel, forward/back/up/down throws.
 // Underscores are spaces inside English names.
 const book={
@@ -43,9 +44,10 @@ const book={
 };
 
 // Runs only when opening the fighter's data. Keep the simulation and network payload unchanged.
-function guideRows(i,book,notes=[]){
+function guideRows(i,book,notes=[],list){
+ let category;
  const rows=[],base=FIGHTERS[i],role=base.role;
- const heading=s=>rows.push('<tr class="moveGroup"><th colspan="6">'+s+'</th></tr>');
+ const heading=s=>{category=s;rows.push('<tr class="moveGroup"><th colspan="6">'+s+'</th></tr>')};
  const deg=x=>Math.round(x*180/Math.PI);
  function row(title,input,a={},tip=''){
   const explain=(text,route='')=>{notes[rows.length]={title,input,text,route}};
@@ -58,6 +60,7 @@ function guideRows(i,book,notes=[]){
    title=a.kind==='special'?name:title+'・'+name;
    input=(a.kind==='special'?'地上':'')+control+'・'+points.length+'段';
    explain(LIFT_TIPS[a.liftId],path);
+   list?.push({group:category,title,input,route:path,tip:LIFT_TIPS[a.liftId]+(a.dir==='up'?' 10〜54％では2回を目安に空中技で追撃。':''),start:frames,damage});
    rows.push('<tr><td><b class="artName">'+title+'</b><small>'+input+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>打ち上げ</td></tr>');
    return
   }
@@ -72,11 +75,21 @@ function guideRows(i,book,notes=[]){
    input=action;
    tip=({浮かせ:'相手を浮かせて追撃を狙う。',撃墜:'相手を大きく吹き飛ばしたいときに使う。',運び:'上空へ運びながら追撃する。'})[kind]||kind;
   }
+  if(!tip&&/^(空中)?(上下|通常|横|上|下)必殺$/.test(input)){
+   const detail=(arenaTips[role]||'').split('。').find(s=>s.trim().startsWith(input));
+   if(detail)tip=detail.trim()+'。';
+  }
+  if(a.linkFrames)tip='低〜中％で約'+a.linkAngle+'°上へ浮かせ、基本硬直は'+a.linkFrames+'F。着地直前に当て、振り向いてスティックを戻し、ジャンプ後に空後の出始めを硬直中に当てると撃墜力アップ。';
+  if(a.swings)tip=a.swings+'段攻撃。途中で相手を引き寄せ、最終段で浮かせる。'+tip;
+  if(a.area)tip='自分を中心に前後を巻き込む。'+tip;
+  if(a.edge)tip=(a.edge==='tip'?'金の弧の先端を当てると威力が32％増す。':'密着して根元で当てると威力が25％増す。')+tip;
+  if(a.kind==='attack'&&!a.air&&a.dir==='up')tip+='相手が10〜54％なら2回まで浮かせやすい。続けて当てると横に逃げるので空中技へ。';
   if(tip)explain(tip);
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
-  const damage=hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';
+  const damage=a.swings?a.totalDamage.toFixed(1)+'（計'+a.swings+'段）':hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';
   const angle=hit&&Number.isFinite(a.angle)?deg(a.angle)+(a.angleHigh!=null&&a.angleHigh!==a.angle?'→'+deg(a.angleHigh):''):'—';
+  list?.push({group:category,title,input,tip:tip||(/コマンド技/.test(category)?'右向きの入力。左向きでは左右を反転。':category.startsWith('弱 ')?category:''),start:a.start==null?'':a.start+'F',damage:hit?damage:'',flight:hit&&a.flight?FLIGHT[a.flight].name:''});
   const frames=n=>n==null?'—':n+'F';
   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+input+'</small></td><td>'+frames(a.start)+'</td><td>'+frames(a.end)+'</td><td>'+damage+'</td><td>'+angle+'</td><td>'+(hit&&a.flight?FLIGHT[a.flight].name:'—')+'</td></tr>');
  }
@@ -231,7 +244,7 @@ export function namedMoves(html,rename=new Map()){
  }));
  const start=html.indexOf('function renderMoveGuide(i){'),end=html.indexOf('const posture=crouchKind(FIGHTERS[i]);',start);
  if(start<0||end<0)throw Error('Missing Goro move guide');
- return (html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+filterGuide.toString()+'\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const notes=[],rows=guideRows(i,goroArts,notes);\n'+html.slice(end))
+ return practiceList((html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+filterGuide.toString()+'\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const notes=[],rows=guideRows(i,goroArts,notes);\n'+html.slice(end))
  .replace('<div id="moveTable">',`<div id="artViews" role="group" aria-label="技の表示"><button type="button" id="artDataTab" aria-controls="moveTable">技データ</button><button type="button" id="artTipsTab" aria-controls="artNotes">特徴・使い方</button></div><div id="artFilters"><input id="artSearch" type="search" placeholder="技名・操作・形態" aria-label="技を検索"><select id="artGroup" aria-label="技の種類"><option value="">すべて</option><option>弱</option><option>地上攻撃</option><option>空中攻撃</option><option>強打</option><option>必殺技</option><option>コマンド技</option><option>つかみ・投げ</option></select><button type="button" id="artClear">解除</button><output id="artCount"></output></div><div id="artNotes" hidden></div><div id="moveTable">`)
  .replace("rows.join('')+'</tbody></table>';","rows.join('')+'</tbody></table>';filterGuide(rows,notes);")
  .replace('<th>技</th><th>発生','<th>技名 ／ 操作</th><th>発生')
@@ -256,5 +269,5 @@ export function namedMoves(html,rename=new Map()){
  #moveTable .moveGroup th{text-align:left;color:#e6cd94;background:#242328;padding:7px;letter-spacing:.06em}
  #moveTable thead th,#moveTable td:not(:first-child){white-space:nowrap}
  @media(max-width:480px){#arenaFighterDialog #moveTable table{min-width:0}#moveTable td,#moveTable th{padding-inline:2px;font-size:10.5px}}
- </style></head>`);
+ </style></head>`));
 }
