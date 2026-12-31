@@ -141,7 +141,7 @@ export function tournament(h){
   if(result&&match.winner<0)$('overlayText').textContent='引き分け・再試合'
  }
  $('pause').textContent=result?'結果':'再開';`);
- for(const id of ['back','exit'])patch("$('"+id+"').onclick=()=>privateFight.active?", "$('"+id+"').onclick=()=>cupMode.active()?cupMode.result():privateFight.active?");
+ for(const id of ['back','exit'])patch("$('"+id+"').onclick=()=>", "$('"+id+"').onclick=()=>cupMode.active()?cupMode.result():");
  patch('</head>',`<style>
  #cupDialog{width:min(540px,94vw);max-height:90dvh;background:#10151e;color:#f4ecda;border:1px solid #a28a5f;overflow:auto;padding:16px}
  #cupDialog::backdrop{background:#030509e6}#cupDialog h2,#cupDialog h3{font-family:serif;color:#f3d69e;margin:8px 0}

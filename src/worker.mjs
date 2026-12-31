@@ -32,7 +32,8 @@ export default {async fetch(req,env){
  if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
  let v;try{const raw=await req.text();if(raw.length>4096)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
  if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
- if(!(action==='soloResult'&&!arena&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&!(action==='pass'&&!arena)&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
+ if(!(action==='soloResult'&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&action!=='pass'&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
+ if(arena&&action==='unlock')return json({error:'全ファイター使用可能です'},400);
  const rawId=await accountId(key),id=rawId&&(ness?'ness:'+rawId:arena?'arena:'+rawId:rawId);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,...(action==='soloResult'?{keys:v.keys,mode:v.mode,win:v.win}:{}),legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  if(action==='pass'&&response.ok)data.pass=rawId+'.'+data.pass;
@@ -45,13 +46,13 @@ export default {async fetch(req,env){
  const create=u.searchParams.get('create')==='1',code=create?roomCode():u.searchParams.get('code');
  if(!/^[A-F0-9]{12}$/.test(code||''))return new Response('Invalid room code',{status:400});
  let unlocked=[],raidAccount=null;
- if(goro&&u.searchParams.has('pass')){
+ if((goro||arena&&!party)&&u.searchParams.has('pass')){
   const pass=u.searchParams.get('pass');
   if(!/^[a-f0-9]{64}\.[a-f0-9-]{36}$/.test(pass))return new Response('Invalid pass',{status:403});
   const [id,token]=pass.split('.');
-  const check=await accountStub(env,ness?'ness:'+id:id).fetch('https://internal/account/redeem',{method:'POST',body:JSON.stringify({token})});
+  const check=await accountStub(env,ness?'ness:'+id:arena?'arena:'+id:id).fetch('https://internal/account/redeem',{method:'POST',body:JSON.stringify({token})});
   if(!check.ok)return new Response('Expired pass',{status:403});
-  unlocked=(await check.json()).unlocked;if(!ness&&!party)raidAccount=id;
+  unlocked=(await check.json()).unlocked;if(!ness&&!party)raidAccount=arena?'arena:'+id:id;
  }
  if(goro&&(ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===Number(u.searchParams.get('fighter'))&&!unlocked.includes(h.id)))return new Response('Locked',{status:403});
  const room=env.RAIDS.get(env.RAIDS.idFromName((ness?'ness:':goro?'goro:':'')+(party?'party:':'raid:')+code));
@@ -215,7 +216,7 @@ export class GameRoom{
    if(msg.multi)this.seats.push(null,null);
    else for(const v of this.seats.splice(2))if(v&&!v.bot)this.enqueue(v)
   }
-  if(this.meta.goro&&!this.meta.ness){
+  if(this.meta.arena&&!this.meta.ness){
    const draw=this.meta.multi?'fixed':['fixed','random','draft','squad3','squad5'].includes(msg.draw)?msg.draw:this.meta.draw;
    if(draw!==this.meta.draw){
     this.meta.draw=draw;
@@ -235,7 +236,7 @@ export class GameRoom{
   return FIGHTERS.map((_,i)=>i).filter(i=>this.allowed(c,i))
  }
  async startRound(c,ready,order){
- const draw=this.meta.goro&&!this.meta.ness&&!this.meta.multi?this.meta.draw:'fixed';
+ const draw=this.meta.arena&&!this.meta.ness&&!this.meta.multi?this.meta.draw:'fixed';
  const size=squadSize(draw);
  const lineup=this.seats.filter(Boolean);
  const seated=c.seat>=0&&this.seats[c.seat]===c;
@@ -286,10 +287,10 @@ export class GameRoom{
  for(const v of seats)if(v.hand){delete v.hand;delete v.order;this.persist(v)}
  const settings={...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,p1:picks[0],p2:picks[1],stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
  this.match=size?squadMatch(newMatch,settings,teams):teams?draftMatch(newMatch,settings,teams,hands):newMatch(settings);
- if(this.meta.goro&&!this.meta.ness){
+ if(this.meta.arena&&!this.meta.ness){
   this.match.s.outfits=seats.map((v,i)=>Object.fromEntries((teams?.[i]||[picks[i]]).map(id=>[id,Number(v.outfits?.[id])||0])))
  }
- if(this.meta.ness)this.match.ness=true;else if(this.meta.goro)startFeats(this.match);this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});if(this.match.draft)return this.pauseDraft(this.startedAt);this.snapshot();this.timer=setInterval(()=>this.tick(),16);
+ if(this.meta.ness)this.match.ness=true;else if(this.meta.arena)startFeats(this.match);this.match.left=this.meta.seconds*60;this.recorded=false;this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});if(this.match.draft)return this.pauseDraft(this.startedAt);this.snapshot();this.timer=setInterval(()=>this.tick(),16);
  }catch{this.error(c,'対戦を開始できませんでした。')}finally{this.starting=false}
  }
  pauseDraft(now){

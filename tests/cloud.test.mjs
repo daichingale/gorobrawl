@@ -123,6 +123,7 @@ probe.meta={arena:false};GameRoom.prototype.input.call(probe,seat,{x:1,y:1,twin:
 pass('Arena independent twin axes and pulse directions, clamp, neutral and legacy compatibility');
 
 const arenaEnv={PAGES_ORIGIN:env.PAGES_ORIGIN};arenaEnv.GATE=NS(DailyGate,arenaEnv);arenaEnv.ROOMS=NS(GameRoom,arenaEnv);
+arenaEnv.RAIDS=NS(RaidRoom,arenaEnv);
 const arenaReq=q=>new Request('https://example.workers.dev/arena/room'+q,{headers:{Upgrade:'websocket',Origin:arenaEnv.PAGES_ORIGIN}});
 // Fill the legacy counters before using ARENA: public edition must not depend on them.
 const arenaLegacyGate=arenaEnv.GATE.get('daily-utc');
@@ -480,10 +481,10 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
  pass('Ness: isolated account, legacy IDs, quote trigger, locked titles, one-time raid ticket');
 }
 
-for(const draw of ['draft','random','squad3','squad5']){
- const request=path=>worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
+for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad3','squad5']){
+ const request=path=>worker.fetch(new Request('https://example.workers.dev/'+edition+'/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
  const host=(await request('room?create=1')).webSocket;
- const code=last(host,'room').room.code,room=env.ROOMS.objects.get(code).instance;
+ const code=last(host,'room').room.code,room=env.ROOMS.objects.get(edition==='arena'?'arena:'+code:code).instance;
  const other=(await request('room?code='+code)).webSocket;
  await send(room,host,{type:'rules',draw,stocks:1});
  assert.equal(last(other,'room').room.draw,draw);
@@ -493,11 +494,11 @@ for(const draw of ['draft','random','squad3','squad5']){
   await send(room,s,{type:'start'});
   if(draw!=='random'){
    const {hand}=last(s,'draftHand');
-   assert.equal(new Set(hand).size,draw==='draft'?5:16);
-   assert(hand.every(i=>i>=0&&i<16));
+   assert.equal(new Set(hand).size,draw==='draft'?5:edition==='arena'?36:16);
+   assert(hand.every(i=>i>=0&&i<(edition==='arena'?36:16)));
    const order=hand.slice(0,draw==='squad5'?5:3);
    orders.push(order);hands.push(hand);
-   for(const bad of [[...order.slice(1),35],order.map(()=>order[0])]){
+   for(const bad of [[...order.slice(1),edition==='arena'?36:35],order.map(()=>order[0])]){
     await send(room,s,{type:'start',order:bad});
     assert.deepEqual(last(s,'draftHand').hand,hand);
     assert(!room.seats[seat].ready);
@@ -509,7 +510,7 @@ for(const draw of ['draft','random','squad3','squad5']){
  room.stopTimer();
  assert(room.running(),draw);
  const m=room.match;
- if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<16));
+ if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<(edition==='arena'?36:16)));
  else{
   assert.deepEqual(m.squad||m.draft.teams,orders);
   for(const [i,order] of orders.entries())for(const id of order)assert.equal(m.s.outfits[i][id],i+3);
@@ -573,13 +574,13 @@ for(const draw of ['draft','random','squad3','squad5']){
    }
   }
  }
- pass('Online Goro '+draw+' readiness, roster and battle');
+ pass('Online '+edition+' '+draw+' readiness, roster and battle');
 }
 
-{
- const request=path=>worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
+for(const edition of ['arena','goro']){
+ const request=path=>worker.fetch(new Request('https://example.workers.dev/'+edition+'/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
  const host=(await request('room?create=1')).webSocket;
- const code=last(host,'room').room.code,room=env.ROOMS.objects.get(code).instance;
+ const code=last(host,'room').room.code,room=env.ROOMS.objects.get(edition==='arena'?'arena:'+code:code).instance;
  const join=async()=> (await request('room?code='+code)).webSocket;
  const clients=[host,await join(),await join(),await join()], spectator=await join();
  await send(room,host,{type:'rules',multi:true});
@@ -589,5 +590,18 @@ for(const draw of ['draft','random','squad3','squad5']){
  for(const c of clients)await send(room,c,{type:'start',outfits:'9'.repeat(36)});
  room.stopTimer();assert(room.running());
  for(const c of [...clients,spectator])assert.deepEqual(last(c,'snapshot').match.s.outfits,Array.from({length:4},()=>({0:2})));
- pass('Goro mirror palettes reach all four seats and spectator, ignoring invalid updates');
+ pass(edition+' mirror palettes reach all four seats and spectator, ignoring invalid updates');
+}
+{
+ const action=async(action,extra={})=>arenaAccount('/arena/account',{action,key:arenaProfile.key,...extra});
+ const res=await action('soloResult',{mode:'cpu',keys:['cpu-hero-35'],win:true,event:crypto.randomUUID()});
+ assert.equal(res.status,200);
+ const titles=(await res.json()).achievements;
+ assert(titles.find(a=>a.id==='master-35'&&a.unlocked&&a.desc.includes('燐')));
+ assert.equal((await action('unlock',{fighter:35})).status,400);
+ const token=(await (await action('pass')).json()).pass;
+ const join=()=>worker.fetch(new Request('https://example.workers.dev/arena/raid?create=1&fighter=35&pass='+token,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),arenaEnv);
+ assert.equal((await join()).status,101);
+ assert.equal((await join()).status,403);
+ pass('Arena feats and raid identity independent of Goro unlocks');
 }

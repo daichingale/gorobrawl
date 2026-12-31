@@ -54,7 +54,7 @@ assert.equal(socketSends.at(-1).avatar,6);assert.equal(IDs.lobbyAvatar.value,'au
 vm.runInContext("$('lobbyAvatar').value='0';$('lobbyAvatar').onchange();$('onlineFighter').value='17';$('onlineFighter').onchange()",context);
 assert.equal(socketSends.at(-1).avatar,0);assert.equal(saved.get('brawlarena.avatar'),'0');assert.equal(vm.runInContext("arenaSavedFighter('brawlarena.avatar')",context),0);
 vm.runInContext("$('lobbyAvatar').value='auto';$('lobbyAvatar').onchange();onlineSeat=0;$('onlineFighter').value='24';$('onlineFighter').onchange()",context);
-assert.equal(saved.has('brawlarena.avatar'),false);assert.deepEqual(socketSends.at(-1),{type:'seat',seat:0,fighter:24,avatar:24});assert.equal(saved.get('brawlarena.onlineFighter'),'24');
+assert.equal(saved.has('brawlarena.avatar'),false);assert.deepEqual(socketSends.at(-1),{type:'seat',outfits:'0'.repeat(36),seat:0,fighter:24,avatar:24});assert.equal(saved.get('brawlarena.onlineFighter'),'24');
 console.log('PASS ARENA: automatic avatar, explicit fighter 0 override, return to automatic and seat synchronization');
 
 const visualCards=[];IDs.arenaOnlinePickerGrid.appendChild=card=>visualCards.push(card);
@@ -67,7 +67,7 @@ grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:40,clientX:10,client
 grid.handlers.pointermove[0]({pointerId:40,clientX:10,clientY:20});
 visualCards[18].onclick({detail:1});assert.equal(socketSends.length,sendCount);assert.equal(IDs.arenaOnlinePicker.open,true);
 grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:41,clientX:10,clientY:100});
-visualCards[18].onclick({detail:1});assert.equal(IDs.onlineFighter.value,'18');assert.equal(IDs.onlineFighterName.textContent,'双葉');assert.equal(IDs.arenaOnlinePicker.open,false);assert.equal(IDs.arenaFighterDialog.open,false);assert.deepEqual(socketSends.at(-1),{type:'seat',seat:0,fighter:18,avatar:18});assert.equal(socketSends.length,sendCount+1);
+visualCards[18].onclick({detail:1});assert.equal(IDs.onlineFighter.value,'18');assert.equal(IDs.onlineFighterName.textContent,'双葉');assert.equal(IDs.arenaOnlinePicker.open,false);assert.equal(IDs.arenaFighterDialog.open,false);assert.deepEqual(socketSends.at(-1),{type:'seat',outfits:'0'.repeat(36),seat:0,fighter:18,avatar:18});assert.equal(socketSends.length,sendCount+1);
 IDs.onlineFighterPick.onclick();vm.runInContext("$('onlineFighter').disabled=true;syncArenaOnlinePicker()",context);assert.equal(IDs.onlineFighterPick.disabled,true);assert.equal(IDs.arenaOnlinePicker.open,false);
 IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,false);
 IDs.practiceFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);visualCards.at(-1).onclick({detail:0});assert.equal(IDs.practiceFighter.value,'35');assert.equal(IDs.practiceFighterName.textContent,'燐');assert.equal(socketSends.length,sendCount+1);
@@ -128,7 +128,7 @@ IDs.expHero.value='18';IDs.expHero.onchange();assert(IDs.expRouteBoss.textConten
 IDs.expStoryStart.onclick();assert.equal(IDs.expGame.hidden,false);
 assert.equal(vm.runInContext('scene',context),'expedition-game');
 IDs.expBattleLeave.onclick();assert.equal(IDs.expSetup.hidden,false);IDs.expLeave.onclick();assert.equal(IDs.menu.hidden,false);
-IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert(connectedURL.startsWith('wss://example.workers.dev/arena/raid?create=1&fighter='));
+IDs.expRaidOpen.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.expCreate.onclick();assert(connectedURL.startsWith('wss://example.workers.dev/arena/raid?create=1&outfit=0&fighter='));
 context.location.origin='https://example.workers.dev';
 const raidToken='1234567890abcdef1234567890abcdef',raidCode='ABCDEF000001';
 lastSocket.onmessage({data:JSON.stringify({type:'welcome',id:'raid-me',resume:raidToken,fighter:2})});
@@ -168,7 +168,7 @@ console.log('PASS sustained touch and cancelled timer isolation');
  const markup=fs.readFileSync(process.argv[2],'utf8').split('<script>')[0];
  assert(markup.includes('飛燕は最大2回'));
  const ids=vm.runInContext('Object.keys(arenaNames)',context);
- assert(!new RegExp('\\b('+ids.join('|')+'|GOROBRAWL)\\b|語録|ネス窓|特おま','i').test(markup.replace(/<style>[\s\S]*?<\/style>/g,'')));
+ assert(!new RegExp('\\b('+ids.join('|')+'|GOROBRAWL)\\b|語録|ネス窓|特おま','i').test(markup.replaceAll('https://gorobrawl.trombonedaidai.workers.dev/arena/','').replace(/<style>[\s\S]*?<\/style>/g,'')));
  assert(E.FIGHTERS.every(f=>!ids.includes(f.name)));
  for(let i=0;i<4;i++)assert.equal(typeof IDs['bot'+i].onclick,'function');
  console.log('PASS localized Arena help, roster and four CPU controls');
@@ -184,4 +184,18 @@ console.log('PASS sustained touch and cancelled timer isolation');
  assert.equal(chooseSong({...team,seat:3}).type,10);
  assert.equal(chooseSong({...team,winner:-1}),undefined);
  console.log('PASS team victory music for each winner, opponents and draw');
+}
+{
+ const page=fs.readFileSync(process.argv[2],'utf8');
+ const root='https://gorobrawl.trombonedaidai.workers.dev/arena/';
+ assert(page.includes('property="og:image" content="'+root+'moon.jpg"'));
+ assert(page.includes('property="og:url" content="'+root+'"'));
+ assert(!page.includes('暁の継承者')&&!page.includes('/goro/room'));
+ assert(page.includes('id="arenaTitleLogo"><img')&&page.includes("let chosen='eclipse'"));
+ for(const id of ['cupOpen','localDraw','onlineDraw','hitHistory','colorMain','colorRoom','artSearch','prefTab3','arenaMessageSave'])assert(page.includes('id="'+id+'"'));
+ assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)&&goroArts[f.name]?.length===5)",context));
+ IDs.arenaMessages.value='次もよろしく！\n次もよろしく！';
+ IDs.arenaMessageSave.onclick();
+ assert.equal(vm.runInContext("dictionaryPresets.filter(x=>x==='次もよろしく！').length",context),1);
+ console.log('PASS Arena artwork, share URLs, all move books, message presets and shared modes');
 }

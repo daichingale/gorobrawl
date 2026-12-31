@@ -70,7 +70,7 @@ function privateBattle(){
  function disconnect(){reset();return active}
  return {start,confirm,refresh,reset,back,disconnect,get active(){return active}};
 }
-export function modeHtml(html,hooks){
+export function modeHtml(html,hooks,arena=false){
  const lib=fs.readFileSync(new URL('../src/feats.mjs',import.meta.url),'utf8').replaceAll('export function ','function ');
  const profileButton='<button id="profileButton" type="button">プロフィール</button>';
  patch(profileButton,'');
@@ -108,7 +108,7 @@ export function modeHtml(html,hooks){
  $('profileButton').setAttribute('aria-label',(title?'【'+title+'】 ':'')+name+'のプロフィール'+(guest?'・ログイン':''));`);
  patch("$('profileButton').textContent=data.titleName?data.titleName:'プロフィール';",'');
  patch("$('profileButton').textContent='プロフィール';",'');
- patch("$('homeProgress').hidden=!ready.length&&!guest;","$('homeProgress').hidden=!ready.length;");
+ if(!arena)patch("$('homeProgress').hidden=!ready.length&&!guest;","$('homeProgress').hidden=!ready.length;");
  patch("$('homeLogin').hidden=!guest;","$('homeLogin').hidden=true;");
  function patch(from,to){
   if(!html.includes(from))throw Error('Missing mode marker '+from);
@@ -117,7 +117,7 @@ export function modeHtml(html,hooks){
  for(const [marker,hook] of hooks)patch(marker,'modeTitles.'+hook+marker);
  patch('unlocked:g.unlocked.filter(id=>HIDDEN_FIGHTERS.some(a=>a.id===id))','unlocked:g.unlocked.filter(id=>Number.isInteger(id)&&id>=0&&id<FIGHTERS.length)');
  patch('const PROFILE_KEY=',`const modeTitles=(()=>{${lib}\nreturn (${modeClient.toString()})();})();
- const privateFight=(${privateBattle.toString()})();
+ ${arena?'':'const privateFight=('+privateBattle.toString()+')();'}
  const PROFILE_KEY=`);
  patch('newMatch(settings);selectBattleTrack','newMatch(settings);if(mode==="cpu"&&settings.challenge==null)modeTitles.startFeats(match);selectBattleTrack');
  patch("'新たなファイターが選択可能になりました。'","'称号【'+modeTitles.recruitName(id)+'】獲得！'");
@@ -128,6 +128,7 @@ export function modeHtml(html,hooks){
  patch('profileData=data;profileRefreshLocks();','profileData=data;modeTitles.flush();profileRefreshLocks();');
  patch('<div id="guestChallenges"','<details><summary id="guestTitleCount">獲得した称号</summary><div id="guestTitles" class="profile-list"></div></details><div id="guestChallenges"');
  patch("$('profileGuestProgress').hidden=!!profileData;","$('profileGuestProgress').hidden=!!profileData;if(!profileData)modeTitles.renderGuest();");
+ if(arena)return html;
  patch('<strong id="roomCodeLabel"></strong>','<strong id="roomCodeLabel"></strong><button id="privateChallenge" type="button" hidden title="席と順番待ちを離れ、本人だけで挑戦します">個人挑戦</button>');
  patch("function renderRoom(){if(!roomState)return;","function renderRoom(){if(!roomState)return;privateFight.refresh();");
  patch("function renderHomeProgress(){","function renderHomeProgress(){if(roomState)privateFight.refresh();");

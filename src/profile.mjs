@@ -43,7 +43,7 @@ const catalog=[
  ...STAGES.map((s,i)=>({id:'stage-'+i,title:s.name+'の守護者',desc:s.name+'で対人戦3勝',group:'ステージ',target:3,stat:'stage:'+i}))
 ];
 for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const tier=pool?catalog.filter(b=>b.group===a.group).indexOf(a):0;a.lore=pool?pool[tier%pool.length]:family==='fighter'?(a.target===1?FIGHTERS[+a.id.split('-')[1]].name+'の刃には、まだ語られぬ記憶が宿る。':FIGHTERS[+a.id.split('-')[1]].name+'の名を受け継ぐ者は、その記憶よりも深い傷を負う。'):['城壁に残された紋章は、屋根を踏む者を見ていた。','灰の庭には、焼け落ちぬ誓いがある。','月は聖域の守護者だけに、真夜中の道を示した。','鉄の砂漠で足跡を残すこと、それは小さな奇跡だ。','凍った橋には、帰らぬ旅人の息が眠る。','紫の霧は、守護者の名も秘めている。','崖に刻んだ爪痕は、灰の底から帰った証。','双塔の間に、主なき鐘が鳴り響く。','星の橋を渡るたび、城の影が遠ざかる。','凍てつく両岸に、ひとつの足音がこだまする。','三層の回廊を抜け、祈りは尖塔に届いた。'][+a.id.split('-')[1]]}
-const arenaCatalog=catalog.filter(a=>a.stat!=='unlockCount').map(a=>({
+const arenaTitles=rows=>rows.filter(a=>a.stat!=='unlockCount').map(a=>({
  ...a,title:arenaText(a.title),desc:arenaText(a.desc),lore:arenaText(a.lore)
 }));
 // Keep Arena's existing catalog and all previously equipped IDs intact.
@@ -75,7 +75,7 @@ catalog.push(
  })))
 );
 const nessTitles=nessCatalog(catalog,FIGHTERS);
-// Arena and Ness retain their original catalog snapshots.
+// Preserve existing title IDs.
 // Keep saved IDs stable while bringing every milestone within 20 challenges.
 const goroCatalog=catalog.filter(a=>!a.stat.startsWith('fighter:')).map(a=>{
  if(a.stat!=='unlockCount'||a.target<12)return a;
@@ -83,6 +83,7 @@ const goroCatalog=catalog.filter(a=>!a.stat.startsWith('fighter:')).map(a=>{
  return {...a,target,desc:a.group+' '+target,lore:a.lore.replace(String(a.target),String(target))};
 });
 const feats=[...featCatalog(FIGHTERS),...modeCatalog(FIGHTERS)];
+const arenaCatalog=arenaTitles([...catalog,...feats.map(a=>a.modeKeys?{...a,id:'master-'+a.fighter}:a),...alternateTitles(feats)]);
 const featIds=new Set(feats.flatMap(a=>a.modeKeys??[a.stat.slice(5)]));
 goroCatalog.push(...recruitTitles(FIGHTERS,HIDDEN_FIGHTERS),...feats,...alternateTitles(feats));
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
@@ -133,7 +134,7 @@ export async function accountAction(ctx,req){
   if(p.recent.includes(v.event))return reply(view(p));
   p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.localMatches=(p.stats.localMatches||0)+1
  }
- else if((action==='soloResult'||action==='raidResult')&&!p.ness&&!v.arena){
+ else if((action==='soloResult'||action==='raidResult')&&!p.ness){
   const raid=action==='raidResult';
   if(!raid&&!['cpu','story'].includes(v.mode))return reply({error:'無効なモード'},400);
   if(!Array.isArray(v.keys)||v.keys.length>128||typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な戦績'},400);
@@ -144,7 +145,7 @@ export async function accountAction(ctx,req){
    if(!featIds.has(k)||(!raid&&(k.startsWith('raid-')||['crowd','double','hat','duel'].includes(k))))continue;
    if(/^(cpu|story|raid)-/.test(k)&&!k.startsWith((raid?'raid':v.mode)+'-'))continue;
    const hero=/^(?:.*-)?hero-(\d+)$/.exec(k);
-   if(hero&&HIDDEN_FIGHTERS.some(h=>h.id===+hero[1])&&!p.unlocked.includes(+hero[1]))continue;
+   if(!v.arena&&hero&&HIDDEN_FIGHTERS.some(h=>h.id===+hero[1])&&!p.unlocked.includes(+hero[1]))continue;
    p.feats[k]=true;
   }
   if(!raid&&v.mode==='cpu'){
@@ -174,7 +175,7 @@ export async function accountAction(ctx,req){
   p.lastCommentAt=now;p.commentDaily=(p.commentDaily||0)+1;p.stats.comments++;if(p.ness&&v.quote)p.stats.quotes=(p.stats.quotes||0)+1;if(v.like===true)p.stats.likes++;
  }
  else if(action==='match'){if(typeof v.id!=='string'||p.recent.includes(v.id))return reply(view(p));p.recent.push(v.id);p.recent=p.recent.slice(-256);let t=p.stats,st=v.stats||{},n=k=>Math.max(0,Math.min(10000,Math.floor(Number(st[k])||0)));
-  if(!v.arena&&!p.ness&&Array.isArray(v.feats)){
+  if(!p.ness&&Array.isArray(v.feats)){
    p.feats??={};
    for(const key of v.feats)if(featIds.has(key))p.feats[key]=true;
   }
