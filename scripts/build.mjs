@@ -50,7 +50,11 @@ if(fs.existsSync(victoryDir))fs.cpSync(victoryDir,'public/arena/victory',{recurs
 const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
-fs.writeFileSync('public/ness/index.html',communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness'));
+// The Ness media proxy admits only numbered fighter themes.
+const clearTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('clear.mp3',victoryDir),'base64');
+const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness');
+fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
+ .replace('function victoryTheme(', 'const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
 const icons=['favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png'];
 const shareDescription='ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。';
 const shareTitle='GORO BRAWL — 暁の継承者';

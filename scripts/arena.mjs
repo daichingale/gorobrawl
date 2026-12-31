@@ -408,11 +408,21 @@ export function makeArena(original,{online=true,goro=false}={}){
  @media(max-height:760px){#expScore strong{margin:4px 0 8px}#expScore article{padding:8px 12px}#expScore div{line-height:1.55}#expScore footer{margin:8px 0}}
  @media(max-height:500px){#expScore{font-size:12px}#expScore strong{margin:2px;font-size:28px}#expScore article,#expScore details{padding:5px 12px}#expScore h3{font-size:13px;margin:0;padding:2px}#expScore div{line-height:1.4}#expScore b{font-size:14px}#expScore footer,#expScore details{margin:5px 0;padding-block:2px}#expScore footer b{font-size:22px}}
  #expResult{position:absolute;inset:0;background:#0a101ae8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;z-index:10;color:#f0dcc2}#expResult h2{font-size:clamp(22px,5vw,40px);margin:0}#expResult p{margin:0;font-size:13px}#expResult button{min-width:150px;min-height:38px}
+ body:is(.playing,.expedition-playing) :is(#game,#expGame) :not(input,textarea,select,[contenteditable=true]){
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
+ }
+ #expGame :is(#expTouch,#expTouch *,#expCanvas),#game .touch *{touch-action:none;overscroll-behavior:none}
+ #expKnob,#knob,#twinKnob{pointer-events:none}
+ body :is(button,summary){touch-action:manipulation}
+ @media(pointer:coarse){body :is(input,textarea,select){font-size:max(16px,1em)}}
  #expTouch{display:none;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;touch-action:none}#expTouch button[data-exp-act=attack]{background:#dfff64;color:#171c23;border-color:#e8ffb5}#expTouch button[data-exp-act=special]{background:#268cbd}#expTouch button[data-exp-act=heavy]{background:#9e4555}
  @media (any-pointer:coarse),(max-width:850px){#expTouch{display:flex}#expTouch .stick{width:110px;height:110px}}
  @media (orientation:landscape) and (max-height:550px){body.expedition-playing .app{padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}#expGame{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.exp-hud{height:36px;gap:2px 7px;margin:0 0 2px}.exp-boss b{font-size:11px}.exp-boss small{font-size:10px}.exp-hp{height:5px}#expPartyHP{font-size:10px;line-height:1}.exp-field{width:min(100%,calc((100dvh - 38px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.77778));border:0}#expTouch{position:absolute;inset:38px 3px 3px;align-items:flex-end;pointer-events:none;padding:0;z-index:5}#expTouch .stick,#expTouch .touch-buttons{pointer-events:auto;opacity:.86}#expTouch .stick{width:clamp(72px,29dvh,120px);height:clamp(72px,29dvh,120px)}#expTouch .knob{width:43%;height:43%}#expTouch .touch-buttons{grid-template-columns:repeat(3,clamp(38px,14dvh,58px));grid-auto-rows:clamp(38px,14dvh,58px)}#expTouch .touch-buttons button{font-size:10px}#expGame:has(#expResult:not([hidden])) #expTouch{display:none}}
  </style>`);
  replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+(goro?goroStory(createExpeditionKernel.toString()):createExpeditionKernel.toString())+')({newMatch,step,blank,applyHit}),'+JSON.stringify(online)+');\n</script></body></html>');
+ replace('function syncBattleMusic(gesture=false){','let expMusicStage=null;function syncBattleMusic(gesture=false){');
+ replace("scene!=='game'||!match||match.over||paused){stopBattleMusic(!!match?.over)", "scene!=='game'&&(scene!=='expedition-game'||expMusicStage===null)||scene==='game'&&(!match||match.over||paused)){stopBattleMusic(scene==='game'&&!!match?.over)");
+ replace('if(!battleTrack||battleTrack.stage!==',"if(scene==='expedition-game'){if(!battleTrack)selectBattleTrack(expMusicStage)}else if(!battleTrack||battleTrack.stage!==");
  h=applyArenaPresentation(h,{online});
  h=applyArenaOnlinePicker(h);
  h=addSoundTest(addVictory(adorn(partyClient(polishHall(applyArenaAtmosphere(h))))));
