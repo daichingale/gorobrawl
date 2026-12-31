@@ -168,9 +168,12 @@ function setupParty(){
    const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':'●'.repeat(p.lives)||'脱落';
    const meter=self?arenaMeter(p):null;
    const extra=meter?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
-   cell.style.color=p.tint;cell.textContent=(self?'▼':'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
+   cell.style.color=p.tint;cell.textContent=(self?'▼':'')+(m.rule==='team'?(p.team?'紅':'蒼'):'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
   }
   if(mode!=='online'&&m.over&&!$('overlay').classList.contains('show')){
+   if(m.rule==='stock'||m.rule==='team'){
+    showOverlay(true);$('rematch').hidden=!!ws;$('back').textContent='対戦準備へ';return
+   }
    stopBattleMusic(true);playResultMusic();
    $('overlayTitle').textContent=m.reason;$('overlayText').textContent=m.players.map(p=>'P'+(p.i+1)+' '+(m.rule==='coins'?p.score+'枚':m.rule==='throne'?(p.score/60).toFixed(2)+'秒':p.lives+'機')).join('　');
    if(m.rule==='team'&&m.winner>=0&&musicEnabled&&!muted){

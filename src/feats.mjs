@@ -189,7 +189,7 @@ export function outFeat(m,v){
 export function earnedFeats(m,i){
  const s=records.get(m)?.[i];if(!s||!m.over)return [];
  const awards=new Set(s.earned),p=m.players[i],add=k=>awards.add(k);
- if(m.winner===i){
+ if(m.winner===(m.rule==='team'?p.team:i)){
   for(const k of ['behind','two','three','gap','red','redder','first','duel'])if(s[k])add(k);
   if(m.players.length===2&&p.type===m.players[1-i].type)add('mirror');
   if(m.players.length===4)add('crowd');

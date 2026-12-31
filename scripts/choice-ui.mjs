@@ -1,7 +1,7 @@
 // The engine owns the original controls, including live room state and tournament entries.
 function choices(){
  if(typeof HTMLSelectElement==='undefined'||!document.body?.querySelectorAll)return;
- const direct=new Set(['expHard','cupSize','stocks','ptSize','ringMode','onlineStocks','stageGimmicks','onlineGimmicks']);
+ const direct=new Set(['expHard','cupSize','stocks','ptSize','ringMode','ringFriendly','onlineStocks','stageGimmicks','onlineGimmicks']);
  const names={ptRule:'対戦ルール',opponent:'対戦相手',lobbyAvatar:'アバター',botFighter:'CPUファイター',practicePick:'練習相手',profileTitleSelect:'称号',trainDamage:'相手の％',trainSelfDamage:'自分の％',onlineDraw:'選出ルール',localDraw:'選出ルール'};
  const el=(tag,cls,txt='')=>{const a=document.createElement(tag);a.className=cls;a.textContent=txt;if(tag==='button')a.type='button';return a};
  const panel=el('dialog','choice-panel'),head=el('div','choice-head'),title=el('h2','','選択'),close=el('button','','×'),list=el('div','choice-list');

@@ -276,6 +276,51 @@ assert.equal(pr.party.match.rule,'coins');assert.ok(pr.party.match.players[3].bo
 for(const u of partyUsers)await pr.webSocketClose(u.peer);
 assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, disconnect CPU, rematch and cleanup');
 
+// The main ring, not a separate party room, owns team rules and rotation.
+{
+ const connect=q=>worker.fetch(arenaReq(q),arenaEnv).then(r=>r.webSocket);
+ const host=await connect('?create=1'),code=last(host,'room').room.code;
+ const room=arenaEnv.ROOMS.objects.get('arena:'+code).instance;
+ const guests=[host];
+ for(let i=1;i<6;i++)guests.push(await connect('?code='+code));
+ const act=(i,type,data={})=>send(room,guests[i],{type,...data});
+ await act(1,'rules',{multi:true,team:true});assert(!room.roomState().team);
+ await act(0,'rules',{multi:true,team:true,sides:[1,0,1,0],friendly:true,rotation:'loser'});
+ for(let i=0;i<4;i++)await act(i,'seat',{seat:i,fighter:i+1});
+ for(let i=4;i<6;i++)await act(i,'queue',{fighter:i});
+ await act(1,'start');
+ await act(0,'rules',{sides:[0,0,0,0]});assert(!room.seats[1].ready);
+ for(let i=0;i<4;i++)await act(i,'start');
+ assert(!room.running());
+ await act(0,'rules',{sides:[1,0,1,0]});
+ await act(0,'rules',{sides:[1,0,2,0]});
+ assert.deepEqual(last(guests[5],'room').room.sides,[1,0,1,0]);
+ for(let i=0;i<4;i++)await act(i,'start');
+ room.stopTimer();assert(room.running());
+ const m=room.match;assert.equal(m.rule,'team');assert.equal(m.friendly,true);
+ assert.deepEqual(m.players.map(p=>p.team),[1,0,1,0]);
+ m.count=0;m.left=1;m.players[3].lives=1;room.last-=50;room.tick();
+ assert.equal(m.winner,1);assert.match(m.reason,/紅組/);
+ assert.deepEqual(room.seats.map(c=>c.wins||0),[1,0,1,0]);
+ assert.deepEqual(room.waiting().map(c=>guests.indexOf(c.ws.peer)),[1,3]);
+ await act(0,'rules',{multi:true,team:false});assert(!room.roomState().team&&!room.roomState().friendly);
+ await act(0,'rules',{multi:false});assert.equal(room.seats.length,2);
+ for(const ws of guests)await room.webSocketClose(ws.peer,1000,'quit');
+}
+{
+ const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
+ const code=last(host,'room').room.code,room=arenaEnv.ROOMS.objects.get('arena:'+code).instance;
+ const act=(type,data={})=>send(room,host,{type,...data});
+ await act('rules',{multi:true,team:true});
+ await act('seat',{seat:0,fighter:18});
+ for(const seat of [2,3])await act('bot',{seat,action:'add',fighter:seat});
+ await act('start');room.stopTimer();
+ assert(room.running());assert.deepEqual(room.match.players.map(p=>p.team),[0,0,1]);
+ assert.deepEqual(room.roomState().sides,[0,0,1,1]);assert(!room.match.friendly);
+ room.finish(0,'test');await room.webSocketClose(host.peer,1000,'quit');
+}
+pass('Ring team ownership, team wins, friendly fire, CPU seats and queue rotation');
+
 // The regular Arena lobby shares its ring, waiting list and unanimous readiness.
 {
  const host=(await worker.fetch(arenaReq('?create=1'),arenaEnv)).webSocket;
