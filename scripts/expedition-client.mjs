@@ -13,7 +13,49 @@ export function setupExpedition(K,online){
  const send=m=>{if(socket?.readyState===1)socket.send(JSON.stringify(m))};
  FIGHTERS.forEach((f,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=brawlDisplayName(f)+' / '+f.type;hero.appendChild(o)});
  n('expHeroPick').onclick=()=>openArenaOnlinePicker('expHero');
- n('expHeroInfo').onclick=()=>openArenaFighter(hero.value);
+ // Spoiler-free introductions by roster slot, shared by all name sets.
+ const prologues=[
+  '王命を届けて戻った夜、門の外に残っていたのは妹の手袋だけだった。あの日、門を閉ざした宿敵を追い、今度こそ帰りを待つ人のもとへ走る。',
+  '孤児たちが焼きたてのパンを分け合った小さな炉は、もう冷たい。あの火を奪った者と決着をつけ、もう一度、子供たちの朝食を焼きたい。',
+  '東門を守る盾には、守り切れなかった人々の面影が宿る。今もその背に隠れて震える子がいる。かつての因縁が立ちはだかろうと、ここからは一歩も退けない。',
+  '母と手入れした墓地には、もう花が咲かない。大切な人の名まで消えてしまう前に、眠りを乱す者を退け、花を手向けられる春を取り戻す。',
+  '牢を開け、七人を逃がそうとした。生き残ったのは自分だけだった。あの夜の宿敵が守る扉を、今度はこの腕で打ち破る。',
+  '妹の澪と星空を見たかった。今は、並んで朝を迎えられたらそれでいい。妹の夢を閉ざした因縁を断つため、夜空を押し上げる。',
+  '傷ついた幼獣を助けた日から、ひとりと一匹は家族になった。ふたりを引き裂いた過去に立ち向かい、人も獣も帰れる森を取り戻す。',
+  '夜明けを集める器に、母と呼べる人ができた。与えてもらったぬくもりを胸に、光を奪う者へと向かう。朝の光で、もう一度あの顔を見たい。',
+  '「続きは明日ね」と本を閉じたまま、朝が来なくなった。子供たちとの約束を果たすため、物語の続きを奪った者に挑む。',
+  '山あいの村で薬を待つ人がいる。兄が何度も通った道を断たれても、空にはまだ道を描ける。行く手を阻む宿敵のもとへ、翼を広げる。',
+  '迷子だった自分に、旅の母娘は名前と二つの灯をくれた。今度は自分が道を照らす番だ。帰り道を奪う者が、どこで待っていようとも。',
+  '三人で届けるはずだった和平の言葉は、誰かの手で歪められた。宿敵の嘘を暴き、戦を止める。その願いだけは三人とも変わらない。',
+  '塔の上で宙返りをすると、妹たちは声を上げて笑った。あの笑い声を忘れないうちに、奪われた最後の鈴を取り返しに行く。',
+  '隣の席の少年と、いつか二人で歌う約束をした。声を奪った者に立ち向かう今も、耳の奥には彼の歌が残っている。',
+  '戦で親を亡くした自分に、拳は弱い者を守るために握れと教えてくれた人がいる。その教えを守り抜くため、いちばん戦いたくなかった相手に拳を向ける。',
+  '父のように育ててくれた船長と、あの日港へ帰れなかった仲間たち。行く手に宿敵が待っていても、今度は自分が迎えに行く。',
+  '名前をくれた人が帰らない。夜ごと同じ道をたどり、懐かしい匂いを探す。あの人を縛る呪いを解いて、また一緒に散歩がしたい。',
+  '命令に従うまま、守るべき人々から暮らしを奪った。かつて逆らえなかった相手に背を向けず、この手で彼らの暮らしを取り戻す。',
+  '姉の葉と妹の芽。どちらか一人しか帰れないと告げられた夜、二人は手をつないで逃げ出した。今度はその手を離さず、二人を引き裂こうとする宿敵に立ち向かう。',
+  '獄中で生まれた自分に、皆が青空の話をしてくれた。あの壁を守る者を越えて、今度は子供たちと一緒に、本物の空を見上げたい。',
+  '暮らしのために手放した祖母の形見。砕けた月のかけらに、その懐かしい名前を見つけた。人の思い出を奪う者には、もう何ひとつ渡さない。',
+  '七人で打ち上げるはずだった剣を、末弟の自分が握っている。兄弟子たちの願いを踏みにじった宿敵に、人を守るための剣を見せる。',
+  '国境で負傷者を背負うとき、敵か味方かは聞かなかった。戦場に残った仲間との約束を果たすため、帰り道をふさぐ相手に挑む。',
+  '薬を待ちながら、父は誰かを憎むために生きるなと言い残した。あの日の願いを握り潰した者と向き合い、貧しさで命の重さが変わる国を変えたい。',
+  '家族に暖炉を買いたくて、鉱山で働き始めた。今は、地の底に残された人たちを連れ帰りたい。地上への道を閉ざす者のもとへ、つるはしを担いで進む。',
+  '首の鈴は、目の見えない少女が自分を見つけられるようにつけてくれた。家を焼き、少女を連れ去った者を追う。もう一度、あの子に鈴の音を届けたい。',
+  '祖父に教わった声まねで、いつも皆が笑ってくれた。声を奪われた仲間のために、覚えている限りの名前を呼びながら、因縁の地へ飛ぶ。',
+  '焼け落ちた巣穴には、小さな爪痕が残っていた。家族の居場所を奪った相手を退け、子供たちが背中に寄りかかって眠れる森を取り戻す。',
+  '迷子の兄弟と木の実を分け合い、山小屋で冬を越した。あの子たちを二度と凍えさせないために、寒さをもたらした者の前に立つ。',
+  '町の誰もが逃げるなか、薬草師の少女だけは隣に座ってくれた。病に倒れた友のため、畑を毒で覆った宿敵を追い、薬草の育つ土を取り戻す。',
+  '手を伸ばすのが、ほんの少し遅かった。あの日の悔しさを胸に、森を脅かす者のもとへ歩き続ける。次は必ず、この長い腕で受け止める。',
+  'どれほど速く走れても、振り向いたとき弟がいなければ意味がない。二人を引き離した宿敵を追う。帰りは弟の歩幅に合わせて走ると決めた。',
+  '地下で待つ子ネズミたちには、パン屑ひとつが明日の朝ごはんだ。食べ物を奪う者の前で、小さな体を精いっぱい大きく見せて立ち上がる。',
+  '戦うための体を直し続けてくれた、年老いた修理工がいる。命令に逆らってでも、あの人を守りたい。歯車を巻くのは、今度こそ自分の意志だ。',
+  '村を追われ、町で石を投げられた自分に、少年が布の勲章をくれた。その小さな勇気に報いるため、少年を脅かす相手の前に立つ。',
+  '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。'
+ ];
+ n('expHeroInfo').onclick=()=>{
+  openArenaFighter(hero.value);
+  if(kind==='story')set('arenaLoreText',prologues[Number(hero.value)||0])
+ };
  function heroArt(){
   const id=Number(hero.value)||0,art=n('expHeroArt');
   n('expHeroPick').disabled=hero.disabled;
@@ -21,17 +63,18 @@ export function setupExpedition(K,online){
   art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
- function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expRouteBoss',f[1]);set('expRouteText',arenaLore[f[0]]?.[1]||f[2]);set('expKingName',K.king);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
+ function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function setup(){waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear()}
  let road=[],waiting=false;
+ let checkpoint=3;
  function solo(ch){
   waiting=false;chapter=ch;
   const id=Number(hero.value)||0;
-  start(K.battle({id:'solo',fighter:id,label:K.names[id]},road[ch],hard.value==='hard'))
+  start(K.battle({id:'solo',fighter:id,label:K.names[id]},road[ch],hard.value==='hard',checkpoint))
  }
  function portrait(id,index,player){
   const panel=n(id),ctx=panel.getContext('2d'),node=road[index];
@@ -53,12 +96,13 @@ export function setupExpedition(K,online){
  }
  function preview(index,outcome,text=''){
   waiting=true;clear();
+  if(outcome==='next')checkpoint=state.players[0].lives;
   const node=road[index],win=outcome==='end',loss=outcome==='loss',first=outcome==='start';
   n('expResult').dataset.route='yes';
   show('expResult',true);show('expRoad',true);
   set('expResultTitle',win?'巡礼完遂':loss?'第'+(index+1)+'戦　敗北':first?'永夜の巡礼':'第'+index+'戦　勝利');
   set('expStage','STAGE '+String(index+1).padStart(2,'0'));
-  set('expStageKind',({duel:'対戦',gate:'中ボス',rival:'宿敵',king:'永夜の王 · 三形態'})[node.type]+'　/　全8戦');
+  set('expStageKind',({duel:'対戦',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',brawlDisplayName(FIGHTERS[Number(hero.value)]));
   set('roadP2',node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
@@ -67,8 +111,8 @@ export function setupExpedition(K,online){
   track.style.setProperty('--previous',((first||loss||win?index:index-1)/7*100)+'%');
   track.innerHTML=road.map((e,i)=>{
    const done=win||i<index,active=!done&&i===index;
-   const symbol=done?'✓':e.type==='king'?'♛':e.type==='rival'?'✦':e.type==='gate'?'♜':i+1;
-   return '<span class="'+e.type+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
+   const symbol=done?'✓':!active?i+1:e.type==='king'?'♛':e.type==='rival'?'✦':e.type==='gate'?'♜':i+1;
+   return '<span class="'+(active||done?e.type:'duel')+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
   portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
@@ -79,7 +123,7 @@ export function setupExpedition(K,online){
   const id=Number(hero.value)||0;
   const available=FIGHTERS.map((_,i)=>i).filter(i=>!hero.options?.[i]?.disabled);
   road=K.route(id,available);
-  chapter=0;finished=false;state=null;scene='expedition-game';
+  chapter=0;checkpoint=3;finished=false;state=null;scene='expedition-game';
   document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);
   show('expBattleInvite',false);preview(0,'start')
  }
@@ -393,7 +437,7 @@ export function setupExpedition(K,online){
    c.restore();c.fillStyle='rgba(255,244,201,'+Math.max(0,1-11*Math.abs(u-.43))+')';c.fillRect(0,0,960,540)
   }
   }
-  set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?' '+(s.form+1)+'/3':''));
+  set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
   set('expBossHP',b.stock?'◆×'+b.lives+'  '+Math.floor(b.damage)+'%':Math.ceil(b.hp)+' / '+b.maxHp+' HP');
   n('expBossFill').style.width=(100*(b.stock?b.lives/(b.maxLives||(s.hard?5:3)):b.hp/b.maxHp))+'%';
   let sec=Math.ceil(s.remaining/60);set('expTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
