@@ -345,7 +345,13 @@ export function makeArena(original,{online=true,goro=false}={}){
  #expTrack span{position:relative;width:0;display:grid;place-content:center;z-index:1}
  #expTrack i{width:clamp(22px,5.8vw,32px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:1px solid #968c7d;color:#c8c0b5;background:#111620;font:bold clamp(12px,3.5vw,17px) Georgia,serif}
  #expTrack span:not(.duel) i{outline:1px solid #b59a67;outline-offset:3px;border-radius:4px}
+ #expTrack svg{width:84%;height:84%}
+ #expTrack span.sealed i{outline:1px solid #756a5999;outline-offset:1px;color:#a49b8d;background:linear-gradient(135deg,#292931,#0b1018);border-color:#605b54}
  #expTrack .king i{color:#ffdf9a}
+ #expTrack span.done:not(.duel) i{background:#231d18;color:#ffdf93}
+ #expTrack span.done:not(.duel):after{content:'✓';position:absolute;bottom:-6px;left:4px;background:#ffe1a4;color:#271b13;font:bold 10px/13px system-ui;border-radius:50%;width:13px}
+ @media(prefers-reduced-motion:no-preference){#expTrack .current svg{animation:unseal .85s ease-out}}
+ @keyframes unseal{from{opacity:0;transform:scale(.2) rotate(-60deg)}70%{transform:scale(1.16)}}
  #expTrack .done i{background:#d9b878;color:#171109;border-color:#ffe4a0}
  #expTrack .current i{color:#ffefbf;background:#5a3716;border-color:#ffe09b;box-shadow:0 0 14px #ffb540;animation:roadPulse 1.45s ease-in-out infinite}
  #expTrack .current:before{content:"";width:8px;height:8px;position:absolute;left:-4px;top:-15px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 9px gold}
@@ -360,7 +366,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  .roadVs{position:absolute;inset:0;display:grid;place-items:center;font:italic bold clamp(36px,8vw,82px) Georgia,serif;color:#ffe7af;text-shadow:2px 2px #38230d,0 0 19px #050303}
  .roadVs:before{content:"";position:absolute;height:150%;width:2px;transform:rotate(14deg);background:linear-gradient(#f6b754,transparent 39% 61%,#f6b754);box-shadow:0 0 18px #fbb653}
  .roadNames{display:grid;grid-template-columns:1fr 1fr;align-items:center;color:#fff5df;font-size:clamp(16px,3.6vw,27px);letter-spacing:.06em;padding-top:10px}
- .roadNames b{padding:0 5px;text-wrap:balance}
+ .roadNames b{padding:0 5px;text-wrap:balance;overflow-wrap:anywhere}
  #expResult[data-route=yes] #expResultText{max-width:46em;font-size:14px;line-height:1.65}
  #expGame #expResult[data-route=yes] button{min-height:44px;width:min(72vw,320px);letter-spacing:.13em}
  #expGame #expResult[data-route=yes] #expReturn{background:transparent;color:#d0c6b3;border:0}

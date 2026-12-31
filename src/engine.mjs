@@ -213,7 +213,7 @@ function partyMatch(s){
  if(s.mode!=='online'&&s.stage==null)m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];
  m.players=s.seats.map(({type,team,bot,label,level},i)=>{
-  const pl=m.stage.platforms[0],x=pl.x+pl.w*[.14,.86,.38,.62][i],p=fighter(i,type,x,pl.y,s.stocks??3);
+  const pl=m.stage.platforms[0],x=pl.x+pl.w*(s.formation?.[i]??[.14,.86,.38,.62][i]),p=fighter(i,type,x,pl.y,s.stocks??3);
   Object.assign(p,{team:s.party==='team'?team:i,bot,label,level,score:0,spawnX:x,face:x<(m.stage.width||960)/2?1:-1});
   if(p.twin)p.twin.face=p.face;
   return p
@@ -290,6 +290,12 @@ function partyEnd(m){
 }
 function partyBot(m,p){
  if(p.dead)return blank();
+ // Only a pair of small fighters press the attack at a time on Normal.
+ if(m.horde&&p.team===1&&p.ground&&!p.attack&&!p.hold&&p.heldBy==null&&p.level===1){
+  const hero=m.players[0],distance=q=>Math.abs(q.x-hero.x);
+  const rank=m.players.filter(q=>q.team===1&&!q.dead&&distance(q)<distance(p)).length;
+  if(rank>=2&&distance(p)<100+rank*14)return blank()
+ }
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
  const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
  if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
@@ -1540,6 +1546,9 @@ function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.live
  if(m.s.mode==='training'){if(p.i===1)m.players[0].stats.ko++;p.dead=45;p.inv=0;return}
  if(m.rule){
   if(m.rule==='stock'||m.rule==='team')p.lives--;
+  if(m.reserves>0&&p.team===1){
+   m.reserves--;p.lives=1;p.dead=24;p.inv=0;return
+  }
   p.dead=p.lives?85:9999;p.inv=0;return
  }
  closest(m,p).stats.ko++;p.lives--;if(!p.lives){p.dead=9999;m.over=true;m.winner=closest(m,p).lives===0?-1:1-p.i;m.reason=m.winner===-1?'相打ち！':'ストックを奪い切った！';return}p.dead=85;notify(m,'RING OUT')}

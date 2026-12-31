@@ -26,6 +26,7 @@ export function partyClient(h){
  .replace("let flag=p.i?'#ff758a':'#6ee7e7';","let flag=m.rule?p.tint:p.i?'#ff758a':'#6ee7e7';")
  .replace("c.fillText(p.i===1?(m.s.mode","c.fillText(m.rule?((m.seat===p.i?'▼ ':'')+'P'+(p.i+1)):p.i===1?(m.s.mode")
  .replace("c.fillText(p.i?'2':'1',x,y+4)","c.fillText(String(p.i+1),x,y+4)")
+ .replace("p.y-(p.f.role==='rush'?99:91)", "p.y-(p.storyBody?90*p.f.size:p.f.role==='rush'?99:91)")
  .replace("function endToMenu(){","function endToMenu(){if(match?.rule)window.partyCleanup?.();")
 }
 function setupParty(){

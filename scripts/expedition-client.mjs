@@ -80,11 +80,16 @@ export function setupExpedition(K,online){
   const panel=n(id),ctx=panel.getContext('2d'),node=road[index];
   ctx.clearRect(0,0,480,320);
   const face=player?1:-1;
-  if(player||node.type==='duel'){
-   const type=player?Number(hero.value):node.id;
-   const p=fighter(player?0:1,type,0,0,3);
-   p.ground=true;p.face=face;p.outfit=wardrobe.get(type,player?0:1);
-   avatar(ctx,p,player?201:279,314,3.55/(p.f.size||1),face,18,true);
+  if(player||node.id!=null){
+   const types=player?[Number(hero.value),...(node.allies||[])]:node.type==='horde'?Array(6).fill(node.id):node.type==='pair'?[node.id,node.second]:[node.id];
+   const layout=types.length===6?[[140,156,1.45],[270,150,1.56],[398,162,1.45],[128,309,1.65],[268,310,1.8],[410,311,1.62]]:
+    types.length===3?[[200,314,2.67],[91,177,1.82],[330,199,1.95]]:
+    types.length===2?[[270,310,2.57],[104,246,2.11]]:[[201,314,!player&&node.type==='giant'?4:3.55]];
+   for(let j=types.length-1;j>=0;j--){
+    const type=types[j],[x,y,scale]=layout[j],p=fighter(player?0:1,type,0,0,3);
+    p.ground=true;p.face=face;p.outfit=types.length===6?j:wardrobe.get(type,player?0:1);
+    avatar(ctx,p,types.length===6||player?x:480-x,y,scale/(p.f.size||1),face,18+j*5,true)
+   }
   }else{
    const previous=c;
    try{
@@ -94,6 +99,17 @@ export function setupExpedition(K,online){
    }finally{c=previous}
   }
  }
+ const emblems={
+  horde:'M8 5L5 4 1 6V12L4 16M16 5L19 4 23 6V12L20 16M12 6L6 9V15Q6 18 12 22Q18 18 18 15V9ZM12 10V17',
+  pair:'M4 21L9 16M5 14L11 20M7 15L17 4 22 2 20 7 10 18M20 21L15 16M19 14L13 20M9 12L3 6 2 2 7 4 12 9M15 12L18 15',
+  giant:'M12 5L16 9 15 14 12 16 9 14 8 9ZM5 17L9 15M19 17L15 15M12 1L13 2 12 3 11 2ZM3 18L5 20 3 22 1 20ZM21 18L23 20 21 22 19 20Z',
+  gate:'M3 21V4H6V7H9V4H15V7H18V4H21V21H15V15Q12 9 9 15V21ZM4 10H20',
+  rival:'M12 2L15 9 22 12 15 15 12 22 9 15 2 12 9 9ZM4 4L7 7M17 17L20 20M4 20L7 17M17 7L20 4',
+  king:'M4 16L2 6 8 11 12 3 16 11 22 6 20 16ZM5 20H19M12 12V13'
+ };
+ function crest(type){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+emblems[type]+'"/></svg>'
+ }
  function preview(index,outcome,text=''){
   waiting=true;clear();
   if(outcome==='next')checkpoint=state.players[0].lives;
@@ -102,17 +118,19 @@ export function setupExpedition(K,online){
   show('expResult',true);show('expRoad',true);
   set('expResultTitle',win?'巡礼完遂':loss?'第'+(index+1)+'戦　敗北':first?'永夜の巡礼':'第'+index+'戦　勝利');
   set('expStage','STAGE '+String(index+1).padStart(2,'0'));
-  set('expStageKind',({duel:'対戦',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
+  set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
   set('expResultText',text);show('expResultText',!!text);
-  set('roadP1',brawlDisplayName(FIGHTERS[Number(hero.value)]));
+  set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
   set('roadP2',node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
   const track=n('expTrack');
   track.style.setProperty('--progress',(index/7*100)+'%');
   track.style.setProperty('--previous',((first||loss||win?index:index-1)/7*100)+'%');
   track.innerHTML=road.map((e,i)=>{
    const done=win||i<index,active=!done&&i===index;
-   const symbol=done?'✓':!active?i+1:e.type==='king'?'♛':e.type==='rival'?'✦':e.type==='gate'?'♜':i+1;
-   return '<span class="'+(active||done?e.type:'duel')+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
+   const revealed=done||active;
+   const symbol=revealed&&emblems[e.type]?crest(e.type):done?'✓':i+1;
+   const style=revealed?e.type:i<2?'duel':'sealed';
+   return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
   portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
@@ -438,10 +456,11 @@ export function setupExpedition(K,online){
   }
   }
   set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
-  set('expBossHP',b.stock?'◆×'+b.lives+'  '+Math.floor(b.damage)+'%':Math.ceil(b.hp)+' / '+b.maxHp+' HP');
+  const squad=s.duel?.rule?s.duel.players:null;
+  set('expBossHP',s.encounter==='horde'?'撃破 '+(20-b.lives)+' / 20':s.encounter==='pair'?squad.filter(p=>p.team===1).map(p=>'P'+(p.i+1)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):b.stock?'◆×'+b.lives+'  '+Math.floor(b.damage)+'%':Math.ceil(b.hp)+' / '+b.maxHp+' HP');
   n('expBossFill').style.width=(100*(b.stock?b.lives/(b.maxLives||(s.hard?5:3)):b.hp/b.maxHp))+'%';
   let sec=Math.ceil(s.remaining/60);set('expTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
-  set('expPartyHP',s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
+  set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
   const call=a&&!a.age?names[a.type]+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
   set('expEvent',s.event||(b.stagger?'体勢崩し　与ダメージ ×1.35':call));
  if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
