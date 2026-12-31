@@ -22,7 +22,7 @@ s.camera.data.ortho_scale=2.44
 def aim(o,p):
     o.rotation_euler=(V(p)-o.location).to_track_quat('-Z','Y').to_euler()
 aim(s.camera,(0,0,.77))
-for pos,color,power,size in [((1,2,3),(1,.73,.63),1150,1.1),((-2,1,2),(.65,.63,1),470,2),((1,-3,3),(.88,.76,1),66,3)]:
+for pos,color,power,size in [((1,2,3),(.81,.85,1),610,1.1),((-2,1,2),(.65,.63,1),230,2),((1,-3,3),(.88,.76,1),26,3)]:
     b.ops.object.light_add(type='AREA',location=pos)
     l=b.context.object
     l.data.energy=power
@@ -30,7 +30,7 @@ for pos,color,power,size in [((1,2,3),(1,.73,.63),1150,1.1),((-2,1,2),(.65,.63,1
     l.data.size=size
     aim(l,(0,0,.72))
 mats=[]
-for col in [(.013,.011,.023),(.027,.024,.043),(.045,.032,.041),(.14,.105,.088),(.18,.009,.024),(.24,.145,.09),(.01,.006,.01)]:
+for col in [(.013,.011,.023),(.027,.024,.043),(.045,.032,.041),(.14,.105,.088),(.009,.01,.017),(.069,.056,.061),(.01,.006,.01)]:
     a=b.data.materials.new('cloth')
     a.diffuse_color=(*col,1)
     a.roughness=.75 if len(mats)!=3 else .34
@@ -68,11 +68,14 @@ for n in range(32):
     for o in list(s.objects):
         if o.type=='MESH':b.data.objects.remove(o,do_unlink=True)
     fall=max(0,1-u/.225)
-    rise=max(0,(u-.77)/.23)
-    air=fall+rise
-    load=m.exp(-((u-.306)/.062)**2)+.85*m.exp(-((u-.735)/.051)**2)
-    h=V((-.08+.13*rise,0,.487+.23*air-.134*load+.016*m.sin(10*u)))
-    angle=.77+.28*load-.29*fall
+    def ease(x):
+        x=max(0,min(1,x))
+        return x*x*(3-2*x)
+    stand=ease((u-.30)/.27)
+    seal=ease((u-.39)/.26)
+    load=m.exp(-((u-.296)/.061)**2)
+    h=V((-.08+.056*stand,0,.487+.23*fall-.134*load+.196*stand+.006*m.sin(10*u)))
+    angle=.77+.28*load-.29*fall-.72*stand
     up=V((m.sin(angle),0,m.cos(angle)))
     back=V((-up.z,0,up.x))
     neck=h+.519*up
@@ -85,25 +88,29 @@ for n in range(32):
     for side in [-1,1]:
         near=side<0
         hip=h+V((0,side*.109,0))
-        ankle=V(((-.48-.18*rise if near else .307-.13*rise),side*.21,.075+(rise*.39+fall*.25 if near else .19*fall+.21*rise)))
+        ankle=V(((-.48 if near else .307),side*.21,.075+(fall*.25 if near else .19*fall)))
         knee=joint(hip,ankle,(.85,side*.68,.13),.435)
         rod(hip,knee,.125,1)
         rod(hip,hip.lerp(knee,.73),.142,0)
         ell(knee,(.095,.088,.094),2)
         rod(knee,ankle,.078)
         wrap(knee,ankle,.078)
-        rod(ankle-V((.047,0,.02)),ankle+V((.167,0,-.04-.102*air)),.052,6,1.16)
+        rod(ankle-V((.047,0,.02)),ankle+V((.167,0,-.04-.102*fall)),.052,6,1.16)
         shoulder=neck-.115*up+V((0,side*.165,0))
-        hand=V((.242-.52*air,-.242,.05+.75*air+.056*(1-load))) if near else h+V((-.343,.175,.08+.19*fall))
-        if not near:hand.x+=.9*rise
-        elbow=joint(shoulder,hand,(-1,side*.35,.15),.342)
+        hand=V((.242-.52*fall,-.242,.05+.75*fall+.056*(1-load))) if near else h+V((-.343,.175,.08+.19*fall))
+        # Keep the wrists clear of the chest before bringing the palms together.
+        hand=hand.lerp(neck+V((.32,side*.039,-.036)),seal)
+        hand.x+=.22*m.sin(m.pi*seal)
+        elbow=joint(shoulder,hand,(-1+1.1*seal,side*(.35+.53*seal),.15-1.15*seal),.342)
         rod(shoulder,elbow,.084,1)
         ell(shoulder,(.103,.093,.103),0)
         rod(elbow,hand,.056)
         wrap(elbow,hand,.056)
         ell(hand,(.062,.044,.048),6)
         for j in range(4):
-            rod(hand+V((.026,j*.013-.022,0)),hand+V((.09,j*.017-.03,-.04)),.012,2)
+            base=hand+V((.026,j*.013-.022,0)).lerp(V((.037-.022*j,0,.02)),seal)
+            tip=hand+V((.09,j*.017-.03,-.04)).lerp(V((.037-.022*j-.013,-side*.023,.176-.018*j if j<2 else .07)),seal)
+            rod(base,tip,.016,1)
     head=neck+V((.051,0,.102))
     ell(head,(.126,.117,.148),0)
     ell(head+V((.078,-.034,0)),(.058,.087,.06),5)
@@ -115,7 +122,7 @@ for n in range(32):
         prev=neck
         for k in range(1,16):
             f=k/15
-            p=neck+V((-f*(.84-j*.2),.08*j,f*(.095+.14*fall-.32*rise-.07*j)+.081*f*m.sin(13*f-18*u+j)))
+            p=neck+V((-f*(.84-j*.2),.08*j,f*(.095+.14*fall-.14*stand-.07*j)+.081*f*m.sin(13*f-18*u+j)))
             rod(prev,p,.05*(1-.76*f),4,.55)
             prev=p
     pivot=h+.146*back+.32*up

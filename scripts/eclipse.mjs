@@ -116,17 +116,31 @@ function eclipse(){
   const ninja=asset('shinobi');
   if(!ninja)return;
   if(!visit)visit=t+2+Math.random()*4;
-  const u=(t-visit)/1.6;
-  if(u>1)visit=t+9+Math.random()*22;
-  if(u>=0&&u<=1){
-   const frame=Math.round(u*31),fall=Math.max(0,1-u/.225),rise=Math.max(0,(u-.77)/.23);
-   const x=367-108*fall+137*rise,y=144-88*fall+38*fall*fall-139*rise+57*rise*rise;
+  const elapsed=t-visit;
+  if(elapsed>2.22)visit=t+9+Math.random()*22;
+  if(elapsed>=0&&elapsed<=2.22){
+   // Land, straighten up, hold the hand seal, then dissolve in place.
+   const u=Math.min(1,elapsed/1.78),frame=Math.round(u*31);
+   const fall=Math.max(0,1-u/.225),fade=Math.max(0,(elapsed-1.51)/.71);
+   const x=367-83*fall,y=144-81*fall+31*fall*fall;
    ctx.save();
-   haze(367,144,23,3,'#170f1b',.64*(1-Math.max(fall,rise)));
-   ctx.globalAlpha=Math.min(.91,3*(1-fall),3*(1-rise));
-   ctx.translate(x,y);ctx.rotate(.24-.55*rise-.24*fall);
-   ctx.drawImage(ninja,(frame%8)*160,Math.floor(frame/8)*160,160,160,-41,-67,82,82);
-   ctx.restore()
+   haze(367,144,12,2,'#170f1b',.56*(1-fall)*(1-fade));
+   ctx.globalAlpha=.9*Math.min(1,3*(1-fall))*Math.max(0,1-fade*2.8);
+   ctx.translate(x,y);ctx.rotate(.20*(1-fall));
+   ctx.drawImage(ninja,(frame%8)*160,Math.floor(frame/8)*160,160,160,-21,-34.3,42,42);
+   ctx.restore();
+   if(fade>0){
+    mist??=plume();
+    for(let i=0;i<9;i++){
+     const r=7+fade*(9+i%4),a=i*2.4;
+     ctx.save();
+     ctx.globalAlpha=.58*Math.min(1,fade*6)*pow(1-fade,1.6);
+     ctx.translate(x+(3+11*fade)*cos(a)-12*fade,y-11+7*sin(a)-fade*(12+i));
+     ctx.rotate(a+.8*fade);
+     ctx.drawImage(mist,-r,-r,r*2,r*2);
+     ctx.restore()
+    }
+   }
   }
   for(let i=0;i<19;i++){
    const q=(i*.618+t*(.043+.004*(i%4)))%1;
