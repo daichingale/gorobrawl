@@ -147,9 +147,9 @@ export class GameRoom{
  const pair=new WebSocketPair(),[client,server]=Object.values(pair),id=crypto.randomUUID(),c=this.makeClient(server,{id,label:autoLabel(id),seat:-1,fighter:0,avatar:0,x:.14+(this.members.size%5)*.18,y:.38+Math.floor(this.members.size/5)*.17});
  this.ctx.acceptWebSocket(server);this.members.set(server,c);this.electHost();this.persist(c);this.send(c,{type:'welcome',id});this.announce();if(this.running())this.snapshot(c);return new Response(null,{status:101,webSocket:client})
  }
- input(c,v){if(!v||typeof v!=='object')return;const b=blank();b.x=bound(v.x);b.y=bound(v.y);if(this.meta?.ness)b.shortHop=v.shortHop===true;for(const k of ACTIONS){b[k]=v[k]===true;if(b[k]&&!c.input[k]||Array.isArray(v.pulses)&&v.pulses.includes(k)){let d=v.dirs?.[k];c.pulses[k]={...(b.shortHop&&k==='jump'?{low:true}:{}),x:bound(d?.x??b.x),y:bound(d?.y??b.y)}}}
+ input(c,v){if(!v||typeof v!=='object')return;const b=blank();if(Number.isInteger(v.edict)&&v.edict>=1&&v.edict<=3)b.edict=v.edict;else if(c.input.edict)b.edict=c.input.edict;b.x=bound(v.x);b.y=bound(v.y);if(this.meta?.ness)b.shortHop=v.shortHop===true;for(const k of ACTIONS){b[k]=v[k]===true;if(b[k]&&!c.input[k]||Array.isArray(v.pulses)&&v.pulses.includes(k)){let d=v.dirs?.[k];c.pulses[k]={...(b.shortHop&&k==='jump'?{low:true}:{}),x:bound(d?.x??b.x),y:bound(d?.y??b.y)}}}
  if(this.match?.players[c.seat]?.f.role==='dual'){const q=blank(),t=v.twin&&typeof v.twin==='object'?v.twin:{};q.x=this.meta?.arena&&Number.isFinite(t.x)?bound(t.x):b.x;q.y=this.meta?.arena&&Number.isFinite(t.y)?bound(t.y):b.y;c.twinPulses??={};for(const k of ACTIONS){q[k]=t[k]===true;if(q[k]&&!c.input.twin?.[k]||Array.isArray(t.pulses)&&t.pulses.includes(k)){const d=t.dirs?.[k];c.twinPulses[k]={x:bound(d?.x??q.x),y:bound(d?.y??q.y)}}}b.twin=q}c.input=b;c.lastInput=Date.now()}
- take(c){if(Date.now()-c.lastInput>350){c.input=blank();c.pulses={};c.twinPulses={}}const b={...c.input,pulses:Object.keys(c.pulses),dirs:c.pulses};if(this.match?.players[c.seat]?.f.role==='dual'){b.twin={...(c.input.twin||blank()),pulses:Object.keys(c.twinPulses||{}),dirs:c.twinPulses||{}};c.twinPulses={}}c.pulses={};return b}
+ take(c){if(Date.now()-c.lastInput>350){c.input=blank();c.pulses={};c.twinPulses={}}const b={...c.input,pulses:Object.keys(c.pulses),dirs:c.pulses};delete c.input.edict;if(this.match?.players[c.seat]?.f.role==='dual'){b.twin={...(c.input.twin||blank()),pulses:Object.keys(c.twinPulses||{}),dirs:c.twinPulses||{}};c.twinPulses={}}c.pulses={};return b}
  stopTimer(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
  recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(this.match.draft?.round===0||!this.seats.filter(Boolean).length)return;const w=this.match.winner;const m=this.match,ids=this.seats.filter(Boolean).map(c=>c.account);
  if(m.frame>=120&&m.reason&&!/退出|エラー|空になり/.test(m.reason)&&new Set(ids.filter(Boolean)).size===ids.filter(Boolean).length){
@@ -183,7 +183,7 @@ export class GameRoom{
  }
  if(msg.type==='draftNext')return this.confirmDraft(c,msg,now);
  if(msg.type==='input'){if(this.running()&&!this.match.draft?.pending&&c.seat>=0)this.input(c,msg.input);return}
- if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36,39}$/.test(msg.outfits))c.outfits=msg.outfits;
+ if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36,42}$/.test(msg.outfits))c.outfits=msg.outfits;
  if(msg.type==='queue'&&this.meta.arena){
   if(c.seat>=0||this.starting)return;
   if(msg.join===false)c.wait=0;
@@ -241,7 +241,7 @@ export class GameRoom{
  if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>(this.meta.arena||i<25)&&(!this.isHidden(a=>a.id===i)||c.unlocked.includes(i)));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:this.cpuName(f),bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;this.resetReady();this.fill();await this.saveMeta();this.announce();return}
  if(msg.type==='start'){
   // Only the progression editions need a device-specific story mask.
-  c.crowns=Number.isInteger(msg.crowns)&&msg.crowns>=0&&msg.crowns<8?msg.crowns:0;
+  c.crowns=Number.isInteger(msg.crowns)&&msg.crowns>=0&&msg.crowns<64?msg.crowns:0;
   return this.startRound(c,msg.ready!==false,msg.order)
  }
  }

@@ -1,7 +1,7 @@
 // Cards already show the form below the name. Preserve the full name in
 // accessible labels, the large preview, the detail sheet and game data.
 function fighterLabel(el,name,card=false){
- const text=card?name.replace(/^エルディアス・(獣|異形)$/,'エルディアス'):name;
+ const text=card?name.replace(/^(エルディアス|アウレリア)・(獣|異形|白鶴|六翼)$/,'$1'):name;
  el.textContent=text;
  const length=Array.from(text).length;
  el.style?.setProperty?.('--name-units',String(Math.max(1,length)));

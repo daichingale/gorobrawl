@@ -7,6 +7,8 @@ function airProfile(p){
   case 'tiger':case 'flameform':case 'martial':return [.93,.94,0];
   case 'phase':return [.54,.59,43];
   case 'sloth':return [.56,.6,14];
+  case 'crane':return [.65,.69,31];
+  case 'seraph':return [.77,.77,15];
   case 'wing':return [.61,.66,34];
   case 'parrot':return [.6,.64,32];
   case 'demon':return [.66,.69,25];

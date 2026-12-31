@@ -130,7 +130,7 @@ function createMixer(url,cues){
    const lines=damage?['kingB4','kingB5']:big?['king2','kingB1','kingB0']:['king1','kingB0','king1','king3'];
    play(next(lines,actor),x,.88,1,actor);return
   }
-  const bank=id===37?'beast':voices[id]||'mn';
+  const bank=id===37?'beast':id===39?'fh':id===40?'beast':id===41?'mech':voices[id]||'mn';
   if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
   const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
   play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
@@ -159,6 +159,9 @@ function createMixer(url,cues){
   let name=a.projectile?(mech?'mech2':id===7?'canon':next(['gun0','gun1','gun2'])):
    mech?next(['mech1','mech3','mech0']):blade?(big?'cleave':id===25||id===27?'claw':next(['steel0','steel1','steel3','steel2'])):
    big?'fist5':next(['fist1','fist0','fist2']);
+  if(id===39)name=a.needle?'steel4':big?'cleave':'steel1';
+  if(id===40)name=a.ward?'parry':a.plume?'steel4':'claw';
+  if(id===41)name=a.solar?'boom2':a.mound?'break':a.eclipseRing?'mech2':'boom0';
   if(id===36)name=a.projectile?'steel4':big?'cleave':'steel1';
   if(id===37)name=a.projectile?'boom0':a.radial?'roar':'claw';
   if(id===38&&skill)name=a.mound?'break':a.dropSlam?'boom2':'punch';

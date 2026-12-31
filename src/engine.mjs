@@ -28,7 +28,7 @@ const FIGHTERS=[
 {"name":"OMY","type":"一撃の契約","role":"oath","desc":"一ストック一度、下必殺で契約破り。空振りでも消費。使用後は弱い反撃技に変わる。小型の一頭身。","color":"#f4d786","dark":"#947344","speed":5.8,"acc":0.79,"jump":11.3,"air":5.8,"airAcc":0.58,"gravity":0.42,"fall":14,"recover":15.8,"weight":0.81,"reach":0.91,"power":0.94,"style":"swift","airJumps":3,"airJump":7.8,"size":0.78},
 {"name":"ASI","type":"鉱晶工匠","role":"harvest","desc":"地上下必殺で鉱晶採取、通常必殺で武器強化（2個）、横必殺は晶弾（2個）、空中下必殺で短命足場（1個）。","color":"#9bc9e4","dark":"#4c606e","speed":4.95,"acc":0.67,"jump":11.4,"air":5.1,"airAcc":0.48,"gravity":0.45,"fall":14.8,"recover":16,"weight":0.98,"reach":1.07,"power":0.98,"style":"balanced","airJumps":2,"airJump":8.5,"size":1.0}
 ];
-const ARENA_ADDITIONS=[{"name":"NTW","role":"cat","type":"猫・暗殺機動","desc":"素早い爪の連撃と横必殺の飛びかかり。下必殺は身を隠し、一瞬だけ無敵になる（再使用2.5秒）。軽量で短いリーチ。","color":"#bfd3df","dark":"#4d596f","base":0,"stats":{"size":0.8,"speed":7.2,"acc":1.04,"air":6.6,"weight":0.73,"reach":0.88,"airJumps":3},"tuning":[-1,0.88,0.9,0.91],"specials":[{"label":"鈴爪乱舞","start":4,"active":12,"end":23,"r":30,"dmg":2.5,"k":2.8,"projectile":false,"growth":0.03,"angle":-0.45,"flight":"arc","repeatEvery":4,"specialStyle":"spin"},{"label":"月影飛び","start":6,"active":10,"end":27,"r":33,"dmg":8.3,"k":6.3,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":10.7},{"label":"屋根駆け","start":5,"active":10,"end":33,"r":30,"dmg":6.5,"k":5.6,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.92,"drift":6.1},{"label":"夜陰隠れ","start":5,"active":1,"end":32,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"shadow"}]},{"name":"TST","role":"parrot","type":"オウム・雷と反射","desc":"声の反響弾と帰還する羽根。空中ジャンプ6回、下必殺で滑空（一着地一度）。軽く空中戦を得意とする。","color":"#80cdbb","dark":"#356a68","base":9,"stats":{"size":0.82,"speed":5.15,"air":7,"gravity":0.35,"weight":0.74,"airJumps":6,"airJump":5.7},"tuning":[1,0.97,0.91,0.95],"specials":[{"label":"反響の声","start":9,"active":1,"end":25,"r":0,"dmg":6.8,"k":5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":10,"boltLife":65,"boltRadius":8,"boltStyle":"ray"},{"label":"帰り羽","start":11,"active":1,"end":30,"r":0,"dmg":6,"k":5.3,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":10,"boltLife":82,"boltRadius":9,"boltStyle":"return"},{"label":"羽ばたき","start":5,"active":10,"end":33,"r":32,"dmg":6.2,"k":5.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.77,"drift":5.5},{"label":"風渡り","start":4,"active":1,"end":20,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"glide"}]},{"name":"MWK","role":"tiger","type":"虎・突進強撃","desc":"長い爪と高い突進力。咆哮で周囲を払い、横必殺で一直線に突進。下必殺は飛び上がりから強襲。動き出しと後隙は大きい。","color":"#e8b878","dark":"#925431","base":2,"stats":{"size":1.1,"speed":5.75,"acc":0.76,"air":5,"weight":1.12,"reach":1.15,"airJumps":2,"gravity":0.57,"fall":17},"tuning":[-1,0.94,0.97,0.97],"specials":[{"label":"暁の咆哮","start":18,"active":9,"end":43,"r":63,"dmg":13,"k":9.4,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"猛虎駆け","start":10,"active":13,"end":37,"r":44,"dmg":13.5,"k":8.9,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":10.8},{"label":"牙突き上げ","start":5,"active":10,"end":33,"r":40,"dmg":10,"k":7.5,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.92,"drift":3.4},{"label":"虎落とし","start":10,"active":19,"end":45,"r":47,"dmg":12,"k":8.9,"projectile":false,"growth":0.075,"angle":1.25,"flight":"arc","dropSlam":true}]},{"name":"DUH","role":"bear","type":"クマ・鉄壁怪力","desc":"重く吹っ飛びにくい。長い溜めの爪撃と横必殺の地上突進つかみ。下必殺で強打ゲージを溜める。空中移動と復帰は弱い。","color":"#c8a27f","dark":"#604a42","base":2,"stats":{"size":1.22,"speed":4,"acc":0.52,"air":3.7,"weight":1.36,"reach":1.14,"airJumps":1,"gravity":0.67,"fall":20,"recover":13.8},"tuning":[3,1.07,1.03,1.03],"specials":[{"label":"巨掌","start":24,"active":7,"end":52,"r":62,"dmg":19,"k":11.1,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"抱き締め","start":12,"active":8,"end":42,"r":35,"dmg":9,"k":7,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","dash":8,"groundGrab":true},{"label":"山越え","start":5,"active":10,"end":33,"r":45,"dmg":9,"k":7,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.89,"drift":2.6},{"label":"守りの誓い","start":12,"active":34,"end":63,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"limit"}]},{"name":"HNZ","role":"anteater","type":"アリクイ・長舌制圧","desc":"舌の長い間合いを生かす中距離型。横必殺は伸びる舌の先で攻撃。下必殺は地面から飛び出す舌弾。近距離の小技は遅い。","color":"#b6bdb0","dark":"#454b49","base":8,"stats":{"size":1.01,"speed":4.55,"acc":0.62,"air":4.65,"reach":1.25,"weight":0.98,"airJumps":2},"tuning":[1,0.91,1.13,0.89],"specials":[{"label":"長舌払い","start":13,"active":7,"end":34,"r":33,"dmg":9,"k":6.2,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":47,"tip":true},{"label":"舌の槍","start":16,"active":5,"end":41,"r":28,"dmg":11,"k":7.8,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":91,"tip":true},{"label":"木登り跳ね","start":5,"active":10,"end":33,"r":36,"dmg":7,"k":6.1,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.98,"drift":4},{"label":"地走りの舌","start":15,"active":1,"end":38,"r":0,"dmg":8,"k":5.5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7,"boltLife":65,"boltRadius":9,"boltStyle":"fieldSeed","boltVy":3,"boltGravity":0.15}]},{"name":"KTN","role":"sloth","type":"ナマケモノ・待ち伏せ","desc":"足は極めて遅いが、長い腕と重い一撃。下必殺で構えて反撃。横必殺は長腕、上必殺は枝に飛びつくようなゆっくり浮上。","color":"#bdb5a4","dark":"#675c50","base":4,"stats":{"size":1.02,"speed":3.25,"acc":0.39,"air":4.15,"gravity":0.36,"fall":11.5,"weight":1.12,"reach":1.22,"airJumps":3,"airJump":6.8},"tuning":[3,1.11,1.13,1.03],"specials":[{"label":"まどろみの掌","start":20,"active":10,"end":47,"r":52,"dmg":15,"k":9.6,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"梢の振り子","start":15,"active":9,"end":40,"r":36,"dmg":12,"k":8.1,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":55},{"label":"枝渡り","start":5,"active":17,"end":40,"r":38,"dmg":8,"k":6.4,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"float","lift":0.59,"drift":4},{"label":"静かな拒絶","start":8,"active":18,"end":48,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"IKG","role":"weasel","type":"イタチ・風刃連撃","desc":"低い姿勢と素早い旋回。横必殺は長く続く回転斬り、通常必殺は風刃、下必殺は一瞬のすり抜け（再使用2.5秒）。","color":"#d4b58e","dark":"#876c4c","base":0,"stats":{"size":0.78,"speed":7.65,"acc":1.1,"air":6.4,"weight":0.7,"reach":0.86,"airJumps":2},"tuning":[-1,0.81,0.91,0.88],"specials":[{"label":"鎌風","start":7,"active":1,"end":23,"r":0,"dmg":5.5,"k":4.5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":13,"boltLife":39,"boltRadius":7,"boltStyle":"disc"},{"label":"旋風走り","start":5,"active":17,"end":34,"r":31,"dmg":2.8,"k":2.5,"projectile":false,"growth":0.023,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":12.1,"repeatEvery":6,"specialStyle":"spin"},{"label":"風跳び","start":5,"active":10,"end":33,"r":31,"dmg":6,"k":5.5,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1,"drift":5.8},{"label":"風隠れ","start":6,"active":1,"end":34,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"shadow"}]},{"name":"YKB","role":"mouse","type":"ネズミ・感電連鎖","desc":"小さな身体で軽快。下必殺で感応罠を置き、横必殺で起爆。通常必殺は小さな木の実爆弾。吹っ飛ばされやすい。","color":"#d6c1ad","dark":"#725d61","base":3,"stats":{"size":0.69,"speed":6.15,"acc":0.9,"air":6.05,"weight":0.64,"reach":0.82,"airJumps":3,"airJump":8.4},"tuning":[-2,0.81,0.84,0.84],"specials":[{"label":"木の実弾","start":8,"active":1,"end":27,"r":0,"dmg":7,"k":5.1,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":6.5,"boltLife":63,"boltRadius":9,"boltStyle":"bomb","boltVy":-4.4,"boltGravity":0.22},{"label":"仕掛け起爆","start":8,"active":1,"end":25,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"detonate"},{"label":"壁蹴り","start":5,"active":10,"end":33,"r":28,"dmg":5,"k":4.8,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1.08,"drift":5.4},{"label":"小さな仕掛け","start":9,"active":1,"end":27,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"placeTrap"}]},{"name":"TSR","role":"automaton","type":"からくり人形・機構制圧","desc":"自ら巻いたゼンマイで戦う。通常必殺の歯車は帰還し、横必殺は高速回転。下必殺で3回巻くと全開。横必殺後に下必殺で巻き戻せる。","color":"#c7b088","dark":"#726049","base":7,"stats":{"size":1.02,"speed":4.75,"acc":0.63,"air":4.65,"weight":1.13,"gravity":0.48,"airJumps":2},"tuning":[1,1.04,1,0.98],"specials":[{"label":"帰還歯車","start":11,"active":1,"end":32,"r":0,"dmg":8.4,"k":6.1,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":8,"boltLife":85,"boltRadius":12,"boltStyle":"return"},{"label":"機関回転","start":10,"active":16,"end":41,"r":39,"dmg":3.6,"k":3.2,"projectile":false,"growth":0.032,"angle":-0.45,"flight":"arc","repeatEvery":6,"spinDash":true,"spinSpeed":8.2,"specialStyle":"spin"},{"label":"ばね跳躍","start":5,"active":10,"end":33,"r":36,"dmg":8,"k":7,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"rocket","lift":1.07,"drift":3.5},{"label":"ゼンマイ巻き","start":13,"active":34,"end":65,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"limit"}]},{"name":"AYY","role":"goblin","type":"ゴブリン・時限爆弾","desc":"廃材の棍棒と跳ねる手製爆弾。横必殺で棍棒を振り、下必殺の受け流しで反撃。標準的な性能で扱いやすい。","color":"#9ac78b","dark":"#49664c","base":4,"stats":{"size":0.88,"speed":5.5,"acc":0.75,"air":5.1,"weight":0.92,"reach":1.04,"airJumps":2},"tuning":[0,0.91,1.03,0.95],"specials":[{"label":"廃材爆弾","start":10,"active":1,"end":31,"r":0,"dmg":9,"k":6.3,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":6,"boltLife":75,"boltRadius":9,"boltStyle":"bomb","boltVy":-5,"boltGravity":0.22},{"label":"勇気の棍棒","start":10,"active":7,"end":32,"r":43,"dmg":10,"k":7.5,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":12,"specialStyle":"blade"},{"label":"荷袋跳ね","start":5,"active":10,"end":33,"r":34,"dmg":7.2,"k":6.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1,"drift":4.7},{"label":"仲間を庇う構え","start":6,"active":13,"end":39,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"IPK","role":"demon","type":"レッサーデーモン・魔火","desc":"小さな翼と火炎弾。横必殺は地を這う火、上必殺は翼による上昇。下必殺は空から炎をまとい急降下する。軽めの攻撃型。","color":"#df9791","dark":"#743d4e","base":13,"stats":{"size":0.92,"speed":5.8,"acc":0.82,"air":6.15,"weight":0.85,"reach":1.05,"airJumps":4,"airJump":6.7},"tuning":[0,1.05,1,1.02],"specials":[{"label":"燐火","start":11,"active":1,"end":30,"r":0,"dmg":8,"k":5.8,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":8,"boltLife":82,"boltRadius":9,"boltStyle":"ember","boltVy":-2,"boltGravity":0.1},{"label":"地獄の小火","start":13,"active":1,"end":36,"r":0,"dmg":10,"k":7.2,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7.3,"boltLife":60,"boltRadius":9,"boltStyle":"fieldSeed","boltVy":2.3,"boltGravity":0.15},{"label":"黒翼昇火","start":5,"active":10,"end":33,"r":36,"dmg":9,"k":7.4,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"flare","lift":0.87,"drift":5.2},{"label":"火の抱擁","start":11,"active":15,"end":41,"r":43,"dmg":12,"k":8.5,"projectile":false,"growth":0.075,"angle":1.22,"flight":"arc","dropSlam":true,"specialStyle":"fist"}]},{"name":"エルディアス","role":"crown","type":"永夜王・人型","desc":"弱長押しで五連斬。命中中は必殺か強打で追撃できる。下必殺は短押しで反撃、長押しで属性剣を選択。方向を入れて離すと装備、ガードで取消。近接ジャストガードで敵を時封。王命中かゲージ最大で強打が「天断・日蝕剣」に変わる。","color":"#ffdb88","dark":"#744226","base":0,"stats":{"regalia":1,"style":"balanced","size":1,"speed":5.65,"acc":0.81,"air":5.3,"weight":1,"reach":1.1,"airJumps":2,"recover":14.4,"power":1},"tuning":[1,1.03,1.07,1.01],"specials":[{"label":"月輪返し","start":12,"active":1,"end":33,"r":0,"dmg":7,"k":5.2,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":9,"boltLife":72,"boltRadius":13,"boltStyle":"return","wingReturn":true,"moonRing":true},{"label":"王の一閃","start":10,"active":6,"end":34,"r":29,"dmg":11,"k":7.4,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":30,"dash":8.6,"tip":true,"specialStyle":"blade"},{"label":"天翔剣","start":5,"active":10,"end":33,"r":38,"dmg":9,"k":7.1,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1.02,"drift":4.9,"safe":3,"specialStyle":"blade"},{"label":"鏡の誓約","start":5,"active":12,"end":40,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"エルディアス・獣","role":"trilion","type":"ビーストモード","desc":"弱長押しで六連爪。途中から三連牙や六段の流星跳びへ。三方向の炎と背後まで届く咆哮で相手を追い込む。近接ジャストガードで相手を時封。王命中かゲージ最大で強打が「三獣・紅蓮裂」に変わる。","color":"#ff984e","dark":"#783720","base":0,"stats":{"regalia":2,"style":"swift","size":0.97,"speed":6.85,"acc":1.02,"air":6.05,"weight":0.91,"reach":0.97,"airJumps":3,"airJump":7.2,"recover":13.8,"gravity":0.54,"power":0.95},"tuning":[0,0.95,1,0.96],"specials":[{"label":"三首の炎","start":15,"active":1,"end":40,"r":0,"dmg":4.4,"k":4.6,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7.8,"boltLife":37,"boltRadius":8,"boltStyle":"ember","boltGravity":0.025,"royalFan":true},{"label":"三連牙","start":7,"active":15,"end":37,"r":36,"dmg":3.4,"k":4.9,"projectile":false,"growth":0.063,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":8.2,"repeatEvery":5,"chainLink":true,"specialStyle":"spin"},{"label":"流星跳び","start":5,"active":10,"end":33,"r":33,"dmg":8,"k":6.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.96,"drift":6.4},{"label":"獅子の咆哮","start":15,"active":6,"end":43,"r":59,"dmg":11.5,"k":8.7,"projectile":false,"growth":0.075,"angle":-0.63,"flight":"arc","radial":true,"action":"roar"}]},{"name":"エルディアス・異形","role":"nightfall","type":"アビスモード","desc":"弱長押しで四連撃。上必殺は敵を四段で空へ運ぶ。横必殺は溜めると攻撃を耐え、下必殺は着地で周囲を吹き飛ばす。近接ジャストガードで相手を時封。王命中かゲージ最大で全周強打「崩星・虚無天」が発動。","color":"#c397ff","dark":"#482563","base":2,"stats":{"regalia":3,"style":"heavy","size":1.12,"speed":4.15,"acc":0.57,"air":4.2,"weight":1.24,"reach":1.14,"airJumps":1,"gravity":0.55,"fall":17,"recover":14.7,"power":1.07},"tuning":[0,0.97,1.01,0.98],"specials":[{"label":"荊の王座","start":15,"active":21,"end":55,"r":29,"dmg":10,"k":7.2,"projectile":false,"growth":0.075,"angle":-1.25,"flight":"arc","mound":true},{"label":"深淵の掌","start":13,"active":7,"end":45,"r":43,"dmg":12.5,"k":8.6,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","holdMax":43,"reachOffset":15,"specialStyle":"fist"},{"label":"蝕の衛星","start":5,"active":15,"end":40,"r":40,"dmg":8,"k":6.6,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"float","lift":0.95,"drift":4.1},{"label":"墜星","start":11,"active":24,"end":46,"r":43,"dmg":6,"k":5.6,"projectile":false,"growth":0.075,"angle":1.3,"flight":"spike","dropSlam":true,"hip":true,"action":"royalDive"}]}];
+const ARENA_ADDITIONS=[{"name":"NTW","role":"cat","type":"猫・暗殺機動","desc":"素早い爪の連撃と横必殺の飛びかかり。下必殺は身を隠し、一瞬だけ無敵になる（再使用2.5秒）。軽量で短いリーチ。","color":"#bfd3df","dark":"#4d596f","base":0,"stats":{"size":0.8,"speed":7.2,"acc":1.04,"air":6.6,"weight":0.73,"reach":0.88,"airJumps":3},"tuning":[-1,0.88,0.9,0.91],"specials":[{"label":"鈴爪乱舞","start":4,"active":12,"end":23,"r":30,"dmg":2.5,"k":2.8,"projectile":false,"growth":0.03,"angle":-0.45,"flight":"arc","repeatEvery":4,"specialStyle":"spin"},{"label":"月影飛び","start":6,"active":10,"end":27,"r":33,"dmg":8.3,"k":6.3,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":10.7},{"label":"屋根駆け","start":5,"active":10,"end":33,"r":30,"dmg":6.5,"k":5.6,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.92,"drift":6.1},{"label":"夜陰隠れ","start":5,"active":1,"end":32,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"shadow"}]},{"name":"TST","role":"parrot","type":"オウム・雷と反射","desc":"声の反響弾と帰還する羽根。空中ジャンプ6回、下必殺で滑空（一着地一度）。軽く空中戦を得意とする。","color":"#80cdbb","dark":"#356a68","base":9,"stats":{"size":0.82,"speed":5.15,"air":7,"gravity":0.35,"weight":0.74,"airJumps":6,"airJump":5.7},"tuning":[1,0.97,0.91,0.95],"specials":[{"label":"反響の声","start":9,"active":1,"end":25,"r":0,"dmg":6.8,"k":5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":10,"boltLife":65,"boltRadius":8,"boltStyle":"ray"},{"label":"帰り羽","start":11,"active":1,"end":30,"r":0,"dmg":6,"k":5.3,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":10,"boltLife":82,"boltRadius":9,"boltStyle":"return"},{"label":"羽ばたき","start":5,"active":10,"end":33,"r":32,"dmg":6.2,"k":5.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.77,"drift":5.5},{"label":"風渡り","start":4,"active":1,"end":20,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"glide"}]},{"name":"MWK","role":"tiger","type":"虎・突進強撃","desc":"長い爪と高い突進力。咆哮で周囲を払い、横必殺で一直線に突進。下必殺は飛び上がりから強襲。動き出しと後隙は大きい。","color":"#e8b878","dark":"#925431","base":2,"stats":{"size":1.1,"speed":5.75,"acc":0.76,"air":5,"weight":1.12,"reach":1.15,"airJumps":2,"gravity":0.57,"fall":17},"tuning":[-1,0.94,0.97,0.97],"specials":[{"label":"暁の咆哮","start":18,"active":9,"end":43,"r":63,"dmg":13,"k":9.4,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"猛虎駆け","start":10,"active":13,"end":37,"r":44,"dmg":13.5,"k":8.9,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":10.8},{"label":"牙突き上げ","start":5,"active":10,"end":33,"r":40,"dmg":10,"k":7.5,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.92,"drift":3.4},{"label":"虎落とし","start":10,"active":19,"end":45,"r":47,"dmg":12,"k":8.9,"projectile":false,"growth":0.075,"angle":1.25,"flight":"arc","dropSlam":true}]},{"name":"DUH","role":"bear","type":"クマ・鉄壁怪力","desc":"重く吹っ飛びにくい。長い溜めの爪撃と横必殺の地上突進つかみ。下必殺で強打ゲージを溜める。空中移動と復帰は弱い。","color":"#c8a27f","dark":"#604a42","base":2,"stats":{"size":1.22,"speed":4,"acc":0.52,"air":3.7,"weight":1.36,"reach":1.14,"airJumps":1,"gravity":0.67,"fall":20,"recover":13.8},"tuning":[3,1.07,1.03,1.03],"specials":[{"label":"巨掌","start":24,"active":7,"end":52,"r":62,"dmg":19,"k":11.1,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"抱き締め","start":12,"active":8,"end":42,"r":35,"dmg":9,"k":7,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","dash":8,"groundGrab":true},{"label":"山越え","start":5,"active":10,"end":33,"r":45,"dmg":9,"k":7,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.89,"drift":2.6},{"label":"守りの誓い","start":12,"active":34,"end":63,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"limit"}]},{"name":"HNZ","role":"anteater","type":"アリクイ・長舌制圧","desc":"舌の長い間合いを生かす中距離型。横必殺は伸びる舌の先で攻撃。下必殺は地面から飛び出す舌弾。近距離の小技は遅い。","color":"#b6bdb0","dark":"#454b49","base":8,"stats":{"size":1.01,"speed":4.55,"acc":0.62,"air":4.65,"reach":1.25,"weight":0.98,"airJumps":2},"tuning":[1,0.91,1.13,0.89],"specials":[{"label":"長舌払い","start":13,"active":7,"end":34,"r":33,"dmg":9,"k":6.2,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":47,"tip":true},{"label":"舌の槍","start":16,"active":5,"end":41,"r":28,"dmg":11,"k":7.8,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":91,"tip":true},{"label":"木登り跳ね","start":5,"active":10,"end":33,"r":36,"dmg":7,"k":6.1,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.98,"drift":4},{"label":"地走りの舌","start":15,"active":1,"end":38,"r":0,"dmg":8,"k":5.5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7,"boltLife":65,"boltRadius":9,"boltStyle":"fieldSeed","boltVy":3,"boltGravity":0.15}]},{"name":"KTN","role":"sloth","type":"ナマケモノ・待ち伏せ","desc":"足は極めて遅いが、長い腕と重い一撃。下必殺で構えて反撃。横必殺は長腕、上必殺は枝に飛びつくようなゆっくり浮上。","color":"#bdb5a4","dark":"#675c50","base":4,"stats":{"size":1.02,"speed":3.25,"acc":0.39,"air":4.15,"gravity":0.36,"fall":11.5,"weight":1.12,"reach":1.22,"airJumps":3,"airJump":6.8},"tuning":[3,1.11,1.13,1.03],"specials":[{"label":"まどろみの掌","start":20,"active":10,"end":47,"r":52,"dmg":15,"k":9.6,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","specialStyle":"fist"},{"label":"梢の振り子","start":15,"active":9,"end":40,"r":36,"dmg":12,"k":8.1,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":55},{"label":"枝渡り","start":5,"active":17,"end":40,"r":38,"dmg":8,"k":6.4,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"float","lift":0.59,"drift":4},{"label":"静かな拒絶","start":8,"active":18,"end":48,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"IKG","role":"weasel","type":"イタチ・風刃連撃","desc":"低い姿勢と素早い旋回。横必殺は長く続く回転斬り、通常必殺は風刃、下必殺は一瞬のすり抜け（再使用2.5秒）。","color":"#d4b58e","dark":"#876c4c","base":0,"stats":{"size":0.78,"speed":7.65,"acc":1.1,"air":6.4,"weight":0.7,"reach":0.86,"airJumps":2},"tuning":[-1,0.81,0.91,0.88],"specials":[{"label":"鎌風","start":7,"active":1,"end":23,"r":0,"dmg":5.5,"k":4.5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":13,"boltLife":39,"boltRadius":7,"boltStyle":"disc"},{"label":"旋風走り","start":5,"active":17,"end":34,"r":31,"dmg":2.8,"k":2.5,"projectile":false,"growth":0.023,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":12.1,"repeatEvery":6,"specialStyle":"spin"},{"label":"風跳び","start":5,"active":10,"end":33,"r":31,"dmg":6,"k":5.5,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1,"drift":5.8},{"label":"風隠れ","start":6,"active":1,"end":34,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"shadow"}]},{"name":"YKB","role":"mouse","type":"ネズミ・感電連鎖","desc":"小さな身体で軽快。下必殺で感応罠を置き、横必殺で起爆。通常必殺は小さな木の実爆弾。吹っ飛ばされやすい。","color":"#d6c1ad","dark":"#725d61","base":3,"stats":{"size":0.69,"speed":6.15,"acc":0.9,"air":6.05,"weight":0.64,"reach":0.82,"airJumps":3,"airJump":8.4},"tuning":[-2,0.81,0.84,0.84],"specials":[{"label":"木の実弾","start":8,"active":1,"end":27,"r":0,"dmg":7,"k":5.1,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":6.5,"boltLife":63,"boltRadius":9,"boltStyle":"bomb","boltVy":-4.4,"boltGravity":0.22},{"label":"仕掛け起爆","start":8,"active":1,"end":25,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"detonate"},{"label":"壁蹴り","start":5,"active":10,"end":33,"r":28,"dmg":5,"k":4.8,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1.08,"drift":5.4},{"label":"小さな仕掛け","start":9,"active":1,"end":27,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"placeTrap"}]},{"name":"TSR","role":"automaton","type":"からくり人形・機構制圧","desc":"自ら巻いたゼンマイで戦う。通常必殺の歯車は帰還し、横必殺は高速回転。下必殺で3回巻くと全開。横必殺後に下必殺で巻き戻せる。","color":"#c7b088","dark":"#726049","base":7,"stats":{"size":1.02,"speed":4.75,"acc":0.63,"air":4.65,"weight":1.13,"gravity":0.48,"airJumps":2},"tuning":[1,1.04,1,0.98],"specials":[{"label":"帰還歯車","start":11,"active":1,"end":32,"r":0,"dmg":8.4,"k":6.1,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":8,"boltLife":85,"boltRadius":12,"boltStyle":"return"},{"label":"機関回転","start":10,"active":16,"end":41,"r":39,"dmg":3.6,"k":3.2,"projectile":false,"growth":0.032,"angle":-0.45,"flight":"arc","repeatEvery":6,"spinDash":true,"spinSpeed":8.2,"specialStyle":"spin"},{"label":"ばね跳躍","start":5,"active":10,"end":33,"r":36,"dmg":8,"k":7,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"rocket","lift":1.07,"drift":3.5},{"label":"ゼンマイ巻き","start":13,"active":34,"end":65,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","action":"limit"}]},{"name":"AYY","role":"goblin","type":"ゴブリン・時限爆弾","desc":"廃材の棍棒と跳ねる手製爆弾。横必殺で棍棒を振り、下必殺の受け流しで反撃。標準的な性能で扱いやすい。","color":"#9ac78b","dark":"#49664c","base":4,"stats":{"size":0.88,"speed":5.5,"acc":0.75,"air":5.1,"weight":0.92,"reach":1.04,"airJumps":2},"tuning":[0,0.91,1.03,0.95],"specials":[{"label":"廃材爆弾","start":10,"active":1,"end":31,"r":0,"dmg":9,"k":6.3,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":6,"boltLife":75,"boltRadius":9,"boltStyle":"bomb","boltVy":-5,"boltGravity":0.22},{"label":"勇気の棍棒","start":10,"active":7,"end":32,"r":43,"dmg":10,"k":7.5,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":12,"specialStyle":"blade"},{"label":"荷袋跳ね","start":5,"active":10,"end":33,"r":34,"dmg":7.2,"k":6.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1,"drift":4.7},{"label":"仲間を庇う構え","start":6,"active":13,"end":39,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"IPK","role":"demon","type":"レッサーデーモン・魔火","desc":"小さな翼と火炎弾。横必殺は地を這う火、上必殺は翼による上昇。下必殺は空から炎をまとい急降下する。軽めの攻撃型。","color":"#df9791","dark":"#743d4e","base":13,"stats":{"size":0.92,"speed":5.8,"acc":0.82,"air":6.15,"weight":0.85,"reach":1.05,"airJumps":4,"airJump":6.7},"tuning":[0,1.05,1,1.02],"specials":[{"label":"燐火","start":11,"active":1,"end":30,"r":0,"dmg":8,"k":5.8,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":8,"boltLife":82,"boltRadius":9,"boltStyle":"ember","boltVy":-2,"boltGravity":0.1},{"label":"地獄の小火","start":13,"active":1,"end":36,"r":0,"dmg":10,"k":7.2,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7.3,"boltLife":60,"boltRadius":9,"boltStyle":"fieldSeed","boltVy":2.3,"boltGravity":0.15},{"label":"黒翼昇火","start":5,"active":10,"end":33,"r":36,"dmg":9,"k":7.4,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"flare","lift":0.87,"drift":5.2},{"label":"火の抱擁","start":11,"active":15,"end":41,"r":43,"dmg":12,"k":8.5,"projectile":false,"growth":0.075,"angle":1.22,"flight":"arc","dropSlam":true,"specialStyle":"fist"}]},{"name":"エルディアス","role":"crown","type":"永夜王・人型","desc":"弱長押しで五連斬。命中中は必殺か強打で追撃できる。下必殺は短押しで反撃、長押しで属性剣を選択。方向を入れて離すと装備、ガードで取消。近接ジャストガードで敵を時封。王命中かゲージ最大で強打が「天断・日蝕剣」に変わる。","color":"#ffdb88","dark":"#744226","base":0,"stats":{"regalia":1,"style":"balanced","size":1,"speed":5.65,"acc":0.81,"air":5.3,"weight":1,"reach":1.1,"airJumps":2,"recover":14.4,"power":1},"tuning":[1,1.03,1.07,1.01],"specials":[{"label":"月輪返し","start":12,"active":1,"end":33,"r":0,"dmg":7,"k":5.2,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":9,"boltLife":72,"boltRadius":13,"boltStyle":"return","wingReturn":true,"moonRing":true},{"label":"王の一閃","start":10,"active":6,"end":34,"r":29,"dmg":11,"k":7.4,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","reachOffset":30,"dash":8.6,"tip":true,"specialStyle":"blade"},{"label":"天翔剣","start":5,"active":10,"end":33,"r":38,"dmg":9,"k":7.1,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1.02,"drift":4.9,"safe":3,"specialStyle":"blade"},{"label":"鏡の誓約","start":5,"active":12,"end":40,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"エルディアス・獣","role":"trilion","type":"ビーストモード","desc":"弱長押しで六連爪。途中から三連牙や六段の流星跳びへ。三方向の炎と背後まで届く咆哮で相手を追い込む。近接ジャストガードで相手を時封。王命中かゲージ最大で強打が「三獣・紅蓮裂」に変わる。","color":"#ff984e","dark":"#783720","base":0,"stats":{"regalia":2,"style":"swift","size":0.97,"speed":6.85,"acc":1.02,"air":6.05,"weight":0.91,"reach":0.97,"airJumps":3,"airJump":7.2,"recover":13.8,"gravity":0.54,"power":0.95},"tuning":[0,0.95,1,0.96],"specials":[{"label":"三首の炎","start":15,"active":1,"end":40,"r":0,"dmg":4.4,"k":4.6,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":7.8,"boltLife":37,"boltRadius":8,"boltStyle":"ember","boltGravity":0.025,"royalFan":true},{"label":"三連牙","start":7,"active":15,"end":37,"r":36,"dmg":3.4,"k":4.9,"projectile":false,"growth":0.063,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":8.2,"repeatEvery":5,"chainLink":true,"specialStyle":"spin"},{"label":"流星跳び","start":5,"active":10,"end":33,"r":33,"dmg":8,"k":6.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":0.96,"drift":6.4},{"label":"獅子の咆哮","start":15,"active":6,"end":43,"r":59,"dmg":11.5,"k":8.7,"projectile":false,"growth":0.075,"angle":-0.63,"flight":"arc","radial":true,"action":"roar"}]},{"name":"エルディアス・異形","role":"nightfall","type":"アビスモード","desc":"弱長押しで四連撃。上必殺は敵を四段で空へ運ぶ。横必殺は溜めると攻撃を耐え、下必殺は着地で周囲を吹き飛ばす。近接ジャストガードで相手を時封。王命中かゲージ最大で全周強打「崩星・虚無天」が発動。","color":"#c397ff","dark":"#482563","base":2,"stats":{"regalia":3,"style":"heavy","size":1.12,"speed":4.15,"acc":0.57,"air":4.2,"weight":1.24,"reach":1.14,"airJumps":1,"gravity":0.55,"fall":17,"recover":14.7,"power":1.07},"tuning":[0,0.97,1.01,0.98],"specials":[{"label":"荊の王座","start":15,"active":21,"end":55,"r":29,"dmg":10,"k":7.2,"projectile":false,"growth":0.075,"angle":-1.25,"flight":"arc","mound":true},{"label":"深淵の掌","start":13,"active":7,"end":45,"r":43,"dmg":12.5,"k":8.6,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","holdMax":43,"reachOffset":15,"specialStyle":"fist"},{"label":"蝕の衛星","start":5,"active":15,"end":40,"r":40,"dmg":8,"k":6.6,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"float","lift":0.95,"drift":4.1},{"label":"墜星","start":11,"active":24,"end":46,"r":43,"dmg":6,"k":5.6,"projectile":false,"growth":0.075,"angle":1.3,"flight":"spike","dropSlam":true,"hip":true,"action":"royalDive"}]},{"name":"アウレリア","role":"weaver","type":"金針の織手","desc":"緋糸で相手を縫い止め、剣先を通す技の使い手。","color":"#ffb59c","dark":"#8d3541","base":0,"stats":{"regalia":4,"aurelia":1,"style":"balanced","size":0.99,"speed":5.93,"acc":0.9,"air":5.55,"weight":0.95,"reach":1.12,"airJumps":2,"recover":14.4,"power":1},"tuning":[0,1,1.05,1.01],"specials":[{"label":"緋糸の一針","start":8,"active":1,"end":27,"r":0,"dmg":6.2,"k":5,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":13,"boltLife":38,"boltRadius":9,"needle":true},{"label":"断ち鋏","start":5,"active":12,"end":30,"r":39,"dmg":3.4,"k":9.2,"projectile":false,"growth":0.107,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":8.6,"repeatEvery":4,"chainLink":true,"royalSeries":true,"upFinish":true},{"label":"天縫い","start":5,"active":10,"end":33,"r":46,"dmg":2.7,"k":9.2,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"arc","lift":1.03,"drift":5.1,"safe":5},{"label":"返し縫い","start":3,"active":19,"end":38,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","counter":true}]},{"name":"アウレリア・白鶴","role":"crane","type":"追憶の白鶴","desc":"風を纏う白鶴。","color":"#74f9df","dark":"#086863","base":0,"stats":{"regalia":5,"aurelia":2,"style":"swift","size":0.96,"speed":6.65,"acc":0.96,"air":6.8,"weight":0.87,"reach":1.02,"airJumps":4,"airJump":6.95,"recover":13.7,"gravity":0.49,"fall":14,"power":0.96},"tuning":[0,0.97,1,0.98],"specials":[{"label":"風切羽","start":8,"active":1,"end":28,"r":0,"dmg":4.3,"k":4.4,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":10.2,"boltLife":40,"boltRadius":8,"royalFan":true,"plume":true},{"label":"白鶴渡り","start":4,"active":12,"end":30,"r":39,"dmg":3,"k":8.6,"projectile":false,"growth":0.1,"angle":-0.45,"flight":"arc","spinDash":true,"spinSpeed":10.4,"repeatEvery":3,"chainLink":true,"royalSeries":true,"upFinish":true},{"label":"月の梭","start":5,"active":10,"end":33,"r":48,"dmg":3.8,"k":8.8,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"spiral","lift":0.98,"drift":7.5,"safe":4},{"label":"鏡羽の舞","start":3,"active":18,"end":36,"r":0,"dmg":0,"k":0,"projectile":false,"growth":0.075,"angle":-0.45,"flight":"arc","ward":"reflect","action":"mirrorWing"}]},{"name":"アウレリア・六翼","role":"seraph","type":"日蝕の六翼","desc":"日蝕の力で戦場を包む。","color":"#ffdf8b","dark":"#503086","base":2,"stats":{"regalia":6,"aurelia":3,"style":"heavy","size":1.08,"speed":4.42,"acc":0.61,"air":4.7,"weight":1.17,"reach":1.16,"airJumps":2,"airJump":6.75,"gravity":0.54,"fall":15,"recover":14.1,"power":1.06},"tuning":[1,1.03,1.04,1.01],"specials":[{"label":"日蝕環","start":12,"active":1,"end":36,"r":0,"dmg":8,"k":5.8,"projectile":true,"growth":0.075,"angle":-0.45,"flight":"arc","boltSpeed":8,"boltLife":76,"boltRadius":15,"boltStyle":"return","wingReturn":true,"eclipseRing":true},{"label":"星紡ぎ","start":10,"active":21,"end":43,"r":37,"dmg":14,"k":9.5,"projectile":false,"growth":0.107,"angle":-1.1,"flight":"arc","mound":true},{"label":"六翼昇天","start":5,"active":10,"end":33,"r":55,"dmg":2.7,"k":9.1,"projectile":false,"growth":0.075,"angle":-1.4,"flight":"arc","recoverMode":"float","lift":1,"drift":4.7,"safe":4},{"label":"始まりの朝","start":12,"active":7,"end":42,"r":85,"dmg":13,"k":9.1,"projectile":false,"growth":0.11,"angle":-0.98,"flight":"arc","holdMax":40,"armor":true,"radial":true,"solar":true,"action":"sunrise"}]}];
 for(const x of ARENA_ADDITIONS)FIGHTERS.push({...FIGHTERS[x.base],...x.stats,name:x.name,role:x.role,type:x.type,desc:x.desc,color:x.color,dark:x.dark,arenaNew:true});
 const RELAY_FORMS=[FIGHTERS[11],{...FIGHTERS[11],color:'#c8b288',dark:'#77634f',style:'balanced',speed:4.25,acc:.54,jump:10.6,air:4.15,airAcc:.34,gravity:.53,fall:16.4,recover:13.3,weight:1.01,reach:.93,power:.87,airJumps:2,airJump:7.7},{...FIGHTERS[11],color:'#93e3e0',dark:'#467985',style:'swift',speed:8.15,acc:1.12,jump:10.6,air:5.7,airAcc:.58,gravity:.48,fall:15.8,recover:13.8,weight:.78,reach:.86,power:.86,airJumps:2,airJump:7.0}];
 const RELAY_NAMES=['霧灯','錆筒','疾輪'];
@@ -637,7 +637,8 @@ function arenaMove(p,a,command){
  if(role==='goblin'&&n)a.remoteBomb=true;
  return tactics(p,a,d,set)
 }
-function arenaStart(m,p,a){if(a.stockCost&&p.relic===a.stockCost)p.relicTimer=600;
+function arenaStart(m,p,a){
+ if(a.action==='royalDive'&&!a.tapped){a.pendingDive=true;a.hip=a.dropSlam=false}if(a.stockCost&&p.relic===a.stockCost)p.relicTimer=600;
  if(a.ride&&['wind','kite'].includes(a.ride)&&!p.ground){
   if(p.rideUsed){a.ride=null;a.r=0;a.end=12}else p.rideUsed=true
  }
@@ -653,7 +654,205 @@ function arenaStart(m,p,a){if(a.stockCost&&p.relic===a.stockCost)p.relicTimer=60
  if(a.warp){if(m.course){a.warp=false;a.dash=10}else if(!p.ground&&p.warpUsed){p.attack={...a,warp:false,r:0,end:12};notify(m,'着地で転移回復')}else if(!p.ground)p.warpUsed=true}
  if(a.remoteBomb){const b=m.bolts.find(b=>b.p===p.i&&b.a.remoteBomb);if(b){b.life=1;a.projectile=false;a.end=16}}
 }
+const EDICTS=[null,["天断剣","星葬雨","聖還"],["滅爪葬","紅蓮雨","獣王咆"],["虚無天","砕月","冥転"],["断命鋏","千針葬","命紡ぎ"],["白夜翔","流星羽","転生羽"],["終天輪","日蝕雨","再創世"]];
+function awaken(m,p){
+ const pick=p.buffer.edict?.pick,id=p.f.regalia;
+ if(!pick||!id||p.legacyArena||p.dead||p.stun||p.guard||p.dodge||p.ledge||p.hold||p.heldBy!=null)return;
+ if(!(p.powerMeter>=100||p.royalCharge>0)){delete p.buffer.edict;return}
+ if(p.attack&&!p.attack.linked&&!p.attack.wheel)return;
+ const label=EDICTS[id][pick-1],o=closest(m,p),face=p.face;
+ const a={kind:'special',face,dir:'side',air:!p.ground,label,t:0,hit:new Set(),decree:true,
+  edict:pick,royalEnd:true,tint:p.f.color,growth:.118,angle:-.66,flight:'arc'};
+ if(pick===1){
+  Object.assign(a,{finisher:label,start:id===3||id===6?11:7,active:7,end:40,
+   dmg:[0,26,25,30,26,24,28][id],k:13,r:[0,96,83,102,88,76,113][id],radial:true,sky:id===2||id===3?4:0});
+  if(id===2||id===4){
+   const count=id===2?5:4;
+   Object.assign(a,{repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,active:count*3,
+    dmg:id===2?4:4.6,end:44})
+  }
+  if(id===5)Object.assign(a,{spinDash:true,spinSpeed:14,active:12,angle:-.42});
+  p.vx=face*4
+ }else if(pick===2){
+  Object.assign(a,{start:15,active:1,end:41,r:0,count:5,spread:53,radius:19,
+   dmg:13,k:10,sky:1,targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'})
+ }else{
+  Object.assign(a,{dir:'up',start:1,active:10,end:31,dmg:10,k:9.3,r:78,radial:true,angle:-1.28});
+  p.damage=Math.max(0,p.damage-15);p.inv=Math.max(p.inv,14);
+  p.ground=false;p.groundOn=null;p.coyote=0;p.vy=-12;p.vx=face*2
+ }
+ p.attack=a;p.buffer={};p.powerMeter=p.royalCharge=0;
+ burst(m,p.x,p.y-33,p.f.color,28);notify(m,label)
+}
+const SKY_ARTS=[null,null,{"names":["炎星雨","飛獣牙","獅子の咆哮","七爪乱舞"],"rain":[3,66,14,8],"flight":[4,3,3.1,10.4],"finish":[7,3,2.6,60]},{"names":["落月","虚空突","墜星","天壊掌"],"rain":[1,0,35,23],"flight":[1,13,20,9.4],"finish":[1,8,26,67]},{"names":["天針雨","飛燕縫","返し縫い","千鳥縫い"],"rain":[5,47,10,6],"flight":[3,4,4,11],"finish":[6,3,2.8,53]},{"names":["羽時雨","渡り風","鏡羽の舞","一閃嘴"],"rain":[5,59,13,6.6],"flight":[5,3,2.9,12.2],"finish":[1,6,21,58]},{"names":["天罰","光翼突","始まりの朝","六重環"],"rain":[3,85,22,11],"flight":[1,14,19,9.1],"finish":[6,4,3,77]}];
+function skyCommand(m,p,input,a){
+ const id=p.f.regalia,data=SKY_ARTS[id];
+ if(p.ground)p.skyUsed=false;
+ if(!data||!a||p.stun)return;
+ if(a.sky){
+  if(a.sky===2&&a.t>=a.start&&a.t<a.start+a.active){
+   p.vy=clamp(input.y,-1,1)*4.3-p.f.gravity;
+   if(p.vy<0&&input.y<-.2){p.ground=false;p.groundOn=null}
+  }
+  return
+ }
+ if(a.kind!=='special'||a.dir!=='down'||a.landed||a.tapped)return;
+ if(!a.wheel){
+  if(!input.special){
+   a.tapped=true;
+   if(a.pendingDive){
+    a.hip=a.dropSlam=true;a.pendingDive=false;
+    if(p.ground)arenaStart(m,p,a)
+   }
+   return
+  }
+  // Counters work immediately on tap. Open before a roar or slam connects.
+  if((a.held||a.t)<9)return;
+  a.wheel=true;a.choice=3;a.active=0;a.r=0;
+  a.dropSlam=a.hip=a.armor=a.holdMax=a.counter=a.ward=a.solar=false;
+  a.end=99;a.start=98;a.action=null
+ }
+ a.t=9;
+ if(input.guard){p.attack=null;p.buffer={};return}
+ if(input.special){
+  a.focus=Math.min(31,(a.focus||0)+1);
+  const {x,y}=input;
+  if(Math.max(Math.abs(x),Math.abs(y))>.48)a.choice=Math.abs(x)>Math.abs(y)?(x>0?2:4):(y>0?3:1);
+  return
+ }
+ const pick=a.choice;
+ if(pick===3){
+  const normal=p.attack=move(p,'special','down',p.face);
+  normal.tapped=true;
+  if(normal.solar)normal.held=Math.min(40,9+(a.focus||0));
+  if(normal.hip&&p.ground)arenaStart(m,p,normal);
+  return
+ }
+ if(pick===2&&!p.ground&&p.skyUsed){p.attack=null;notify(m,'着地で突撃回復');return}
+ const o=closest(m,p),face=p.face;
+ const art=p.attack={kind:'special',dir:pick===1?'neutral':'side',face,air:!p.ground,
+  sky:pick,label:data.names[pick-1],t:0,hit:new Set(),spawned:false,royalEnd:true,
+  angle:-.55,growth:.11,flight:'arc',tint:p.f.color};
+ if(pick===1){
+  const [count,spread,radius,dmg]=data.rain;
+  Object.assign(art,{count,spread,radius,dmg,k:count===1?12:7.8,start:17,active:1,end:44,r:0,
+   targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'});
+ }else{
+  const glide=pick===2,[count,beat,dmg,extent]=glide?data.flight:data.finish;
+  const start=glide?5:count===1?12:6,active=count*beat,chain=count>1;
+  Object.assign(art,{start,active,end:start+active+(glide?17:21),dmg,k:chain?9.6:12,
+   r:glide?44:extent,radial:!glide&&(id===6||id===2),spinDash:glide,spinSpeed:glide?extent:0,
+   repeatEvery:chain?beat:0,chainLink:chain,royalSeries:chain,upFinish:chain});
+  if(glide){
+   if(id===3)p.gate={x:p.x,y:p.y,left:35};
+   p.skyUsed=true;
+   if(p.ground){p.vy=-3.5;p.ground=false;p.groundOn=null;p.coyote=0}
+  }
+ }
+ notify(m,art.label);burst(m,p.x,p.y-35,p.f.color,12)
+}
+function skyRain(m,p,a){
+ for(let i=0;i<a.count;i++){
+  const x=a.targetX+(i-(a.count-1)/2)*a.spread;
+  const y=a.targetY-257-22*Math.abs(i-(a.count-1)/2);
+  m.bolts.push({x,y,floorY:a.targetY,vx:0,vy:10,gravity:.34,r:a.radius,life:48,p:p.i,style:'skyRain',
+   a:{kind:'special',dir:'down',remote:true,royalEnd:true,sky:1,label:a.label,face:a.face,
+    tint:a.tint,dmg:a.dmg,k:a.k,growth:a.growth,angle:a.angle,flight:'arc'}})
+ }
+}
 const ROYAL_BLADES=[["聖剣","#ffdb88","王の剣"],["雷剣","#b7a0ff","速攻"],["炎剣","#ff783d","威力"],["氷剣","#70dfff","凍結"],["風剣","#66ffbb","間合い"]];
+function signatureInput(m,p,input){
+ const id=p.f.regalia,a=p.attack,link=p.thread;
+ if(p.gate&&--p.gate.left<=0)p.gate=null;
+ if(link&&--link.left<=0)p.thread=null;
+ if(p.stun||p.dodge||p.hold||p.heldBy!=null||p.guard||p.ledge||a?.wheel||p.dead)return;
+ function strike(label,face,start,active,dmg,k,r,extra){
+  p.face=face;p.buffer={};p.arc=null;
+  p.attack={kind:'special',face,dir:'side',t:0,air:true,hit:new Set(),label,start,active,
+   end:start+active+14,dmg,k,r,angle:-.62,growth:.1,flight:'arc',royalEnd:true,...extra};
+  burst(m,p.x,p.y-34,p.f.color,14);notify(m,label)
+ }
+ if(id===3&&p.gate&&p.buffer.guard&&a?.sky===2&&a.t>=a.start+3){
+  const g=p.gate;
+  strike('影戻り',-a.face,1,4,10,8.4,67,{radial:true,recall:true});
+  p.gate=null;p.x=g.x;p.y=g.y;p.vx=p.vy=0;p.ground=false;p.groundOn=null;
+  p.inv=Math.max(p.inv,4);burst(m,g.x,g.y-30,p.f.color,25);
+  return
+ }
+ if(id===5&&!a&&!p.ground&&p.vy>=0&&p.buffer.attack?.y>.45){
+  strike('鶴返し',p.face,2,17,11,8,39,{plunge:true,dir:'down',angle:1.45,flight:'spike'});
+  p.vx=input.x*5;
+  return
+ }
+ if(!p.thread)return;
+ const o=m.players[link.target];
+ if(!o||o.dead||!o.lives||o.heldBy!=null||Math.hypot(p.x-o.x,p.y-o.y)>550){
+  p.thread=null;return
+ }
+ const cross=id===2;
+ if(cross?(!input.attack||a&&!a.spinDash):(!p.buffer.special||a&&!a.needle))return;
+ const face=sign(o.x-p.x)||p.face;
+ p.thread=null;
+ const frames=cross?7:clamp(Math.ceil(Math.abs(o.x-p.x)/32),4,13);
+ strike(cross?'裏牙':'糸渡り',cross?-face:face,frames,5,cross?10:8.5,cross?9.7:7.3,42,
+  {pursuit:link.target,cross,fromX:p.x,fromY:p.y});
+ p.ground=false;p.groundOn=null;p.coyote=0
+}
+function signatureTick(m,p,a){
+ if(!a||p.stun)return;
+ if(a.plunge){
+  if(a.bounced)return;
+  if(p.ground){a.end=Math.min(a.end,a.t+10);a.active=0}
+  else if(a.t<a.start+a.active)p.vy=a.t<a.start?-1:16
+ }
+ if(a.pursuit!=null){
+  const o=m.players[a.pursuit];
+  if(a.t<a.start&&o&&!o.dead&&o.lives>0){
+   const u=(a.t+1)/a.start;
+   const x=o.x-a.face*38,y=o.y-3-(a.cross?61:19)*Math.sin(Math.PI*u);
+   p.vx=(x-p.x)/(a.start-a.t);
+   p.vy=(o.y-3-a.fromY)/a.start-(a.cross?61:19)*(Math.sin(Math.PI*u)-Math.sin(Math.PI*a.t/a.start))-p.f.gravity;
+   if(a.t===a.start-1)p.vy=y-p.y-p.f.gravity
+  }else if(a.t===a.start){p.vx=p.vy=0}
+ }
+}
+function catchSun(m,b,p,h){
+ const a=p.attack;
+ if(p.f.regalia!==6||p.stun||p.dead||p.suns>=3||b.life<=0||b.style==='field'||b.a?.returnedSun||
+    !(a?.solar&&!a.released||a?.wheel&&a.choice===3)||!touches({...h,r:h.r+58},p))return false;
+ p.suns=(p.suns||0)+1;b.life=0;
+ burst(m,b.x,b.y,p.f.color,12);notify(m,'捕光　'+p.suns+' / 3');return true
+}
+function releaseSun(m,p,a){
+ if(!p.suns)return;
+ const o=closest(m,p),face=sign(o.x-p.x)||p.face;
+ for(let j=0;j<p.suns;j++){
+  const y=p.y-32-j*32,x=p.x+face*34;
+  const vy=clamp((o.y-29-y)/Math.max(1,Math.abs(o.x-x)/11),-6,6);
+  m.bolts.push({x,y,vx:face*11,vy,life:58,r:13,p:p.i,style:'sun',
+   a:{kind:'special',dir:'neutral',face,remote:true,returnedSun:true,eclipseRing:true,label:'返照',
+    tint:a.tint||p.f.color,dmg:7,k:7,growth:.09,angle:-.62,flight:'arc'}})
+ }
+ p.suns=0;notify(m,'返照')
+}
+function aureliaTick(m,p,input,a){
+ if(p.stun||p.dead||p.ledge||p.heldBy!=null||p.hold||p.dodge)return;
+ if(p.f.aurelia===2&&!a&&!p.ground&&!p.launch&&input.jump&&input.y<.4&&p.vy>0){
+  p.vy=Math.min(p.vy,1.1);
+  p.vx+=clamp(input.x*p.f.air-p.vx,-.32,.32)
+ }
+ if(input.special&&(a?.solar&&!a.released&&(a.held||0)<a.holdMax||
+    a?.wheel&&p.f.aurelia===3&&a.choice===3&&a.focus<31)){
+  for(const o of rivals(m,p)){
+   if(!eligible(o)||o.hpBoss||o.guard||o.ledge||o.hold||o.heldBy!=null)continue;
+   const dx=p.x-o.x,dy=p.y-o.y,dist=Math.hypot(dx,dy);
+   if(dist>32&&dist<168){
+    o.vx+=clamp(dx*.018,-1.85,1.85);
+    if(!o.ground)o.vy+=clamp(dy*.014,-1.15,1.15)
+   }
+  }
+ }
+}
 function royalMove(p,a){
  const id=p.f.regalia;
  if(!id||a.kind==='grab')return a;
@@ -662,25 +861,27 @@ function royalMove(p,a){
  a.blade=blade;
  if(special&&a.dir==='up'){
   // The first hit belongs to the takeoff, before the old frame-five whiff.
-  const count=[0,5,6,4][id],beat=id===3?5:3;
-  Object.assign(a,{start:1,active:count*beat,end:count*beat+16,r:[0,49,46,57][id],
+  const count=[0,5,6,4,5,3,6][id],beat=id===3||id===5?5:3;
+  Object.assign(a,{start:1,active:count*beat,end:count*beat+16,r:[0,49,46,57,46,48,55][id],
    chainLink:true,repeatEvery:beat,upFinish:true,royalSeries:true,safe:5,
-   dmg:[0,2.4,2.1,3.5][id],k:[0,9,8.4,10][id],growth:.108,angle:-1.42,angleHigh:-1.48,
+   dmg:[0,2.4,2.1,3.5,2.7,3.8,2.7][id],k:[0,9,8.4,10,9.2,8.8,9.1][id],growth:.108,angle:-1.42,angleHigh:-1.48,
    label:a.label.split('・').slice(0,2).join('・')+'・'+count+'段'})
  }else if(a.jab){
   const last=a.jab===a.jabCount;
-  a.start=last?4:id===3?3:2;a.active=last?4:3;a.end=a.start+(last?14:7);
-  a.r=Math.max(a.r,id===3?41:36);
-  a.dmg=last?[0,6.2,5.7,8.1][id]:[0,2.5,2.1,3.6][id];
+  a.start=last?4:id===3||id===6?3:2;a.active=last?4:3;a.end=a.start+(last?14:7);
+  a.r=Math.max(a.r,id===3||id===6?41:36);
+  a.dmg=last?[0,6.2,5.7,8.1,6.5,6.7,9.2][id]:[0,2.5,2.1,3.6,2.4,2.8,4.1][id];
   if(last)Object.assign(a,{k:id===3?8.6:7.2,growth:.083,royalEnd:true})
  }else if(heavy){
   a.start=Math.max(8,a.start-(id===3?6:3));a.active+=2;a.end-=3;
   a.r+=10;a.dmg*=1.12;a.royalEnd=true;
   if(p.powerMeter>=100||p.royalCharge){
-   a.finisher=['','天断・日蝕剣','三獣・紅蓮裂','崩星・虚無天'][id];
+   a.finisher=['','天断・日蝕剣','三獣・紅蓮裂','崩星・虚無天','天衣・千針葬','追憶・白夜翔','終天・暁光'][id];
    a.label+='・'+a.finisher;
    a.r+=id===3?19:14;a.dmg*=1.12;a.k*=1.1;a.growth*=1.12;
-   if(id===3)a.radial=true
+   if(id===3||id===6)a.radial=true;
+   if(id===4)a.reachOffset=18;
+   if(id===5)a.start=6
   }
  }else if(side){
   a.royalEnd=true;
@@ -689,6 +890,12 @@ function royalMove(p,a){
   if(id===3)Object.assign(a,{start:9,holdMax:33,armor:true,dmg:14,k:9.6,r:51,end:37});
  }else if(a.counter){
   a.start=3;a.active=19;a.end=37;return a
+ }else if(a.plume||a.needle||a.eclipseRing){
+  return a
+ }else if(a.ward&&id===5){
+  a.active=18;a.end=36
+ }else if(a.solar){
+  a.royalEnd=true
  }else if(a.moonRing||a.royalFan){
   a.start-=4;a.end-=5;if(a.moonRing){a.boltRadius+=3;a.boltSpeed+=1.5}else a.boltLife+=10;a.dmg+=1.6
  }else if(a.action==='roar'){
@@ -712,15 +919,19 @@ function royalMove(p,a){
   if(a.royalSeries)a.lift*=1.15
  }
  if(p.royalCharge&&(side||heavy)){
-  a.decree=true;a.r+=12;a.dmg*=1.25;a.k*=1.18;a.growth*=1.15;a.label+='・王命'
+  a.decree=true;a.r+=12;a.dmg*=1.25;a.k*=1.18;a.growth*=1.15;a.label+=p.f.aurelia?'・加護':'・王命'
  }
  return a
 }
 function royalTick(m,p,input){
  const a=p.attack;
+ if(p.f.regalia>1){
+  skyCommand(m,p,input,a);signatureTick(m,p,p.attack)
+ }
+ if(p.f.aurelia)aureliaTick(m,p,input,a);
  if(p.royalCharge>0)p.royalCharge--;
  if(p.bladeFlash>0)p.bladeFlash--;
- if(!a||p.stun)return;
+ if(!a||p.stun||a.wheel&&p.f.regalia!==1)return;
  if(a.decree)p.royalCharge=0;
  if(a.royalSeries&&!a.finalBeat&&chainLast(a)){
   a.finalBeat=a.royalEnd=true;
@@ -752,10 +963,22 @@ function royalBind(m,att,def,n,color){
 function royalParry(m,p,o){
  if(o.hpBoss||o.dead||o.lives<=0)return;
  royalBind(m,p,o,36,p.f.color);p.royalCharge=180;
- notify(m,'時封・王命');m.freeze=Math.max(m.freeze,7)
+ notify(m,p.f.aurelia?'時封・加護':'時封・王命');m.freeze=Math.max(m.freeze,7)
 }
 function royalImpact(m,p,o,a){
+ if(p.f.regalia===2&&a.spinDash&&a.finalBeat&&!o.secondary){
+  p.thread={target:o.i,left:20}
+ }
+ if(p.f.regalia===4&&a.needle&&!o.secondary)p.thread={target:o.i,left:48};
+ if(p.f.regalia===5&&a.plunge&&!p.attack?.bounced&&p.attack){
+  p.attack.bounced=true;p.attack.active=0;p.attack.end=p.attack.t+5;
+  p.ground=false;p.groundOn=null;p.vy=-12;p.vx*=.32;
+  p.jumps=Math.min(p.f.airJumps,p.jumps+1);burst(m,p.x,p.y,p.f.color,20)
+ }
  if(a.jab&&p.attack){p.attack.linked=true;gainPower(m,p,4)}
+ if(a.needle&&!o.frostLock&&!o.hpBoss){
+  royalBind(m,p,o,24,'#ff7992');o.frostLock=86
+ }
  if(a.frost&&!o.frostLock&&!o.hpBoss){
   royalBind(m,p,o,23,ROYAL_BLADES[3][1]);o.frostLock=95
  }
@@ -831,7 +1054,7 @@ function arenaTick(m,p,input){
  }
  if((a.spin||a.chord||a.vortex)&&a.t===a.start+a.active-(a.spin?7:5)){a.finalSpin=true;a.dmg=8;a.k=8.5;a.growth=.105;a.angle=-.52}
 }
-function arenaIntercept(m,b,o,h){
+function arenaIntercept(m,b,o,h){if(catchSun(m,b,o,h))return true;
  const wall=o.wall;
  if(wall&&b.style!=='field'&&Math.abs(b.x-wall.x)<b.r+9&&Math.abs(b.y-wall.y)<b.r+42){
   if(!--wall.hp)o.wall=null;b.life=0;burst(m,b.x,b.y,'#a7ebff',15);return true
@@ -866,6 +1089,8 @@ function airProfile(p){
   case 'tiger':case 'flameform':case 'martial':return [.93,.94,0];
   case 'phase':return [.54,.59,43];
   case 'sloth':return [.56,.6,14];
+  case 'crane':return [.65,.69,31];
+  case 'seraph':return [.77,.77,15];
   case 'wing':return [.61,.66,34];
   case 'parrot':return [.6,.64,32];
   case 'demon':return [.66,.69,25];
@@ -924,11 +1149,11 @@ function meteorActive(a){
  const t=a.t-a.start-(a.meteor.offset||0);
  return t>=0&&t<a.meteor.frames
 }
-const JAB_STRINGS={"rush":"*斬払突斬昇","ranged":"打昇","power":"払斬","trap":"突突昇","grappler":"拳拳蹴","phase":"払昇","morph":"突払突","charge":"打拳","command":"*打払打昇","wing":"*斬払蹴","duet":"打打昇","relay":"*拳打蹴","chain":"突突昇","resonance":"*拳拳打拳昇","martial":"拳拳蹴","glider":"斬突昇","trickdog":"*爪爪払","blood":"斬払昇","dual":"*払突斬蹴","flameform":"拳拳蹴拳昇","relic":"打払","limitblade":"斬昇","threshold":"*拳打拳打払","oath":"打昇","harvest":"打払","cat":"*爪爪払爪昇","parrot":"*突突蹴","tiger":"爪拳蹴","bear":"拳昇","anteater":"突払","sloth":"打昇","weasel":"*爪払爪蹴","mouse":"*拳打拳蹴","automaton":"*拳拳打拳蹴","goblin":"打打払","demon":"爪爪昇","crown":"*斬突払斬昇","trilion":"*爪爪払爪爪昇","nightfall":"*拳払打拳"},JAB_NAMES={"拳":"パンチ","蹴":"回し蹴り","突":"突き","昇":"突き上げ","斬":"斬り下ろし","払":"横払い","打":"打撃","爪":"爪撃"};
+const JAB_STRINGS={"rush":"*斬払突斬昇","ranged":"打昇","power":"払斬","trap":"突突昇","grappler":"拳拳蹴","phase":"払昇","morph":"突払突","charge":"打拳","command":"*打払打昇","wing":"*斬払蹴","duet":"打打昇","relay":"*拳打蹴","chain":"突突昇","resonance":"*拳拳打拳昇","martial":"拳拳蹴","glider":"斬突昇","trickdog":"*爪爪払","blood":"斬払昇","dual":"*払突斬蹴","flameform":"拳拳蹴拳昇","relic":"打払","limitblade":"斬昇","threshold":"*拳打拳打払","oath":"打昇","harvest":"打払","cat":"*爪爪払爪昇","parrot":"*突突蹴","tiger":"爪拳蹴","bear":"拳昇","anteater":"突払","sloth":"打昇","weasel":"*爪払爪蹴","mouse":"*拳打拳蹴","automaton":"*拳拳打拳蹴","goblin":"打打払","demon":"爪爪昇","crown":"*斬突払斬昇","trilion":"*爪爪払爪爪昇","nightfall":"*拳払打拳","weaver":"*突突払突昇","crane":"*爪蹴払昇","seraph":"*打払拳"},JAB_NAMES={"拳":"パンチ","蹴":"回し蹴り","突":"突き","昇":"突き上げ","斬":"斬り下ろし","払":"横払い","打":"打撃","爪":"爪撃"};
 function lightMove(p,a,index=0){
  const role=p.f.role,beast=p.form==='beast';
  if(a.dir==='down'){
-  if((['rush','chain','limitblade','dual','glider','blood','morph'].includes(role)&&!beast)||(role==='harvest'&&p.forge>0)){
+  if((['rush','chain','limitblade','dual','glider','blood','morph','weaver'].includes(role)&&!beast)||(role==='harvest'&&p.forge>0)){
    const reach=role==='rush'?65:role==='chain'?84:78;
    Object.assign(a,{lowReach:reach,r:10,label:'下弱・足元突き',angle:-.52,angleHigh:-.31,flight:'sweep'})
   }else if(['martial','flameform','grappler','resonance','tiger','bear'].includes(role)||beast){
@@ -1498,6 +1723,8 @@ function touches(h,p){
  }let b=hurtbox(p),py=clamp(h.y,b.top,b.bottom);return Math.hypot(Math.max(0,Math.abs(h.x-b.x)-(b.half||0)),h.y-py)<=h.r+b.r}
 function eligible(p){return !(p.inv>0||p.dodge>0||p.dead||p.lives<=0)}
 function captureInput(p,input){
+ if(p.f.regalia&&!p.legacyArena&&Number.isInteger(input.edict)&&input.edict>=1&&input.edict<=3&&
+    (p.powerMeter>=100||p.royalCharge>0))p.buffer.edict={pick:input.edict,ttl:18};
  if(['martial','flameform'].includes(p.f.role)){
   p.cmdFrame=(p.cmdFrame||0)+1;p.cmdHistory=(p.cmdHistory||[]).filter(v=>p.cmdFrame-v.t<=(p.legacyArena?29:52));
   if(!p.legacyArena&&p.cmdHistory.length&&p.cmdFrame-p.cmdHistory.at(-1).t>24)p.cmdHistory=[];
@@ -1644,7 +1871,7 @@ function applyHit(m,att,def,a,point){
  def.sealed=0;
  let counter=def.attack;
  if(counter?.counter&&!a.remote&&!a.counterStrike&&!a.airCatch&&counter.t>=counter.start&&counter.t<counter.start+counter.active&&!def.stun&&Math.hypot(att.x-def.x,att.y-def.y)<115){
-  def.attack=null;if(!def.legacyArena){def.inv=Math.max(def.inv,9);burst(m,def.x,def.y-25,'#ffdc7c',22)}gainPower(m,def,16);notify(m,'COUNTER!');applyHit(m,def,att,{kind:'special',dir:'side',face:sign(att.x-def.x),dmg:def.legacyArena?Math.min(15,5+a.dmg*.7):Math.min(23,7+a.dmg),k:def.legacyArena?7:9.2,growth:def.legacyArena?.09:.115,angle:-.43,counterStrike:true,label:'返刃反撃'},{x:att.x,y:att.y-25});if(def.f.regalia===1&&!def.legacyArena)royalParry(m,def,att);return true
+  def.attack=null;if(!def.legacyArena){def.inv=Math.max(def.inv,9);burst(m,def.x,def.y-25,'#ffdc7c',22)}gainPower(m,def,16);notify(m,'COUNTER!');applyHit(m,def,att,{kind:'special',dir:'side',face:sign(att.x-def.x),dmg:def.legacyArena?Math.min(15,5+a.dmg*.7):Math.min(23,7+a.dmg),k:def.legacyArena?7:9.2,growth:def.legacyArena?.09:.115,angle:-.43,counterStrike:true,label:'返刃反撃'},{x:att.x,y:att.y-25});if((def.f.regalia===1||def.f.aurelia===1)&&!def.legacyArena)royalParry(m,def,att);return true
  }
  if(def.hold)releaseGrab(m,def,true);if(def.heldBy!==null)releaseGrab(m,m.players[def.heldBy]);
  if(powered(att)&&a.dmg>0&&!a.moonBurst)a={...a,dmg:a.dmg*1.2};if(def.guard&&a.kind!=='grab'&&!a.airCatch){
@@ -1692,7 +1919,7 @@ function applyHit(m,att,def,a,point){
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.skyUsed=false;p.thread=p.gate=null;p.suns=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.lives=0;p.attack=null;notify(m,'B人形 離脱');return}outFeat(m,p);if(p.twin){p.twin.dead=9999;p.twin.lives=0;p.twin.attack=null;}m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;
  if(m.rule&&p.launch&&p.stun>0){
   const source=m.players[p.launch.source];
@@ -1960,6 +2187,8 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
   }
  }
  if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
+ if(p.buffer.edict)awaken(m,p);
+ if(!p.legacyArena&&p.f.regalia>1)signatureInput(m,p,input);
  if(p.f.regalia&&p.attack?.linked&&p.attack.jab<p.attack.jabCount&&
   (p.buffer.special||p.buffer.heavy)&&!p.stun)p.attack=null;
  nextLight(p,input);
@@ -1988,7 +2217,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
     const special=p.attack;if(reverse)special.nessReverse=reverse;if(!p.legacyArena)arenaStart(m,p,special);if(special.stockCost)p.relic=Math.max(0,p.relic-special.stockCost);if(special.oreCost)p.ore=Math.max(0,p.ore-special.oreCost);if(special.limitSpend)p.limit=0;if(special.awakening)p.awakeLock=180;if(special.oathSpend)p.oathReady=false;if(p.f.role==='blood'&&kind!=='grab')p.damage+=kind==='attack'?1.8:3.8;if(kind==='heavy'){chargeHeavy(p.attack,p.f.regalia?Math.max(p.attack.decree?90:40,p.powerMeter):p.powerMeter);p.powerMeter=0;p.stats.heavyUsed=(p.stats.heavyUsed||0)+1}if(p.attack.chargeFire){p.charging=false;p.energy=0}else if(p.charging&&p.attack.action!=='chargeStart')p.charging=false;if(p.attack.cost&&p.energy>=p.attack.cost&&p.attack.action!=='empty')p.energy-=p.attack.cost;if(p.f.role==='command'&&kind==='special'&&dir==='neutral')p.spellMenu=0;
     if(kind==='attack'&&dir==='dash')p.vx=p.face*p.f.speed*1.45;
     if(kind==='special'&&dir==='up'){p.hover=0;p.ground=false;p.groundOn=null;p.recovery=true;p.recoveryUses++;p.vy=-p.f.recover*(p.attack.lift||1)*(p.phase==='anchor'?.92:1);p.coyote=0;p.jumps=!p.legacyArena&&keepAirJumps(p)?Math.min(p.jumps,p.f.airJumps):0;p.vx=x*(p.attack.drift||4.6);p.attack.aim=x}
-    if(kind==='special'&&dir==='down'&&p.attack.dropSlam&&p.ground){p.ground=false;p.groundOn=null;p.vy=-6.5;p.jumps=Math.min(p.jumps,p.f.airJumps)}else if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action&&!p.attack.counter)p.vy=p.attack.dropSlam?1:9;
+    if(kind==='special'&&dir==='down'&&p.attack.dropSlam&&p.ground){p.ground=false;p.groundOn=null;p.vy=-6.5;p.jumps=Math.min(p.jumps,p.f.airJumps)}else if(kind==='special'&&dir==='down'&&!p.ground&&!(p.f.regalia>1)&&!p.attack.action&&!p.attack.counter)p.vy=p.attack.dropSlam?1:9;
     if(kind==='special'&&dir==='side'){let dash=p.attack.dash||0;if(dash)p.vx=p.face*dash;if(p.f.role==='chain'){p.airSideUses++;p.ground=false;p.groundOn=null;p.vy=-4.4;p.jumps=Math.min(p.jumps,p.f.airJumps)}}
    }
   }
@@ -2083,7 +2312,7 @@ function setMorph(m,p,form,manual=true){
  return true;
 }
 function executeAction(m,p,a){
- switch(a.action){
+ switch(a.action){case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;
  case 'wall':p.wall={x:p.x+a.face*54,y:p.y-40,life:210,hp:2};break;
  case 'trace':{
  if(m.course)break;
@@ -2181,7 +2410,7 @@ function combat(m){
   if(b.a.wingReturn&&b.life===45)b.returning=true;
   if(b.style==='return'&&b.life<46){b.vx+=clamp((p.x-b.x)*.05-b.vx,-1.8,1.8);b.vy=clamp((p.y-24-b.y)*.08,-5,5);if(b.life<36&&Math.hypot(p.x-b.x,p.y-24-b.y)<18){b.life=0;continue}}
   b.vy=(b.vy||0)+(b.gravity||0);b.x+=b.vx;b.y+=b.vy;b.life--;let h={x:clamp(o.x,Math.min(prev,b.x),Math.max(prev,b.x)),y:b.y,r:b.r||9};
-  let terrain=m.stage.platforms.find(pl=>!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
+  let terrain=m.stage.platforms.find(pl=>(b.floorY==null||pl.y>=b.floorY-1)&&!pl.disabled&&b.x>=pl.x&&b.x<=pl.x+pl.w&&b.y>=pl.y&&b.y<=pl.y+pl.h);
   if(m.rule?rivals(m,p).some(q=>arenaIntercept(m,b,q,{...h,x:clamp(q.x,Math.min(prev,b.x),Math.max(prev,b.x))})):arenaIntercept(m,b,o,h))continue;
   if(o.justWindow||o.twin?.justWindow){
    let box=b.a.blast&&(terrain||b.life<=0)?{x:b.x,y:b.y,r:b.a.blast}:

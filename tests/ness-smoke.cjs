@@ -2,7 +2,7 @@ const {fs,vm,assert,context,IDs,E}=require('./arena-harness.cjs');
 assert.match(fs.readFileSync(process.argv[2],'utf8'),/ネス窓BRAWL/);
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
-assert.equal(E.FIGHTERS.length,39);
+assert.equal(E.FIGHTERS.length,42);
 assert.equal(E.HIDDEN_FIGHTERS.length,30);
 assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),6);
 assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);
@@ -13,7 +13,7 @@ assert(text(3).includes('硝晶'));
 assert(text(17).includes(name(23)+'に'));
 assert(text(19).includes(name(1)+'の'));
 assert(text(12).includes(name(12)+'は'));
-assert.equal(new Set(E.FIGHTERS.map(f=>f.name)).size,39);
+assert.equal(new Set(E.FIGHTERS.map(f=>f.name)).size,42);
 for(const f of E.FIGHTERS.filter(f=>!f.regalia))assert.match(f.name,/^\p{Script=Han}{1,5}$/u);
 for(const ch of E.HIDDEN_FIGHTERS){
  for(const k of ['rounds','quotes','totalKo']){

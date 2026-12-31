@@ -39,7 +39,10 @@ export function createExpeditionKernel(E){
  ['燐','獄炎の序列侯','獄炎の序列侯との決着をつけ、朝を取り戻す。','fire'],
  ['エルディアス','銀鏡の近衛長','銀鏡の近衛長は、かつて王が下した最後の命令を守り続けている。','rush'],
  ['エルディアス・獣','鎖狩りの猟師','鎖狩りの猟師の腰に、幼い日に失くした鈴が揺れる。','fire'],
- ['エルディアス・異形','欠月の巫女','欠月の巫女が、王の名を覚えている最後の星を消そうとしていた。','rain']];
+ ['エルディアス・異形','欠月の巫女','欠月の巫女が、王の名を覚えている最後の星を消そうとしていた。','rain'],
+ ['アウレリア','断糸の仕立人','断糸の仕立人が、少女に残された母の記憶を裁ち落とそうとしている。','rush'],
+ ['アウレリア・白鶴','黒羽の射手','黒羽の射手が、湖へ帰る群れの先頭に狙いを定めた。','rain'],
+ ['アウレリア・六翼','刻守の老匠','刻守の老匠は、王に託された砂時計を夜の終わりで止めている。','fire']];
  const king='永夜王・エルディアス',raid='第七鐘の王骸';
  const forms=[['人型・空席の王','knight',300,54],['獣型・飢えた王','beast',420,73],['異形・永夜の化身','abyss',600,110]];
  // Keep the original collision profiles and retry slots. Only the final story
@@ -57,7 +60,7 @@ export function createExpeditionKernel(E){
  const names=foes.map(f=>f[0]),validFighter=n=>Number.isInteger(n)&&n>=0&&n<names.length;
  const actions=['jump','attack','heavy','special','guard','grab'],blank=()=>({x:0,y:0,jump:false,attack:false,heavy:false,special:false,guard:false,grab:false});
  const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
- function cleanInput(v){const b=blank();b.x=bound(v?.x);b.y=bound(v?.y);for(const k of actions)b[k]=v?.[k]===true;return b}
+ function cleanInput(v){const b=blank();if(Number.isInteger(v?.edict)&&v.edict>=1&&v.edict<=3)b.edict=v.edict;b.x=bound(v?.x);b.y=bound(v?.y);for(const k of actions)b[k]=v?.[k]===true;return b}
  // Run a real combat pair per teammate. The HP boss shares pose and health across pairs.
  function join(s,v,i){
   const fighter=validFighter(v.fighter)?v.fighter:0;
@@ -487,9 +490,9 @@ export function createExpeditionKernel(E){
   const {pairs,...view}=s;
   view.players=s.players.map(p=>{
    const {id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,twin,echo,powerMeter,form}=p;
-   return {blade:p.blade,bladeFlash:p.bladeFlash,royalImpact:p.royalImpact,royalCharge:p.royalCharge,sealed:p.sealed,sealTint:p.sealTint,recoil:p.recoil,blockLag:p.blockLag,evadeBoost:p.evadeBoost,parryLock:p.parryLock,relay:p.relay,anchorClock:p.anchorClock,ore:p.ore,relic:p.relic,relicTimer:p.relicTimer,stepsLeft:p.stepsLeft,hold:p.hold,throwAnim:p.throwAnim,glide:p.glide,windLift:p.windLift,wall:p.wall,beam:p.beam,trace:p.trace,shock:p.shock,fuse:p.fuse,burn:p.burn,defuse:p.defuse,blastFX:p.blastFX,nuts:p.nuts,companion:p.companion,riposte:p.riposte,linkWindow:p.linkWindow,notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
+   return {suns:p.suns,gate:p.gate,blade:p.blade,bladeFlash:p.bladeFlash,royalImpact:p.royalImpact,royalCharge:p.royalCharge,sealed:p.sealed,sealTint:p.sealTint,recoil:p.recoil,blockLag:p.blockLag,evadeBoost:p.evadeBoost,parryLock:p.parryLock,relay:p.relay,anchorClock:p.anchorClock,ore:p.ore,relic:p.relic,relicTimer:p.relicTimer,stepsLeft:p.stepsLeft,hold:p.hold,throwAnim:p.throwAnim,glide:p.glide,windLift:p.windLift,wall:p.wall,beam:p.beam,trace:p.trace,shock:p.shock,fuse:p.fuse,burn:p.burn,defuse:p.defuse,blastFX:p.blastFX,nuts:p.nuts,companion:p.companion,riposte:p.riposte,linkWindow:p.linkWindow,notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
   });
-  view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style,a,vx,vy,life})=>({x,y,r,style,...(a?.moonRing||a?.royalFan?{vx,vy,life,a:{moonRing:a.moonRing,royalFan:a.royalFan,blade:a.blade}}:{})})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
+  view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style,a,vx,vy,life})=>({x,y,r,style,...(a?.moonRing||a?.royalFan||a?.sky||a?.needle||a?.eclipseRing?{vx,vy,life,a:{sky:a.sky,needle:a.needle,plume:a.plume,tint:a.tint,eclipseRing:a.eclipseRing,moonRing:a.moonRing,royalFan:a.royalFan,blade:a.blade}}:{})})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
  }
  function score(s,startingLives,retries){

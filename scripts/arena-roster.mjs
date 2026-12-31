@@ -41,7 +41,21 @@ const list=[
   b('荊の王座',15,21,55,29,10,7.2,{mound:true,angle:-1.25}),
   b('深淵の掌',13,7,45,43,12.5,8.6,{holdMax:43,reachOffset:15,specialStyle:'fist'}),
   up('蝕の衛星',40,8,6.6,.95,4.1,{recoverMode:'float',active:15,end:40}),
-  b('墜星',11,24,46,43,6,5.6,{dropSlam:true,hip:true,action:'royalDive',angle:1.3,flight:'spike'})]]
+  b('墜星',11,24,46,43,6,5.6,{dropSlam:true,hip:true,action:'royalDive',angle:1.3,flight:'spike'})]],
+ ['アウレリア','weaver','金針の織手','緋糸で相手を縫い止め、剣先を通す技の使い手。','#ffb59c','#8d3541',0,{regalia:4,aurelia:1,style:'balanced',size:.99,speed:5.93,acc:.9,air:5.55,weight:.95,reach:1.12,airJumps:2,recover:14.4,power:1},[0,1,1.05,1.01],[
+  shot('緋糸の一針',8,27,13,6.2,5,{boltLife:38,boltRadius:9,needle:true}),
+  b('断ち鋏',5,12,30,39,3.4,9.2,{spinDash:true,spinSpeed:8.6,repeatEvery:4,chainLink:true,royalSeries:true,upFinish:true,growth:.107}),
+  up('天縫い',46,2.7,9.2,1.03,5.1,{safe:5}),counter('返し縫い',3,19,38)]],
+ ['アウレリア・白鶴','crane','追憶の白鶴','風を纏う白鶴。','#74f9df','#086863',0,{regalia:5,aurelia:2,style:'swift',size:.96,speed:6.65,acc:.96,air:6.8,weight:.87,reach:1.02,airJumps:4,airJump:6.95,recover:13.7,gravity:.49,fall:14,power:.96},[0,.97,1,.98],[
+  shot('風切羽',8,28,10.2,4.3,4.4,{boltLife:40,boltRadius:8,royalFan:true,plume:true}),
+  b('白鶴渡り',4,12,30,39,3,8.6,{spinDash:true,spinSpeed:10.4,repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,growth:.10}),
+  up('月の梭',48,3.8,8.8,.98,7.5,{safe:4,recoverMode:'spiral'}),
+  b('鏡羽の舞',3,18,36,0,0,0,{ward:'reflect',action:'mirrorWing'})]],
+ ['アウレリア・六翼','seraph','日蝕の六翼','日蝕の力で戦場を包む。','#ffdf8b','#503086',2,{regalia:6,aurelia:3,style:'heavy',size:1.08,speed:4.42,acc:.61,air:4.7,weight:1.17,reach:1.16,airJumps:2,airJump:6.75,gravity:.54,fall:15,recover:14.1,power:1.06},[1,1.03,1.04,1.01],[
+  shot('日蝕環',12,36,8,8,5.8,{boltStyle:'return',wingReturn:true,eclipseRing:true,boltLife:76,boltRadius:15}),
+  b('星紡ぎ',10,21,43,37,14,9.5,{mound:true,angle:-1.1,growth:.107}),
+  up('六翼昇天',55,2.7,9.1,1,4.7,{recoverMode:'float',safe:4}),
+  b('始まりの朝',12,7,42,85,13,9.1,{holdMax:40,armor:true,radial:true,solar:true,action:'sunrise',growth:.11,angle:-.98})]]
 ];
 export const ARENA_LEGACY_COUNT=25;
 export const newArenaNames=list.map(x=>x[0]);

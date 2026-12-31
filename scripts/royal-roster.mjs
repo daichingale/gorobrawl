@@ -1,3 +1,5 @@
+import {edictControls,edictCSS} from './royal-awakening.mjs';
+import {createAurelia} from './aurelia.mjs';
 import {royalEffects} from './royal-effects.mjs';
 import {royalPlayerArt,drawRoyalBolt} from './royal-player.mjs';
 // Permanent network slots are independent of the order in which the local
@@ -18,6 +20,11 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
   // Arena availability is independent of recorded clears.
   const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
    base.every(i=>wins[i].easy||wins[i].normal||wins[i].hard)];
+  // The three paths are independent, on any difficulty, including older saves.
+  for(const i of extra){
+   const form=fighters[i].regalia;
+   if(form<=3)eligible[form+3]=!!(wins[i].easy||wins[i].normal||wins[i].hard)
+  }
   for(const i of extra){
    if(shown.includes(i)||(!allOpen&&!eligible[fighters[i].regalia]))continue;
    shown.push(i);
@@ -75,14 +82,23 @@ export function royalClient(html,allOpen=false){
   .replace('Math.floor(Math.random()*FIGHTERS.length)','royalRoster.random()')
   .replace("function roomAllowed(i){return ","function roomAllowed(i){if(!royalRoster.visible(i))return false;return ")
   .replace("+' / '+FIGHTERS.length+'　対戦 '","+' / '+royalRoster.count+'　対戦 '");
- patch("if(b.a.wingReturn){c.save();",`if(b.a.moonRing||b.a.royalFan){drawRoyalBolt(c,b);continue}
+ patch("if(b.a.wingReturn){c.save();",`if(b.a.moonRing||b.a.royalFan||b.a.sky||b.a.needle||b.a.eclipseRing){drawRoyalBolt(c,b);continue}
  if(b.a.wingReturn){c.save();`);
- patch("if(z.style==='cart'){mountFX", "if(z.a?.moonRing||z.a?.royalFan){drawRoyalBolt(c,z);continue}if(z.style==='cart'){mountFX");
+ patch("if(z.style==='cart'){mountFX", "if(z.a?.moonRing||z.a?.royalFan||z.a?.sky||z.a?.needle||z.a?.eclipseRing){drawRoyalBolt(c,z);continue}if(z.style==='cart'){mountFX");
  const media=html.includes("tokuoma.brawl.arena.story.")?"https://gorobrawl.trombonedaidai.workers.dev/eldias/":"/eldias/";
  patch(" c.restore();\n if(m.course?.targets){"," royalEffects(m,c,camera,cameraY);\n c.restore();\n if(m.course?.targets){");
- patch("function arenaMeter(p){","function arenaMeter(p){if(p.royalCharge)return ['王命 '+(p.royalCharge/60).toFixed(1),p.royalCharge/1.8];if(p.f.regalia===1)return [ROYAL_BLADES[p.blade||0][0],100];");
+ patch("function arenaMeter(p){","function arenaMeter(p){if(p.royalCharge)return [(p.f.aurelia?'加護 ':'王命 ')+(p.royalCharge/60).toFixed(1),p.royalCharge/1.8];if(p.f.regalia===1)return [ROYAL_BLADES[p.blade||0][0],100];");
  const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
  patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
- patch(avatar,royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+");\n"+avatar+"if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
+ patch('</head>',edictCSS+'</head>');
+ patch('function clearInput(){','function clearInput(){crowns.reset();');
+ patch('}return b}\nfunction clearInput()', '}return crowns.take(i,b)}\nfunction clearInput()');
+ patch("if(scene==='game'&&match){if(match.rule)",`if(scene==='game'&&match){
+   const ready=!paused&&!match.over&&!match.count&&!match.draft?.pending&&$('gameChat').hidden;
+   const seat=match.rule?match.seat??0:mode==='online'?onlineSeat:0;
+   crowns.show(0,ready&&match.players[seat]);
+   crowns.show(1,ready&&mode==='local'&&match.players[1]);
+   if(match.rule)`);
+ patch(avatar,"const crowns=("+edictControls.toString()+")();\n"+royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+",("+createAurelia.toString()+")());\n"+avatar+"if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
  return h
 }
