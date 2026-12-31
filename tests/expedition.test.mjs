@@ -203,3 +203,23 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert(wave.duel.hordeRest-wave.duel.frame>=80);
  console.log('PASS horde patrol, opening grace, damage cap and escape window');
 }
+{
+ const story=K.battle(party[0],road[7],false,3);
+ for(const style of ['knight','beast','abyss']){
+  story.intro=0;
+  K.step(story);
+  const b=story.boss;
+  assert.equal(b.style,style);
+  assert.equal(story.pairs.a.players[1].royalBody,style);
+  b.attack={type:'dive',age:35,len:35,t:0,from:b.x,x:b.x,hit:[],points:[]};
+  K.step(story);
+  assert.equal(b.follow.type,'dive');
+  assert.equal(b.y,388);
+  for(let i=0;i<12;i++)K.step(story);
+  assert.equal(b.follow,null);
+  b.hp=0;K.step(story);
+  if(style!=='abyss')assert.equal(story.fallen.x,b.x)
+ }
+ assert.equal(story.status,'won');
+ console.log('PASS royal form changes, landing recovery and fixed gameplay plane')
+}

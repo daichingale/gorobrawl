@@ -248,6 +248,7 @@ export function createExpeditionKernel(E){
   s.frame++;
   const b=s.boss,alive=s.players.filter(p=>!p.down&&!p.dead);
   const oldX=b.x;
+  if(b.follow&&!--b.follow.left)b.follow=null;
   const target=s.kind==='raid'?alive[b.serial%alive.length]:alive[0];
   if(b.impact&&!--b.impact.life)b.impact=null;
   if(b.stagger)b.stagger--;
@@ -259,7 +260,12 @@ export function createExpeditionKernel(E){
   if(!free)b.attack=null;
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
-  if(a){if(a.t>0){a.t--;if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{b.attack=null;b.cd=(s.hard?24:48)-4*b.phase;b.y=388;
+  if(a){if(a.t>0){a.t--;if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{
+    if(s.kind==='story'&&!b.stock){
+     const duration=a.type==='slash'?18:12;
+     b.follow={type:a.type,left:duration,duration}
+    }
+    b.attack=null;b.cd=(s.hard?24:48)-4*b.phase;b.y=388;
     if((b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13}}
   else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
    const stride=b.serial===0?.014:b.style==='beast'?.038:.023;
@@ -271,6 +277,7 @@ export function createExpeditionKernel(E){
    const m=s.pairs[p.id],q=m.players[1],bot=blank(),was=q.damage;
    if(!b.stock){
     Object.assign(q,{x:b.x,y:b.y,damage:0,vx:0,vy:0,stun:0,launch:null,inv:0,dead:0,ground:false,heldBy:null});
+    if(s.kind==='story')q.royalBody=b.style;
     q.hpBoss=true;q.grabImmune=2;p.hold=null
    }else if(free){
     if(a&&a.age&&['dive','rush','pounce'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
@@ -324,12 +331,19 @@ export function createExpeditionKernel(E){
    s.freeze=Math.max(s.freeze,m.freeze);m.freeze=0;p.down=p.lives<=0
   }
   b.stride=b.x-oldX;
+  if(s.kind==='story'&&!b.stock){
+   const travelling=!a||a.type==='rush';
+   const distance=travelling?Math.min(7,Math.abs(b.stride)):0;
+   b.walk=(b.walk||0)+distance;
+   const weight=b.gaitWeight||0;
+   b.gaitWeight=weight+.3*(Math.min(1,distance/3)-weight)
+  }
   if(!b.stock&&b.hp>0&&b.poise>=b.limit&&!b.stagger){
    b.stagger=s.hard?64:94;b.poise=0;b.attack=null;b.cd=20;b.y=388;s.freeze=Math.max(s.freeze,8)
   }
   if(s.players.every(p=>p.down))s.status='lost';
   else if(b.stock?b.lives<=0:b.hp<=0){
-   if(s.kind==='story'&&s.chapter===1&&s.form<2){s.form++;spawn(s)}else s.status='won'
+   if(s.kind==='story'&&s.chapter===1&&s.form<2){s.form++;spawn(s);s.fallen={x:b.x,y:b.y,face:b.face}}else s.status='won'
   }
   return s
  }

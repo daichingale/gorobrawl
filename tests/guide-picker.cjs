@@ -121,3 +121,12 @@ assert.equal(IDs.expKnob.style.transform,'');
 IDs.expBattleLeave.onclick();
 assert(run('battleMusic.paused'));
 console.log('PASS story stick capture failure, multi-touch release, rotation and music resumption');
+// The king's rendered pose and apparent depth never enter XY combat.
+for(const [style,reach,height] of [['knight',26,110],['beast',72,72],['abyss',72,216]]){
+ const check=(x,y,z)=>run(`touches({x:${x},y:${388-y},z:${z},r:6},{hpBoss:true,royalBody:'${style}',x:0,y:388,f:{style:'heavy',size:1},z:${-z}})`);
+ for(const z of [-1000,0,1000]){
+  assert(check(reach,23,z));assert(check(-reach,23,z));assert(check(0,height,z));
+  assert(!check(245,20,z))
+ }
+}
+console.log('PASS royal hit zones at ground and head height, independent of render depth');

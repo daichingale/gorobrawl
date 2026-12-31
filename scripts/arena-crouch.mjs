@@ -24,6 +24,15 @@ export function installCrouch(hook,client){
   return {x:p.x,top:p.y-height+radius,bottom:p.y-radius,r:radius,half}
  }
  const pose=attackPose(p);`);
+ // Extend the normal planar capsule; art depth and facing never narrow it.
+ hook('function touches(h,p){',`function touches(h,p){
+ if(p.royalBody){
+  const x=Math.abs(h.x-p.x),y=p.y-h.y;
+  const body=(half,low,high,r)=>Math.hypot(Math.max(0,x-half),y-clamp(y,low,high))<=h.r+r;
+  if(p.royalBody==='beast'&&body(56,24,62,24))return true;
+  if(p.royalBody==='knight'&&body(9,22,108,22))return true;
+  if(p.royalBody==='abyss'&&(body(42,38,150,38)||body(12,154,222,41)))return true
+ }`);
  hook('Math.hypot(h.x-b.x,h.y-py)<=h.r+b.r','Math.hypot(Math.max(0,Math.abs(h.x-b.x)-(b.half||0)),h.y-py)<=h.r+b.r');
  hook('airBrake(m,p)}','airBrake(m,p);crouchStep(p,x,y)}');
  hook('function respawn(m,p){','function respawn(m,p){p.crouch=0;');
