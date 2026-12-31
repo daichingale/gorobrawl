@@ -57,6 +57,11 @@ const css=`#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax
 #onlineLobby #ringHall[data-team=true] .ringConfirm{margin-top:auto;color:white;letter-spacing:normal}
 #onlineLobby #ringHall[data-team=true] .ring button small{color:#eef4ff}
 #onlineLobby #ringHall[data-team=true] .ring button :is(span,small){padding-inline:4px;overflow-wrap:anywhere}
+#ringHall .ring button[data-editable=true] .ringConfirm::after{
+ content:'変更';display:inline-block;margin-left:5px;padding:2px 5px;border-radius:3px;
+ font:700 11px/1.25 system-ui;letter-spacing:normal;background:#ffedbf;color:#221b0d
+}
+#ringHall .ring button[data-editable=true] .ringConfirm{letter-spacing:0;font-size:12px}
 #hostTools .bot-actions button{min-width:0;min-height:42px;padding:6px 3px}
 #hostTools label[for=onlineStage],#hostTools label[for=botFighter]{border-top:1px solid #aa8c5a66;padding-top:14px}
 #hostTools .stage-preview{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
@@ -121,6 +126,10 @@ function renderBench(r,host,ready){
  $('ringStageName').textContent=(team?'チーム戦'+(r.friendly?'（味方攻撃あり）':''):r.multi?'乱闘':'1対1')+' ／ '+$('rotation').selectedOptions[0].textContent+' ／ '+stageLabel(r.stage);
  for(let i=0;i<4;i++){
   const b=$('seat'+i),p=r.seats[i],ok=!!(p?.bot||p?.ready);
+  const editable=!!p?.bot&&!locked;
+  if(p?.bot)b.disabled=locked;
+  b.dataset.editable=String(editable);
+  b.setAttribute('aria-haspopup',editable?'dialog':'false');
   b.hidden=i>=r.seats.length;b.dataset.confirmed=String(ok);
   const state=!p?'':r.running?'対戦中':p.bot?('CPU '+(['','やさしい','ふつう','強い','最強'][p.level]||'')):ok?'✓ 準備完了':'○ 未準備';
   const side=$('side'+i),group=sides[i]?'◆ 紅組':'● 蒼組',badge='P'+(i+1);
@@ -129,7 +138,7 @@ function renderBench(r,host,ready){
   b.dataset.side=team?String(sides[i]):'';
   setText(b.querySelector('.ring-badge'),badge+(team?'　'+group:''));
   $('confirm'+i).textContent=state;
-  b.setAttribute('aria-label','P'+(i+1)+' '+(team?group+' ':'')+(p?.label||'空席')+' '+state)
+  b.setAttribute('aria-label','P'+(i+1)+' '+(team?group+' ':'')+(p?.label||'空席')+' '+state+(editable?'　キャラと強さを変更':''))
  }
  const both=!team||new Set(fighters.map(p=>sides[p.seat])).size===2;
  $('sideHint').textContent=both||fighters.length<3?(host?'席をタップして所属を変更':'部屋主がチームを設定します'):'蒼組・紅組に1人以上ずつ配置してください';
@@ -194,7 +203,8 @@ export function ringLobby(h){
  patch("if(match?.rule)window.partyCleanup?.();", "$('battleQueue').hidden=true;if(match?.rule&&mode==='party')window.partyCleanup?.();$('game').classList.remove('partyGame');");
  patch('function renderRoom(){',[benchIndex,joinBench,renderBench].join('\n')+'\nfunction renderRoom(){');
  patch('for(let i=0;i<2;i++){let v=r.seats[i],b=$(\'seat\'', "for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'");
- patch("for(let i=0;i<2;i++)$('seat'", "for(let i=0;i<4;i++)$('seat'");
+ patch("for(let i=0;i<2;i++)$('seat'+i).onclick=()=>arenaSeat(i);",
+  "for(let i=0;i<4;i++)$('seat'+i).onclick=()=>roomState?.seats[i]?.bot?openArenaOnlinePicker('botFighter',i):arenaSeat(i);");
  patch("const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map", "const ready=!r.running&&r.seats.filter(Boolean).length>=(r.multi?3:2)&&(!r.team||new Set(r.seats.filter(Boolean).map(p=>r.sides[p.seat])).size===2),key=ready?r.seats.filter(Boolean).map");
  patch("$('practiceStart').disabled=r.running&&onlineSeat>=0;", "$('practiceStart').disabled=r.running&&onlineSeat>=0;renderBench(r,host,ready);");
  patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value!=='duel',team:$('ringMode').value==='team',friendly:$('ringFriendly').value==='on',sides:Array.from({length:4},(_,i)=>Number($('side'+i).dataset.side??i%2)),rotation:$('rotation').value,stage:");

@@ -65,7 +65,7 @@ const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challen
 const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
  .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
- .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
+ .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus|flamenco|taiko|nocturne)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
 fs.writeFileSync('public/_headers','/eldias/*\n  Access-Control-Allow-Origin: *\n/audio/*\n  Access-Control-Allow-Origin: *\n/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')

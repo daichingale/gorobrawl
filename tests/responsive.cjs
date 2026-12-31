@@ -76,7 +76,7 @@ await evaluate(`(()=>{
  document.body.classList.remove('playing','online-playing');openOnline();onlineId='p0';onlineSeat=0;
  const seats=[18,35,37,38].map((fighter,seat)=>({id:'p'+seat,seat,fighter,avatar:fighter,label:'参加者'+seat,zone:'ring',bot:seat===3}));
  roomState={hostId:onlineId,code:'ABCDEFAABBCC',draw:'fixed',stage:-1,seconds:300,stocks:3,multi:true,rotation:'loser',members:seats,seats,queue:[],sides:[0,1,0,1]};
- roomSocket={readyState:1,send(s){const data=JSON.parse(s);if(data.type==='rules'){Object.assign(roomState,data);renderRoom()}}};
+ window.sentBot=[];roomSocket={readyState:1,send(s){const data=JSON.parse(s);if(data.type==='bot')sentBot.push(data);if(data.type==='rules'){Object.assign(roomState,data);renderRoom()}}};
  renderRoom();$('hostTools').open=true
 })()`);
 await delay(80);
@@ -88,7 +88,7 @@ assert.deepEqual(await evaluate("roomState.sides"),[0,0,0,1]);
 await evaluate("$('evenSides').click();true");
 assert.deepEqual(await evaluate("roomState.sides"),[0,1,0,1]);
 // Reproduce adjacent allies with different seat, ready and CPU accents.
-await evaluate("roomState.sides=[0,0,1,1];roomState.seats[1].ready=true;roomState.seats[2].bot=true;renderRoom();true");
+await evaluate("roomState.sides=[0,0,1,1];roomState.seats[1].ready=true;roomState.seats[2].bot=true;roomState.seats[3].level=2;renderRoom();true");
 const teamStyles=()=>evaluate(`[0,1,2,3].map(i=>{
  const b=$('seat'+i),badge=b.querySelector('.ring-badge'),style=getComputedStyle(b);
  return {badge:badge.textContent,colors:[style.borderTopColor,style.background,getComputedStyle(badge).backgroundColor,getComputedStyle($('side'+i)).borderTopColor]}
@@ -111,6 +111,35 @@ for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  })()`);
  assert.deepEqual(overflow,[],'Room rules overflow at '+w);
 }
+await evaluate("$('seat3').click();true");
+for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
+ await size(w,h);await delay(100);
+ assert(await evaluate(`(()=>{
+  const dlg=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid');
+  return dlg.open&&$('cpuApply').disabled&&$('cpuStrength').children.length===4&&
+    grid.querySelector('[data-fighter="38"]').getBoundingClientRect().height>70&&
+    dlg.scrollWidth<=dlg.clientWidth+1&&grid.scrollWidth<=grid.clientWidth+1
+ })()`),'CPU editor at '+w);
+}
+await evaluate(`$('arenaOnlinePicker').close();$('seat3').click();
+ document.querySelector('#cpuStrength button[value="4"]').click();
+ $('arenaOnlinePickerGrid').querySelector('[data-fighter="0"]').click();$('cpuApply').click();true`);
+assert.deepEqual(await evaluate('sentBot.map(b=>[b.action,b.seat,b.botId,b.fighter,b.level])'),[['update',3,'p3',0,4]]);
+assert(await evaluate("roomState.hostId='p1';renderRoom();$('seat3').disabled"));
+await evaluate("roomState.hostId=onlineId;true");
+console.log('PASS Host CPU editor on mobile and desktop sends a single seat update');
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[5,5,5,5]);
+await evaluate("$('stOpen').click();$('stOdds').click();true");
+for(const [w,h] of [[320,568],[393,852],[844,390]]){
+ await size(w,h);await delay(80);
+ assert(await evaluate(`$('soundTest').open&&$('stWeight0').clientWidth>130&&
+   $('soundTest').scrollWidth<=$('soundTest').clientWidth+1`),'Music sliders at '+w);
+}
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(4).fill('25%'));
+await evaluate("$('stClose').click();true");
+assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4]);[.05,.15,.45,.75].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3]);
+assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,2]);
+console.log('PASS Weighted menu selection and independent preferences for shared stage music');
 await evaluate("roomState.team=false;renderRoom();true");
 assert.deepEqual((await teamStyles()).map(x=>x.badge),['P1','P2','P3','P4']);
 console.log('PASS Team palettes stay consistent through CPU readiness, seat swaps and mode changes');
