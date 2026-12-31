@@ -103,7 +103,8 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 for(const file of editions){
  const ness=file.includes('/ness/');
- const page=fighterLayout(royalClient(menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)))));
+ const menu=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
+ const page=fighterLayout(royalClient(menu,file==='public/arena/index.html'));
  fs.writeFileSync(file,combatAudio(page,ness));
 }
 const digest=createHash('sha256');

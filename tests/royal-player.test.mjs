@@ -4,13 +4,23 @@ import {createRoyalRoster} from '../scripts/royal-roster.mjs';
 import {FIGHTERS,HIDDEN_FIGHTERS,newMatch,blank,step} from '../src/engine.mjs';
 import {GameRoom} from '../src/worker.mjs';
 
-const data=new Map(),prefix='brawlarena.story.';
-globalThis.location={pathname:'/arena/'};
+const data=new Map(),prefix='gorobrawl.story.';
+globalThis.location={pathname:'/'};
 globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
 const load=()=>createRoyalRoster(FIGHTERS,prefix);
 const seen=r=>[36,37,38].filter(i=>r.visible(i));
 assert(FIGHTERS.slice(36).every((f,i)=>f.regalia===i+1));
 assert(!HIDDEN_FIGHTERS.some(a=>a.id>=36));
+const arena=()=>createRoyalRoster(FIGHTERS,'brawlarena.story.',true);
+const open=arena(),cards=[];
+open.register((_,i)=>cards.push(i));
+assert.deepEqual(cards,FIGHTERS.map((_,i)=>i));
+assert.equal(open.mask,7);assert.equal(data.size,0);
+open.clear(2,'hard');open.scan();
+assert.deepEqual(cards,FIGHTERS.map((_,i)=>i));
+assert.deepEqual(seen(arena()),[36,37,38]);
+assert.deepEqual(seen(load()),[]);
+data.clear();
 const roster=load(),created=[];
 roster.register((f,id)=>created.push(id));
 assert.equal(created.length,36);
@@ -23,7 +33,7 @@ assert.deepEqual(created.slice(36),[37,36]);
 assert.equal(roster.slot(36),37);
 assert.deepEqual(seen(load()),[36,37]);
 data.clear();
-data.set('story.best./arena/.21.normal','9200');
+data.set('story.best./.21.normal','9200');
 assert.deepEqual(seen(load()),[36]);
 for(const mode of ['easy','normal','hard','mixed']){
  data.clear();
@@ -32,11 +42,12 @@ for(const mode of ['easy','normal','hard','mixed']){
  list.clear(38,'easy');assert(!list.visible(38));
  list.clear(35,mode==='mixed'?'easy':mode);
  assert.deepEqual(seen(load()),mode==='easy'?[38]:mode==='hard'?[37,38]:mode==='normal'?[36,38]:[36,37,38]);
- assert.equal(createRoyalRoster(FIGHTERS,'gorobrawl.story.').count,36);
- const pool=GameRoom.prototype.drawPool.call({allowed:()=>true},{crowns:list.mask});
+ assert.equal(createRoyalRoster(FIGHTERS,'tokuoma.brawl.arena.story.').count,36);
+ const pool=GameRoom.prototype.drawPool.call({allowed:()=>true,publicArena:()=>false},{crowns:list.mask});
  assert.deepEqual(pool.slice(36),seen(list))
 }
 data.clear();globalThis.localStorage={getItem(){throw Error()},setItem(){throw Error()}};
+assert.deepEqual(seen(arena()),[36,37,38]);
 const guest=load();guest.clear(0,'normal');assert.deepEqual(seen(guest),[36]);
 console.log('PASS silent roster, stable IDs, exclusive and mixed clears, old scores, blocked storage and squad pools');
 

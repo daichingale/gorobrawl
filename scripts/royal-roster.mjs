@@ -2,7 +2,7 @@ import {royalEffects} from './royal-effects.mjs';
 import {royalPlayerArt,drawRoyalBolt} from './royal-player.mjs';
 // Permanent network slots are independent of the order in which the local
 // player earned them. Never register these portraits as regular challengers.
-export function createRoyalRoster(fighters,prefix){
+export function createRoyalRoster(fighters,prefix,allOpen=false){
  const base=[],extra=[],writers=[],wins=[],shown=[];
  fighters.forEach((f,i)=>(f.regalia?extra:base).push(i));
  function read(i,d){
@@ -15,10 +15,11 @@ export function createRoyalRoster(fighters,prefix){
   }catch{return false}
  }
  function refresh(){
+  // Arena availability is independent of recorded clears.
   const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
    base.every(i=>wins[i].easy||wins[i].normal||wins[i].hard)];
   for(const i of extra){
-   if(!eligible[fighters[i].regalia]||shown.includes(i))continue;
+   if(shown.includes(i)||(!allOpen&&!eligible[fighters[i].regalia]))continue;
    shown.push(i);
    for(const write of writers)write(fighters[i],i)
   }
@@ -42,13 +43,13 @@ export function createRoyalRoster(fighters,prefix){
  function visible(i){return base.includes(i)||shown.includes(i)}
  function slot(i){return i<base.length?i:base.length+shown.indexOf(i)}
  function option(select,i){return select.options?.[slot(i)]}
- function random(){return base[Math.floor(Math.random()*base.length)]}
+ function random(){return allOpen?Math.floor(Math.random()*fighters.length):base[Math.floor(Math.random()*base.length)]}
  return {register,each,clear,visible,slot,option,random,scan,
   get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
   get count(){return base.length+shown.length}}
 }
 
-export function royalClient(html){
+export function royalClient(html,allOpen=false){
  const prefix=html.match(/record=localStorage.getItem\('([^']+\.story\.)'/)?.[1];
  if(!prefix)throw Error('Story record key missing');
  let h=html;
@@ -56,7 +57,7 @@ export function royalClient(html){
   if(!h.includes(from))throw Error('Royal roster marker: '+from);
   h=h.replace(from,()=>to)
  }
- patch('function brawlDisplayName(f){',createRoyalRoster.toString()+'\nconst royalRoster=createRoyalRoster(FIGHTERS,'+JSON.stringify(prefix)+');\nfunction brawlDisplayName(f){');
+ patch('function brawlDisplayName(f){',createRoyalRoster.toString()+'\nconst royalRoster=createRoyalRoster(FIGHTERS,'+JSON.stringify(prefix)+','+allOpen+');\nfunction brawlDisplayName(f){');
  // Register the permanent UI elements once. Reusable pickers rebuild on entry.
  h=h.replaceAll(/FIGHTERS\.forEach\(\(f,i\)=>\{(?=let b=document.createElement\('button'\)|(?:let|const) o=document.createElement\('option'\))/g,'royalRoster.register((f,i)=>{');
  if(h.split('royalRoster.register(').length!==6)throw Error('Unexpected fighter selector count');
