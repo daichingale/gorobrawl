@@ -108,10 +108,10 @@ export function withFilm(h){
  return h.replace('<button id="quickReady"', '<button id="filmResult" hidden>リプレイ</button><button id="quickReady"')
  .replace('<div class="cols" id="battleOptions1">','<button id="filmLast" hidden>前の試合を見る・再現練習</button><div class="cols" id="battleOptions1">')
  .replace('<button id="padEdit"', '<button id="filmRetry" hidden>同じ場面から</button><button id="padEdit"')
- .replace('<dialog id="padDesigner"',`<dialog id="filmBox" aria-label="直近の1対1"><header><button id="filmAll">全体</button><button id="filmBest">ベストプレイ</button><button id="filmClose">閉じる</button></header>
+ .replace('<section id="game"',`<dialog id="filmBox" aria-label="直近の1対1"><header><button id="filmAll">全体</button><button id="filmBest">ベストプレイ</button><button id="filmClose">閉じる</button></header>
  <canvas id="filmScreen" width="960" height="540"></canvas><input id="filmSeek" type="range" min="0" aria-label="再生位置">
  <div id="filmTime"></div><footer><button id="filmRewind">3秒戻す</button><button id="filmPlay">再生</button><select aria-label="操作する側" id="filmSide"><option value="0">P1</option><option value="1">P2</option></select><button id="filmTry" class="primary">ここからCPUと練習</button></footer>
- <small>直近の1対1を自動保存 ・ 練習は戦績対象外</small> <small id="filmNote"></small> <button id="filmDelete">削除</button></dialog><dialog id="padDesigner"`)
+ <small>直近の1対1を自動保存 ・ 練習は戦績対象外</small> <small id="filmNote"></small> <button id="filmDelete">削除</button></dialog><section id="game"`)
  .replace('</head>',`<style>
  #filmBox{width:min(96vw,850px);border:1px solid #bd995c;background:#0e111c;color:#ffe1ac;text-align:center;max-height:98dvh;padding:8px;overflow:auto}
  #filmBox::backdrop{background:#030510e8}#filmBox header,#filmBox footer{display:flex!important;justify-content:center;flex-wrap:wrap;gap:5px;margin:0;padding:0}

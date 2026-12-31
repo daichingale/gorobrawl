@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import worker,{DailyGate,GameRoom,RaidRoom} from '../src/worker.mjs';
 import release from '../package.json' with {type:'json'};
-const RealResponse=globalThis.Response;
-globalThis.Response=class extends RealResponse{constructor(body,init){if(init?.status===101){super(null,{status:200});Object.defineProperty(this,'status',{value:101});this.webSocket=init.webSocket}else super(body,init)}};
-class WS{constructor(){this.readyState=1;this.messages=[];this.bufferedAmount=0}send(msg){this.peer.messages.push(JSON.parse(msg))}serializeAttachment(a){this.attachment=structuredClone(a)}deserializeAttachment(){return structuredClone(this.attachment)}close(){this.readyState=3;this.peer.readyState=3}}
-globalThis.WebSocketPair=class{constructor(){let a=new WS(),b=new WS();a.peer=b;b.peer=a;return {0:a,1:b}}};
-class Storage{constructor(){this.m=new Map();this.q=Promise.resolve()}async get(k){return structuredClone(this.m.get(k))}async put(k,v){this.m.set(k,structuredClone(v))}transaction(f){let p=this.q.then(()=>f(this));this.q=p.catch(()=>{});return p}}
-class CTX{constructor(){this.storage=new Storage();this.sockets=[];this.ready=Promise.resolve()}blockConcurrencyWhile(f){this.ready=f()}getWebSockets(){return this.sockets.filter(s=>s.readyState===1)}acceptWebSocket(s){this.sockets.push(s)}}
-function NS(Cls,env){const objects=new Map();return {objects,idFromName:n=>n,get(n){if(!objects.has(n)){let ctx=new CTX();objects.set(n,{ctx,instance:new Cls(ctx,env)})}return {fetch:async(url,init)=>{let {ctx,instance}=objects.get(n);await ctx.ready;return instance.fetch(url instanceof Request?url:new Request(url,init))}}}}}
+import {NS,CTX,WS,Storage} from './room-harness.mjs';
 const env={PAGES_ORIGIN:'https://daichingale.github.io'};env.GATE=NS(DailyGate,env);env.ROOMS=NS(GameRoom,env);
 let checks=0;function pass(n){checks++;console.log('PASS',n)}
 function req(q,origin=env.PAGES_ORIGIN){return new Request('https://example.workers.dev/room'+q,{headers:{Upgrade:'websocket',Origin:origin}})}
@@ -690,4 +684,85 @@ for(const edition of ['arena','goro']){
  assert.equal((await join()).status,101);
  assert.equal((await join()).status,403);
  pass('Arena feats and raid identity independent of Goro unlocks');
+}
+
+// A spectator can lend a fighter, but neither the borrower's account nor its
+// hibernation attachment may acquire the unlock. Keep the match alive on exit.
+{
+ const open=async path=>(await worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env)).webSocket;
+ const a=await open('room?create=1'),code=last(a,'room').room.code;
+ const game=env.ROOMS.objects.get(code).instance;
+ const b=await open('room?code='+code),watch=await open('room?code='+code);
+ await send(game,watch,{type:'account',key});
+ await send(game,watch,{type:'profile',crowns:33});
+ const slots=last(a,'room').room.roster;
+ assert(slots.includes(16)&&slots.includes(36)&&slots.includes(41)&&!slots.includes(40));
+ assert.equal(slots.length,new Set(slots).size);
+ assert.deepEqual(slots,last(b,'room').room.roster);
+ assert.deepEqual(game.drawPool(game.members.get(a.peer)),slots);
+ await send(game,a,{type:'seat',seat:0,fighter:16,avatar:36});
+ assert.equal(game.seats[0].fighter,16);assert.equal(game.seats[0].avatar,36);
+ assert.deepEqual(a.peer.attachment.unlocked,[]);
+ await send(game,a,{type:'bot',action:'add',seat:1,fighter:41});assert.equal(game.seats[1].fighter,41);
+ await send(game,a,{type:'rules',draw:'squad3'});
+ await send(game,a,{type:'start'});assert.deepEqual(last(a,'draftHand').hand,slots);
+ await send(game,a,{type:'start',order:[41,16,36]});game.stopTimer();assert(game.running());
+ await game.webSocketClose(watch.peer,1000,'');
+ assert.equal(game.match.players[0].type,41);assert(!last(a,'room').room.roster.includes(41));
+ game.finish(0,'done');assert.equal(game.seats[0].fighter,0);assert.equal(game.seats[1].fighter,0);
+ assert(!last(a,'room').room.roster.includes(16));
+ await send(game,a,{type:'seat',seat:0,fighter:41});assert.equal(game.seats[0].fighter,0);
+ for(const kind of ['party','raid']){
+  const grant=(await profile('pass',{key})).data.pass;
+  const host=await open(kind+'?create=1&fighter=0&pass='+grant+'&crowns=16');
+  const packet=last(host,'room'),id=(packet.room||packet).code;
+  const guest=await open(kind+'?code='+id+'&fighter=0');
+  const instance=env.RAIDS.objects.get('goro:'+kind+':'+id).instance;
+  const current=()=>last(guest,'room').room||last(guest,'room');
+  assert(current().roster.includes(16)&&current().roster.includes(40));
+  for(const i of [16,40]){
+   await send(instance,guest,kind==='party'?{type:'pick',id:i}:{type:'fighter',fighter:i});
+   assert.equal(current().members[1][kind==='party'?'type':'fighter'],i)
+  }
+  await instance.webSocketClose(host.peer);assert(!current().roster.includes(16));
+  assert.equal(current().members[0][kind==='party'?'type':'fighter'],0)
+ }
+ pass('Shared ring, spectator, CPU, squad, party and raid rosters expire without writing personal unlocks')
+}
+{
+ const connect=async q=>(await worker.fetch(arenaReq(q),arenaEnv)).webSocket;
+ const a=await connect('?create=1'),code=last(a,'room').room.code;
+ const r=arenaEnv.ROOMS.objects.get('arena:'+code).instance;
+ const clients=[a];while(clients.length<4)clients.push(await connect('?code='+code));
+ await send(r,a,{type:'rules',multi:true});
+ for(const [seat,s] of clients.entries())await send(r,s,{type:'seat',seat,fighter:seat});
+ for(const s of clients)await send(r,s,{type:'start'});
+ r.stopTimer();assert(r.running());
+ const initial=last(a,'welcome'),resume=key=>connect('?code='+code+'&resume='+key);
+ assert(!JSON.stringify(last(clients[2],'room')).includes(initial.resume));
+ const before=r.match;before.players[0].damage=55;
+ await r.webSocketClose(a.peer,1006,'');
+ assert(r.seats[0].standin);
+ const b=await resume(initial.resume);
+ assert.equal(last(b,'welcome').id,initial.id);assert.equal(r.match,before);
+ assert.equal(r.match.players[0].damage,55);assert(!r.match.players[0].bot);
+ const replay=await resume(initial.resume);assert(!last(replay,'welcome').rejoined);
+ assert.equal(r.seats[0].ws,b.peer);
+ const fresh=await resume(last(b,'welcome').resume);
+ await r.webSocketClose(b.peer,1006,'late');
+ assert.equal(r.seats[0].ws,fresh.peer);
+ for(let i=0;i<2;i++){
+  const c=r.seats[0];c.probe=null;r.lastQuality=0;
+  await send(r,fresh,{type:'probe'});
+  const echo=last(fresh,'echo');c.probe.time-=180;
+  await send(r,fresh,{type:'echo',nonce:'stale'});assert(!c.probe.used);
+  await send(r,fresh,echo);await send(r,fresh,echo);
+  const row=last(clients[1],'quality').rows.find(x=>x[0]===initial.id);
+  assert(row[1]>=180);assert.equal(row[2],i===1)
+ }
+ const token=last(fresh,'welcome').resume;
+ await r.webSocketClose(fresh.peer,1006,'');r.returns.get(token).until=0;
+ assert(!last(await resume(token),'welcome').rejoined);assert(r.seats[0].standin);
+ r.finish(1,'done');assert.equal(r.returns.size,0);
+ pass('4P seat recovery, late disconnects, token rotation, expiry and two consecutive slow echoes')
 }
