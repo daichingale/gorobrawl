@@ -10,9 +10,12 @@ const cards=[];let count=0;
 context.document.createElement=tag=>({...el(),tag,children:[],appendChild(node){this.children.push(node)},toDataURL(){return 'data:image/png;base64,'+(++count)}});
 IDs.arenaOnlinePickerGrid.appendChild=card=>cards.push(card);
 run("scene='expedition-menu';$('expHero').disabled=false;$('expHero').options=FIGHTERS.map((f,i)=>({value:String(i),disabled:!unlockedFighter(i)}));openArenaOnlinePicker('expHero')");
-assert.equal(cards.length,36);
+const arena=process.argv[2].includes('arena/index.html');
+assert.equal(cards.length,arena?39:36);
+if(arena)assert(cards.every(card=>!card.disabled));
 for(const card of cards){
  const art=card.children[0];
+ if(Number(card.dataset.fighter)>=36){assert.equal(art.tag,'canvas');continue}
  assert.equal(art.tag,'img');
  assert.equal(Boolean(art.src),!card.disabled);
 }

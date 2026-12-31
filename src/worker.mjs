@@ -229,8 +229,7 @@ export class GameRoom{
  if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
  if(msg.type==='bot'){if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');const i=msg.seat;if(!Number.isInteger(i)||i<0||i>=this.seats.length)return;if(msg.action==='remove'){if(!this.seats[i]?.bot)return;this.seats[i]=null}else if(msg.action==='add'){if(this.seats[i]||this.members.size+this.seats.filter(v=>v?.bot).length>=MAX_PEOPLE)return this.error(c,'空席がありません');const allowed=FIGHTERS.map((_,i)=>i).filter(i=>(this.meta.arena||i<25)&&(!this.isHidden(a=>a.id===i)||c.unlocked.includes(i)));const f=allowed.includes(msg.fighter)?msg.fighter:allowed[Math.floor(Math.random()*allowed.length)],level=cpuLevel(msg.level,msg.levelVersion);this.seats[i]={id:'CPU-'+crypto.randomUUID(),label:this.cpuName(f),bot:true,seat:i,fighter:f,avatar:f,level,levelVersion:2,wins:0,streak:0}}else return;this.resetReady();this.fill();await this.saveMeta();this.announce();return}
  if(msg.type==='start'){
-  // Story progression lives on the device. Match the local selection pool
-  // for draft and squad games without publishing it in the lobby.
+  // Only the progression editions need a device-specific story mask.
   c.crowns=Number.isInteger(msg.crowns)&&msg.crowns>=0&&msg.crowns<8?msg.crowns:0;
   return this.startRound(c,msg.ready!==false,msg.order)
  }
@@ -238,7 +237,7 @@ export class GameRoom{
  drawPool(c){
   return FIGHTERS.map((_,i)=>i).filter(i=>{
    const form=FIGHTERS[i].regalia;
-   return (!form||c.crowns&(1<<(form-1)))&&this.allowed(c,i)
+   return (!form||this.publicArena()||c.crowns&(1<<(form-1)))&&this.allowed(c,i)
   })
  }
  async startRound(c,ready,order){

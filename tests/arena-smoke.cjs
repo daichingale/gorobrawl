@@ -1,5 +1,5 @@
 const {fs,vm,assert,no,ctx,el,touchButtons,listeners,IDs,win,context,E}=require('./arena-harness.cjs');
-vm.runInContext('guestProgress.unlocked=HIDDEN_FIGHTERS.map(a=>a.id);profileRefreshLocks()',context);
+vm.runInContext('profileRefreshLocks()',context);
 assert.equal(E.FIGHTERS.length,39);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
 // The standalone title is a navigation layer; legacy battle and room paths remain intact.
 assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
@@ -14,7 +14,7 @@ IDs.arenaTitleOnline.onclick();assert.equal(IDs.onlineLobby.hidden,false);IDs.ar
 IDs.arenaTitleBattle.onclick();vm.runInContext('choose(0)',context);
 console.log('PASS ARENA: title navigation, selected fighter art and lore, direct entry to each mode, safe return to title');
 const names=vm.runInContext('FIGHTERS.map(f=>brawlDisplayName(f))',context);assert.equal(new Set(names).size,39);assert(names.every(n=>/[\u3000-\u9fff]/.test(n)));
-assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i)===(i<36))',context));
+assert(vm.runInContext('FIGHTERS.every((f,i)=>unlockedFighter(i))',context));
 for(let i=0;i<39;i++){const m=E.newMatch({mode:'cpu',p1:i,p2:(i+1)%36,stage:i%6,gimmicks:false,stocks:3,seed:123,level:2});m.count=0;for(let f=0;f<240;f++)E.step(m,[E.cpu(m,m.players[0],m.players[1],2),E.cpu(m,m.players[1],m.players[0],2)]);assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))}
 console.log('PASS ARENA: all 39 names, initial access, boot ready, 39 simulated bouts',names.join(' / '));
 // Verify all new directional specials, including non-damaging utility actions.
@@ -60,7 +60,7 @@ console.log('PASS ARENA: automatic avatar, explicit fighter 0 override, return t
 const visualCards=[];IDs.arenaOnlinePickerGrid.appendChild=card=>visualCards.push(card);
 vm.runInContext("closeArenaFighter();scene='lobby';onlineSeat=0;$('onlineFighter').disabled=false;syncArenaOnlinePicker()",context);
 assert.equal(IDs.onlineFighterName.textContent,'鉱太');
-IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);assert.equal(visualCards.length,36);
+IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);assert.equal(visualCards.length,39);
 assert(visualCards.every((card,i)=>Number(card.dataset.fighter)===i));
 const grid=IDs.arenaOnlinePickerGrid,sendCount=socketSends.length;
 grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:40,clientX:10,clientY:100});
@@ -70,9 +70,9 @@ grid.handlers.pointerdown[0]({pointerType:'touch',pointerId:41,clientX:10,client
 visualCards[18].onclick({detail:1});assert.equal(IDs.onlineFighter.value,'18');assert.equal(IDs.onlineFighterName.textContent,'双葉');assert.equal(IDs.arenaOnlinePicker.open,false);assert.equal(IDs.arenaFighterDialog.open,false);assert.deepEqual(socketSends.at(-1),{type:'seat',outfits:'0'.repeat(36),seat:0,fighter:18,avatar:18});assert.equal(socketSends.length,sendCount+1);
 IDs.onlineFighterPick.onclick();vm.runInContext("$('onlineFighter').disabled=true;syncArenaOnlinePicker()",context);assert.equal(IDs.onlineFighterPick.disabled,true);assert.equal(IDs.arenaOnlinePicker.open,false);
 IDs.onlineFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,false);
-IDs.practiceFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);visualCards.at(-1).onclick({detail:0});assert.equal(IDs.practiceFighter.value,'35');assert.equal(IDs.practiceFighterName.textContent,'燐');assert.equal(socketSends.length,sendCount+1);
+IDs.practiceFighterPick.onclick();assert.equal(IDs.arenaOnlinePicker.open,true);visualCards.at(-1).onclick({detail:0});assert.equal(IDs.practiceFighter.value,'38');assert.equal(IDs.practiceFighterName.textContent,names[38]);assert.equal(socketSends.length,sendCount+1);
 vm.runInContext("$('onlineFighter').disabled=false;syncArenaOnlinePicker()",context);
-console.log('PASS ARENA: visual 36-card online picker, scroll guard, one seat message, avatar synchronization, match lock and practice opponent');
+console.log('PASS ARENA: visual 39-card online picker, scroll guard, one seat message, avatar synchronization, match lock and practice opponent');
 
 
 vm.runInContext("scene='menu';pickArenaFighter(18)",context);
@@ -83,14 +83,14 @@ vm.runInContext("closeArenaFighter();$('arenaOnlineFighterInfo').onclick()",cont
 vm.runInContext("closeArenaFighter();$('practiceFighter').value='9';$('arenaPracticeFighterInfo').onclick()",context);assert.equal(IDs.arenaFighterTitle.textContent,'蒼羽');assert.equal(IDs.arenaFighterDialog.open,true);
 vm.runInContext("closeArenaFighter();scene='game';openArenaFighter(0)",context);assert.equal(IDs.arenaFighterDialog.open,false);
 vm.runInContext("scene='menu'",context);
-const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<36;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
-assert.equal(loreTitles.size,36);assert.equal(loreTexts.size,36);
+const loreTitles=new Set(),loreTexts=new Set();for(let i=0;i<39;i++){vm.runInContext('openArenaFighter('+i+')',context);assert.equal(IDs.arenaFighterDialog.open,true);assert.equal(IDs.arenaFighterTitle.textContent,names[i]);assert(IDs.fighterDetail.textContent.length>0);assert.equal(IDs.arenaLore.hidden,false);assert(IDs.arenaLoreText.textContent.length>65);assert(IDs.arenaLoreSource.textContent.startsWith('— '));loreTitles.add(IDs.arenaLoreTitle.textContent);loreTexts.add(IDs.arenaLoreText.textContent);assert(IDs.moveTable.innerHTML.includes('<table>'));vm.runInContext('closeArenaFighter()',context)}
+assert.equal(loreTitles.size,39);assert.equal(loreTexts.size,39);
 const records=vm.runInContext('arenaLore',context);
 const endings=new Set();
 for(const name of names){const r=records[name];assert.equal(r.length,6);assert(r[1].length>100);assert(r[3].startsWith('「'));assert(r[4].length>10);assert(r[5].length>10);endings.add(r[5]);}
 assert.equal(endings.size,39);assert(IDs.arenaPreviewQuote.textContent.startsWith('「'));
 console.log('PASS ARENA: 39 unique connected lore records, vows, first chapter outcomes and finale epilogues');
-console.log('PASS ARENA: all 36 fighter detail dialogs, roster and online access, move guide, close and game guard');
+console.log('PASS ARENA: all 39 fighter detail dialogs, roster and online access, move guide, close and game guard');
 
 // A scroll gesture must not activate a roster card; a fresh tap still selects it.
 vm.runInContext("scene='menu';choose(0);closeArenaFighter()",context);
@@ -195,7 +195,7 @@ console.log('PASS sustained touch and cancelled timer isolation');
  assert(!page.includes('暁の継承者')&&!page.includes('/goro/room'));
  assert(page.includes('id="arenaTitleLogo"><img')&&page.includes("let chosen='eclipse'"));
  for(const id of ['cupOpen','localDraw','onlineDraw','hitHistory','colorMain','colorRoom','artSearch','prefTab3','arenaMessageSave'])assert(page.includes('id="'+id+'"'));
- assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)===(i<36)&&goroArts[f.name]?.length===5)",context));
+ assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)&&goroArts[f.name]?.length===5)",context));
  IDs.arenaMessages.value='次もよろしく！\n次もよろしく！';
  IDs.arenaMessageSave.onclick();
  assert.equal(vm.runInContext("dictionaryPresets.filter(x=>x==='次もよろしく！').length",context),1);

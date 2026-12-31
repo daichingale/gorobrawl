@@ -149,7 +149,8 @@ assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile
 pass('Arena room and account isolation, all fighters available for guests');
 
 // New IDs must be usable by actual authoritative Arena room seats and avatars.
-for(let i=25;i<36;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
+for(let i=25;i<39;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
+await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:35,avatar:35});
 await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:25,avatar:25});
 await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();assert.equal(arenaRoom.match.players[0].type,35);assert.equal(arenaRoom.match.players[1].type,25);assert.equal(arenaRoom.match.s.arena,true);
 arenaRoom.match.count=0;arenaRoom.match.players[0].inv=0;
@@ -159,7 +160,7 @@ specialStep(arenaRoom.match,[arenaRoom.take(arenaRoom.seats[0]),specialBlank()])
 assert.equal(arenaRoom.match.players[0].attack.ward,'heal');
 arenaRoom.finish(0,'new roster test');
 await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:6,avatar:12});await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:17,avatar:0});
-pass('All 11 new fighters accepted by Arena room and authoritative battle engine');
+pass('All additional fighters including three royal forms accepted by Arena room and authoritative battle engine');
 const arenaWatcher=(await worker.fetch(arenaReq('?code='+arenaCode),arenaEnv)).webSocket;
 await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();
 await send(arenaRoom,arenaWatcher,{type:'profile',avatar:24});assert.equal(arenaRoom.members.get(arenaWatcher.peer).avatar,24);
@@ -494,23 +495,23 @@ for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad
   await send(room,s,{type:'start'});
   if(draw!=='random'){
    const {hand}=last(s,'draftHand');
-   assert.equal(new Set(hand).size,draw==='draft'?5:edition==='arena'?36:16);
-   assert(hand.every(i=>i>=0&&i<(edition==='arena'?36:16)));
+   assert.equal(new Set(hand).size,draw==='draft'?5:edition==='arena'?39:16);
+   assert(hand.every(i=>i>=0&&i<(edition==='arena'?39:16)));
    const order=hand.slice(0,draw==='squad5'?5:3);
    orders.push(order);hands.push(hand);
-   for(const bad of [[...order.slice(1),edition==='arena'?36:35],order.map(()=>order[0])]){
+   for(const bad of [[...order.slice(1),edition==='arena'?39:35],order.map(()=>order[0])]){
     await send(room,s,{type:'start',order:bad});
     assert.deepEqual(last(s,'draftHand').hand,hand);
     assert(!room.seats[seat].ready);
    }
-   assert(!room.running());await send(room,s,{type:'start',order,outfits:String(seat+3).repeat(36)});
+   assert(!room.running());await send(room,s,{type:'start',order,outfits:String(seat+3).repeat(39)});
   }
   if(!seat)assert(!room.running());
  }
  room.stopTimer();
  assert(room.running(),draw);
  const m=room.match;
- if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<(edition==='arena'?36:16)));
+ if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<(edition==='arena'?39:16)));
  else{
   assert.deepEqual(m.squad||m.draft.teams,orders);
   for(const [i,order] of orders.entries())for(const id of order)assert.equal(m.s.outfits[i][id],i+3);
