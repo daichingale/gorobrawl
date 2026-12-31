@@ -22,12 +22,10 @@ function createMixer(url,cues){
  let data,loading,bus,voiceEnd=0,lastActor='',sequence=0,previous=new Map(),lastFrame=-1,lastMode='',royal=null;
  let music,stem,duck,attempt=0,speaking;
  const test=$('soundTest');
- // Integrated track loudness in LUFS. Leave peak headroom on the quietest tracks.
- const integrated={citadel:[-25.3,-23,-25.8],ashen:[-25.3,-25.2,-22.4],moon:[-19.3,-18.6,-20],
-  iron:[-28.7,-23.4,-20],frost:[-28.8,-29.5,-23.8],violet:[-18.7,-25.5,-19.3],fang:[-15.6],throne:[-16.3]};
+ // Stage files are mastered together at -23 LUFS. Only older boss scores need attenuation.
  function trim(name){
-  const [key,n]=name.split('-'),level=integrated[key]?.[(+n||1)-1];
-  return level?Math.min(2.15,10**((-22.5-level)/20)):1
+  const level=name==='fang'?-15.6:name==='throne'?-16.3:null;
+  return level?10**((-22.5-level)/20):1
  }
  function mix(a,track){
   const name=track?.fallback?'':track?.theme?.split('/').pop().split('.')[0]||track?.name||'';

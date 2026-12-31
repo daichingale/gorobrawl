@@ -144,7 +144,44 @@ assert(await evaluate("roomState.hostId='p1';renderRoom();$('seat3').disabled"))
 await evaluate("roomState.hostId=onlineId;true");
 console.log('PASS Host CPU editor on mobile and desktop sends a single seat update');
 assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[5,5,5,5,5]);
-await evaluate("$('stOpen').click();$('stOdds').click();true");
+await evaluate("$('stOpen').click();true");
+const genreTitles=(value,query='')=>evaluate(`(()=>{
+ $('stGenre').value='${value}';$('stGenre').onchange();$('stSearch').value='${query}';$('stSearch').oninput();
+ return [...$('stList').querySelectorAll('span')].map(t=>t.textContent)
+})()`);
+const allTitles=await genreTitles('');
+const wins=await evaluate(`(()=>{
+ document.querySelector('#stTabs [data-group=win]').click();
+ const titles=[...$('stList').querySelectorAll('span')].map(x=>x.textContent);
+ $('stClear').click();return titles
+})()`);
+assert.equal(wins.length,42);assert.equal(new Set(wins).size,42);
+assert.equal(await evaluate("new Set(FIGHTERS.map((_,i)=>victorySource(i))).size"),42);
+assert.deepEqual(await evaluate("[36,37,38,39,40,41].map(i=>victorySource(i).split('/').pop())"),['36.mp3','37.mp3','38.mp3','39.mp3','40.mp3','41.mp3']);
+const groups=await evaluate("[...$('stGenre').options].map(o=>o.value).filter(Boolean)");
+let classified=[];
+for(const value of groups){
+ const titles=await genreTitles(value);assert(titles.length);classified.push(...titles);
+}
+assert.deepEqual(classified.sort(),allTitles.sort());
+assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK']);
+assert.deepEqual(await genreTitles('wave'),['GRIDLOCK','AFTERGLOW','BLACKOUT RUN']);
+assert.deepEqual(await genreTitles('chip'),['RED SHIFT','BITSTORM']);
+assert.deepEqual(await genreTitles('house','ディープハウス'),['TIDAL SIGNAL']);
+assert.equal(await evaluate("$('stList').textContent.includes('ハウス')"),false);
+await evaluate("document.querySelector('#stTabs [data-group=stage]').click();true");
+assert.deepEqual(await genreTitles('house'),['BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK']);
+await evaluate("$('stShuffle').click();$('stShuffle').click();true");
+assert.deepEqual(await evaluate("[$('stGenre').value,$('stList').children.length]"),['house',3]);
+assert.deepEqual(await genreTitles('wave','ＮＯＴＦＯＵＮＤ'),[]);
+await evaluate("$('stClear').click();true");
+assert.equal(await evaluate("$('stList').children.length"),allTitles.length);
+for(const [w,h] of [[320,568],[393,852],[844,390]]){
+ await size(w,h);await delay(80);
+ assert(await evaluate("$('stGenre').clientWidth>100&&$('soundTest').scrollWidth<=$('soundTest').clientWidth+1"),'Genre at '+w)
+}
+console.log('PASS sound library classification, searches and combined filters');
+await evaluate("$('stOdds').click();true");
 for(const [w,h] of [[320,568],[393,852],[844,390]]){
  await size(w,h);await delay(80);
  assert(await evaluate(`$('soundTest').open&&$('stWeight0').clientWidth>130&&
@@ -164,9 +201,12 @@ assert.deepEqual(await evaluate("musicOdds.menu"),['versus','vanguard','ignition
 // Older favourites and weighted mixes keep the same order. Equal mixes gain the new songs.
 assert.deepEqual(await evaluate("musicOdds.set(8,[0,0,0,12]);musicOdds.weights(8)"),[0,0,0,12,0]);
 assert.deepEqual(await evaluate("musicOdds.set(8,[3,2,1]);musicOdds.weights(8)"),[3,2,1,0,0]);
-assert.deepEqual(await evaluate("musicOdds.set(13,[2,2,2]);musicOdds.weights(13)"),[2,2,2,2]);
-for(const [stage,mix,count] of [[8,'nocturne',5],[11,'flamenco',4],[12,'taiko',4],[13,'skyline',4],[14,'gridlock',3],
- [13,'slipstream',4],[4,'underice',4],[9,'underice',4],[2,'wildwood',4],[3,'ratchet',4],[8,'cloudwake',5]]){
+assert.deepEqual(await evaluate("musicOdds.set(13,[2,2,2]);musicOdds.weights(13)"),[2,2,2,2,2,2]);
+assert.deepEqual(await evaluate("musicOdds.set(13,[0,0,0,10]);musicOdds.weights(13)"),[0,0,0,10,0,0]);
+for(const [stage,mix,count] of [[8,'nocturne',5],[11,'flamenco',5],[12,'taiko',4],[13,'skyline',6],[14,'gridlock',5],
+ [0,'kestrel',4],[1,'lavaflow',4],[5,'bitstorm',4],[11,'redshift',5],
+ [13,'tidal',6],[13,'afterglow',6],[14,'blackout',5],[14,'switchback',5],
+ [13,'slipstream',6],[4,'underice',4],[9,'underice',4],[2,'wildwood',4],[3,'ratchet',4],[8,'cloudwake',5]]){
  const result=await evaluate(`(()=>{
   const stage=${stage},mix='${mix}',select=$('stScene');
   select.value=String(stage);select.onchange();$('stEqual').click();
@@ -180,7 +220,7 @@ for(const [stage,mix,count] of [[8,'nocturne',5],[11,'flamenco',4],[12,'taiko',4
 console.log('PASS Stage sliders and battle audio agree for moved arrangements and both city stages');
 await evaluate("$('stClose').click();true");
 assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4,10]);[.01,.1,.22,.4,.95].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3,4]);
-assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,2]);
+assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,3]);
 console.log('PASS Weighted menu selection and independent preferences for shared stage music');
 await evaluate("roomState.team=false;renderRoom();true");
 assert.deepEqual((await teamStyles()).map(x=>x.badge),['P1','P2','P3','P4']);

@@ -1,4 +1,7 @@
 // Stable fighter indices are shared by match snapshots and the roster.
+function victorySource(id){
+ return './victory/'+String(id).padStart(2,'0')+'.mp3'
+}
 function victoryTheme(id,preview=false,trackUrl){
  if(!Number.isInteger(id)||!FIGHTERS[id])return;
  stopResultMusic();
@@ -7,7 +10,7 @@ function victoryTheme(id,preview=false,trackUrl){
  if(preview){button.textContent='■ 試聴を止める';button.dataset.active='yes'}
  const epoch=resultAudioEpoch;
  const done=()=>{if(epoch===resultAudioEpoch)stopResultMusic()};
- const url=trackUrl||(FIGHTERS[id].regalia?'./victory/clear.mp3':null)||'./victory/'+String(id).padStart(2,'0')+'.mp3';
+ const url=trackUrl||victorySource(id);
  // A user-initiated preview is independent of the battle BGM preference.
  if(preview||!sound||sound.state!=='running'||location.protocol==='file:'){
   try{
@@ -64,6 +67,7 @@ export function addVictory(h){
   const b=$('listenTheme');b.dataset.active='';b.textContent='♫ 勝利曲を聴く'
  }
  ${reset}
+ ${victorySource}
  ${victoryTheme}
  ${victoryFighter}
  ${playResultMusic}
