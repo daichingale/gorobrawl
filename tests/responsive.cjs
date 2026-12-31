@@ -25,4 +25,32 @@ for(const [width,height] of [[320,844],[390,844],[844,390]]){
  assert(!dual.hidden&&dual.scroll<=width&&dual.b.right<=width&&dual.a.right<=dual.b.left&&dual.stick.right<=dual.a.left&&dual.b.bottom<=height,JSON.stringify(dual));console.log('PASS GMD independent touch pads '+width+'px');
 }
 
+// Exercise the shipped Arena rather than the unmodified base game's overlay.
+await import('../scripts/build.mjs');
+await cmd('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../public/arena/index.html')).href});
+await wait(()=>evaluate("location.pathname.endsWith('/arena/index.html') && typeof duelScore==='function' && !!window.RooftopRumble"));
+await evaluate(`(()=>{
+ muted=true;setArenaTitle(false);onlineSeat=0;roomState={seats:[]};
+ const m=newMatch({mode:'online',arena:true,p1:37,p2:38,stage:0,stocks:3,gimmicks:false,seed:123});
+ m.s.names=['はま','CPU'];m.over=true;m.winner=0;m.reason='ストックを奪い切った！';
+ m.players[0].stats.damage=118;m.players[1].damage=62;m.players[1].lives=0;
+ onlineLatest=m;enterOnlineMatch();hud()
+})()`);
+for(const [w,h] of [[390,667],[320,550],[568,320],[844,390],[390,667]]){
+ await size(w,h);await delay(120);
+ const result=await evaluate(`(()=>{
+  const box=$('overlay').getBoundingClientRect(),back=$('back').getBoundingClientRect();
+  const fits=el=>{const r=el.getBoundingClientRect();return r.top>=box.top-1&&r.bottom<=box.bottom+1&&r.left>=box.left-1&&r.right<=box.right+1&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1};
+  return {
+   title:$('overlayTitle').textContent,
+   rows:document.querySelectorAll('.duelScore th[scope=row]').length,
+   fits:['overlayTitle','overlayText','resultStats','back'].every(id=>fits($(id)))&&Array.from(document.querySelectorAll('.duelScore td,.duelScore th')).every(fits),
+   tap:back.bottom<=innerHeight&&document.elementFromPoint(back.x+back.width/2,back.y+back.height/2)?.id
+  }
+ })()`);
+ assert.match(result.title,/はま.*エルディアス・獣 WIN!/);
+ assert.equal(result.rows,2);assert(result.fits,w+'x'+h);assert.equal(result.tap,'back');
+}
+console.log('PASS Arena Eldias online victory, stats and room button through rotation');
+
 }finally{ws?.close();proc.kill();await delay(150);fs.rmSync(profile,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
