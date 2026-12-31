@@ -52,6 +52,7 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  function option(select,i){return select.options?.[slot(i)]}
  function random(){return allOpen?Math.floor(Math.random()*fighters.length):base[Math.floor(Math.random()*base.length)]}
  return {register,each,clear,visible,slot,option,random,scan,
+  cleared(i){return !!(wins[i]?.easy||wins[i]?.normal||wins[i]?.hard)},
   get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
   get count(){return base.length+shown.length}}
 }

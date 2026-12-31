@@ -1,3 +1,4 @@
+import {bookButton,bookDialog,bookStyle} from './thread-book.mjs';
 // Stage names are stable across the three editions. Fighter names are translated
 // only after these personal memories have been checked against the story slots.
 export const places={
@@ -61,7 +62,7 @@ export const paths={
  'エルディアス・獣':['MOON SANCTUM','鎖の森','猟師の腰で鈴が鳴る。三つの顔が同時に振り向いた。'],
  'エルディアス・異形':['星渡りの城塞','欠月の星見台','巫女の掌の中で、最後の星がまたたいた。'],
  'アウレリア':['月影の桜','赤糸の仕立場','銀の鋏の刃の間に、母と娘が笑った朝が見えた。'],
- 'アウレリア・白鶴':['FROST CAUSEWAY','氷の湖岸','群れの最後尾を、黒い矢が追っている。'],
+ 'アウレリア・白鶴':['FROST CAUSEWAY','氷の湖岸','群れの先頭を、黒い矢が追っている。'],
  'アウレリア・六翼':['鐘楼の門','止まった時計塔','老匠の指先が、動かない時計の竜頭に触れた。']
 };
 
@@ -93,15 +94,10 @@ function prepareWorld(places,paths){
  return {regions,journeys,showStage}
 }
 
-const origin=`<details class="night-origin"><summary>永夜の由来</summary>
-<p>星が王都に落ちかけたとき、六枚の翼が太陽を覆った。王と女神の契約は、星が地に触れるまでの一瞬を引き延ばした。人は歳を重ねても、空には朝が来ない。</p>
-<p>赤い糸には、人々の記憶と、まだ訪れていない明日が織り込まれている。砕ける前の月も、まだ生まれていない街も、糸の中では隣り合う。日蝕の影は糸を伝い、未来の街の時さえ、橋が崩れ落ちる寸前で止めてしまった。</p>
-<p>巡礼者は糸に映る仲間の影と刃を交え、自分の過去へ辿り着く。王にも女神にも、それぞれ三つの姿で歩む道がある。誰の目でこの夜を見届けるかで、迎える朝は変わる。</p>
-</details>`;
 const style=`
-.night-origin,.night-place{min-width:0;max-width:100%;overflow-wrap:anywhere;color:#d7dce6;font:13px/1.75 system-ui}
-.night-origin summary,.night-place summary{cursor:pointer;color:#ebcf98;font-weight:700;padding:9px 0}
-#expStorySetup .night-origin p,.night-place p{margin:0 0 10px;font-size:13px;line-height:1.8}
+.night-place{min-width:0;max-width:100%;overflow-wrap:anywhere;color:#d7dce6;font:13px/1.75 system-ui}
+.night-place summary{cursor:pointer;color:#ebcf98;font-weight:700;padding:9px 0}
+.night-place p{margin:0 0 10px;font-size:13px;line-height:1.8}
 .night-place{margin:8px 0 12px;border-block:1px solid #d6b77942}
 .night-place[hidden]{display:none}
 .night-place summary{display:flex;align-items:center;gap:10px;list-style:none}
@@ -128,8 +124,9 @@ export function addChronicle(html,names){
   .replace('cv.dataset.stage=id;', 'cv.dataset.stage=id;nightWorld.showStage(labelId,stage);')
   .replace('<p id="arenaLoreText">','<p id="arenaLorePlace"></p><p id="arenaLoreText">')
   .replace("$('arenaLoreText').textContent=record[1];","$('arenaLoreText').textContent=record[1];const path=nightWorld.journeys[i];$('arenaLorePlace').textContent=path.region.label+'　／　'+path.place;")
-  .replace('<h3 id="expRouteName">',origin+'<h3 id="expRouteName">')
+  .replace('<h3 id="expRouteName">',bookButton+'<h3 id="expRouteName">')
+  .replace('<dialog id="arenaFighterDialog"',bookDialog+'<dialog id="arenaFighterDialog"')
   .replace('各戦の開始時と王の変身時','各戦の開始時と決戦の形態変化時')
   .replace('最大4人で王骸のHPを削れ。','第七の鐘に宿った王の残像が、赤い糸から姿を現す。最大4人で王骸のHPを削れ。')
-  .replace('</head>','<style>'+style+'</style></head>')
+  .replace('</head>','<style>'+style+bookStyle+'</style></head>')
 }

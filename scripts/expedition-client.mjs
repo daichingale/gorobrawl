@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups){
  const n=id=>document.getElementById(id),show=(id,v)=>n(id).hidden=!v, set=(id,v)=>n(id).textContent=v;
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -69,7 +69,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
- function refresh(){heroArt();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
+ const book=mountBook(groups,hero,K,memories);
+ function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  let menuSong=null;
  function playMenu(){
   if(typeof Audio!=='function'||muted||!musicEnabled||document.hidden)return;
@@ -161,6 +162,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    '</article><article><h3>特別ボーナス　'+r.bonus.length+'件</h3>'+special+'</article></section>'+
    '<footer><span>今回の得点<b>+'+fmt(r.points)+'</b></span><span>巡礼スコア<b id="expTotal">'+fmt(total)+'</b></span></footer>'+
    (end?'<details><summary>'+(total>best?'自己ベスト更新':'自己ベスト　'+fmt(best))+'　·　全8戦の記録</summary>'+rows(tally.map((v,i)=>['第'+(i+1)+'戦',v]))+'</details>':'')+
+   (end?'<p class="threadNote">'+book.finish(s.players[0].fighter)+'</p>':'')+
    '<button type="button" id="scoreNext">'+(end?'終幕を見る':'次の対戦を見る')+'　›</button>';
   n('expResult').dataset.route='yes';n('expResult').scrollTop=0;show('expScore',true);
   const counter=n('expTotal'),start=performance.now();
@@ -247,6 +249,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    text=path.place+'　／　'+path.memory
   }else if(first)text='赤い糸に触れると、最初の影が立ち上がった。';
   else if(!text&&node.type==='horde')text='凍河の氷が、ひとつの影を無数に映し出した。';
+  if(!loss&&!win&&!text)text=book.passage(Number(hero.value),index);
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
   set('roadP2',resume?K.lastEnemy(Number(hero.value)).forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
