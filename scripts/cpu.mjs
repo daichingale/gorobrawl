@@ -5,7 +5,7 @@ function recoverCPU(m,p,pl,level){
  if(p.stun||p.dodge||p.landing)return b;
  if(p.ledge){b.jump=true;b.pulses=['jump'];return b}
  if(p.attack)return b;
- const skilled=level>=3,falling=p.vy>=0;
+ const skilled=level===4,falling=p.vy>=0;
  if(p.jumpCut>0&&p.vy<0){b.jump=true;return b}
  if(p.jumps>0&&falling&&depth>(skilled?-66:-36)&&depth<72){
   if(skilled||m.frame%10===0){b.jump=true;b.pulses=['jump']}
@@ -20,7 +20,7 @@ function recoverCPU(m,p,pl,level){
 }
 function fightCPU(m,p,o,lv){
  const b=blank(),pl=mainPlatform(m),left=pl.x,right=left+pl.w;
- const dx=o.x-p.x,dy=o.y-p.y,d=Math.abs(dx),dir=sign(dx)||p.face,high=lv>=3;
+ const dx=o.x-p.x,dy=o.y-p.y,d=Math.abs(dx),dir=sign(dx)||p.face,high=lv===4;
  const role=p.f.role,edge=dir>0?right-p.x:p.x-left;
  const near=Math.abs(dy)<54,finish=o.damage>=85||o.damage>=60&&edge<138;
  const safe=o.x>left+25&&o.x<right-25;
@@ -30,9 +30,22 @@ function fightCPU(m,p,o,lv){
  };
  if(p.stun){if(high)b.x=sign(W/2-p.x);return b}
  if(p.aiHold>0){p.aiHold--;b.guard=true;return b}
- if(d>34)b.x=dir*[0,.57,.79,1,1][lv];
+ // Leave real openings after a hit and between approaches. Recovery, escape
+ // and ledge actions are handled before this, so a rest cannot walk offstage.
+ if(lv<=2&&p.ground&&!p.attack){
+  if(p.stats.hits&&m.frame-p.lastHit<(lv===1?90:42))return b;
+  if(lv===1&&(m.frame+37*p.i)%150<66)return b
+ }
+ const pace=[0,.32,.47,.79,1][lv];
+ if(d>34)b.x=dir*pace;
  if(edge<(high?31:55)&&!safe)b.x=edge<19?-dir:0;
  if(p.attack){
+  const a=p.attack;
+  if(high&&!p.legacyArena){
+   if(a.kind==='heavy'&&!a.triedTiming&&a.start-a.t===4)return act('heavy');
+   if(a.jab&&a.jab<a.jabCount&&a.t===a.start)return act('attack');
+   if(p.linkWindow&&p.powerMeter>=20&&edge>165&&d<120)return act('special',dir)
+  }
   if(role==='chain'&&p.attack.chain&&p.attack.confirmed&&!p.ground&&p.attack.t>=p.attack.start+p.attack.active){
    if(dy<-24&&p.recoveryUses<2)return act('special',dir*.55,-1);
    if(d<145&&p.airSideUses<2&&edge>105)return act('special',dir)
@@ -42,8 +55,25 @@ function fightCPU(m,p,o,lv){
  }
  if(p.landing||p.dodge)return b;
  if(!p.ground&&p.jumpCut>0&&p.vy<0&&dy<0)b.jump=true;
- const tick=[0,42,21,9,5][lv];
- if(m.frame%(p.ground?tick:[0,15,9,5,3][lv])!==0)return b;
+ const tick=(p.ground?[0,79,54,21,1]:[0,36,22,9,1])[lv];
+ if((m.frame+(lv<=2?17*p.i:0))%tick!==0)return b;
+ if(high&&!p.inv&&p.shield>0&&!p.guardDelay){
+  // React to visible startup and incoming projectiles, never queued inputs.
+  const attack=o.attack;
+  const close=attack&&near&&d<99&&attack.t<attack.start+attack.active;
+  const bolt=m.bolts.some(z=>z.p!==p.i&&(!m.rule||m.friendly||m.players[z.p]?.team!==p.team)&&
+   z.style!=='field'&&(p.x-z.x)*z.vx>0&&Math.abs(p.y-25-z.y)<37&&Math.abs(z.x-p.x)<34+Math.abs(z.vx)*2);
+  if(close&&attack.kind==='grab'&&p.ground&&d<66&&attack.start-attack.t<=3){
+   b.x=edge>85?dir:-dir;return act('guard',b.x)
+  }
+  if(bolt||close&&attack.kind!=='grab'){
+   if(!bolt&&attack.start-attack.t>3&&attack.start-attack.t<12){b.x=0;return b}
+   if(bolt||attack.start-attack.t<=3){
+    if(p.ground){b.x=0;b.guard=true;return b}
+    if(!p.airDodge&&safe)return act('guard',dir)
+   }
+  }
+ }
  if(!p.ground){
   const y=dy+(o.vy-p.vy)*4;
   if(d<81&&Math.abs(y)<78){
@@ -60,8 +90,16 @@ function fightCPU(m,p,o,lv){
  }
  if(!p.groundOn?.main&&dy>65&&d<110)return act('jump',0,1);
  const threat=o.attack&&o.attack.t<o.attack.start+o.attack.active&&near&&d<94;
- if(d<55&&near&&o.guard&&rng(m)<[0,.32,.61,.91,.98][lv])return act('grab',dir);
- if(threat&&lv>1&&rng(m)<[0,0,.12,.32,.48][lv]){
+ if(high&&o.inv>4&&d<98&&near){b.x=edge<pl.w-66?-dir:0;return b}
+ if(d<55&&near&&o.guard&&rng(m)<[0,.04,.18,.61,1][lv])return act('grab',dir);
+ if(high&&near&&d<82){
+  if(p.powerMeter>=62&&(finish||o.stun>=14||o.landing>=14))return act('heavy',dir);
+  if(d<47&&dy>-22&&!finish&&p.face===dir&&o.damage<45)return act('attack');
+  if(dy<-23||d<53&&o.damage>=12&&o.damage<52)return act('attack',0,-1);
+  if(finish&&d<47&&edge<155)return act('grab',dir);
+  return act('attack',dir)
+ }
+ if(threat&&lv===3&&rng(m)<.12){
   if(role==='blood')return act('special');
   if(move(p,'special','down',dir).counter)return act('special',0,1);
   b.x=0;p.aiHold=7;b.guard=true;return b
@@ -74,12 +112,13 @@ function fightCPU(m,p,o,lv){
  }
  if(dy<-62&&safe&&d<168&&o.vy<2&&rng(m)<.38)return act('jump');
  if(!near||d>420||(!safe&&edge<48&&d>74))return b;
- b.x=dir;
+ b.x=lv>=3?dir:dir*pace;
  const r=rng(m);
+ if(lv<=2&&d<63&&r<.09)return act('heavy',dir);
  if(d<72&&finish&&p.powerMeter>=62&&r<.84)return act('heavy',dir);
  if(d<51&&r<(role==='grappler'?.5:finish?.35:.21))return act('grab',dir);
  if(d<75&&p.powerMeter>=84&&r<.52)return act('heavy',dir);
- if(d>31&&d<144&&safe&&r>[0,.94,.89,.87,.86][lv]){
+ if(d>31&&d<144&&safe&&r>[0,.97,.95,.89,.97][lv]){
   b.shortHop=true;return act('jump',dir)
  }
  // Inspect the actual kit, including transformations and available resources.
@@ -102,6 +141,7 @@ function fightCPU(m,p,o,lv){
   role==='charge'&&!p.item||role==='harvest'&&p.ore<2||role==='phase'&&p.energy>50&&p.phase==='glide');
  if(setup&&r<(role==='automaton'?.65:.2))return act('special',0,1);
  if(d>74&&r>.66)return b;
+ if(high&&d>100&&(m.frame+p.i*3)%14!==0)return b;
  const choices=[];
  if(ready(neutral)&&!neutral.ward&&neutral.action!=='revenge'&&
    (neutral.projectile||neutral.chargeFire||neutral.action==='chargeStart'||d<(neutral.pull||84)))choices.push([0,0]);
@@ -129,13 +169,14 @@ function cpu(m,p,o,level){
   return b
  }
  if(p.heldBy!=null){
-  if(m.frame%5===0){b.x=m.frame%10===0?1:-1;b.jump=true}
+  const mash=[0,24,12,5,2][level];
+  if(m.frame%mash===0){b.x=m.frame%(2*mash)===0?1:-1;b.jump=true}
   return b
  }
  if(p.hold){
-  if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<8)return b;
+  if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<[0,30,17,8,6][level])return b;
   const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
-  const combo=v.damage<48&&level>1&&Math.abs(p.x-mid)<pl.w*.32;
+  const combo=v.damage<48&&level>=3&&Math.abs(p.x-mid)<pl.w*.32;
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
  }
@@ -148,9 +189,9 @@ function cpu(m,p,o,level){
   }
  }
  if(p.ledge||!p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5||p.y>pl.y+10))return recoverCPU(m,p,pl,level);
- if(level>=2&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
+ if(level>=3&&m.s.gimmicks&&p.ground&&p.groundOn?.warning&&!p.stun&&!p.attack){
   const remaining=VANISH_START-m.frame%VANISH_CYCLE;
-  if(level===4||remaining<=(level===2?18:30)){
+  if(level===4||remaining<=18){
    const x=p.x+p.vx*4;
    if(x<pl.x+32)b.x=1;
    else if(x>pl.x+pl.w-32)b.x=-1;
@@ -162,7 +203,7 @@ function cpu(m,p,o,level){
   const a=p.attack;
   if(a?.holdMax&&!a.released)return {...b,special:(a.held||0)<(Math.abs(o.x-p.x)>145?42:12)};
   if(a?.series<3&&a.t===8)return {...b,special:true,pulses:['special'],y:o.y<p.y-20?-1:0};
-  if(!a&&p.ground&&level>=2&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(z=>z.p!==p.i&&z.style!=='field'&&(p.x-z.x)*z.vx>0&&Math.abs(p.y-25-z.y)<46&&Math.abs(z.x-p.x)<125))return {...b,special:true}
+  if(!a&&p.ground&&level>=3&&['trap','demon','blood'].includes(p.f.role)&&m.bolts.some(z=>z.p!==p.i&&z.style!=='field'&&(p.x-z.x)*z.vx>0&&Math.abs(p.y-25-z.y)<46&&Math.abs(z.x-p.x)<125))return {...b,special:true}
  }
  return fightCPU(m,p,o,level)
 }

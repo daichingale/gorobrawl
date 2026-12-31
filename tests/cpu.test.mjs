@@ -52,3 +52,36 @@ for(const level of [1,2,3,4]){
  for(const key of ['throw','air','heavy','neutral','side','up','down'])assert(used.has(key),level+' '+key)
 }
 console.log('PASS four levels use throws, aerials, heavy and all special directions across the roster');
+
+// Offer each controller the same stationary opponent for five seconds.
+// This measures decision opportunities independently of character frame data.
+const pressure=[1,2,3,4].map(level=>{
+ const m=match(0),[p,o]=m.players,pl=m.stage.platforms[0];
+ for(const f of [p,o])Object.assign(f,{inv:0,y:pl.y,ground:true,groundOn:pl});
+ p.x=420;o.x=456;
+ let moves=0;
+ for(m.frame=0;m.frame<300;m.frame++)if(cpu(m,p,o,level).pulses?.length)moves++;
+ return moves
+});
+assert(pressure[0]>0&&pressure[0]<=3);
+assert(pressure[0]<pressure[1]&&pressure[1]<8&&pressure[1]<pressure[2]);
+assert(pressure[2]===15&&pressure[3]>pressure[2]*5);
+console.log('PASS CPU difficulty separates beginner openings, normal pace, former normal and expert');
+
+{
+ const m=match(0),[p,o]=m.players,pl=m.stage.platforms[0];
+ for(const f of [p,o])Object.assign(f,{inv:0,y:pl.y,ground:true,groundOn:pl});
+ p.x=420;o.x=456;m.frame=13;
+ o.attack={kind:'attack',t:3,start:5,active:4};
+ const guard=cpu(m,p,o,4);
+ assert(guard.guard&&!guard.x);
+ o.attack={kind:'grab',t:3,start:5,active:3};
+ const evade=cpu(m,p,o,4);
+ assert(evade.guard&&Math.abs(evade.x)>.4);
+ o.attack=null;o.damage=120;p.powerMeter=100;
+ step(m,[cpu(m,p,o,4),blank()]);
+ assert.equal(p.attack.kind,'heavy');
+ for(let t=0;t<24&&!p.attack?.just;t++)step(m,[cpu(m,p,o,4),blank()]);
+ assert(p.attack?.just,'Expert should time the second heavy press');
+}
+console.log('PASS Expert defends attacks, dodges grabs and times heavy finishers through regular inputs');
