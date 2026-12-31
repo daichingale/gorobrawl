@@ -53,7 +53,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '弱い者を追い出す掟に背き、凍える子供に火を分けた。あの子がもう火を怖がらずに済むように、故郷で逆らえなかった相手に挑む。',
  '近衛長に剣を預けた日のことを、王はまだ覚えていた。友の手紙から、昨日の出来事だけが消えていた。紙に縫い込まれた赤い糸は、玉座の奥へ続いている。',
   '首輪を断ち切った朝、三つの耳が遠い鈴の音を拾った。鎖には赤い糸が絡みついていた。糸を辿るたびに、鈴の音が幼くなっていく。',
-  '子供が迷った道には、かつて星が輝いていた。今夜、星図の上を金の針が走り、あの子が書いた星の名を消していく。'
+  '子供が迷った道には、かつて星が輝いていた。今夜、星図の上を金の針が走り、あの子が書いた星の名を消していく。',
+  '少女の記憶から悲しみを抜いたら、母の顔まで消えてしまった。夜の城に預けた赤い糸を、今度はこの手で縫い戻しに行く。',
+  '凍った湖を離れた仲間に、春が来たら迎えにくると約束した。王が空を閉ざすなら、この翼で道を開く。',
+  '星の落ちる一瞬を永遠に引き延ばしたのは私だ。明日の空を子供たちに返すため、永夜の王との契約を解きに行く。'
  ];
  n('expHeroInfo').onclick=()=>{
   openArenaFighter(hero.value);
@@ -253,7 +256,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);
   show('expBattleInvite',false);preview(0,'start')
  }
- function clear(){for(const id of held.keys())release(id);keys={};touch=K.blank();pointer=null;n('expKnob').style.transform='';}
+ function clear(){crowns.show(2,null);for(const id of held.keys())release(id);keys={};touch=K.blank();pointer=null;n('expKnob').style.transform='';}
  n('expStoryOpen').onclick=()=>enter('story');n('expRaidOpen').onclick=()=>enter('raid');n('expLeave').onclick=leave;hero.onchange=()=>{refresh();send({type:'fighter',fighter:Number(hero.value)})};hard.onchange=()=>{refresh();send({type:'rules',hard:hard.value==='hard'})};n('expStoryStart').onclick=begin;
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
  n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden)solo(state?chapter+1:0)};n('expRetry').onclick=()=>{if(waiting&&!n('expRetry').hidden)solo(chapter,true)};n('expReturn').onclick=()=>{
@@ -338,7 +341,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  for(const event of ['touchstart','touchmove'])document.addEventListener(event,e=>{
   if(gameplay(e)&&e.cancelable&&(e.target?.closest?.('#expTouch,#expCanvas')||e.touches?.length>1))e.preventDefault()
  },{capture:true,passive:false});
- function input(){if(n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return i}
+ function input(){if(n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return crowns.take(2,i)}
  const skies=['eternal-night','gathering-hall'].map(name=>{if(typeof Image==='undefined')return null;const img=new Image();img.src='./'+name+'.webp';return img});
  const tau=Math.PI*2,ink='#0a0c1b',bone='#fff1cb';
  function path(d,fill,stroke,w=1){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}}
@@ -1183,7 +1186,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    ending(s,()=>preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。'))
   }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
- function loop(now){try{if(scene==='expedition-game'&&state&&!waiting){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
+ function loop(now){try{
+  const running=scene==='expedition-game'&&state&&!waiting;
+  crowns.show(2,running&&!film&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
+  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
  if(online&&typeof location!=='undefined'){const code=new URLSearchParams(location.search).get('raid');if(/^[A-F0-9]{12}$/.test(code||'')){enter('raid');n('expCode').value=code;connect(false,code)}}
 }
 

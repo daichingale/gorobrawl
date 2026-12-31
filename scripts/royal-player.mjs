@@ -1,13 +1,14 @@
 // Rows in the smaller player atlases: run, cast, airborne, strike, recoil.
 // No dependency on the boss encounter, its hitboxes or the story's camera.
-export function royalPlayerArt(root){
+export function royalPlayerArt(root,bank){
+ const sheets={};
  const images=new Map(),pending=new WeakMap();
  const quiet=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
  function image(id){
   if(!images.has(id)&&typeof Image==='function'){
    const img=new Image();
    images.set(id,img);img.decoding='async';img.crossOrigin='anonymous';
-   img.src=root+'player'+id+'.webp'
+   img.src=root+(typeof id==='string'?id:'player'+id)+'.webp'
   }
   return images.get(id)
  }
@@ -47,9 +48,29 @@ export function royalPlayerArt(root){
   if(Math.abs(p.vx)>.45)return [0,Math.floor(t*Math.min(.48,.14+Math.abs(p.vx)*.05))%9];
   return [3,0]
  }
+ function goddessFrame(p,k,t,pose){
+  if(!pose)return 0;
+  const a=p.attack;
+  if(p.stun)return p.stun>14?24:p.stun>6?25:26;
+  if(p.dodge||p.ledge)return 27;
+  if(p.guard||p.crouch>1||a?.wheel)return 22;
+  if(p.hold||p.throwAnim)return p.hold?21:23;
+  if(a){
+   if(a.counter||a.ward)return a.t<a.start?21:a.t<a.start+a.active?22:23;
+   const row=a.sky===1||a.projectile?0:a.sky===2||a.spinDash||a.pursuit!=null||a.plunge?1:
+    a.sky===4||a.kind==='heavy'||a.dir==='up'||a.solar?2:(a.jab||1)%3;
+   const start=Math.max(1,a.start),stop=start+Math.max(1,a.active);
+   const u=a.holdMax&&!a.released?.33:a.t<start?.4*a.t/start:
+    a.t<stop?.4+.45*(a.t-start)/(stop-start):.85+.15*(a.t-stop)/Math.max(1,a.end-stop);
+   return bank.sample(k,bank.moves[k][row],u)
+  }
+  if(p.ground===false)return p.vy<-2?6:p.vy>3?8:7;
+  if(Math.abs(p.vx)>.45)return bank.sample(k,'run',(t%20)/20);
+  return 0
+ }
  function fx(c,p,id,t,col){
   const a=p.attack;
-  if(!a||a.kind==='grab'||a.t>=a.start+a.active)return;
+  if(!a||a.wheel||a.sky===1||a.ward||a.kind==='grab'||a.t>=a.start+a.active)return;
   const progress=(a.t-a.start)/Math.max(1,a.active);
   const arc=(x,y,r,s,e,w,tint)=>{
    c.beginPath();c.arc(x,y,r,s,e);c.lineWidth=w;c.strokeStyle=tint;c.stroke()
@@ -64,7 +85,7 @@ export function royalPlayerArt(root){
   }else{
    const box=hitbox(p,a),x=(box.x-p.x)*a.face,y=box.y-p.y;
    c.translate(x,y);c.globalAlpha*=.93-.28*progress;
-   const r=box.r;
+   const r=Math.max(20,box.r);
    if(a.mound){
     c.beginPath();c.moveTo(-17,24);c.lineTo(-10,4);c.lineTo(0,-r);c.lineTo(12,8);c.lineTo(18,24);
     c.fillStyle='#37204f';c.fill();c.strokeStyle=col;c.lineWidth=3;c.stroke();
@@ -99,7 +120,11 @@ export function royalPlayerArt(root){
   const f=p.f||p,id=f.regalia,canvas=c.canvas;
   if(canvas&&typeof canvas==='object')pending.delete(canvas);
   if(!id)return false;
-  const img=image(id);
+  const k=f.aurelia-1,img=image(f.aurelia?'aurelia':id);
+  if(f.aurelia){
+   sheets.aurelia=img;
+   if(pose)for(const key of bank.keys(k))sheets[key]=image(key)
+  }
   if(!img?.naturalWidth){
    if(img&&!pose&&canvas&&typeof canvas==='object'&&!img.complete){
     const retry=()=>{
@@ -111,9 +136,9 @@ export function royalPlayerArt(root){
    }
    return false
   }
-  const [row,frame]=frameOf(p,id,t,pose);
+  const [row,frame]=f.aurelia?[0,0]:frameOf(p,id,t,pose);
   const outfit=p.outfit??canvas?.outfit??0,col=p.blade?ROYAL_BLADES[p.blade][1]:wardrobe.dye(outfit,f.color);
-  const scale=z*(f.size||1),factor=[0,.83,.9,.8][id]*(id===2&&row===2?1.12:1);
+  const scale=z*(f.size||1),factor=[0,.83,.9,.8,1,1,1][id]*(id===2&&row===2?1.12:1);
   const idle=!quiet.matches&&pose&&!p.stun&&!p.attack&&p.ground&&Math.abs(p.vx)<.45;
   c.save();c.translate(x,y);
   c.save();c.scale(face*scale,scale);
@@ -123,9 +148,21 @@ export function royalPlayerArt(root){
   }
   if(idle)c.rotate(.015*Math.sin(t*.073));
   if(outfit)c.filter=['none','sepia(1) saturate(4) hue-rotate(-47deg)','sepia(1) saturate(4) hue-rotate(177deg)','sepia(1) saturate(4) hue-rotate(343deg)','sepia(1) saturate(3) hue-rotate(99deg)','sepia(1) saturate(3) hue-rotate(228deg)','grayscale(1) brightness(1.6)','grayscale(1) brightness(.64)'][outfit];
-  c.drawImage(img,frame*144,row*126,144,126,-65*factor,-123*factor,144*factor,126*factor);
+  const a=p.attack,atlas=(id===2||id===3)&&pose?image('arts-B'+id):null;
+  if(f.aurelia){
+   const size=[88,97,100][k]/bank.heights[k];
+   c.scale(-size,size);
+   if(!bank.draw(c,sheets,k,goddessFrame(p,k,t,pose)))bank.draw(c,sheets,k,0)
+  }else if((a?.sky||a?.cross||a?.recall)&&atlas?.naturalWidth){
+   const r=a.sky===1?0:a.sky===2||a.cross?1:2;
+   const index=a.t<a.start*.55?0:a.t<a.start?1:
+    a.t<a.start+a.active?2-(a.repeatEvery&&Math.floor((a.t-a.start)/a.repeatEvery)%2?1:0):
+    a.t<a.end-6?1:0;
+   const size=(id===2?116:124)*(r===1?1.16:1);
+   c.drawImage(atlas,index*300,r*300,300,300,-size*.5,-size*.986,size,size)
+  }else c.drawImage(img,frame*144,row*126,144,126,-65*factor,-123*factor,144*factor,126*factor);
   c.restore();
-  if(pose&&p.attack&&Number.isFinite(p.x)){c.scale(z,z);fx(c,p,id,t,col)}
+  if(pose&&p.attack&&Number.isFinite(p.x)){c.scale(z,z);fx(c,p,f.aurelia||id,t,col)}
   c.restore();return true
  }
  return paint
@@ -134,7 +171,30 @@ export function royalPlayerArt(root){
 export function drawRoyalBolt(c,b){
  c.save();c.translate(b.x,b.y);
  c.shadowBlur=8;c.shadowColor=b.a.moonRing?'#ffbc60':'#ff5421';
- if(b.a.moonRing){
+ if(b.a.sky||b.a.needle||b.a.plume||b.a.eclipseRing){
+  const col=b.a.tint||(b.a.needle?'#ff7090':b.a.plume?'#7cffe3':'#ffda80');
+  c.shadowColor=col;c.rotate(Math.atan2(b.vy,b.vx));
+  const r=b.r||10;
+  if(b.a.sky){
+   c.fillStyle=col+'91';c.beginPath();c.moveTo(-94,0);c.lineTo(0,-r);c.lineTo(0,r);c.fill()
+  }
+  if(b.a.eclipseRing||b.a.sky&&r>=20){
+   c.rotate(b.life*.19);
+   c.fillStyle='#190e37';c.strokeStyle=col;c.lineWidth=3;
+   c.beginPath();c.arc(0,0,r*.86,0,Math.PI*2);c.fill();c.stroke();
+   c.fillStyle='#fffae0';
+   for(let i=0;i<8;i++){c.rotate(Math.PI/4);c.beginPath();c.moveTo(r*.66,-2);
+    c.lineTo(r*1.26,3);c.lineTo(r*.72,4);c.fill()}
+  }else{
+   c.fillStyle=col;c.beginPath();c.moveTo(r,0);c.quadraticCurveTo(-r,-r*1.4,-3*r,-r*.5);
+   c.lineTo(-r*.9,r*.56);c.fill();
+   c.strokeStyle='#fffce1';c.lineWidth=2;c.beginPath();c.moveTo(-r*2.7,0);c.lineTo(r,0);c.stroke();
+   if(b.a.needle){
+    c.strokeStyle='#ff375e';c.beginPath();c.moveTo(-r,0);
+    c.bezierCurveTo(-33,-16,-55,17,-77,4*Math.sin(b.life));c.stroke()
+   }
+  }
+ }else if(b.a.moonRing){
   c.rotate(b.life*.27);
   c.strokeStyle=ROYAL_BLADES[b.a.blade||0][1];c.lineWidth=2;c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.stroke();
   for(let j=0;j<3;j++){

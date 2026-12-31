@@ -6,7 +6,7 @@ for(const sky of ["dawn","ice","sakura","lava","stars"])assert.equal(fs.readFile
 assert.match(fs.readFileSync(process.argv[2],'utf8'),/<footer class="title-footer"><a class="goroku-return" href="https:\/\/miuchi-goroku[^"]+">身内語録へ戻る<\/a>/);
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
-assert.equal(E.FIGHTERS.length,39);
+assert.equal(E.FIGHTERS.length,42);
 assert.equal(E.FIGHTERS.slice(25,36).map(f=>f.name).join(' '),'NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK');
 assert.equal(E.HIDDEN_FIGHTERS.length,20);
 assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),16);

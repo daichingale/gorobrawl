@@ -38,7 +38,10 @@ export const seals=[
  ['奈落の灯火','M0-29Q-3-13 9-7Q17 4 0 18Q-15 10-10-6L-6-1ZM0 1L4 8 0 13-4 8ZM0 18V33','M-9-11Q-24-7-31-24L-24 8-18 1-19 13-11 10-7 20M-14 23L0 29'],
  ['返された王冠','M0-34L5-13 0 22-5-13ZM-17-6H17M0 22V32','M0 16L-20 12-29-17-14-5-10-23-4-12M-19 19L0 24'],
  ['三つの咆哮','M0-30L12-16 7 4 0 14-7 4-12-16ZM-6-12L0-8 6-12M0 18V33','M-11-6L-25-19-31-3-23 12-14 7-10 16-3 21M-23-5L-17-1'],
- ['消えない星','M0-32L6-6 29 0 6 6 0 32-6 6-29 0-6-6ZM0-10L4 0 0 10-4 0Z','M-9-24Q-32-17-24 7Q-22 20-8 25M-14-28L-13-16-25-22']
+ ['消えない星','M0-32L6-6 29 0 6 6 0 32-6 6-29 0-6-6ZM0-10L4 0 0 10-4 0Z','M-9-24Q-32-17-24 7Q-22 20-8 25M-14-28L-13-16-25-22'],
+ ['紅糸の針','M0-35L4-20 0 32-4-20ZM0-26V-17M-28-9C35-21 31 20-18 13C-43 9-13-16 0-22'],
+ ['風を渡る羽','M0 27L-4-9 9-27 3-9ZM0 20V33','M-2 13Q-29 7-32-24L-11-10-4-9M-29-11L-9 2M-22 3L-7 11'],
+ ['日蝕の暁','M0-14A14 14 0 1 0 .1-14ZM0-33L4-18H-4ZM0 33L4 18H-4Z','M-12-13L-26-25-20-7M-18-4L-35 0-18 5M-20 8L-26 25-12 14']
 ];
 export function crestArt(i){
  const [name,main,side]=seals[i];
@@ -51,7 +54,7 @@ export function crestArt(i){
  return [name,'data:image/svg+xml,'+encodeURIComponent(svg).replaceAll("'",'%27')]
 }
 export function adorn(h){
- if(seals.length!==39||new Set(seals.map(s=>s[1])).size!==seals.length)throw Error('crest roster');
+ if(seals.length!==42||new Set(seals.map(s=>s[1])).size!==seals.length)throw Error('crest roster');
  const data=JSON.stringify(seals.map((_,i)=>crestArt(i)));
  return h.replace('const ARENA_EQUIPMENT=',()=>`const SEALS=${data};
  function insignia(node,i){node?.style?.setProperty?.('--seal','url("'+SEALS[i][1]+'")')}

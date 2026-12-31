@@ -4,12 +4,12 @@ import {lore} from '../scripts/arena-lore.mjs';
 import {memories,storyReel} from '../scripts/ending.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes,lastEnemy}=createExpeditionKernel({});
-assert.equal(foes.length,39);
+assert.equal(foes.length,42);
 assert.equal(memories.length,foes.length);
-for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,39);
+for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,42);
 for(const [i,[name,rival]] of foes.entries()){
  const roll=storyReel(name,rival,lore[name],memories[i],lastEnemy(i).vow,i-36);
- if(i>=36){
+ if(i>=36&&i<=38){
   assert.deepEqual(roll.filter(cue=>cue[6]!=null).map(cue=>cue[6]),[0,3+i-36,1,2,6+i-36]);
   assert(roll[7][3].includes('アウレリア'));
   assert(!JSON.stringify(roll).includes('永夜王・エルディアス'));
@@ -30,4 +30,4 @@ for(const i of [...foes.keys(),'world','loom']){
  assert.equal(data.toString('ascii',8,12),'WEBP');
  assert.ok(data.length<400000);
 }
-console.log('PASS 39 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');
+console.log('PASS 42 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');

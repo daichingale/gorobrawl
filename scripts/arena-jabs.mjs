@@ -7,13 +7,13 @@ const strings={
  flameform:'拳拳蹴拳昇',relic:'打払',limitblade:'斬昇',threshold:'*拳打拳打払',
  oath:'打昇',harvest:'打払',cat:'*爪爪払爪昇',parrot:'*突突蹴',tiger:'爪拳蹴',
  bear:'拳昇',anteater:'突払',sloth:'打昇',weasel:'*爪払爪蹴',mouse:'*拳打拳蹴',
- automaton:'*拳拳打拳蹴',goblin:'打打払',demon:'爪爪昇',crown:'*斬突払斬昇',trilion:'*爪爪払爪爪昇',nightfall:'*拳払打拳'
+ automaton:'*拳拳打拳蹴',goblin:'打打払',demon:'爪爪昇',crown:'*斬突払斬昇',trilion:'*爪爪払爪爪昇',nightfall:'*拳払打拳',weaver:'*突突払突昇',crane:'*爪蹴払昇',seraph:'*打払拳'
 };
 const strikes={拳:'パンチ',蹴:'回し蹴り',突:'突き',昇:'突き上げ',斬:'斬り下ろし',払:'横払い',打:'打撃',爪:'爪撃'};
 function lightMove(p,a,index=0){
  const role=p.f.role,beast=p.form==='beast';
  if(a.dir==='down'){
-  if((['rush','chain','limitblade','dual','glider','blood','morph'].includes(role)&&!beast)||(role==='harvest'&&p.forge>0)){
+  if((['rush','chain','limitblade','dual','glider','blood','morph','weaver'].includes(role)&&!beast)||(role==='harvest'&&p.forge>0)){
    const reach=role==='rush'?65:role==='chain'?84:78;
    Object.assign(a,{lowReach:reach,r:10,label:'下弱・足元突き',angle:-.52,angleHigh:-.31,flight:'sweep'})
   }else if(['martial','flameform','grappler','resonance','tiger','bear'].includes(role)||beast){

@@ -28,6 +28,7 @@ export function royalEffects(m,c,camera,cameraY){
   const px=(p.x-camera)/s,py=(p.y-cameraY)/s;
   const x=clamp(px+(py<310?(px>480?-145:145):0),116,844),y=clamp(py-184,121,402);
   c.save();c.translate(camera+x*s,cameraY+y*s);c.scale(s,s);
+  const data=SKY_ARTS[p.f.regalia];
   const sel=p.attack.choice,ink=ROYAL_BLADES[sel||0][1];
   ring(52,'#060814eb',96);ring(100,'#c4a261');ring(96,'#f8e6ac6d');
   for(let j=1;j<=4;j++){
@@ -37,12 +38,12 @@ export function royalEffects(m,c,camera,cameraY){
    ring(94,on?col:col+'80',on?5:1,-.74,.74);
    c.translate(68,0);c.rotate(-angle);c.textAlign='center';
    c.font='bold 18px sans-serif';c.fillStyle=on?'#ffffff':col;
-   c.fillText(ROYAL_BLADES[j][0],0,0);
-   c.font='bold 13px sans-serif';c.fillStyle=col;c.fillText(ROYAL_BLADES[j][2],0,17);
+   c.fillText(data?data.names[j-1]:ROYAL_BLADES[j][0],0,0,76);
+   c.font='bold 13px sans-serif';c.fillStyle=col;c.fillText(data?['降撃','滑空突撃','下必殺',data.finish[0]===1?'一撃':data.finish[0]+'連撃'][j-1]:ROYAL_BLADES[j][2],0,17);
    c.restore()
   }
   ring(34,ink,1.4);
-  if(sel){c.save();c.rotate(-.82);c.translate(-14,0);sword(sel,40);c.restore()}
+  if(data){c.font="bold 19px serif";c.fillStyle=ink;c.textAlign="center";c.fillText("奥義",0,7)}else if(sel){c.save();c.rotate(-.82);c.translate(-14,0);sword(sel,40);c.restore()}
   c.textAlign='center';c.fillStyle='#0c0d19ee';c.fillRect(-98,103,196,24);
   c.font='bold 14px sans-serif';c.fillStyle='#ffeec4';c.fillText('離して決定　ガードで取消',0,120);
   c.restore()
@@ -52,7 +53,59 @@ export function royalEffects(m,c,camera,cameraY){
   const id=p.f.regalia,a=p.attack,t=quiet?0:m.frame;
   if(!id&&!p.sealed)continue;
   const col=p.blade?ROYAL_BLADES[p.blade][1]:p.f.color;
+  if(a?.sky===1&&a.t<a.start){
+   for(let i=0;i<a.count;i++){
+    c.save();c.translate(a.targetX+(i-(a.count-1)/2)*a.spread,a.targetY-6);
+    path([[-a.radius,0],[0,-227],[a.radius,0]],col+'44');
+    c.scale(1,.32);ring(a.radius+7,col,3);ring(a.radius+7, '#fff',4,-1.57,-1.57+tau*a.t/a.start);c.restore()
+   }
+  }
   c.save();c.translate(p.x,p.y-33);
+  if(a?.edict===3){
+   c.save();c.scale(1,.32);
+   for(let j=0;j<3;j++){
+    const u=(a.t+j*10)%30/30;
+    c.save();c.globalAlpha*=1-u;c.translate(0,90-u*315);
+    ring(63+u*32,'#9cffec',5);ring(68+u*32,'#fff9df',2);c.restore()
+   }
+   c.restore()
+  }
+  if(p.gate&&a?.sky===2){
+   c.save();c.translate(p.gate.x-p.x,p.gate.y-p.y);c.scale(.48,1);
+   ring(33,'#0f031fbb',55);ring(55,col,4);ring(47,'#fff7ea',2,t*.15,t*.15+3);c.restore()
+  }
+  const target=m.players[p.thread?.target];
+  if(target){
+   const dx=target.x-p.x,dy=target.y-p.y;
+   if(id===4){
+    c.strokeStyle='#f95473';c.lineWidth=2.5;c.beginPath();c.moveTo(0,0);
+    c.quadraticCurveTo(dx*.5,dy*.5+14*Math.sin(t*.32),dx,dy);c.stroke()
+   }
+   c.save();c.translate(dx,dy);c.rotate(t*.08);
+   for(let j=0;j<3;j++){c.rotate(tau/3);ring(41,col,3,-.8,.43);path([[31,0],[52,4],[52,-4]],col)}
+   c.restore()
+  }
+  if(a?.pursuit!=null&&a.t<a.start+4){
+   const dx=a.fromX-p.x,dy=a.fromY-p.y;
+   for(const d of [-6,0,6])path([[dx,dy],[0,d*2],[8,d]],d?col+'b0':'#fff3c2',d?2:4)
+  }
+  if(a?.plunge&&!a.bounced){
+   for(const d of [-1,1])path([[0,47],[d*49,-68],[d*12,-21]],col+'a0')
+  }
+  for(let j=0;j<p.suns;j++){
+   c.save();c.rotate(t*.05+tau*j/3);c.translate(62,0);
+   c.shadowBlur=12;c.shadowColor=col;ring(7,'#fff9df',9);ring(13,col,2);c.restore()
+  }
+  if(a?.sky===2&&a.t>=a.start&&a.t<a.start+a.active){
+   c.save();c.scale(a.face,1);
+   for(let n=-2;n<=2;n++){const y=n*12;path([[-120+Math.abs(y)*2,y*1.7],[8,y-3],[50,y*.4],[6,y+4]],n?col+'9a':'#fff7be')}
+   c.restore()
+  }
+  if(a?.solar&&!a.released||id===6&&a?.wheel&&a.choice===3&&a.focus<31){
+   c.save();c.rotate(t*.07);
+   for(let i=0;i<6;i++){c.rotate(tau/6);ring(155-i%2*26,col+'ab',3,-.3,.37)}
+   c.restore()
+  }
   if(p.sealed){
    c.save();c.rotate(t*.023);const tint=p.sealTint;
    ring(39,tint,1.6);ring(44,tint+'9e');
@@ -109,7 +162,7 @@ export function royalEffects(m,c,camera,cameraY){
    glow.addColorStop(0,h.col+'cd');glow.addColorStop(.4,h.col+'4a');glow.addColorStop(1,h.col+'00');
    c.fillStyle=glow;c.fillRect(-146,-146,292,292);
    c.shadowBlur=12;c.shadowColor=h.col;
-   if(id===1){
+   if(id===1||id===4){
     // Two crossing blades, followed by a delayed white-gold cut.
     for(const tilt of [-.77,.77,0]){
      c.save();c.rotate(tilt);
@@ -117,7 +170,7 @@ export function royalEffects(m,c,camera,cameraY){
      path([[-length,0],[-15,-9],[length,0],[15,9]],h.col);
      path([[-length,0],[-8,-4],[length,0],[8,4]],'#ffffea');c.restore()
     }
-   }else if(id===2){
+   }else if(id===2||id===5){
     c.rotate(-.7);
     for(const n of [-1,0,1]){
      c.save();c.translate(0,n*35);c.rotate(n*.18);

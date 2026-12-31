@@ -15,7 +15,7 @@ const arena=()=>createRoyalRoster(FIGHTERS,'brawlarena.story.',true);
 const open=arena(),cards=[];
 open.register((_,i)=>cards.push(i));
 assert.deepEqual(cards,FIGHTERS.map((_,i)=>i));
-assert.equal(open.mask,7);assert.equal(data.size,0);
+assert.equal(open.mask,63);assert.equal(data.size,0);
 open.clear(2,'hard');open.scan();
 assert.deepEqual(cards,FIGHTERS.map((_,i)=>i));
 assert.deepEqual(seen(arena()),[36,37,38]);
@@ -29,7 +29,7 @@ roster.clear(0,'hard');roster.clear(0,'hard');
 assert.deepEqual(created.slice(36),[37]);assert.equal(roster.slot(37),36);
 assert.deepEqual(seen(load()),[37]);
 roster.clear(37,'normal');
-assert.deepEqual(created.slice(36),[37,36]);
+assert.deepEqual(created.slice(36),[37,36,40]);
 assert.equal(roster.slot(36),37);
 assert.deepEqual(seen(load()),[36,37]);
 data.clear();
@@ -44,7 +44,17 @@ for(const mode of ['easy','normal','hard','mixed']){
  assert.deepEqual(seen(load()),mode==='easy'?[38]:mode==='hard'?[37,38]:mode==='normal'?[36,38]:[36,37,38]);
  assert.equal(createRoyalRoster(FIGHTERS,'tokuoma.brawl.arena.story.').count,36);
  const pool=GameRoom.prototype.drawPool.call({allowed:()=>true,publicArena:()=>false},{crowns:list.mask});
- assert.deepEqual(pool.slice(36),seen(list))
+ assert(pool.includes(41));
+ assert.deepEqual(pool.filter(i=>i>=36&&i<=38),seen(list))
+}
+for(const id of [36,37,38])for(const d of ['easy','normal','hard']){
+ data.clear();
+ const r=load(),show=list=>[39,40,41].filter(i=>list.visible(i));
+ assert.deepEqual(show(r),[]);
+ r.clear(id,d);r.clear(id,d);
+ assert.deepEqual(show(r),[id+3]);assert.deepEqual(show(load()),[id+3]);
+ data.clear();data.set('story.best./.'+id+'.'+d,'4200');
+ assert.deepEqual(show(load()),[id+3])
 }
 data.clear();globalThis.localStorage={getItem(){throw Error()},setItem(){throw Error()}};
 assert.deepEqual(seen(arena()),[36,37,38]);
