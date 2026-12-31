@@ -175,7 +175,7 @@ export function skyRain(m,p,a){
   const x=a.targetX+(i-(a.count-1)/2)*a.spread;
   const y=a.targetY-257-22*Math.abs(i-(a.count-1)/2);
   m.bolts.push({x,y,floorY:a.targetY,vx:0,vy:10,gravity:.34,r:a.radius,life:48,p:p.i,style:'skyRain',
-   a:{kind:'special',dir:'down',remote:true,royalEnd:true,sky:1,label:a.label,face:a.face,
+   a:{kind:'special',dir:'down',remote:true,royalEnd:true,sky:1,edict:a.edict,label:a.label,face:a.face,
     tint:a.tint,dmg:a.dmg,k:a.k,growth:a.growth,angle:a.angle,flight:'arc'}})
  }
 }

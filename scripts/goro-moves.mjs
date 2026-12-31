@@ -135,8 +135,7 @@ function guideRows(i,book,notes=[],list){
    const [vow,how]=vows[base.regalia];
    heading('覚醒・'+vow);
    row(vow,'覚醒条件',{},how+' 8秒以内に専用ボタンを1つ選ぶ。'+(base.regalia===6?'':'次の覚醒条件は発動から12秒後に受け付ける。'));
-   EDICTS[base.regalia].forEach((name,i)=>row(name,'専用ボタン '+(i+1),{},
-    [base.regalia===2?'五連爪の最後で吹き飛ばす。':base.regalia===4?'四連撃で周囲の敵を切り払う。':base.regalia===5?'前方へ突進して吹き飛ばす。':'周囲を一撃で吹き飛ばす。','相手の頭上に光弾を5発落とす。','15％回復し、周囲を弾いて無敵で上昇する。'][i]+' 強ゲージは消費しない。'));
+   EDICTS[base.regalia].forEach(([name,tag,tip],i)=>row(name,'専用ボタン '+(i+1)+'・'+tag,{},tip+' 強ゲージは消費しない。'));
    heading(base.aurelia?'天縫の加護':'王の権能');
    if(base.aurelia)row('加護','近接ジャストガード',{},'敵の動きを一瞬封じ、3秒間、次の強打か横必殺を一度強化する。');
    else row('時封','近接ジャストガード',{},'相手の動きを約0.6秒封じる。続く3秒間は王命。次の強打か横必殺を一度強化する。');
