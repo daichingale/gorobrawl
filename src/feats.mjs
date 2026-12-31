@@ -58,7 +58,45 @@ const moments={
  revenge:['即座の報復','復活後10秒以内に自分を直接撃墜した相手を撃墜'],
  clutch:['崖っぷちの流星','最終残機でメテオ撃墜して勝利']
 };
-const signatures='疾風の終止符 火線の向こう 鉄拳の裁き 仕掛け人の夜 豪腕の招待状 位相の裂け目 獣王の咆哮 深紅の溜め息 秘伝の入力 蒼穹の片翼 双灯の誓い 浮遊の達人 連環の極意 共鳴の一撃 武神の拳 風乗りの誇り 影法師の笑み 紅の代償 双身の残響 火焔の輪 遺物の解放者 限界の先へ 臨界の鼓動 誓いの代価 鉱脈の覇者 夜を狩る爪 羽ばたく凶兆 虎の威光 冬眠明けの剛腕 長き間合い 遅咲きの牙 鎌風の残像 穀倉の影 機巧の心臓 緑の悪戯 獄炎の帰還'.split(' ');
+// Victory and signature epithets, indexed by the stable fighter ID.
+const epithets=[
+ ['朧夜の抜け忍','影すら置き去りに'], // HAM
+ ['灯火を継ぐ巡礼','落陽の火雨'],
+ ['黒鉄の城塞','断頭斧グリム'],
+ ['蒼晶の測量士','結界・千針牢'],
+ ['鎖を断つ豪腕','天地逆葬'],
+ ['星辰の魔女','重力葬・黒い揺籠'],
+ ['双貌の獣王','獣月覚醒'],
+ ['金色の砲騎士','黎明終砲'],
+ ['禁書庫の番人','第零章・世界の末路'],
+ ['氷翼の渡り鳥','蒼穹に散る六花'],
+ ['黄昏の双灯','魂は二度燃える'],
+ ['無重力の亡霊','星環輪舞'],
+ ['弔鐘の剣客','燕返し・百花繚乱'],
+ ['残響の聖者','終末共鳴'],
+ ['修羅道の拳鬼','一拳、天を穿つ'],
+ ['風葬の旅人','凪の向こうへ'],
+ ['宵闇の番犬','影踏みの鈴'],
+ ['緋色の契約者','血で記す終章'],
+ ['鏡界の迷い子','双刃残光'],
+ ['灰燼の不死鳥','焔環転生'],
+ ['遺跡の最後の鍵','封印解除・神代回帰'],
+ ['欠け月の剣聖','月蝕一閃'],
+ ['臨界の心臓','破滅まであと一秒'],
+ ['誓約の殉教者','此の命を代償に'],
+ ['地底の錬金術師','大地を砕く楔'],
+ ['九命の黒猫','月下爪痕'],
+ ['極彩の凶兆','天翔ける七色の死'],
+ ['雷鳴の白虎','猛虎崩山撃'],
+ ['北天の巨獣','永冬を破る掌'],
+ ['深林の捕食者','逃げ場なき長舌'],
+ ['眠れる古樹','千年目の反撃'],
+ ['辻斬りの鎌鼬','斬風十六夜'],
+ ['王都の裏道を知る鼠','窮鼠、竜を噛む'],
+ ['真鍮の人形師','終刻機関、再起動'],
+ ['悪戯の小鬼','魔宴の幕引き'],
+ ['奈落の落胤','獄門開扉']
+];
 function signature(f){
  if(['rush','wing','relay','glider','cat','parrot','weasel','mouse'].includes(f.role))return '空中通常攻撃';
  if(['power','tiger','bear','sloth','harvest','limitblade'].includes(f.role))return '強打';
@@ -78,7 +116,7 @@ export function featCatalog(fighters){
   const duel=['behind','two','three','gap','first','mirror','margin'].includes(key);
   add(key,title,duel?'一騎打ち':'名場面',(duel?'1対1で':'')+desc,'あの試合を見た者たちは、今も「'+title+'」の名で語り継ぐ。');
  }
- fighters.forEach((f,i)=>add('hero-'+i,signatures[i],'固有の決め技',f.name+'の'+signature(f)+'で撃墜して勝利',f.name+'の紋章が最後の一撃とともに光った。',i));
+ fighters.forEach((f,i)=>add('hero-'+i,epithets[i][1],'固有の決め技',f.name+'の'+signature(f)+'で撃墜して勝利',f.name+'の紋章が最後の一撃とともに光った。',i));
  return rows;
 }
 const records=new WeakMap();
@@ -249,10 +287,13 @@ export function modeCatalog(fighters){
    rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:group+'・'+(mode==='raid'?'攻撃参加のうえ、':'')+desc,lore,fighter});
   };
   for(const [key,title,desc] of modeRules[mode])add(key,title,desc,'「'+title+'」の名は、'+({cpu:'稽古場の壁',story:'旅人の手記',raid:'遠征隊の旗'}[mode])+'に刻まれた。');
-  fighters.forEach(({name},i)=>add('hero-'+i,name+({cpu:'の戦術家',story:'の語り部',raid:'の討伐者'}[mode]),
-    name+'で'+({cpu:'強い以上に勝つ',story:'永夜の王を倒す',raid:'王骸にダメージを与えて勝つ'}[mode]),
-    name+({cpu:'の間合いを、その手が覚えている。',story:'の旅の結末を、朝日が照らした。',raid:'の一撃が深淵に風穴を開けた。'}[mode]),i));
  }
+ fighters.forEach(({name},i)=>rows.push({
+  id:'fighter-'+i+'-1',stat:'fighter:'+i,target:1,group:'ファイター',fighter:i,
+  title:epithets[i][0],desc:name+'で次のいずれかを達成。対人戦で勝利／CPU「強い」以上に勝利／永夜の王を撃破／レイドで王骸にダメージを与えて勝利',
+  lore:'「'+epithets[i][0]+'」と呼ばれた夜、'+name+'の伝承が始まった。',
+  modeKeys:Object.keys(modeLabels).map(mode=>mode+'-hero-'+i)
+ }));
  return rows;
 }
 export function modeAwards(mode,x){

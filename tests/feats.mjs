@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,675);
+assert.equal(initial.achievements.length,423);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -54,8 +54,8 @@ console.log('PASS 116 special titles, active launches, self-KO, defeat, comeback
 import {modeCatalog,cpuAwards,bossAwards} from '../src/feats.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const modes=modeCatalog(FIGHTERS);
-assert.equal(new Set(modes.map(a=>a.title)).size,168);
-for(const label of ['CPU戦','ストーリー','レイド'])assert.equal(modes.filter(a=>a.group===label).length,56);
+assert.equal(new Set(modes.map(a=>a.title)).size,96);
+for(const label of ['CPU戦','ストーリー','レイド'])assert.equal(modes.filter(a=>a.group===label).length,20);
 const cpuMatch=duel();Object.assign(cpuMatch.s,{mode:'cpu',level:4});cpuMatch.players[1].lives=1;
 strike(cpuMatch);cpuMatch.players[1].x=1100;tick(cpuMatch);
 const got=cpuAwards(cpuMatch);
@@ -77,10 +77,32 @@ const prize=bossAwards(raid,raid.players[0]);
 for(const k of ['raid-first','raid-finish','raid-duo','raid-hero-0'])assert(prize.includes(k),k);
 assert.deepEqual(bossAwards(raid,raid.players[1]),[]);
 assert(!JSON.stringify(K.snapshot(raid)).includes('bossBook'));
-console.log('PASS CPU, rival, co-op raid damage and last hit, 168 exclusive titles');
+console.log('PASS CPU, rival, co-op raid damage and last hit, 60 mode titles and 36 shared victories');
 const aliases=initial.achievements.filter(a=>a.id.startsWith('alias-'));
 assert.equal(aliases.length,48);
 assert.equal(new Set(aliases.map(a=>a.title)).size,48);
 assert.equal((await act('title',{title:'alias-three'})).titleName,'終焉を覆す叛逆者');
 assert((await act('title',{title:'alias-raid-solo'})).error);
 console.log('PASS 48 alternate titles, prior unlocks, equipment and locked state');
+const pairs=[...catalog,...modes].filter(a=>a.fighter!=null);
+assert.equal(new Set(pairs.map(a=>a.title)).size,72);
+for(const [i,f] of FIGHTERS.entries()){
+ const pair=pairs.filter(a=>a.fighter===i);
+ assert.equal(pair.length,2);
+ assert(pair.every(a=>!a.title.includes(f.name)));
+}
+saved.stats.fighters[0]=50;
+for(const n of [1,5,15,30,50]){
+ saved.title='fighter-0-'+n;
+ const data=await act('get');
+ assert.equal(data.title,'fighter-0-1');
+ assert.equal(data.titleName,'朧夜の抜け忍');
+}
+saved.stats.fighters={};
+for(const mode of ['cpu','story','raid']){
+ const key=mode+'-hero-0';
+ saved.feats={[key]:true};
+ saved.title='feat-'+key;
+ assert.equal((await act('get')).titleName,'朧夜の抜け忍');
+}
+console.log('PASS 36 unique pairs and legacy equipment migration');

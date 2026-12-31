@@ -8,10 +8,10 @@ function modeClient(){
  }
  function store(key,values){try{localStorage.setItem(key,JSON.stringify(values))}catch{}}
  function guestRows(keys){
-  return catalog.filter(a=>keys.includes(a.stat.slice(5))&&(a.fighter==null||unlockedFighter(a.fighter)));
+  return catalog.filter(a=>(a.modeKeys??[a.stat.slice(5)]).some(k=>keys.includes(k))&&(a.fighter==null||unlockedFighter(a.fighter)));
  }
  function guest(keys){
-  const old=read(guestKey),fresh=guestRows(keys.filter(k=>!old.includes(k)));
+  const old=read(guestKey),owned=new Set(guestRows(old).map(a=>a.id)),fresh=guestRows(keys).filter(a=>!owned.has(a.id));
   store(guestKey,[...new Set([...old,...keys])]);achievementNotice(fresh);
  }
  function guestCollection(){return guestRows(read(guestKey)).map(a=>({...a,unlocked:true,progress:1}))}
