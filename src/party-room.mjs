@@ -1,3 +1,4 @@
+import {stocks as stockCounts,durations} from './match-rules.mjs';
 import {roomRoster,storyMask} from './room-roster.mjs';
 import {arenaText} from './arena-names.mjs';
 import {newMatch,step,blank,FIGHTERS,STAGES} from './engine.mjs';
@@ -68,8 +69,8 @@ class PartyRoom{
   if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
-   if(!['stock','team','coins','throne'].includes(data.party)||![60,120,180,300].includes(data.seconds)||![2,3,4].includes(data.size))return;
-   this.resetReady();this.rules={stage:Number.isInteger(data.stage)&&data.stage>=-1&&data.stage<STAGES.length?data.stage:undefined,
+   if(!['stock','team','coins','throne'].includes(data.party)||!durations.includes(data.seconds)||![2,3,4].includes(data.size))return;
+   this.resetReady();this.rules={stocks:stockCounts.includes(data.stocks)?data.stocks:3,gimmicks:data.gimmicks===true,stage:Number.isInteger(data.stage)&&data.stage>=-1&&data.stage<STAGES.length?data.stage:undefined,
     stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){

@@ -329,7 +329,7 @@ function partyBot(m,p){
  }
  return input
 }
-function newMatch(s){if(s.party)return partyMatch(s);s={...s,stage:resolveStage(s.stage,s.seed,s.stagePool)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0,selfDamage:0},launchTrace:null,lastHitInfo:null}}
+function newMatch(s){if(s.party)return partyMatch(s);s={...s,stage:resolveStage(s.stage,s.seed,s.stagePool)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*(s.seconds||300),particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0,selfDamage:0},launchTrace:null,lastHitInfo:null}}
 function stageGimmickState(m){
  if(!m.s.gimmicks)return;
  const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;
