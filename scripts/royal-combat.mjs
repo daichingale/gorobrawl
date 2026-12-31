@@ -1,4 +1,4 @@
-import {edicts,awaken,vows,fulfill,vowMeter} from './royal-awakening.mjs';
+import {edicts,awaken,edictVolley,genesisWave,vows,fulfill,vowMeter} from './royal-awakening.mjs';
 import {shadowStep,castArt,tickRites,skyArts,skyCommand,skyRain,signatureInput,signatureTick,catchSun,releaseSun} from './sky-arts.mjs';
 // Installed after the common move, defense and link rules for all editions.
 // State travels with the fighter so a spectator sees the actual equipped blade.
@@ -153,6 +153,7 @@ function royalParry(m,p,o){
  notify(m,p.f.aurelia?'時封・加護':'時封・王命');m.freeze=Math.max(m.freeze,7)
 }
 function royalImpact(m,p,o,a){
+ if(a.bind)royalBind(m,p,o,a.bind,p.f.color);
  if(p.f.regalia===1&&a.blade&&a.dmg>0&&!p.drawLock&&!a.remote&&!a.projectile&&!a.moonRing&&!a.edict){
   if(!p.firstBlade){p.firstBlade=a.blade;notify(m,ROYAL_BLADES[a.blade][0]+'・一印')}
   else if(p.firstBlade!==a.blade)fulfill(m,p,1)
@@ -184,7 +185,29 @@ function royalImpact(m,p,o,a){
 }
 
 export function installRoyalCombat(hook){
- const core='const vows='+JSON.stringify(vows)+';\nconst EDICTS='+JSON.stringify(edicts)+';\n'+awaken.toString()+'\nconst SKY_ARTS='+JSON.stringify(skyArts)+';\n'+skyCommand.toString()+'\n'+skyRain.toString()+'\nconst ROYAL_BLADES='+JSON.stringify(blades)+';\n'+[fulfill,vowMeter,shadowStep,castArt,tickRites,signatureInput,signatureTick,catchSun,releaseSun,aureliaTick,royalMove,royalTick,royalBind,royalParry,royalImpact].join('\n')+'\n';
+ const core='const vows='+JSON.stringify(vows)+';\nconst EDICTS='+JSON.stringify(edicts)+';\n'+awaken.toString()+'\nconst SKY_ARTS='+JSON.stringify(skyArts)+';\n'+skyCommand.toString()+'\n'+skyRain.toString()+'\nconst ROYAL_BLADES='+JSON.stringify(blades)+';\n'+[fulfill,vowMeter,edictVolley,genesisWave,shadowStep,castArt,tickRites,signatureInput,signatureTick,catchSun,releaseSun,aureliaTick,royalMove,royalTick,royalBind,royalParry,royalImpact].join('\n')+'\n';
+ hook('if(a.liftId)return liftBoxes(p,a)[0];', 'if(a.snare)return {x:a.targetX,y:a.targetY-27,r:a.r};if(a.liftId)return liftBoxes(p,a)[0];');
+ hook(' tickTraps(m,hits);',' for(const p of m.players)if(p.genesis)genesisWave(m,p,hits);\n tickTraps(m,hits);');
+ // Guard, parry and counter also return true from applyHit. Only reward actual damage,
+ // including attacks that connect against armor. Each target and projectile resolves once.
+ hook('if(applyHit(m,p,o,a,h)){if(b){',`if(applyHit(m,p,o,a,h)){
+  if(a.edict&&!a.reflected&&p.stats.damage>beforeDamage){
+   if(a.clawHeal)p.damage=Math.max(0,p.damage-a.clawHeal);
+   if(p.f.regalia===6&&!p.dead&&p.lives>0&&(!m.rule||p.team!==o.team)){
+    p.heavyBank=(p.heavyBank||0)+1;
+    notify(m,'強打＋1　残り'+p.heavyBank+'回');burst(m,p.x,p.y-24,'#ffdb87',12)
+   }
+  }
+  if(b){`);
+ hook('def.attack=null;if(!def.legacyArena){def.inv=',`if(counter.restore)def.damage=Math.max(0,def.damage-counter.restore);
+  def.attack=null;if(!def.legacyArena){def.inv=`);
+ hook('if(att.revenge>1&&a.dmg>0){',`if(a.execute){
+  const cut=def.hpBoss?1:Math.min(1,def.damage/100);
+  a={...a,dmg:a.dmg+cut*19,k:a.k+cut*6}
+ }
+ if(a.bind&&def.hpBoss)a={...a,dmg:a.dmg+18};
+ if(a.voidStrike)a=def.ground||def.hpBoss?{...a,angle:-1.43}:{...a,angle:1.54,flight:'spike'};
+ if(att.revenge>1&&a.dmg>0){`);
  hook('p.dodge=17;p.justWindow=4;',`p.dodge=17;p.justWindow=4;
     if(p.f.regalia===3&&!p.drawLock&&rivals(m,p,true).some(o=>o&&!o.dead&&o.lives>0&&Math.hypot(o.x-p.x,o.y-p.y)<=240)){
      p.vowCount=(p.vowCount||0)+1;
@@ -207,8 +230,8 @@ export function installRoyalCombat(hook){
  if(a.action==='royalDive'&&!a.tapped){a.pendingDive=true;a.hip=a.dropSlam=false}`);
  hook("else if(kind==='special'&&dir==='down'&&!p.ground&&!p.attack.action", "else if(kind==='special'&&dir==='down'&&!p.ground&&!(p.f.regalia>1)&&!p.attack.action");
  hook("let terrain=m.stage.platforms.find(pl=>!pl.disabled&&b.x", "let terrain=m.stage.platforms.find(pl=>(b.floorY==null||pl.y>=b.floorY-1)&&!pl.disabled&&b.x");
- hook('switch(a.action){',"switch(a.action){case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;");
- hook('function respawn(m,p){','function respawn(m,p){p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;');
+ hook('switch(a.action){',"switch(a.action){case 'edictVolley':edictVolley(m,p,a);break;case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;");
+ hook('function respawn(m,p){','function respawn(m,p){p.genesis=0;p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;');
  hook('function arenaTick(m,p,input){',core+'function arenaTick(m,p,input){\n if(p.f.regalia)royalTick(m,p,input);');
  hook("else if(power>21)notify(m,'BREAKOUT!')","else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!')");
  hook("return skill.kind==='grab'?grabArt(p,skill):", "if(p.f.regalia)return royalMove(p,skill);return skill.kind==='grab'?grabArt(p,skill):");

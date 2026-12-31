@@ -654,45 +654,88 @@ function arenaStart(m,p,a){
  if(a.warp){if(m.course){a.warp=false;a.dash=10}else if(!p.ground&&p.warpUsed){p.attack={...a,warp:false,r:0,end:12};notify(m,'着地で転移回復')}else if(!p.ground)p.warpUsed=true}
  if(a.remoteBomb){const b=m.bolts.find(b=>b.p===p.i&&b.a.remoteBomb);if(b){b.life=1;a.projectile=false;a.end=16}}
 }
-const vows=[null,["二剣共鳴","同じストック中に異なる2属性の剣で近接攻撃を当てる。飛び道具とガードは対象外。"],["血爪解放","つかみ成功。8秒間、移動速度1.6倍。すべての地上・空中弱が3ヒット。"],["深淵歩","相手の近くで回避2回。地上は左右を入れてガード、空中はガード。地上と空中の合計でよい。ジャスト回避は1回で覚醒。影渡りも再使用可能に。"],["命の織機","2回ガード、または近接ジャストガード1回。発動時に12％回復。"],["天翔無窮","空中で合計3秒行動。8秒間、空中移動速度1.5倍で空中ジャンプ無制限。"],["終焉五刻","生存15秒ごとに最大威力の強打を5回分装填。"]];
-const EDICTS=[null,["天断剣","星葬雨","聖還"],["滅爪葬","紅蓮雨","獣王咆"],["虚無天","砕月","冥転"],["断命鋏","千針葬","命紡ぎ"],["白夜翔","流星羽","転生羽"],["終天輪","日蝕雨","再創世"]];
+const vows=[null,["二剣共鳴","同じストック中に異なる2属性の剣で近接攻撃を当てる。飛び道具とガードは対象外。"],["血爪解放","つかみ成功。8秒間、移動速度1.6倍。すべての地上・空中弱が3ヒット。"],["深淵歩","相手の近くで回避2回。地上は左右を入れてガード、空中はガード。地上と空中の合計でよい。ジャスト回避は1回で覚醒。影渡りも再使用可能に。"],["命の織機","2回ガード、または近接ジャストガード1回。発動時に12％回復。"],["天翔無窮","空中で合計3秒行動。8秒間、空中移動速度1.5倍で空中ジャンプ無制限。"],["終焉五刻","15秒ごとに覚醒。強打が5回未満なら5回まで補充。覚醒技でダメージを与えるたびに強打＋1回。5回を超えた分も同じストック中は持ち越す。"]];
+const EDICTS=[null,[["天断剣","剣","装備中の剣に応じて転移三連斬、炎の大斬撃、広域凍結、上昇六連撃に変化。"],["巡王剣","巡","往復で二度斬る回転剣。雷は加速、炎は炎上、氷は凍結、風は範囲拡大。"],["聖還","癒","炎上を消し、15％回復。短い無敵を得て上昇する。"]],[["滅爪葬","吸","五連の爪で敵を捕らえ、命中ごとに4％ずつ回復する。"],["獄炎走","突","炎をまとって一直線に突進。ガードを砕き、直撃した敵を燃やす。"],["獣王咆","咆","咆哮で周囲を打ち上げ、三重爪と加速をさらに4秒延長する。"]],[["虚空葬","転","一瞬で敵の背後へ転移。地上の敵は打ち上げ、空中の敵は真下へ叩き落とす。"],["双獄門","挟","敵の左右に門を開き、内向きの魔弾で挟み撃ちにする。"],["時喰い","封","周囲の敵を約1.2秒間停止させる。巨大ボスには停止の代わりに大ダメージ。"]],[["断命鋏","断","傷が深い敵ほど威力が増す。相手の蓄積が100％以上で最大威力。"],["星繭陣","罠","敵のいた場所に糸の罠を張る。0.5秒後に閉じ、命中した敵を縫い止める。"],["命返し","返","近接攻撃に反撃。成功すると22％回復し、相手の動きを封じる。"]],[["白夜翔","翔","上下で高度を操りながら五連撃で敵を運ぶ。"],["千羽扇","扇","7本の羽根を扇状に放つ。至近距離なら複数の羽根が当たる。"],["風返し","風","羽ばたきで敵を押し出し、飛び道具を反射しながら後方へ跳び上がる。"]],[["終天輪","輪","周囲に大爆発。基本24％に、残り強打1回につき2％を加算。最大44％。強打は消費しない。"],["日蝕雨","雨","敵の頭上から5つの光弾を落とす。ダメージを与えた弾ごとに強打＋1回。"],["再創世","環","自身を中心に6回の衝撃波を放つ。発動後は自由に動いて追撃できる。"]]];
 function awaken(m,p){
  const pick=p.buffer.edict?.pick,id=p.f.regalia;
  if(!pick||!id||p.legacyArena||p.dead||p.stun||p.guard||p.dodge||p.ledge||p.hold||p.heldBy!=null)return;
  if(!(p.drawCharge>0)){delete p.buffer.edict;return}
  if(p.attack&&!p.attack.linked&&!p.attack.wheel)return;
  const blade=id===1?p.blade||0:0;
- const label=pick===1&&blade?ROYAL_BLADES[blade][3]:EDICTS[id][pick-1],o=closest(m,p),face=p.face;
+ const label=pick===1&&blade?ROYAL_BLADES[blade][3]:EDICTS[id][pick-1][0],o=closest(m,p),face=p.face;
  const a={kind:'special',face,dir:'side',air:!p.ground,label,t:0,hit:new Set(),decree:true,
   edict:pick,blade,royalEnd:true,tint:blade?ROYAL_BLADES[blade][1]:p.f.color,growth:.118,angle:-.66,flight:'arc'};
- if(pick===1){
-  Object.assign(a,{finisher:label,start:id===3||id===6?11:7,active:7,end:40,
-   dmg:[0,26,25,30,26,24,28][id],k:13,r:[0,96,83,102,88,76,113][id],radial:true,sky:id===2||id===3?4:0});
-  if(id===2||id===4){
-   const count=id===2?5:4;
-   Object.assign(a,{repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,active:count*3,
-    dmg:id===2?4:4.6,end:44})
-  }
-  if(id===5)Object.assign(a,{spinDash:true,spinSpeed:14,active:12,angle:-.42});
-  p.vx=face*4;
+ const targetX=o?.x??p.x+face*140,targetY=o?.y??p.y;
+ const set=extra=>Object.assign(a,extra);
+ const rise=(x,y)=>{
+  p.ground=false;p.arc=p.groundOn=null;p.coyote=0;p.vy=y;p.vx=x
+ };
+ // A single cast owns its hit set. The two persistent effects run independently.
+ set({start:7,active:6,end:37,dmg:0,k:0,r:0});
+ switch(id*10+pick){
+ case 11:
+  set({finisher:label,radial:true,r:96,dmg:26,k:13});p.vx=face*4;
   if(blade===1){
    shadowStep(m,p,a,o);
-   Object.assign(a,{start:2,active:9,repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,dmg:6})
+   set({start:2,active:9,repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,dmg:6})
   }
-  if(blade===2)Object.assign(a,{burn:true,r:119,dmg:36,k:15});
-  if(blade===3)Object.assign(a,{frost:true,r:150,dmg:20});
+  if(blade===2)set({burn:true,r:119,dmg:36,k:15});
+  if(blade===3)set({frost:true,r:150,dmg:20});
   if(blade===4){
-   p.ground=false;p.arc=p.groundOn=null;p.vy=-9;
-   Object.assign(a,{dir:'up',start:1,active:18,repeatEvery:3,chainLink:true,royalSeries:true,
+   rise(face*3,-9);
+   set({dir:'up',start:1,active:18,repeatEvery:3,chainLink:true,royalSeries:true,
     upFinish:true,dmg:4.5,r:90,angle:-1.49})
   }
- }else if(pick===2){
-  Object.assign(a,{start:15,active:1,end:41,r:0,count:5,spread:53,radius:19,
-   dmg:13,k:10,sky:1,targetX:o?.x??p.x+face*140,targetY:o?.y??p.y,action:'skyRain'})
- }else{
-  Object.assign(a,{dir:'up',start:1,active:10,end:31,dmg:10,k:9.3,r:78,radial:true,angle:-1.28});
-  p.damage=Math.max(0,p.damage-15);p.inv=Math.max(p.inv,14);
-  p.ground=false;p.groundOn=null;p.coyote=0;p.vy=-12;p.vx=face*2
+  break;
+ case 12:
+  set({projectile:true,wingReturn:true,boltStyle:'return',boltSpeed:blade===1?16:13,boltLife:69,
+   boltRadius:blade===4?34:23,sky:1,dmg:blade===2?19:15,k:7,burn:blade===2,frost:blade===3,
+   boltVy:0,angle:-.32});break;
+ case 13:
+  set({dir:'up',start:1,active:10,end:31,dmg:10,k:9.3,r:78,radial:true,angle:-1.28});
+  p.damage=Math.max(0,p.damage-15);p.burn=0;p.inv=Math.max(p.inv,14);rise(face*2,-12);break;
+ case 21:
+  set({finisher:label,active:15,repeatEvery:3,chainLink:true,royalSeries:true,upFinish:true,
+   radial:true,r:83,dmg:4,k:13,clawHeal:4});break;
+ case 22:
+  set({sky:2,start:4,active:17,end:39,spinDash:true,spinSpeed:15,burn:true,crush:true,
+   dmg:24,k:13,r:55,finisher:label});break;
+ case 23:
+  p.fury=(p.fury||0)+240;
+  set({start:5,active:9,r:147,radial:true,dmg:18,k:11,angle:-1.5});break;
+ case 31:
+  shadowStep(m,p,a,o);
+  set({start:4,sky:4,radial:true,r:92,dmg:28,k:14,voidStrike:true,finisher:label});break;
+ case 32:
+  set({action:'edictVolley',sky:1,start:12,targetX,targetY,dmg:14,k:7,angle:-.82});break;
+ case 33:
+  set({start:9,active:4,end:24,radial:true,r:178,dmg:8,k:2,bind:72});break;
+ case 41:
+  set({sky:4,execute:true,r:83,start:10,dmg:19,k:10,finisher:label});break;
+ case 42:
+  set({start:30,active:7,end:45,sky:1,snare:true,remote:true,targetX,targetY,r:87,
+   dmg:17,k:5,bind:51});break;
+ case 43:
+  set({counter:true,restore:22,start:1,active:36,end:49});break;
+ case 51:
+  rise(face*4,-2);
+  set({sky:2,rite:'fly',spinDash:true,spinSpeed:13,start:3,active:20,end:40,
+   repeatEvery:4,chainLink:true,royalSeries:true,upFinish:true,r:61,dmg:4.2,k:13,finisher:label});break;
+ case 52:
+  set({action:'edictVolley',sky:1,start:4,dmg:5,k:5.8,growth:.052,angle:-.48});break;
+ case 53:
+  rise(-face*3,-7);
+  set({start:1,active:20,end:31,ward:'reflect',r:108,radial:true,dmg:12,k:16,angle:-.24});break;
+ case 61:{
+  const power=Math.min(10,p.heavyBank||0);
+  set({start:11,radial:true,r:113+3*power,dmg:24+2*power,k:13+power*.25,finisher:label});break
+ }
+ case 62:
+  set({start:15,active:1,end:41,count:5,spread:39,radius:23,dmg:13,k:10,sky:1,
+   targetX,targetY,action:'skyRain'});break;
+ case 63:
+  p.genesis=108;set({start:1,active:1,end:9});break;
+ default:return
  }
  p.attack=a;p.buffer={};p.drawCharge=0;
  burst(m,p.x,p.y-33,p.f.color,28);notify(m,label)
@@ -740,7 +783,7 @@ function skyRain(m,p,a){
   const x=a.targetX+(i-(a.count-1)/2)*a.spread;
   const y=a.targetY-257-22*Math.abs(i-(a.count-1)/2);
   m.bolts.push({x,y,floorY:a.targetY,vx:0,vy:10,gravity:.34,r:a.radius,life:48,p:p.i,style:'skyRain',
-   a:{kind:'special',dir:'down',remote:true,royalEnd:true,sky:1,label:a.label,face:a.face,
+   a:{kind:'special',dir:'down',remote:true,royalEnd:true,sky:1,edict:a.edict,label:a.label,face:a.face,
     tint:a.tint,dmg:a.dmg,k:a.k,growth:a.growth,angle:a.angle,flight:'arc'}})
  }
 }
@@ -752,12 +795,12 @@ function fulfill(m,p,id){
  if(id===3&&p.artLocks)p.artLocks[0]=0;
  if(id===4)p.damage=Math.max(0,p.damage-12);
  if(id===5)p.soar=480;
- if(id===6)p.heavyBank=5;
+ if(id===6)p.heavyBank=Math.max(5,p.heavyBank||0);
  burst(m,p.x,p.y-25,p.f.color,24);notify(m,vows[id][0]+'・覚醒')
 }
 function vowMeter(p){
  const id=p.f.regalia,n=p.vowCount||0;
- if(p.heavyBank&&id===6)return ['強×'+p.heavyBank+' '+Math.ceil((900-n)/60)+'秒',p.heavyBank*20];
+ if(p.heavyBank&&id===6)return ['強×'+p.heavyBank+' '+Math.ceil((900-n)/60)+'秒',Math.min(100,p.heavyBank*20)];
  if(p.fury||p.soar)return [(p.fury?'三重爪 ':'跳躍∞ ')+Math.ceil((p.fury||p.soar)/60)+'秒',(p.fury||p.soar)/4.8];
  if(p.drawCharge)return ['覚醒 '+Math.ceil(p.drawCharge/60)+'秒',p.drawCharge/4.8];
  if(p.drawLock)return ['再覚醒 '+Math.ceil(p.drawLock/60)+'秒',100-p.drawLock/7.2];
@@ -767,6 +810,33 @@ function vowMeter(p){
  if(id===4)return ['防御 '+n+'/2',n*50];
  if(id===5)return ['滞空 '+(n/60).toFixed(1)+'/3',n/1.8];
  if(id===6)return ['五刻 '+Math.ceil((900-n)/60)+'秒',n/9]
+}
+function edictVolley(m,p,a){
+ const feather=p.f.regalia===5;
+ for(const i of feather?[-3,-2,-1,0,1,2,3]:[-1,1]){
+  const face=feather?a.face:-i;
+  const x=feather?p.x+face*22:clamp(a.targetX+i*155,8,courseWidth(m)-8);
+  const y=(feather?p.y:a.targetY)-28;
+  const vx=face*(feather?14*Math.cos(i*.16):12),vy=feather?14*Math.sin(i*.16):0;
+  burst(m,x,y,a.tint,8);
+  m.bolts.push({x,y,vx,vy,r:feather?10:21,life:feather?39:30,p:p.i,style:'ray',
+   a:{kind:'special',remote:true,sky:1,plume:feather,dir:'side',label:a.label,face,
+    edict:a.edict,tint:a.tint,dmg:a.dmg,k:a.k,angle:a.angle,growth:a.growth,flight:'arc'}})
+ }
+}
+function genesisWave(m,p,hits){
+ if(!p.genesis||p.dead||!p.lives)return;
+ if(--p.genesis%18)return;
+ const last=!p.genesis,h={x:p.x,y:p.y-27,r:last?135:101};
+ burst(m,h.x,h.y,p.f.color,last?30:10);
+ for(const foe of rivals(m,p))for(const o of foe.twin?[foe,foe.twin]:[foe]){
+  if(!touches(h,o))continue;
+  const a={kind:'special',remote:true,dir:'neutral',edict:3,royalEnd:true,
+   label:EDICTS[6][2][0],face:sign(o.x-p.x)||p.face,flight:'arc',angle:-.95,
+   dmg:last?14:4,k:last?11:1.5,growth:last?.11:.008};
+  if(o.justWindow)justDodge(m,p,o,a);
+  if(eligible(o))hits.push({p,o,a,h})
+ }
 }
 function shadowStep(m,p,a,o){
  if(!o||o.dead||!o.lives||m.course)return;
@@ -1087,6 +1157,7 @@ function royalParry(m,p,o){
  notify(m,p.f.aurelia?'時封・加護':'時封・王命');m.freeze=Math.max(m.freeze,7)
 }
 function royalImpact(m,p,o,a){
+ if(a.bind)royalBind(m,p,o,a.bind,p.f.color);
  if(p.f.regalia===1&&a.blade&&a.dmg>0&&!p.drawLock&&!a.remote&&!a.projectile&&!a.moonRing&&!a.edict){
   if(!p.firstBlade){p.firstBlade=a.blade;notify(m,ROYAL_BLADES[a.blade][0]+'・一印')}
   else if(p.firstBlade!==a.blade)fulfill(m,p,1)
@@ -1740,7 +1811,7 @@ function move(p,kind,dir,face,command,jabIndex=0){
  if(kind==='special'&&!p.legacyArena){const skill=defenseWindow(arenaMove(p,a,command));if(p.f.regalia)return royalMove(p,skill);return skill.kind==='grab'?grabArt(p,skill):dir==='side'&&!command?liftMove(p,skill):skill}
  return !p.legacyArena&&p.f.regalia?royalMove(p,a):a
 }
-function hitbox(p,a){if(a.liftId)return liftBoxes(p,a)[0];
+function hitbox(p,a){if(a.snare)return {x:a.targetX,y:a.targetY-27,r:a.r};if(a.liftId)return liftBoxes(p,a)[0];
  if(a.lowReach)return {x:p.x+a.face*a.lowReach,y:p.y-10,r:a.r};
  if(a.roundKick)return {x:p.x+a.face*32,y:p.y-14,r:a.r};
  if(a.jab)return {x:p.x+a.face*30,y:p.y-(a.jabStyle==='昇'?38:a.jabStyle==='蹴'?20:26),r:a.r};
@@ -2004,6 +2075,7 @@ function applyHit(m,att,def,a,point){
  def.sealed=0;
  let counter=def.attack;
  if(counter?.counter&&!a.remote&&!a.counterStrike&&!a.airCatch&&counter.t>=counter.start&&counter.t<counter.start+counter.active&&!def.stun&&Math.hypot(att.x-def.x,att.y-def.y)<115){
+  if(counter.restore)def.damage=Math.max(0,def.damage-counter.restore);
   def.attack=null;if(!def.legacyArena){def.inv=Math.max(def.inv,9);burst(m,def.x,def.y-25,'#ffdc7c',22)}gainPower(m,def,16);notify(m,'COUNTER!');applyHit(m,def,att,{kind:'special',dir:'side',face:sign(att.x-def.x),dmg:def.legacyArena?Math.min(15,5+a.dmg*.7):Math.min(23,7+a.dmg),k:def.legacyArena?7:9.2,growth:def.legacyArena?.09:.115,angle:-.43,counterStrike:true,label:'返刃反撃'},{x:att.x,y:att.y-25});if((def.f.regalia===1||def.f.aurelia===1)&&!def.legacyArena)royalParry(m,def,att);return true
  }
  if(def.hold)releaseGrab(m,def,true);if(def.heldBy!==null)releaseGrab(m,m.players[def.heldBy]);
@@ -2016,6 +2088,12 @@ function applyHit(m,att,def,a,point){
   def.stats.blocks++;def.shield=Math.max(0,def.shield-a.dmg*(a.crush?4.5:1.55));blockImpact(m,att,def,a);burst(m,point.x,point.y,'#a5defa',8);tone(180,.06,'sine');m.freeze=Math.max(m.freeze,3);
   if(def.shield<=0){def.guard=false;def.stun=95;def.guardDelay=90;notify(m,'GUARD BREAK')}else{def.powerGroundStreak=0;def.powerGroundFrame=-999;gainPower(m,def,Math.round(clamp(12+a.dmg*.65,14,22)))}return true
  }
+ if(a.execute){
+  const cut=def.hpBoss?1:Math.min(1,def.damage/100);
+  a={...a,dmg:a.dmg+cut*19,k:a.k+cut*6}
+ }
+ if(a.bind&&def.hpBoss)a={...a,dmg:a.dmg+18};
+ if(a.voidStrike)a=def.ground||def.hpBoss?{...a,angle:-1.43}:{...a,angle:1.54,flight:'spike'};
  if(att.revenge>1&&a.dmg>0){a={...a,dmg:a.dmg*att.revenge,k:a.k*Math.sqrt(att.revenge)};att.revenge=0}
  if(a.note&&!a.reflected&&att.f.role==='resonance')att.notes=Math.min(3,(att.notes||0)+1);
  const stance=def.attack;
@@ -2059,7 +2137,7 @@ function applyHit(m,att,def,a,point){
  m.freeze=Math.max(m.freeze,a.kind==='heavy'?7:a.chainLink?2:4);m.shake=Math.max(m.shake,Math.min(13,power*.54));burst(m,point.x,point.y,a.kind==='heavy'?'#ffe089':'#e6ffff',a.kind==='heavy'?22:13);tone(a.kind==='heavy'?105:240,.1,'triangle',.07);if(a.meteorHit){burst(m,point.x,point.y,'#ff8d55',22);notify(m,'METEOR!')}else if(a.bairClean&&a.t<a.start+a.bairClean&&power>21){burst(m,point.x,point.y,'#ffdf9c',12);notify(m,'BACK STRIKE!')}else if(a.finisher)notify(m,a.finisher);else if(power>21)notify(m,'BREAKOUT!');return true
 }
 function mainPlatform(m){return m.stage.platforms[0]}
-function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
+function respawn(m,p){p.royalImpact=null;p.royalCharge=p.sealed=p.frostLock=p.bladeFlash=0;p.genesis=0;p.skyUsed=false;p.thread=p.gate=p.shift=p.artLocks=null;p.vowCount=p.firstBlade=p.fury=p.soar=p.heavyBank=p.orbit=p.drawCharge=p.drawLock=p.fireLock=p.blade=0;p.suns=0;p.evadeBoost=false;p.parryMarks={};p.justWindow=p.parryLock=p.blockLag=0;p.juggle=null;p.crouch=0;p.arc=null;p.swapLock=0;p.anchorClock=null;p.relicTimer=p.stepTimer=0;p.stepsLeft=3;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;p.absorbLiftUsed=false;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}if(p.twin){p.twin=fighter(p.i,p.type,p.x,p.y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};}p.glide=0;p.glideUsed=false;p.shadowLock=0;p.cmdHistory=[];p.cmdLast=5;p.cmdFace=p.face;let pl=mainPlatform(m);p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27));p.y=pl.y-105;p.vx=p.vy=0;if(p.twin){p.twin.x=p.x-p.face*38;p.twin.y=p.y;}p.damage=m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0;p.powerLastMove=null;p.powerRepeat=0;p.powerGroundStreak=0;p.powerGroundFrame=-999;p.dead=0;p.inv=m.s.mode==='training'?0:135;p.stun=0;p.attack=null;p.ground=false;p.groundOn=null;p.jumps=FIGHTERS[p.type].airJumps;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;p.dodge=0;p.shield=100;p.guard=false;p.ledge=null;p.ledgeLock=0;p.prev=blank();p.observed=blank();p.buffer={};p.coyote=0;p.landing=0;p.guardAge=0;p.jumpCut=0;p.guardDelay=0;p.drop=0;p.dropThrough=null;p.hold=null;p.heldBy=null;p.launch=null;p.throwAnim=null;p.grabImmune=0;p.f=FIGHTERS[p.type];p.form='base';p.relay=0;p.relayLock=0;p.hover=0;p.chainCarry=null;p.companion={split:false,x:p.x,y:p.y-35,cool:0,hp:18};p.item=false;p.buildLock=0;p.aura=0;p.auraLock=0;p.limitLock=0;p.recoveryUses=0;p.airSideUses=0;p.morphLock=0;p.morphFlash=0;p.charging=false;p.spell=0;p.spellMenu=0;p.energy=['ranged','command'].includes(p.f.role)?100:p.f.role==='phase'||p.f.role==='morph'?55:0;p.phase='glide';p.trail=[]}
 function ko(m,p){if(p.dead||p.lives<=0)return;if(p.secondary){p.dead=9999;p.lives=0;p.attack=null;notify(m,'B人形 離脱');return}outFeat(m,p);if(p.twin){p.twin.dead=9999;p.twin.lives=0;p.twin.attack=null;}m.bolts=m.bolts.filter(b=>b.p!==p.i);m.traps=m.traps.filter(t=>t.owner!==p.i);m.stage.platforms=m.stage.platforms.filter(t=>t.tempOwner!==p.i);p.aura=0;p.hover=0;p.chainCarry=null;if(p.hold)releaseGrab(m,p);if(p.heldBy!==null)releaseGrab(m,m.players[p.heldBy]);burst(m,clamp(p.x,15,courseWidth(m)-15),clamp(p.y,15,courseHeight(m)-15),p.f.color,40);tone(72,.27,'sawtooth',.045);m.shake=12;p.attack=null;p.charging=false;p.guard=false;p.ledge=null;
  if(m.rule&&p.launch&&p.stun>0){
   const source=m.players[p.launch.source];
@@ -2463,7 +2541,7 @@ function setMorph(m,p,form,manual=true){
  return true;
 }
 function executeAction(m,p,a){
- switch(a.action){case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;
+ switch(a.action){case 'edictVolley':edictVolley(m,p,a);break;case 'royalMend':p.damage=Math.max(0,p.damage-25);p.burn=0;burst(m,p.x,p.y-35,'#73ffb0',22);break;case 'sunrise':releaseSun(m,p,a);break;case 'skyRain':skyRain(m,p,a);break;
  case 'wall':p.wall={x:p.x+a.face*54,y:p.y-40,life:210,hp:2};break;
  case 'trace':{
  if(m.course)break;
@@ -2587,6 +2665,7 @@ function combat(m){
   else if(b.life>0&&o.twin&&eligible(o.twin)){const ht={...h,x:clamp(o.twin.x,Math.min(prev,b.x),Math.max(prev,b.x))};if(touches(ht,o.twin))hits.push({p,o:o.twin,a:b.a,h:ht,b})}
  }
  // A simultaneous strike beats a grab; simultaneous grabs clash.
+ for(const p of m.players)if(p.genesis)genesisWave(m,p,hits);
  tickTraps(m,hits);
  if(m.rule)for(const hit of hits.slice()){
   const {p,o,a,h,b,trap}=hit;
@@ -2595,7 +2674,15 @@ function combat(m){
  }
  let grabs=hits.filter(h=>h.a.kind==='grab');
  if(m.rule)grabs=grabs.filter(g=>grabs.some(h=>g.p===h.o&&g.o===h.p));if(grabs.length===2||m.rule&&grabs.length>2){for(const h of grabs){h.p.attack=null;h.p.stun=12;h.p.vx=-h.a.face*4}notify(m,'GRAB CLASH!')}
- for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&((m.rule?grabs.includes(hit):grabs.length===2)||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;const beforeHits=p.stats.hits,beforeDamage=p.stats.damage;if(applyHit(m,p,o,a,h)){if(b){if(b.style!=='field'&&!b.a.wingReturn)b.life=0;}else if(a.hit)a.hit.add(o.secondary?'twin'+o.i:o.i);if(p.secondary){const owner=m.players[p.i];owner.stats.hits+=p.stats.hits-beforeHits;owner.stats.damage+=p.stats.damage-beforeDamage;owner.stats.maxCombo=Math.max(owner.stats.maxCombo,p.stats.maxCombo)}}}
+ for(const hit of hits){let {p,o,a,h,b}=hit;if(a.kind==='grab'&&((m.rule?grabs.includes(hit):grabs.length===2)||hits.some(other=>other.p===o&&other.o===p&&other.a.kind!=='grab')))continue;const beforeHits=p.stats.hits,beforeDamage=p.stats.damage;if(applyHit(m,p,o,a,h)){
+  if(a.edict&&!a.reflected&&p.stats.damage>beforeDamage){
+   if(a.clawHeal)p.damage=Math.max(0,p.damage-a.clawHeal);
+   if(p.f.regalia===6&&!p.dead&&p.lives>0&&(!m.rule||p.team!==o.team)){
+    p.heavyBank=(p.heavyBank||0)+1;
+    notify(m,'強打＋1　残り'+p.heavyBank+'回');burst(m,p.x,p.y-24,'#ffdb87',12)
+   }
+  }
+  if(b){if(b.style!=='field'&&!b.a.wingReturn)b.life=0;}else if(a.hit)a.hit.add(o.secondary?'twin'+o.i:o.i);if(p.secondary){const owner=m.players[p.i];owner.stats.hits+=p.stats.hits-beforeHits;owner.stats.damage+=p.stats.damage-beforeDamage;owner.stats.maxCombo=Math.max(owner.stats.maxCombo,p.stats.maxCombo)}}}
  if(hits.length===2&&hits.every(h=>!h.b&&!h.trap)&&hits[0].p===hits[1].o&&hits[1].p===hits[0].o)notify(m,'TRADE!')
  m.bolts=m.bolts.filter(b=>b.life>0&&b.x>-60&&b.x<courseWidth(m)+60);
  for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){if(p.attack&&++p.attack.t>=p.attack.end)p.attack=null}

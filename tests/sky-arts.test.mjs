@@ -104,17 +104,46 @@ for(let id=36;id<=41;id++)for(const edict of [1,2,3]){
  assert.equal(p.attack.edict,edict);
  names.add(p.attack.label);
  assert.equal(p.powerMeter,100);assert.equal(p.drawCharge,0);
- let bolts=0,ascended=false;
- for(let t=0;t<82;t++){
-  tick();bolts=Math.max(bolts,m.bolts.length);
-  if(p.y<base-50&&p.inv>0)ascended=true
+ let bolts=0,peak=0,seal=0;
+ for(let t=0;t<160;t++){
+  tick({},id===39&&edict===3&&t===4?{attack:true}:{});
+  bolts=Math.max(bolts,m.bolts.length);peak=Math.max(peak,base-p.y);seal=Math.max(seal,q.sealed||0)
  }
- if(edict===3){assert(ascended);assert.equal(p.damage,39)}
- if(edict===2)assert.equal(bolts,5);
- assert(q.damage>0,'Missed '+[id,edict])
+ assert.equal(p.lives,3);assert(p.stats.damage>0,'Missed '+[id,edict]);
+ switch(id){
+ case 36:
+  if(edict===2){assert.equal(bolts,1);assert.equal(p.stats.hits,2)}
+  if(edict===3){assert(peak>50);assert.equal(p.damage,39)}
+  break;
+ case 37:
+  if(edict===1){assert.equal(p.stats.hits,5);assert.equal(p.damage,34)}
+  if(edict===2)assert(p.x>520);
+  if(edict===3)assert(p.fury>0);
+  break;
+ case 38:
+  if(edict===1)assert(p.x>368);
+  if(edict===2){assert.equal(bolts,2);assert.equal(p.stats.hits,2)}
+  if(edict===3)assert.equal(seal,72);
+  break;
+ case 39:
+  if(edict===1)assert.equal(p.stats.damage,19);
+  if(edict===2)assert.equal(seal,51);
+  if(edict===3){assert.equal(p.damage,32);assert.equal(seal,36)}
+  break;
+ case 40:
+  if(edict===1)assert.equal(p.stats.hits,5);
+  if(edict===2)assert.equal(bolts,7);
+  if(edict===3)assert(peak>40&&p.x<320);
+  break;
+ case 41:
+  if(edict===2)assert.equal(bolts,5);
+  assert.equal(p.heavyBank,p.stats.hits);
+  if(edict===3)assert.equal(p.heavyBank,6);
+  break
+ }
 }
 assert.equal(names.size,18);
-console.log('PASS 18 awakening buttons, meter gating, charge spending, projectile rain, heal and ascent');
+console.log('PASS 18 distinct awakening skills, command gating and confirmed hits');
 
 function run(tick,n,i={},o={}){while(n-->0)tick(i,o)}
 function equip(tick,blade){
@@ -188,3 +217,61 @@ for(let blade=1;blade<=4;blade++){
  tick();assert(p.drawCharge);assert.equal(p.heavyBank,5)
 }
 console.log('PASS separate awakening conditions, sword skills, multihit frenzy, mixed dodges, infinite jumps, frost healing, five charged attacks')
+
+for(const edict of [1,2,3]){
+ const {p,q,tick}=duel(41,edict===2?190:48);
+ run(tick,899);tick({edict});run(tick,165);
+ assert.equal(p.heavyBank,5+p.stats.hits);
+ assert(p.heavyBank>5);assert(q.damage>0);
+ if(edict===1)assert.equal(p.stats.damage,34);
+ if(edict===2)assert(p.heavyBank>=7);
+ if(edict===3)assert.equal(p.heavyBank,11);
+ const saved=p.heavyBank;
+ p.vowCount=899;tick();assert.equal(p.heavyBank,saved);
+ tick({heavy:true});assert.equal(p.heavyBank,saved-1);assert.equal(p.attack.charge,100);
+ run(tick,65);p.heavyBank=2;p.vowCount=899;tick();assert.equal(p.heavyBank,5)
+}
+for(const edict of [1,2,3]){
+ const {p,q,tick}=duel(41,47);
+ p.heavyBank=5;p.drawCharge=160;
+ run(tick,6,{}, {guard:true});tick({edict},{guard:true});
+ run(tick,160,{}, {guard:true});assert.equal(q.damage,0);assert.equal(p.heavyBank,5);
+ assert(q.stats.blocks>0)
+}
+{
+ const {p,tick}=duel(41,350);p.heavyBank=8;p.drawCharge=160;
+ tick({edict:1});run(tick,50);assert.equal(p.heavyBank,8)
+}
+{
+ const {p,tick}=duel(41,47);p.heavyBank=8;
+ tick({attack:true});run(tick,28);assert(p.stats.hits);assert.equal(p.heavyBank,8)
+}
+{
+ const {p,q,tick}=duel(41,45);p.drawCharge=160;p.heavyBank=14;
+ tick({edict:1});run(tick,20);assert.equal(q.damage,44);assert.equal(p.heavyBank,15)
+}
+{
+ const {p,q,tick}=duel(39,45);p.drawCharge=160;q.damage=110;
+ tick({edict:1});run(tick,14);assert.equal(p.stats.damage,38)
+}
+{
+ const {p,tick}=duel(39,45);p.drawCharge=160;p.damage=62;
+ tick({edict:3});run(tick,60);assert.equal(p.damage,62)
+}
+{
+ const {p,q,tick}=duel(38,110);p.drawCharge=160;q.hpBoss=true;
+ tick({edict:3});run(tick,12);assert.equal(q.damage,26);assert(!q.sealed)
+}
+console.log('PASS uncapped Seraph reserves, refill floor, misses, blocks, execution, counter and boss variants')
+{
+ const {p,tick}=duel(41,300);p.drawCharge=160;p.heavyBank=9;
+ tick({edict:3});run(tick,11);tick({heavy:true});
+ assert(p.genesis>0&&p.attack?.banked);assert.equal(p.heavyBank,8);
+ p.dead=1;tick();assert.equal(p.heavyBank,0);assert.equal(p.genesis,0)
+}
+{
+ const {p,q,tick}=duel(38,86);p.drawCharge=160;
+ q.ground=false;q.groundOn=null;q.y=230;
+ tick({edict:1});run(tick,5);assert.equal(q.launch.profile,'spike');assert(q.vy>0)
+}
+console.log('PASS free actions during Genesis, stock reset and airborne void strike')
