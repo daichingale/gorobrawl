@@ -256,7 +256,7 @@ function soundTest(){
     out.textContent=pct;out.previousElementSibling.setAttribute('aria-valuetext',pct)
    });
    $('stSaveNote').textContent=save&&!musicOdds.set(key,weights)?'この端末に保存できません。今回のみ反映されます。':
-    menu?'次に入るときに抽選します。どの曲も少しは流れます。':'次の対戦から反映します。0%の曲は流れません。'
+    menu?'次にメニューやルームに入るときに反映します。':'次の対戦から反映します。0%の曲は流れません。'
   }
   choices.forEach((t,i)=>{
    const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');
@@ -269,7 +269,7 @@ function soundTest(){
     bookmark=null;choose(+btn.dataset.track,true);
     if(muted)$('stSaveNote').textContent='音声をONにすると試聴できます。'
    };
-   slider.type='range';slider.min=menu?'1':'0';slider.max='20';slider.value=weights[i];
+   slider.type='range';slider.min='0';slider.max='20';slider.value=weights[i];
    slider.oninput=()=>{
     weights[i]=+slider.value;
     if(!weights.some(Boolean)){weights[i]=1;slider.value=1}

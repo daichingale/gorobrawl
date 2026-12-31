@@ -11,7 +11,7 @@ function makeMusicOdds(){
  function weights(scene){
   const count=scene==='menu'?menu.length:3,values=saved[scene];
   if(Array.isArray(values)&&values.length===count&&values.some(Boolean)&&
-     values.every(v=>Number.isInteger(v)&&v>=(scene==='menu'?1:0)&&v<=20))return values.slice();
+     values.every(v=>Number.isInteger(v)&&v>=0&&v<=20))return values.slice();
   return Array(count).fill(5)
  }
  function set(scene,values){

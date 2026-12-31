@@ -136,6 +136,15 @@ for(const [w,h] of [[320,568],[393,852],[844,390]]){
    $('soundTest').scrollWidth<=$('soundTest').clientWidth+1`),'Music sliders at '+w);
 }
 assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),Array(4).fill('25%'));
+await evaluate(`[0,1,3,2].forEach(i=>{
+ const slider=$('stWeight'+i);
+ slider.value=0;slider.dispatchEvent(new Event('input',{bubbles:true}))
+});true`);
+assert.deepEqual(await evaluate(`[...$('stWeights').querySelectorAll('output')].map(o=>o.textContent)`),['0%','0%','100%','0%']);
+assert.deepEqual(await evaluate("musicOdds.weights('menu')"),[0,0,1,0]);
+assert.deepEqual(await evaluate("[0,.25,.5,.999999].map(v=>musicOdds.pick('menu',v))"),[2,2,2,2]);
+assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),[5,5,5,5]);
+console.log('PASS A single menu track can reach 100%, survive the last slider reaching zero and reset');
 await evaluate("$('stClose').click();true");
 assert.deepEqual(await evaluate("musicOdds.set('menu',[1,2,3,4]);[.05,.15,.45,.75].map(v=>musicOdds.pick('menu',v))"),[0,1,2,3]);
 assert.deepEqual(await evaluate("musicOdds.set('10',[5,0,0]);[selectBattleTrack(10,.99).index,selectBattleTrack(5,.99).index]"),[0,2]);
