@@ -30,10 +30,21 @@ function realm(c,id,t){
   cache=realm.cache={sky,mist,tint,id}
  }
  const {sky,mist,tint}=cache;
- c.save();c.drawImage(sky,0,0);
+ // Only the far plane drifts. Keep ledges, hitboxes and camera perfectly still.
+ const reduced=realm.reduced??=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')||{matches:false};
+ if(reduced.matches)t=0;
+ c.save();
+ const phase=t*.005+id*1.9;
+ c.drawImage(sky,-6+5*Math.sin(phase),-4+2*Math.cos(phase*.67),972,548);
  const mod=(x,n)=>(x%n+n)%n;
  const sin=Math.sin;
  c.globalCompositeOperation='lighter';
+ // Soft moving light across the sky, using the existing cached fog texture.
+ c.save();
+ c.globalAlpha=.5+.4*sin(phase*1.7);
+ c.translate(480+235*sin(phase*.61),id===1?165:86);
+ c.rotate(id%2?.21:-.21);c.scale(1.5,2.4);
+ c.drawImage(mist,-290,-64);c.restore();
  // Wind carries low mist above the distant landscape at three speeds.
  for(let i=0;i<5;i++){
   const x=mod(i*397+t*(.23+.14*i)*(id===3?3:1),1540)-290;
