@@ -1,3 +1,4 @@
+import {modeHtml} from './mode-client.mjs';
 import {addEclipse} from './eclipse.mjs';
 import {nessTech} from './ness-tech.mjs';
 import {goroSource,goroRoster} from './goro.mjs';
@@ -11,14 +12,15 @@ const start=html.indexOf('const W=960,H=540,dt=1/60;'),end=html.indexOf('const k
 if(start<0||end<0)throw new Error('engine markers missing');
 const goro=goroSource(html);
 const moduleSource=goroRoster(expandedArenaEngine(independentTwinEngine(goro.slice(start,goro.indexOf('const keymaps=',start)))))+'\nexport {FIGHTERS, STAGES, HIDDEN_FIGHTERS, challengeReady, newMatch, step, blank, cpu, applyHit, NORMALS, LAUNCHES, NOVA_BEAST, NOVA_BEAST_NORMALS, NOVA_BEAST_FLIGHT};\nexport const GAME_VERSION='+JSON.stringify(version)+';\n';
-fs.mkdirSync('src',{recursive:true});// Only the authoritative simulation observes title conditions.
+fs.mkdirSync('src',{recursive:true});// Shared hooks for the room engine and solo battles.
 let server=nessTech(moduleSource);
-for(const [marker,hook] of [
+const hooks=[
  ['def.stats.parries++;','parryFeat(m,def);'],
  ['m.lastHitInfo={attacker:att.i','hitFeat(m,att,def,a);'],
  ['if(p.twin){p.twin.dead=9999','outFeat(m,p);'],
  ['if(m.rule){m.left--;partyScore(m)}','observeFeats(m);']
-]){
+];
+for(const [marker,hook] of hooks){
  if(server.split(marker).length!==2)throw Error('Missing or ambiguous title hook: '+marker);
  server=server.replace(marker,hook+marker);
 }
@@ -38,4 +40,4 @@ const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
-fs.writeFileSync('public/index.html',addEclipse(mainHtml));
+fs.writeFileSync('public/index.html',addEclipse(modeHtml(mainHtml,hooks)));

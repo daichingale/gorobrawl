@@ -1,4 +1,4 @@
-import {featCatalog} from './feats.mjs';
+import {featCatalog,modeCatalog} from './feats.mjs';
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
@@ -75,12 +75,12 @@ catalog.push(
  })))
 );
 const nessTitles=nessCatalog(catalog,FIGHTERS);
-const feats=featCatalog(FIGHTERS);
+const feats=[...featCatalog(FIGHTERS),...modeCatalog(FIGHTERS)];
 const featIds=new Set(feats.map(a=>a.stat.slice(5)));
 catalog.push(...feats);
 const stats=()=>({matches:0,wins:0,losses:0,cpuMatches:0,comments:0,likes:0,athletic:0,ko:0,cpuWins:0,cpuKo:0,practiceKo:0,streak:0,bestStreak:0,parries:0,blocks:0,combo:0,fighters:{},stages:{}});
 function count(p,stat){if(stat.startsWith('feat:'))return p.feats?.[stat.slice(5)]===true?1:0;if(stat==='rounds')return nessStats(p.stats).rounds;if(stat==='totalKo')return p.stats.ko+p.stats.cpuKo+p.stats.practiceKo;if(stat==='unlockCount')return p.unlocked.length;if(stat.startsWith('fighter:'))return p.stats.fighters[stat.slice(8)]||0;if(stat.startsWith('stage:'))return p.stats.stages[stat.slice(6)]||0;return p.stats[stat]||0}
-function profileView(p,arena){let achievements=(p.ness?nessTitles:arena?arenaCatalog:catalog).map(a=>{const id=a.fighter??(a.stat.startsWith('fighter:')?+a.stat.slice(8):null);const mystery=!arena&&id!==null&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===id)&&!p.unlocked.includes(id);return {...a,...(mystery?{title:'？？？の称号',desc:a.fighter!=null?'解放後に決め技を公開':'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
+function profileView(p,arena){let achievements=(p.ness?nessTitles:arena?arenaCatalog:catalog).map(a=>{const id=a.fighter??(a.stat.startsWith('fighter:')?+a.stat.slice(8):null);const mystery=!arena&&id!==null&&(p.ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===id)&&!p.unlocked.includes(id);return {...a,...(mystery?{title:'？？？の称号',desc:a.fighter!=null?'ファイター解放後に条件を公開':'未解放ファイターで対人戦 '+a.target+'勝',lore:'名を知らぬ者に、伝承はまだ開かれない。'}:{}),progress:count(p,a.stat),unlocked:!mystery&&count(p,a.stat)>=a.target}});return {name:p.name,title:p.title,stats:{...(p.ness?nessStats(p.stats):p.stats),totalKo:count(p,'totalKo')},unlocked:p.unlocked,achievements,titleName:achievements.find(a=>a.id===p.title&&a.unlocked)?.title||''}}
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 export async function accountAction(ctx,req){
  const action=new URL(req.url).pathname.slice('/account/'.length);let v;try{v=await req.json()}catch{return reply({error:'無効なリクエスト'},400)}
@@ -115,6 +115,25 @@ export async function accountAction(ctx,req){
   if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な対戦記録'},400);
   if(p.recent.includes(v.event))return reply(view(p));
   p.recent.push(v.event);p.recent=p.recent.slice(-256);p.stats.localMatches=(p.stats.localMatches||0)+1
+ }
+ else if((action==='soloResult'||action==='raidResult')&&!p.ness&&!v.arena){
+  const raid=action==='raidResult';
+  if(!raid&&!['cpu','story'].includes(v.mode))return reply({error:'無効なモード'},400);
+  if(!Array.isArray(v.keys)||v.keys.length>128||typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な戦績'},400);
+  if(p.recent.includes(v.event))return reply(view(p));
+  p.recent.push(v.event);p.recent=p.recent.slice(-256);
+  p.feats??={};
+  for(const k of v.keys){
+   if(!featIds.has(k)||(!raid&&(k.startsWith('raid-')||['crowd','double','hat','duel'].includes(k))))continue;
+   if(/^(cpu|story|raid)-/.test(k)&&!k.startsWith((raid?'raid':v.mode)+'-'))continue;
+   const hero=/^(?:.*-)?hero-(\d+)$/.exec(k);
+   if(hero&&HIDDEN_FIGHTERS.some(h=>h.id===+hero[1])&&!p.unlocked.includes(+hero[1]))continue;
+   p.feats[k]=true;
+  }
+  if(!raid&&v.mode==='cpu'){
+   p.stats.cpuMatches++;
+   if(v.win===true)p.stats.cpuWins++;
+  }
  }
  else if(action==='practice'){// Local practice progression is intentionally separate from verified online statistics.
   if(!Number.isInteger(v.ko)||v.ko<1||v.ko>100||typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な練習記録'},400);

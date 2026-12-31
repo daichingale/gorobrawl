@@ -46,3 +46,23 @@ for(let i=0;i<36;i++){
 IDs.arenaTitleHome.onclick();IDs.arenaTitleStory.onclick();
 assert.equal(IDs.expRouteName.textContent,E.FIGHTERS[35].name+'の物語');
 console.log('PASS GORO 36 lore, 28 locks, four routes, 3 vs 1, guest unlock and story');
+for(const id of [0,1,2,3,4,6,7,8,9,10]){
+ const story=run('arenaLore[FIGHTERS['+id+'].name].join("")');
+ assert.doesNotMatch(story,/彼女/);
+ assert.match(story,/彼|弟の|青年|少年|息子/);
+}
+assert.match(text(7),/息子/);
+Object.assign(context,{setTimeout:()=>1,clearTimeout:()=>{}});
+run("guestProgress.unlocked=[];guestProgress.ko=10;profileRefreshLocks();scene='lobby';onlineId='self';roomState={code:'123456789ABC',seats:[null,null],members:[{id:onlineId,seat:-1,zone:'watch'}],queue:[]};globalThis.eventsSent=[];roomSocket={readyState:1,send(s){eventsSent.push(JSON.parse(s))}};privateFight.refresh();startChallenge(25)");
+assert.equal(run('scene'),'lobby');
+assert.equal(run('JSON.stringify(eventsSent)'),JSON.stringify([{type:'zone',zone:'lounge'}]));
+run("roomState.members[0].zone='lounge';privateFight.confirm()");
+assert(run("privateFight.active && mode==='cpu' && scene==='game' && challengeId===25"));
+IDs.ceremonyContinue.onclick();
+run('match.over=true;match.winner=0;trackLocalProgress()');
+assert(run('unlockedFighter(25)&&eventsSent.length===1'));
+IDs.ceremonyContinue.onclick();
+IDs.rotation.selectedOptions=[{textContent:'連戦'}];
+IDs.back.onclick();
+assert(run("scene==='lobby'&&!privateFight.active&&roomState.code==='123456789ABC'"));
+console.log('PASS private challenge and same-room return, no broadcast, Goro story roles');

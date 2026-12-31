@@ -31,9 +31,9 @@ export default {async fetch(req,env){
  if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
  let v;try{const raw=await req.text();if(raw.length>4096)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
  if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
- if(!(ness&&['import','delete','round'].includes(action))&&!(action==='pass'&&!arena)&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
+ if(!(action==='soloResult'&&!arena&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&!(action==='pass'&&!arena)&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
  const rawId=await accountId(key),id=rawId&&(ness?'ness:'+rawId:arena?'arena:'+rawId:rawId);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
- const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
+ const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,...(action==='soloResult'?{keys:v.keys,mode:v.mode,win:v.win}:{}),legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  if(action==='pass'&&response.ok)data.pass=rawId+'.'+data.pass;
  return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
  }
@@ -43,19 +43,19 @@ export default {async fetch(req,env){
  if(req.headers.get('Origin')!==u.origin)return new Response('Origin not allowed',{status:403});
  const create=u.searchParams.get('create')==='1',code=create?roomCode():u.searchParams.get('code');
  if(!/^[A-F0-9]{12}$/.test(code||''))return new Response('Invalid room code',{status:400});
- let unlocked=[];
+ let unlocked=[],raidAccount=null;
  if(goro&&u.searchParams.has('pass')){
   const pass=u.searchParams.get('pass');
   if(!/^[a-f0-9]{64}\.[a-f0-9-]{36}$/.test(pass))return new Response('Invalid pass',{status:403});
   const [id,token]=pass.split('.');
   const check=await accountStub(env,ness?'ness:'+id:id).fetch('https://internal/account/redeem',{method:'POST',body:JSON.stringify({token})});
   if(!check.ok)return new Response('Expired pass',{status:403});
-  unlocked=(await check.json()).unlocked;
+  unlocked=(await check.json()).unlocked;if(!ness&&!party)raidAccount=id;
  }
  if(goro&&(ness?recruits:HIDDEN_FIGHTERS).some(h=>h.id===Number(u.searchParams.get('fighter'))&&!unlocked.includes(h.id)))return new Response('Locked',{status:403});
  const room=env.RAIDS.get(env.RAIDS.idFromName((ness?'ness:':goro?'goro:':'')+(party?'party:':'raid:')+code));
- if(create){const init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code,party,ness})});if(!init.ok)return init}
- const internal=new URL('https://internal/connect');if(goro)internal.searchParams.set('allowed',JSON.stringify(unlocked));for(const k of ['fighter','resume','name']){const v=u.searchParams.get(k);if(v!==null)internal.searchParams.set(k,v)}
+ if(create){const init=await room.fetch('https://internal/init',{method:'POST',body:JSON.stringify({code,party,ness,goro:goro&&!ness})});if(!init.ok)return init}
+ const internal=new URL('https://internal/connect');if(raidAccount)internal.searchParams.set('raidAccount',raidAccount);if(goro)internal.searchParams.set('allowed',JSON.stringify(unlocked));for(const k of ['fighter','resume','name']){const v=u.searchParams.get(k);if(v!==null)internal.searchParams.set(k,v)}
  return room.fetch(new Request(internal,req));
  }
  if(route==='/health')return json({service:ness?'ネス窓BRAWL':arena?'BRAWL ARENA':'GOROBRAWL',version:GAME_VERSION,transport:'wss',roomCap:MAX_PEOPLE,publicMatchCap:arena?null:MAX_MATCHES_PER_DAY,publicRoomCap:arena?null:MAX_ROOMS_PER_DAY});

@@ -52,6 +52,11 @@ export function createExpeditionKernel(E){
   Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:210+78*i,y:388,inv:0,down:false});
   if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
   Object.assign(q,{x:728,y:388,inv:0,lives:s.hard?5:3});
+  if(E.startFeats){
+   E.startFeats(m);
+   m.bossBook={late:s.frame>0,multi:i>0,bonus:0,breaks:0,dealt:0,combo:0,parries:0};
+   for(const pair of Object.values(s.pairs))if(pair.bossBook)pair.bossBook.multi=true;
+  }
   s.pairs[v.id]=m;s.players.push(p);return p
  }
  function spawn(s){
@@ -62,6 +67,7 @@ export function createExpeditionKernel(E){
   for(const p of s.players){
    const m=s.pairs[p.id];m.bolts=[];m.traps=[];m.freeze=0;
    const q=m.players[1];q.f={...q.f,size:r/33,weight:stock?1.13:2};
+   if(s.form&&m.bossBook){const r=m.bossBook;r.combo=Math.max(r.combo,p.stats.maxCombo);r.parries+=p.stats.parries;r.last=null}
    if(s.form){const fresh=E.newMatch(m.s).players[0];Object.assign(p,fresh,{lives:p.lives,damage:p.damage,x:224,y:388,inv:55});m.players[1]=Object.assign(E.newMatch(m.s).players[1],{f:q.f,inv:0,x:728,y:388})}
   }
   s.intro=s.form?144:84;s.event=s.form?forms[s.form][0]:name;s.freeze=0
@@ -169,7 +175,17 @@ export function createExpeditionKernel(E){
    E.step(m,[cleanInput(inputs[p.id]),bot]);
    if(!b.stock){
     if(q.damage>0){
-     b.hp=Math.max(0,b.hp-q.damage*(b.stagger?1.35:1));b.flash=7;
+     const dealt=Math.min(b.hp,q.damage*(b.stagger?1.35:1)),r=m.bossBook;
+     if(r&&dealt>0){
+      r.dealt+=dealt;
+      if(b.stagger)r.bonus+=dealt;
+      else if(b.poise<b.limit&&b.poise+q.damage>=b.limit&&dealt<b.hp)r.breaks++;
+      if(dealt===b.hp&&(s.kind==='raid'||s.form===2)){
+       r.final=true;r.exposed=!!b.stagger;
+       r.finish=r.last?.frame===m.frame?r.last:null
+      }
+     }
+     b.hp-=dealt;b.flash=7;
      if(!b.stagger)b.poise+=q.damage
     }
     q.x=b.x;q.y=b.y;q.vx=q.vy=0

@@ -405,6 +405,24 @@ assert.ok(!pr.party.running);pass('Party 4 seats, host settings, P4 controls, di
   const game=env.RAIDS.objects.get('goro:'+kind+':'+id).instance;
   await send(game,socket,kind==='party'?{type:'pick',id:35}:{type:'fighter',fighter:35});
   assert.equal(kind==='party'?game.party.people.get(socket.peer).type:game.members.get(socket.peer).fighter,25);
+  if(kind==='raid'){
+   await send(game,socket,{type:'start',hard:false});game.stop();
+   const s=game.state;s.intro=0;s.boss.hp=1;s.boss.x=250;game.tick();
+   await send(game,socket,{type:'input',input:{attack:true}});
+   for(let j=0;j<40&&game.running();j++)game.tick();
+   assert.equal(s.status,'won');
+   await new Promise(resolve=>setTimeout(resolve,10));
+   assert(last(socket,'raidTitles').saved);
+   const data=(await profile('get',{key})).data;
+   assert(data.achievements.find(a=>a.id==='feat-raid-hero-25').unlocked);
+   assert.equal((await profile('raidResult',{key,keys:['raid-duo'],event:crypto.randomUUID()})).status,400);
+   const body={key,keys:['cpu-first','raid-duo','crowd'],event:crypto.randomUUID(),mode:'cpu',win:true};
+   await profile('soloResult',body);
+   const second=(await profile('soloResult',body)).data;
+   assert.equal(second.stats.cpuWins,data.stats.cpuWins+1);
+   assert(second.achievements.find(a=>a.id==='feat-cpu-first').unlocked);
+   assert(!second.achievements.some(a=>['feat-raid-duo','feat-crowd'].includes(a.id)&&a.unlocked));
+  }
  }
  // Resolve the actual four-seat room and verify the account received the server award.
  const engine=await import('../src/engine.mjs'),round=room.match;

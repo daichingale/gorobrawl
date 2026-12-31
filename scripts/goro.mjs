@@ -4,10 +4,23 @@ import {lore} from './arena-lore.mjs';
 // 無誓, 誓約, 歯車卿, 響いた and other words which contain short names.
 const references=new RegExp('(?<![硝結無])('+Object.keys(goroNames).join('|')+')(?=[はがのをにと」])','gu');
 export const goroStory=(s,labels=goroNames)=>s.replace(references,(_,name)=>labels[name]);
+const maleStory={
+ TEM:[['TEMは孤児','青年TEMは孤児'],['TEMは選ばない','彼はその道を選ばない']],
+ KEV:[['彼女は、死者','彼は、死者'],['私にもできる','僕にもできる']],
+ TNK:[['その腕が掴む','彼の腕が掴む']],
+ AMA:[['彼女を道具ではなく娘と呼び','彼を息子と呼び'],['彼女の胸','彼の胸'],['私、光を届ける人になるね','僕が光を届けるよ']],
+ MNM:[['彼女が求める','彼が求める'],['まだ終わっていないわ','まだ終わっちゃいない']],
+ KZ:[['KZは兄の羽衣','弟のKZは兄の羽衣']],
+ OKD:[['迷子の幼いOKDに','迷子の少年OKDに']]
+};
+function personalLore(name,text){
+ for(const [before,after] of maleStory[name]||[])text=text.replace(before,after);
+ return text;
+}
 export function goroLore(labels=goroNames){
  const entries=Object.entries(lore);
  if(new Set(entries.map(([k])=>labels[k]||k)).size!==entries.length)throw Error('Duplicate fighter name');
- return Object.fromEntries(entries.map(([k,v])=>[labels[k]||k,v.map(t=>goroStory(t,labels))]));
+ return Object.fromEntries(entries.map(([k,v])=>[labels[k]||k,v.map(t=>personalLore(labels===goroNames?labels[k]:null,goroStory(t,labels)))]));
 }
 export function goroRoster(s){
  return s.replace(/(\bname['"]?:['"])([^'"]+)(['"])/gu,(_,start,key,end)=>start+(goroNames[names[key]||key]||key)+end)

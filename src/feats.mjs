@@ -1,4 +1,4 @@
-// Room-only awards. No client submissions or extra state in snapshots.
+// Shared feat rules. Keep per-match records out of snapshots.
 const moves={
  'air-neutral':['空中ニュートラル','旋風の中心','風眼の支配者'],
  'air-front':['空中前','空路の先陣','天駆ける刃'],
@@ -68,7 +68,7 @@ function signature(f){
 export function featCatalog(fighters){
  const rows=[];
  function add(id,title,group,desc,lore,fighter){
-  rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:'ルーム戦（CPU可）・'+desc,lore,fighter});
+  rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:(['crowd','double','hat','duel'].includes(id)?'ルーム乱闘':'CPU戦・ルーム戦・対応ボス戦')+'・'+desc,lore,fighter});
  }
  for(const [key,[move,base,last]] of Object.entries(moves)){
   add(key,base,'技別撃墜',move+'で撃墜',move+'の軌跡を、客席の誰もが覚えている。');
@@ -117,6 +117,7 @@ export function hitFeat(m,p,v,a){
  states[v.i].hit={source:p.i,launch:v.launch,keys,kind:a.kind,combo:p.combo,parry:m.frame-s.parry<=120,
   twin:p.secondary&&!a.remote,far:a.projectile&&Math.abs(p.x-v.x)>=480,damage:m.players[p.i].damage,
   hero:signature(m.players[p.i].f)===(a.airMove?'空中通常攻撃':({special:'必殺技',heavy:'強打',throw:'投げ'})[a.kind])};
+ if(m.bossBook&&p.i===0)m.bossBook.last={kind:a.kind,keys,hero:states[v.i].hit.hero,frame:m.frame};
 }
 export function outFeat(m,v){
  const states=records.get(m);if(!states||v.secondary)return;
@@ -168,4 +169,127 @@ export function earnedFeats(m,i){
   }
  }
  return [...awards];
+}
+
+// Each definition drives both the guide and the award decision.
+const modeRules={
+ cpu:[
+ ['first','人形破り','勝利する',x=>x.win],
+ ['brave','鋼の挑戦状','強い以上に勝つ',x=>x.win&&x.level>=3],
+ ['peak','演算の彼方','最強に勝つ',x=>x.win&&x.level===4],
+ ['mirror','自分越え','同キャラの最強に勝つ',x=>x.win&&x.level===4&&x.mirror],
+ ['turn','計算違い','残機劣勢から逆転勝ち',x=>x.win&&x.keys.has('behind')],
+ ['quick','秒針の追手','3ストック以上で90秒以内に勝つ',x=>x.win&&x.stocks>=3&&x.time<=90],
+ ['full','無欠の歯車','3ストック以上で残機を失わず勝つ',x=>x.win&&x.stocks>=3&&x.lives===x.stocks],
+ ['edge','薄氷の勝算','残り1機かつ100%以上で勝つ',x=>x.win&&x.lives===1&&x.damage>=100],
+ ['parry','鋼の見切り','ジャストガードを決めて勝つ',x=>x.win&&x.parries>0],
+ ['combo','機械仕掛けの舞','6ヒットコンボを決めて勝つ',x=>x.win&&x.combo>=6],
+ ['light','羽の拳','強打を使わず直接撃墜して勝つ',x=>x.win&&x.heavy===0&&x.direct],
+ ['guard','盾を置く日','ガード成功もジャストガードもなしで勝つ',x=>x.win&&!x.blocks&&!x.parries],
+ ['ring','一発勝負の鬼','1ストックで最強に勝つ',x=>x.win&&x.level===4&&x.stocks===1],
+ ['last','終盤の魔術師','タイムアップで勝つ',x=>x.win&&x.keys.has('clock')],
+ ['crash','鉄屑の雨','メテオを決めて勝つ',x=>x.win&&x.keys.has('meteor')],
+ ['grab','機巧の投げ師','投げで勝負を決める',x=>x.win&&x.end==='throw'],
+ ['spell','術式の解答','必殺技で勝負を決める',x=>x.win&&x.end==='special'],
+ ['sky','雲上の決闘','空中通常攻撃で勝負を決める',x=>x.win&&x.air],
+ ['heavy','一撃の解法','強打で勝負を決める',x=>x.win&&x.end==='heavy'],
+ ['fall','明日の対策班','最強から直接撃墜を奪って敗れる',x=>x.loss&&x.level===4&&x.direct]
+ ],
+ story:[
+ ['rival','因縁に幕を','宿敵を倒す',x=>x.win&&!x.king],
+ ['hard','修羅の旅路','難モードで宿敵を倒す',x=>x.win&&!x.king&&x.hard],
+ ['crown','夜を終わらせた者','永夜の王を倒す',x=>x.win&&x.king],
+ ['sun','太陽の奪還者','難モードで王を倒す',x=>x.win&&x.king&&x.hard],
+ ['phase','砕かれた仮面','王の第2形態まで進む',x=>x.king&&x.form>=1],
+ ['final','深淵の目撃者','王の最終形態まで進む',x=>x.king&&x.form===2],
+ ['perfect','朝露のままに','宿敵戦で残機を失わず勝つ',x=>x.win&&!x.king&&x.lives===3],
+ ['alive','不落の巡礼者','王の全形態を残機を失わず突破',x=>x.win&&x.king&&x.lives===3],
+ ['last','最後の灯芯','残り1機で王を倒す',x=>x.win&&x.king&&x.lives===1],
+ ['danger','血染めの夜明け','自分が120%以上で勝つ',x=>x.win&&x.damage>=120],
+ ['parry','王命拒絶','ボスをジャストガードして勝つ',x=>x.win&&x.parries>0],
+ ['combo','連なる頁','5ヒット以上のコンボで勝つ',x=>x.win&&x.combo>=5],
+ ['burst','逆襲の章','残機劣勢から宿敵に勝つ',x=>x.win&&!x.king&&x.keys.has('behind')],
+ ['time','急ぎ足の旅人','90秒以内に宿敵を倒す',x=>x.win&&!x.king&&x.time<=90],
+ ['rush','暁の早駆け','180秒以内に王を倒す',x=>x.win&&x.king&&x.time<=180],
+ ['stun','膝をつく王','王の体勢を崩す',x=>x.breaks>0],
+ ['stagger','戴冠式の終わり','体勢を崩した王にとどめを刺す',x=>x.win&&x.king&&x.exposed],
+ ['heavy','王冠を砕く槌','強打で決着をつける',x=>x.win&&x.end==='heavy'],
+ ['spell','禁書の終章','必殺技で決着をつける',x=>x.win&&x.end==='special'],
+ ['retry','未完の叙事詩','王の最終形態で敗れる',x=>x.loss&&x.king&&x.form===2]
+ ],
+ raid:[
+ ['first','深淵討伐隊','王骸にダメージを与えて勝つ',x=>x.win],
+ ['hard','黒き星の討ち手','難モードで勝つ',x=>x.win&&x.hard],
+ ['solo','ただ一人の遠征','最初から最後まで単独で勝つ',x=>x.win&&x.solo],
+ ['duo','双灯の遠征','2人で勝つ',x=>x.win&&x.size===2],
+ ['trio','三本の松明','3人で勝つ',x=>x.win&&x.size===3],
+ ['party','四方の盟約','4人で勝つ',x=>x.win&&x.size===4],
+ ['all','誰も欠けぬ帰還','2人以上で全員に残機を残して勝つ',x=>x.win&&x.size>=2&&x.all],
+ ['alone','最後の盾','2人以上で自分だけ残機を残して勝つ',x=>x.win&&x.size>=2&&x.alone],
+ ['join','駆けつけた援軍','戦闘開始後に途中参加して勝つ',x=>x.win&&x.late],
+ ['vengeance','託した一撃','自分の残機が尽きた後に仲間が勝つ',x=>x.win&&x.lives===0],
+ ['breaker','破城の先鋒','体勢崩しの引き金となる一撃を当てる',x=>x.breaks>0],
+ ['weak','好機を逃さぬ者','体勢崩し中に合計100ダメージを与える',x=>x.bonus>=100],
+ ['finish','王骸の鎮魂歌','王骸にとどめを刺す',x=>x.win&&x.final],
+ ['spell','封印の詠唱','必殺技でとどめを刺す',x=>x.win&&x.end==='special'],
+ ['heavy','深淵に鳴る槌','強打でとどめを刺す',x=>x.win&&x.end==='heavy'],
+ ['parry','巨影の見切り','ジャストガードして勝つ',x=>x.win&&x.parries>0],
+ ['share','討伐の立役者','2人以上で最大HPの半分以上を削り勝つ',x=>x.win&&x.size>=2&&x.share>=.5],
+ ['safe','帰還の旗手','開戦から参加し残機を失わず勝つ',x=>x.win&&!x.late&&x.lives===3],
+ ['fast','電光の遠征','180秒以内に勝つ',x=>x.win&&x.time<=180],
+ ['edge','消えかけた篝火','残り1機でとどめを刺す',x=>x.win&&x.lives===1&&x.final]
+ ]
+};
+const modeLabels={cpu:'CPU戦',story:'ストーリー',raid:'レイド'};
+export function modeCatalog(fighters){
+ const rows=[];
+ for(const [mode,group] of Object.entries(modeLabels)){
+  const add=(key,title,desc,lore,fighter)=>{
+   const id=mode+'-'+key;
+   rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:group+'・'+(mode==='raid'?'攻撃参加のうえ、':'')+desc,lore,fighter});
+  };
+  for(const [key,title,desc] of modeRules[mode])add(key,title,desc,'「'+title+'」の名は、'+({cpu:'稽古場の壁',story:'旅人の手記',raid:'遠征隊の旗'}[mode])+'に刻まれた。');
+  fighters.forEach(({name},i)=>add('hero-'+i,name+({cpu:'の戦術家',story:'の語り部',raid:'の討伐者'}[mode]),
+    name+'で'+({cpu:'強い以上に勝つ',story:'永夜の王を倒す',raid:'王骸にダメージを与えて勝つ'}[mode]),
+    name+({cpu:'の間合いを、その手が覚えている。',story:'の旅の結末を、朝日が照らした。',raid:'の一撃が深淵に風穴を開けた。'}[mode]),i));
+ }
+ return rows;
+}
+export function modeAwards(mode,x){
+ const keys=new Set(x.keys);
+ for(const [id,, ,test] of modeRules[mode])if(test(x))keys.add(mode+'-'+id);
+ if(x.win&&(mode==='raid'||(mode==='story'?x.king:x.level>=3)))keys.add(mode+'-hero-'+x.fighter);
+ return [...keys];
+}
+export function cpuAwards(m){
+ const s=records.get(m)?.[0];
+ if(!s||!m.over||m.s.mode!=='cpu'||m.s.challenge!=null||m.rule)return [];
+ const p=m.players[0],win=m.winner===0,hit=win&&s.finish?.frame===m.frame?s.finish:null;
+ return modeAwards('cpu',{keys:new Set(earnedFeats(m,0)),fighter:p.type,level:m.s.level,win,loss:m.winner===1,
+  stocks:m.s.stocks,lives:p.lives,damage:p.damage,time:m.frame/60,mirror:p.type===m.players[1].type,
+  combo:p.stats.maxCombo,parries:p.stats.parries,blocks:p.stats.blocks,heavy:p.stats.heavyUsed,
+  direct:s.victims.size>0,end:hit?.kind,air:hit?.keys.some(k=>k.startsWith('air-'))});
+}
+export function bossAwards(s,p){
+ const m=s.pairs[p.id],r=m.bossBook;
+ if(!r||s.status==='running'||p.disconnected)return [];
+ const raid=s.kind==='raid',win=s.status==='won',king=!raid&&s.chapter===1;
+ if(raid&&!r.dealt)return [];
+ const group=s.players.filter(q=>!q.disconnected);
+ const keys=new Set();
+ let end;
+ if(s.boss.stock){
+  for(const key of earnedFeats(m,0))if(key!=='mirror')keys.add(key);
+  const h=records.get(m)?.[0].finish;
+  if(win&&h?.frame===m.frame)end=h.kind;
+ }else if(win&&r.final&&r.finish){
+  end=r.finish.kind;
+  for(const k of r.finish.keys)if(Object.hasOwn(moves,k)){keys.add(k);keys.add('end-'+k)}
+  if(r.finish.hero)keys.add('hero-'+p.fighter);
+ }
+ return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard,fighter:p.fighter,
+  lives:p.lives,damage:p.damage,combo:Math.max(r.combo,p.stats.maxCombo),parries:r.parries+p.stats.parries,
+  time:s.frame/60,breaks:r.breaks,bonus:r.bonus,final:r.final,end,exposed:r.exposed,late:r.late,
+  size:group.length,solo:!r.multi&&!r.late,share:r.dealt/s.boss.maxHp,
+  all:group.every(q=>q.lives>0),alone:p.lives>0&&group.every(q=>q===p||!q.lives)});
 }
