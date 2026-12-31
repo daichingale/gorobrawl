@@ -120,7 +120,7 @@ function setupSettings(defs){
  $('titlesPrev').onclick=()=>{page--;collection()};$('titlesNext').onclick=()=>{page++;collection()};
  return {prefs,select,collection,get current(){return active}};
 }
-export function goroSettings(html){
+export function goroSettings(html,arena=false){
  function patch(a,b){
   if(!html.includes(a))throw Error('Missing settings marker '+a);
   html=html.replace(a,()=>b);
@@ -142,7 +142,7 @@ export function goroSettings(html){
  cut('<section id="profileGuestProgress"','</section></div>');
  patch('</section></div>\n    <div id="profileMember"','</div>\n    <div id="profileMember"');
  const equip=cut('<label for="profileTitleSelect">','</section>');
- cut('<section class="profile-block">\n        </section>\n      <section class="profile-block">\n        <h3>挑戦・隠しファイター','<section class="profile-block profile-key-block">');
+ cut('<section class="profile-block">\n        </section>\n      <section class="profile-block">\n        <h3>'+(arena?'ファイター':'挑戦・隠しファイター'),'<section class="profile-block profile-key-block">');
  patch('    </div>\n  </div>\n</section>\n\n<script>',`    </div></div>
  <div id="prefPanel1" hidden>
  <section class="profile-block"><h3>挑戦・隠しファイター</h3>
@@ -160,7 +160,7 @@ export function goroSettings(html){
 
 <script>`);
  html=html.replaceAll("guest?'ログイン / プロフィール':'プロフィール'","'プロフィール・設定'").replaceAll(">プロフィール</",">プロフィール・設定</");
- patch("ready.length?'挑戦可能 · '+ready.length+'体':'プロフィール・設定'","'プロフィール・設定'+(ready.length?'（挑戦可 '+ready.length+'）':'')");
+ if(!arena)patch("ready.length?'挑戦可能 · '+ready.length+'体':'プロフィール・設定'","'プロフィール・設定'+(ready.length?'（挑戦可 '+ready.length+'）':'')");
  patch("name+'のプロフィール'","name+'のプロフィール・設定'");
  patch("$('lobbyProfileButton').textContent='プロフィール';","$('lobbyProfileButton').textContent='プロフィール・設定';");
  patch('id="stOpen" type="button">オプション','id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ');
@@ -172,7 +172,7 @@ const PROFILE_KEY=`);
  patch('for(let a of HIDDEN_FIGHTERS){let card=',"if(gameUI.current===1)for(let a of HIDDEN_FIGHTERS){let card=");
  patch('if(!profileData)return;\n let p=profileData,unlocked=',"if(!profileData){gameUI.collection();return}\n let p=profileData,unlocked=");
  patch("let sel=$('profileTitleSelect');","if(gameUI.current!==2)return;let sel=$('profileTitleSelect');");
- cut("const groups=$('titleGroup'),state=$('titleState');","function openProfile(){","gameUI.collection();\n}\n");
+ cut(arena?"const list=$('profileAchievements');list.textContent='';let group='';":"const groups=$('titleGroup'),state=$('titleState');","function openProfile(){","gameUI.collection();\n}\n");
 
  patch('if(muted||!sound)return;let o=',"if(muted||!sound||!gameUI.prefs.Se)return;vol*=gameUI.prefs.Se/100;let o=");
  patch('audio.volume=.78','audio.volume=gameUI.prefs.Victory/100');

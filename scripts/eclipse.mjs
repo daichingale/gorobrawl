@@ -440,10 +440,10 @@ function eclipse(){
  new MutationObserver(sync).observe(title,{attributes:true,attributeFilter:['hidden']});
  motion.addEventListener?.('change',sync);document.addEventListener('visibilitychange',sync);sync();
 }
-export const addEclipse=html=>html
+export const addEclipse=(html,arena=false)=>html
  .replace('<title>GOROBRAWL — 対戦アクション','<title>GORO BRAWL — 暁の継承者')
- .replace(' · 永夜の巡礼</div>',' · 暁の継承者</div>')
- .replace('class="title-chapter">永夜の巡礼','class="title-chapter">暁の継承者')
+ .replace(arena?'__skip__':' · 永夜の巡礼</div>',' · 暁の継承者</div>')
+ .replace(arena?'__skip__':'class="title-chapter">永夜の巡礼','class="title-chapter">暁の継承者')
  .replace(/(\.title-scene\{[^}]*?)url\("\/arena\/eternal-night\.webp"\)/g,'$1var(--sky,url("/skies/dawn.webp"))')
  .replace('<button id="arenaTitleRecent"', '<button id="skyOpen" type="button" aria-haspopup="dialog">背景変更</button><button id="arenaTitleRecent"')
  .replace('<section id="arenaTitle"', '<dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle"')

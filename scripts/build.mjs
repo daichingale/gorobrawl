@@ -1,3 +1,4 @@
+import {arenaEdition} from './arena-edition.mjs';
 import {goroColors} from './goro-colors.mjs';
 import {tournament} from './goro-cup.mjs';
 import {drawModes} from './goro-draft.mjs';
@@ -38,7 +39,8 @@ const endpoint=process.env.ROOM_ENDPOINT||'same-origin';
 if(endpoint!=='same-origin'&&!/^wss:\/\/[a-z0-9.-]+\/room$/.test(endpoint))throw new Error('ROOM_ENDPOINT must be wss://<hostname>/room');
 const mainHtml=makeArena(goro,{goro:true}).replace("ROOM_ENDPOINT='same-origin'","ROOM_ENDPOINT="+JSON.stringify(endpoint));
 fs.mkdirSync('public/arena',{recursive:true});
-fs.writeFileSync('public/arena/index.html',makeArena(html));
+const enhance=(base,arena)=>goroColors(tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(base,hooks,arena),arena),arena))))));
+fs.writeFileSync('public/arena/index.html',arenaEdition(makeArena(html),enhance));
 
 const victoryDir=new URL('../assets/victory/',import.meta.url);
 if(fs.existsSync(victoryDir))fs.cpSync(victoryDir,'public/arena/victory',{recursive:true});
@@ -54,8 +56,8 @@ const shareTitle='GORO BRAWL — 暁の継承者';
 const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
 const shareArt='goro-brawl-dawn.jpg';
 const shareAlt='暁の空と廃城を背景に輝く聖剣と、GORO BRAWL 暁の継承者のロゴ';
-const goroPage=tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks)))))));
-fs.writeFileSync('public/index.html',goroColors(goroPage).replace('</title>',`</title>
+const goroPage=enhance(mainHtml,false);
+fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 <meta name="description" content="${shareDescription}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GORO BRAWL">
@@ -81,6 +83,7 @@ fs.writeFileSync('public/index.html',goroColors(goroPage).replace('</title>',`</
 // Stable for identical builds. A client or room code change updates both visible labels.
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 const digest=createHash('sha256');
+for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
 for(const name of fs.readdirSync('public/skies').sort())digest.update(fs.readFileSync('public/skies/'+name));
 for(const asset of [...icons,shareArt])digest.update(fs.readFileSync('public/'+asset));
