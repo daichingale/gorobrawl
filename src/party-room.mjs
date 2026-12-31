@@ -68,6 +68,7 @@ class PartyRoom{
     stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
   }
   if(data.type==='start'){
+   p.outfit=typeof data.outfits==='string'&&/^[0-7]{36}$/.test(data.outfits)?Number(data.outfits[p.type]):0;
    p.ready=data.ready!==false;
    if(![...this.people.values()].every(v=>v.ready)){this.broadcast();return}
    this.resetReady();this.broadcast();
@@ -79,7 +80,9 @@ class PartyRoom{
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return
    }
-   this.match=newMatch({...this.rules,seats});if(this.ness)this.match.ness=true;this.slots=new Map();
+   this.match=newMatch({...this.rules,seats});
+   this.match.s.outfits=[...this.people.values()].map(v=>({[v.type]:v.outfit||0}));
+   if(this.ness)this.match.ness=true;this.slots=new Map();
    for(const [peer,x] of this.people){x.input=blank();this.slots.set(peer,this.slots.size)}
    this.broadcast();this.timer=setInterval(()=>this.tick(),1000/30)
   }

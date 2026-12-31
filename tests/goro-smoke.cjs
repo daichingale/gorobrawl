@@ -154,3 +154,11 @@ run(`{
  if(t.training.recentHits.length!==8||t.training.recentHits[0].label!=='袈裟時雨（弱1）')throw Error('hit history')
 }`);
 console.log('PASS Goro draft, stock rotation, practice history');
+run(`{
+ for(let id=0;id<36;id++)for(let color=0;color<8;color++){
+  const m={s:{outfits:Array(4).fill({[id]:color})},players:Array.from({length:4},()=>({type:id}))};
+  wardrobe.assign(m);
+  if(m.players[0].outfit!==color||new Set(m.players.map(p=>p.outfit)).size!==4)throw Error('mirror '+id+' '+color)
+ }
+}`);
+console.log('PASS Goro four-player mirrors across 36 fighters and 8 colours');

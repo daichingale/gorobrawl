@@ -502,7 +502,7 @@ for(const draw of ['draft','random','squad3','squad5']){
     assert.deepEqual(last(s,'draftHand').hand,hand);
     assert(!room.seats[seat].ready);
    }
-   assert(!room.running());await send(room,s,{type:'start',order});
+   assert(!room.running());await send(room,s,{type:'start',order,outfits:String(seat+3).repeat(36)});
   }
   if(!seat)assert(!room.running());
  }
@@ -512,6 +512,7 @@ for(const draw of ['draft','random','squad3','squad5']){
  if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<16));
  else{
   assert.deepEqual(m.squad||m.draft.teams,orders);
+  for(const [i,order] of orders.entries())for(const id of order)assert.equal(m.s.outfits[i][id],i+3);
   assert.equal(m.s.stocks,draw==='squad5'?5:3);
   m.count=0;m.players[0].damage=76;
   if(m.draft){
@@ -573,4 +574,20 @@ for(const draw of ['draft','random','squad3','squad5']){
   }
  }
  pass('Online Goro '+draw+' readiness, roster and battle');
+}
+
+{
+ const request=path=>worker.fetch(new Request('https://example.workers.dev/goro/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
+ const host=(await request('room?create=1')).webSocket;
+ const code=last(host,'room').room.code,room=env.ROOMS.objects.get(code).instance;
+ const join=async()=> (await request('room?code='+code)).webSocket;
+ const clients=[host,await join(),await join(),await join()], spectator=await join();
+ await send(room,host,{type:'rules',multi:true});
+ await send(room,spectator,{type:'watch'});
+ for(const [seat,c] of clients.entries())await send(room,c,{type:'seat',seat,fighter:0,outfits:'2'.repeat(36)});
+ assert.deepEqual(last(spectator,'room').room.seats.map(s=>s.outfit),[2,2,2,2]);
+ for(const c of clients)await send(room,c,{type:'start',outfits:'9'.repeat(36)});
+ room.stopTimer();assert(room.running());
+ for(const c of [...clients,spectator])assert.deepEqual(last(c,'snapshot').match.s.outfits,Array.from({length:4},()=>({0:2})));
+ pass('Goro mirror palettes reach all four seats and spectator, ignoring invalid updates');
 }

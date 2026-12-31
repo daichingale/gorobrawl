@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="3.0.10-1932ec39c488fc7398fb3cc2e95c90befa2eb0f88d6497373d842fc481eda56f">
+<meta name="build" content="3.0.11-36750a8060d081ec8650d4cb293a63c468c9badbf02aa1208aacf6ab402797d7">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GORO BRAWL — 暁の継承者</title>
 <meta name="description" content="ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。">
@@ -955,8 +955,21 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  #cupDialog footer{position:sticky;bottom:0;background:#10151e;padding:8px 0}
  .cupPair span{font-size:13px;padding:9px 4px;border-bottom:1px solid #423b32}
  .cupPair [data-state=human]{color:#a2d9fa}.cupPair [data-state=win]{color:#ffdf87}.cupPair [data-state=out]{opacity:.5}
+ </style><style>
+ button.colorButton,#menu button.colorButton{color:#f6dca8;background:#171a22;border:1px solid #8c744d;padding:10px 12px;font:600 13px system-ui;min-height:38px;margin:6px 0}
+ #colorMain,#colorOther{width:100%}#battleOptions1:has(#opponent:disabled) #colorOther{display:none}
+ #outfitDialog{box-sizing:border-box;width:min(94vw,640px);max-height:94dvh;padding:14px;border:1px solid #bd995f;background:linear-gradient(145deg,#232734,#0b1018);color:#fff1da}
+ #outfitDialog::backdrop{background:#03050ad9}
+ #outfitDialog>div:first-child{display:flex;align-items:center;justify-content:space-between;font:18px serif}
+ #outfitGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+ #outfitGrid button{display:block;padding:5px 1px;font:600 12px system-ui;background:#10151d;color:#ddd4c3;border:1px solid #53525a}
+ #outfitGrid canvas{display:block;width:100%;height:auto;max-height:28vh;object-fit:contain}
+ #outfitGrid button[aria-pressed=true]{border:2px solid #ffd28a;color:#ffe3a5;background:#463623}
+ #outfitDialog small{color:#d5c8ac;font:12px system-ui}
+ #drawOrder button{font:12px system-ui;padding:6px;color:#ffe5b3;background:#232735}
+ @media(max-width:480px) and (orientation:portrait){#outfitGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#outfitGrid canvas{height:13vh}}
  </style></head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.10 · 暁の継承者</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.11 · 暁の継承者</div></div></header>
 <main>
 <dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
@@ -974,7 +987,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="skyOpen" type="button" aria-haspopup="dialog">背景変更</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.10</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.11</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -993,9 +1006,9 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  <div class="sealLabel"><i id="sealMark"></i><span id="sealName"></span></div><div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><p id="arenaPreviewQuote"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
  </div>
 <div><div class="menu-top"><h2>対戦準備</h2><button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button><button id="arenaRecent" hidden type="button" class="recent-room">前回の部屋に戻る</button></div><button class="partyEntry" id="openParty">みんなで対戦　<span>2–4人　›</span></button><div class="seg" id="modes"><button data-mode="cpu" aria-pressed="true">CPU対戦</button><button data-mode="local" aria-pressed="false">2人対戦</button><button data-mode="training" aria-pressed="false">練習</button><button data-mode="athletic" aria-pressed="false">アスレチック</button></div>
-<button type="button" class="partyEntry" id="cupOpen">トーナメント戦 <span>4・8・16人　›</span></button><div id="drawSettings" class="section"><label for="localDraw">選出ルール</label><select id="localDraw"><option value="fixed">通常対戦</option><option value="random">おまかせ対戦</option><option value="draft">特おま対戦</option><option value="squad3">団体戦・おかわり 3対3</option><option value="squad5">団体戦・おかわり 5対5</option></select><small hidden id="drawHint"></small></div><div class="section"><label>ファイターを選ぶ</label><div class="exp-entry"><button id="expStoryOpen" type="button"><b>ストーリー</b><small>永夜の巡礼</small></button><button id="expRaidOpen" type="button"><b>レイドバトル</b><small>最大4人協力</small></button></div><div id="roster" class="roster"></div></div>
+<button type="button" class="partyEntry" id="cupOpen">トーナメント戦 <span>4・8・16人　›</span></button><button class="colorButton" id="colorMain" type="button">カラー変更</button><div id="drawSettings" class="section"><label for="localDraw">選出ルール</label><select id="localDraw"><option value="fixed">通常対戦</option><option value="random">おまかせ対戦</option><option value="draft">特おま対戦</option><option value="squad3">団体戦・おかわり 3対3</option><option value="squad5">団体戦・おかわり 5対5</option></select><small hidden id="drawHint"></small></div><div class="section"><label>ファイターを選ぶ</label><div class="exp-entry"><button id="expStoryOpen" type="button"><b>ストーリー</b><small>永夜の巡礼</small></button><button id="expRaidOpen" type="button"><b>レイドバトル</b><small>最大4人協力</small></button></div><div id="roster" class="roster"></div></div>
 <div class="section" id="athleticSetup" hidden><label for="athleticCourse">コース</label><select id="athleticCourse"><option value="4" selected>I · 灰の地下聖堂</option><option value="5">II · 沈む星の水路</option><option value="6">III · 虚ろの時計塔</option><option value="7">IV · 逆さの庭園</option><option value="8">V · 黒鉄の大迷宮</option></select><p id="athleticIntro">光る足場を順番に通過してゴールへ。</p><p id="athleticRecord" aria-live="polite"></p></div>
-<div class="cols" id="battleOptions1"><div class="section"><label for="opponent" id="oppLabel">対戦相手</label><select id="opponent"></select></div><div class="section"><label for="difficulty">CPUレベル</label><select id="difficulty"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">強い</option><option value="4">最強</option></select></div></div>
+<div class="cols" id="battleOptions1"><div class="section"><label for="opponent" id="oppLabel">対戦相手</label><select id="opponent"></select><button class="colorButton" id="colorOther" type="button">相手のカラー変更</button></div><div class="section"><label for="difficulty">CPUレベル</label><select id="difficulty"><option value="1">やさしい</option><option value="2" selected>ふつう</option><option value="3">強い</option><option value="4">最強</option></select></div></div>
 <div class="cols" id="battleOptions2"><div class="section"><label for="stage">ステージ</label><select id="stage"><option value="-1" selected>ランダム</option></select><div class="stage-preview"><canvas id="stageMap" width="160" height="72" aria-hidden="true"></canvas><span id="stageDescription"></span></div><label for="stageGimmicks">ステージギミック</label><select id="stageGimmicks"><option value="on" selected>あり（カジュアル）</option><option value="off">なし（固定足場）</option></select></div><div class="section"><label for="stocks">ストック</label><select id="stocks"><option>1</option><option selected>3</option><option>5</option></select></div></div>
 <div class="menu-actions"><button id="start" class="primary start" type="button" disabled>読み込み中…</button><button id="openOnline" class="secondary start" type="button">オンライン / 観戦</button></div><p id="bootHelp" class="hint">読み込み中のままの場合は、このファイルをJavaScriptが実行できるブラウザで開いてください。</p><p id="startupError" class="startup-error" role="alert" hidden></p><noscript><p class="startup-error">このプレビューではJavaScriptが無効です。HTMLを実行できるブラウザで開いてください。</p></noscript><div class="hint">PC：キーボード / ゲームパッド　｜　スマホ：タッチ操作<br>2人対戦は同じ端末でキーボード・ゲームパッドを使用します。</div></div>
 </section>
@@ -1012,7 +1025,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
 <p id="drawRoomHint" hidden></p><div class="ready-strip" id="readyStrip"><div class="ready-copy" role="status" aria-live="polite"><b id="readyTitle">WAITING</b><span id="readyDetail">リングの対戦者を待っています</span></div><button class="primary" id="onlineStart">対戦開始</button><button id="viewMatch" hidden class="primary">試合を観戦</button></div>
 <div class="lobby-layout"><div class="lobby-hall">
 <div class="lobby-ring" id="ringHall"><div class="lobby-ring-title"><span>対戦リング</span><span id="ringState">空席</span></div>
-<div class="ring-prep"><div><label for="onlineFighterPick">対戦ファイター</label><div class="arena-fighter-select"><select id="onlineFighter" hidden aria-hidden="true" tabindex="-1"></select><button class="arena-online-pick" id="onlineFighterPick" type="button" aria-haspopup="dialog" aria-controls="arenaOnlinePicker" aria-label="対戦ファイターを選ぶ"><canvas id="onlineFighterArt" width="130" height="120" aria-hidden="true"></canvas><span class="arena-online-pick-copy"><strong id="onlineFighterName"></strong><small id="onlineFighterType"></small></span><i aria-hidden="true"></i></button><button id="arenaOnlineFighterInfo" type="button" aria-label="対戦ファイターの詳細">詳細</button></div></div><button id="ringRules" type="button"><small>ステージ・ルール</small><b id="ringStageName">ランダム</b></button></div><div class="ring"><button id="seat0" data-occupied="false"><b class="ring-badge">P1</b><canvas id="ringAvatar0" width="130" height="120" aria-hidden="true"></canvas><span id="seatName0">リング P1 に入る</span><small id="seatFighter0">空席</small><strong class="ringConfirm" id="confirm0"></strong><small class="seat-record" id="seatRecord0"></small></button><div class="ring-vs" aria-hidden="true">VS</div><button id="seat1" data-occupied="false"><b class="ring-badge">P2</b><canvas id="ringAvatar1" width="130" height="120" aria-hidden="true"></canvas><span id="seatName1">リング P2 に入る</span><small id="seatFighter1">空席</small><strong class="ringConfirm" id="confirm1"></strong><small class="seat-record" id="seatRecord1"></small></button><button id="seat2" hidden data-occupied="false"><b class="ring-badge">P3</b><canvas id="ringAvatar2" width="130" height="120" aria-hidden="true"></canvas><span id="seatName2">リング P3 に入る</span><small id="seatFighter2">空席</small><strong class="ringConfirm" id="confirm2"></strong><small class="seat-record" id="seatRecord2"></small></button><button id="seat3" hidden data-occupied="false"><b class="ring-badge">P4</b><canvas id="ringAvatar3" width="130" height="120" aria-hidden="true"></canvas><span id="seatName3">リング P4 に入る</span><small id="seatFighter3">空席</small><strong class="ringConfirm" id="confirm3"></strong><small class="seat-record" id="seatRecord3"></small></button></div></div>
+<div class="ring-prep"><div><label for="onlineFighterPick">対戦ファイター</label><div class="arena-fighter-select"><select id="onlineFighter" hidden aria-hidden="true" tabindex="-1"></select><button class="arena-online-pick" id="onlineFighterPick" type="button" aria-haspopup="dialog" aria-controls="arenaOnlinePicker" aria-label="対戦ファイターを選ぶ"><canvas id="onlineFighterArt" width="130" height="120" aria-hidden="true"></canvas><span class="arena-online-pick-copy"><strong id="onlineFighterName"></strong><small id="onlineFighterType"></small></span><i aria-hidden="true"></i></button><button id="arenaOnlineFighterInfo" type="button" aria-label="対戦ファイターの詳細">詳細</button></div><button class="colorButton" id="colorRoom" type="button">カラー変更</button></div><button id="ringRules" type="button"><small>ステージ・ルール</small><b id="ringStageName">ランダム</b></button></div><div class="ring"><button id="seat0" data-occupied="false"><b class="ring-badge">P1</b><canvas id="ringAvatar0" width="130" height="120" aria-hidden="true"></canvas><span id="seatName0">リング P1 に入る</span><small id="seatFighter0">空席</small><strong class="ringConfirm" id="confirm0"></strong><small class="seat-record" id="seatRecord0"></small></button><div class="ring-vs" aria-hidden="true">VS</div><button id="seat1" data-occupied="false"><b class="ring-badge">P2</b><canvas id="ringAvatar1" width="130" height="120" aria-hidden="true"></canvas><span id="seatName1">リング P2 に入る</span><small id="seatFighter1">空席</small><strong class="ringConfirm" id="confirm1"></strong><small class="seat-record" id="seatRecord1"></small></button><button id="seat2" hidden data-occupied="false"><b class="ring-badge">P3</b><canvas id="ringAvatar2" width="130" height="120" aria-hidden="true"></canvas><span id="seatName2">リング P3 に入る</span><small id="seatFighter2">空席</small><strong class="ringConfirm" id="confirm2"></strong><small class="seat-record" id="seatRecord2"></small></button><button id="seat3" hidden data-occupied="false"><b class="ring-badge">P4</b><canvas id="ringAvatar3" width="130" height="120" aria-hidden="true"></canvas><span id="seatName3">リング P4 に入る</span><small id="seatFighter3">空席</small><strong class="ringConfirm" id="confirm3"></strong><small class="seat-record" id="seatRecord3"></small></button></div></div>
 <section id="waitBench"><div><strong>対戦待ち</strong><button id="joinQueue">列に並ぶ</button></div><p id="waitLine"></p>
 <div id="queueFloor" class="lobby-floor" tabindex="0" role="region" aria-label="対戦待ち。床をタップして参加・移動。矢印キーでも移動できます">
 <div id="queueActors"></div><div class="lobby-floor-tip" id="queueTip"></div></div></section><p class="location-line">現在地：<strong id="myLocation">観戦席</strong></p><div class="lobby-zones"><section class="lobby-zone"><div class="spectator-label"><strong>観戦席</strong><span id="roomMembers"></span></div>
@@ -1050,7 +1063,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  <header><strong>みんなで対戦</strong><button id="ptClose" aria-label="退室して閉じる">×</button></header>
  <section id="ptMain">
  <button id="ptPick"><canvas id="ptFace" width="130" height="120"></canvas><b id="ptName"></b><span>変更　›</span></button>
- <div id="ptOffline"><input id="ptNick" maxlength="14" placeholder="プレイヤー名（任意）" aria-label="プレイヤー名">
+ <button class="colorButton" id="colorParty" type="button">カラー変更</button><div id="ptOffline"><input id="ptNick" maxlength="14" placeholder="プレイヤー名（任意）" aria-label="プレイヤー名">
  <div class="ptRow"><button id="ptCreate">部屋を作る</button><button id="ptRecent" hidden>前の部屋</button></div>
  <div class="ptRow"><input id="ptCode" placeholder="12桁のコード" maxlength="12" aria-label="部屋コード"><button id="ptJoin">参加</button></div></div>
  <div id="ptRoom" hidden><div class="ptRow"><b id="ptNumber"></b><button id="ptInvite">招待QR</button><button id="ptCopy">URLコピー</button></div>
@@ -1070,7 +1083,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
 <p class="hint touch-info">強攻撃は振りかぶりの金環に合わせてもう一度「強」で一閃（威力＋20％・吹っ飛ばし強化）。ゲージが多いほど撃墜力が増し、使用時に消費。通常攻撃・空中攻撃を当てる、ガード成功、つかみ・投げで貯まります。空中で攻撃：無方向＝空N、前・後・上・下＝方向入力またはフリック。空下の先端や一部の空前はメテオ。必殺技を上へフリックで復帰。つかんだ後は方向で投げ、攻撃で追撃。横画面推奨。</p>
 <div class="controlHint">P1 WASD・F/G/H/T/Y/R　　P2 矢印・J/K/L/U/I/O　　方向＋攻撃で技を切替　　Esc 一時停止</div>
 <div class="training-tools" id="trainingTools" hidden><label>相手 <select id="dummy"><option value="idle">停止</option><option value="guard">ガード</option><option value="jump">ジャンプ</option><option value="nair">コンボ抜け（空N）</option><option value="cpu">CPU</option></select></label><label>自分の％ <select id="trainSelfDamage"><option value="0">0%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="99">99%</option><option value="100">100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option><option value="140">140%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="250">250%</option><option value="300">300%</option></select></label><label>相手の％ <select id="trainDamage"><option value="0">0%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="90">90%</option><option value="99">99%</option><option value="100">100%</option><option value="110">110%</option><option value="120">120%</option><option value="130">130%</option><option value="140">140%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="250">250%</option><option value="300">300%</option></select></label><button id="hitboxes" aria-pressed="false">判定 OFF</button><button id="trajectory" aria-pressed="true">軌道 ON</button><label>開始位置 <select id="recoveryDrill" aria-label="練習の開始位置"><option value="normal">通常</option><option value="left">左崖外（復帰）</option><option value="right">右崖外（復帰）</option></select></label><button id="resetTraining">位置リセット</button><button id="switchRecoverySide" hidden>反対側で練習</button><span id="recoveryFeedback" role="status" hidden></span><button id="fillPower">強攻撃ゲージ補充</button><details id="hitHistory"><summary>命中履歴</summary><p>最新8件・上が最新・＋は前の命中からの経過フレーム</p><ol id="hitList"></ol></details><span id="frameInfo">技を当てるとデータ表示</span></div><div class="help" id="help"><h3>操作ガイド</h3><p>ジャンプと攻撃の同時押しで空中攻撃。降下中は下入力で急降下。オレンジの矢印が出る瞬間に相手を捉えるとメテオ。各技のタイミングはキャラ詳細で確認できます。</p><table><thead><tr><th>操作</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody><tr><td>移動 / 方向</td><td>WASD</td><td>矢印</td><td>左スティック</td></tr><tr><td>ジャンプ（キャラ別）</td><td>F</td><td>J</td><td>A / ×</td></tr><tr><td>通常攻撃</td><td>G</td><td>K</td><td>X / □</td></tr><tr><td>強攻撃</td><td>H</td><td>L</td><td>Y / △</td></tr><tr><td>必殺技</td><td>T</td><td>U</td><td>B / ○</td></tr><tr><td>ガード / 回避</td><td>Y</td><td>I</td><td>R1</td></tr><tr><td>つかみ・投げ</td><td>R</td><td>O</td><td>L1</td></tr></tbody></table><p>強攻撃はいつでも使用可能。ゲージが多いほど撃墜力が増し、使用時に消費します。弱攻撃の連打より、空中攻撃・ガード成功・つかみ・投げで効率よく貯まります。空振りやガードの押しっぱなしでは貯まりません。方向なし・上・横・下で別々の必殺技。空中通常攻撃は方向なし・前・後・上・下の5種類。走りながら通常攻撃でダッシュ攻撃。スマホは各攻撃ボタンのフリックでも方向指定できます。上＋必殺技で復帰（空中1回、INMは最大2回）。つかみ成功後、方向入力で前・後・上・下投げ、通常攻撃でつかみ打撃。つかまれた側は方向やボタンを連打して脱出。短いジャンプ入力で低く跳べます。下＋ジャンプで足場をすり抜け。ガード＋横で回避、空中ガードで空中回避。ガードを使い続けると壊れます。ダメージが高いほど吹き飛びやすく、場外でストックを失います。</p></div></section>
-<section id="expedition" hidden><div id="expSetup"><div class="exp-top"><div><small>CHRONICLE / 第七鐘</small><h2 id="expHomeTitle"></h2></div><button id="expLeave" type="button" aria-label="戻る">×</button></div><div class="exp-pick"><div><select id="expHero" hidden aria-label="ファイター"></select><button type="button" id="expHeroPick" aria-haspopup="dialog"><canvas width="130" height="120" id="expHeroArt"></canvas><span><strong id="expHeroName"></strong><small id="expHeroType"></small></span>›</button><button type="button" id="expHeroInfo">伝承・技データを見る　›</button></div><label>難易度<select id="expHard"><option value="normal">巡礼 / NORMAL</option><option value="hard">深淵 / ABYSS</option></select></label></div><div id="expStorySetup"><div class="exp-chapter"><small id="expRecord"></small><h3 id="expRouteName"></h3><div class="exp-route"><span>第一章　宿敵</span><b id="expRouteBoss"></b><p id="expRouteText"></p></div><div class="exp-route"><span>終章　王座・三連戦</span><b id="expKingName"></b><p>人型・獣型・巨大な異形。三つの姿を討ち、永夜の真相へ。</p></div><button id="expStoryStart" class="primary" type="button">巡礼を始める</button></div></div><div id="expRaidSetup" hidden><div id="expRaidEntry" class="exp-chapter"><h3>第七鐘の王骸</h3><p>最大4人で王骸のHPを削れ。各自3ストック。場外に落ちると残機を1つ失う。</p><button id="expCreate" class="primary" type="button">部屋を作る</button><div class="exp-join"><input id="expCode" maxlength="12" placeholder="ルームコード" aria-label="ルームコード"><button id="expJoin" type="button">参加</button></div><button id="expRecent" type="button" hidden>前回のレイドに戻る</button><p>戦闘中の部屋にも空きがあれば参加できます。</p></div><div id="expRoom" class="exp-chapter" hidden><div class="exp-top"><b id="expRoomCode"></b><span id="expCount"></span></div><p id="expHP"></p><ul id="expMembers"></ul><div class="exp-join"><input id="expInvite" readonly aria-label="招待URL"><button id="expShowQR" type="button">招待QR</button><button id="expCopy" type="button">コピー</button></div><button id="expRaidStart" class="primary" type="button">討伐開始</button><button id="expRaidBack" type="button">退室</button></div></div><p id="expStatus" role="status"></p></div><div id="expGame" hidden><div class="exp-hud"><div class="exp-boss"><div><b id="expBossName"></b><small id="expBossHP"></small></div><div class="exp-hp"><i id="expBossFill"></i></div></div><span id="expTime"></span><div class="exp-hud-actions"><button id="expBattleInvite" type="button" hidden aria-label="レイド招待QR">QR</button><button id="expBattleLeave" type="button" aria-label="対戦を終了">×</button></div><div id="expPartyHP"></div></div><div class="exp-field"><canvas id="expCanvas" width="960" height="540" aria-label="ボス戦"></canvas><div id="expEvent" aria-live="polite"></div><div id="expResult" hidden><h2 id="expResultTitle"></h2><p id="expResultText"></p><button class="primary" id="expNext" type="button">王座へ進む</button><button id="expRetry" type="button">再挑戦</button><button id="expReturn" type="button">戻る</button></div></div><div id="expTouch"><div class="stick" id="expStick" aria-label="移動"><div class="knob" id="expKnob"></div></div><div class="touch-buttons"><button data-exp-act="guard">ガード</button><button data-exp-act="jump">ジャンプ</button><button data-exp-act="grab">つかみ</button><button data-exp-act="special">必殺技</button><button data-exp-act="attack">攻撃</button><button data-exp-act="heavy">強攻撃</button></div></div></div><dialog id="expInviteDialog" aria-labelledby="expQrTitle"><div class="exp-qr-head"><h3 id="expQrTitle">レイド招待QR</h3><button id="expQrClose" type="button" aria-label="閉じる">×</button></div><canvas id="expQR" aria-label="レイド参加用QRコード"></canvas><div class="exp-join"><input id="expQrURL" readonly aria-label="レイド招待URL"><button id="expQrCopy" type="button">コピー</button></div><p id="expQrRunning" hidden>招待中も戦闘は進行します。</p><p id="expQrStatus" role="status"></p></dialog></section></main></div><dialog id="draftResult" aria-labelledby="draftWin">
+<section id="expedition" hidden><div id="expSetup"><div class="exp-top"><div><small>CHRONICLE / 第七鐘</small><h2 id="expHomeTitle"></h2></div><button id="expLeave" type="button" aria-label="戻る">×</button></div><div class="exp-pick"><div><select id="expHero" hidden aria-label="ファイター"></select><button type="button" id="expHeroPick" aria-haspopup="dialog"><canvas width="130" height="120" id="expHeroArt"></canvas><span><strong id="expHeroName"></strong><small id="expHeroType"></small></span>›</button><button type="button" class="colorButton" id="colorHero">カラー変更</button><button type="button" id="expHeroInfo">伝承・技データを見る　›</button></div><label>難易度<select id="expHard"><option value="normal">巡礼 / NORMAL</option><option value="hard">深淵 / ABYSS</option></select></label></div><div id="expStorySetup"><div class="exp-chapter"><small id="expRecord"></small><h3 id="expRouteName"></h3><div class="exp-route"><span>第一章　宿敵</span><b id="expRouteBoss"></b><p id="expRouteText"></p></div><div class="exp-route"><span>終章　王座・三連戦</span><b id="expKingName"></b><p>人型・獣型・巨大な異形。三つの姿を討ち、永夜の真相へ。</p></div><button id="expStoryStart" class="primary" type="button">巡礼を始める</button></div></div><div id="expRaidSetup" hidden><div id="expRaidEntry" class="exp-chapter"><h3>第七鐘の王骸</h3><p>最大4人で王骸のHPを削れ。各自3ストック。場外に落ちると残機を1つ失う。</p><button id="expCreate" class="primary" type="button">部屋を作る</button><div class="exp-join"><input id="expCode" maxlength="12" placeholder="ルームコード" aria-label="ルームコード"><button id="expJoin" type="button">参加</button></div><button id="expRecent" type="button" hidden>前回のレイドに戻る</button><p>戦闘中の部屋にも空きがあれば参加できます。</p></div><div id="expRoom" class="exp-chapter" hidden><div class="exp-top"><b id="expRoomCode"></b><span id="expCount"></span></div><p id="expHP"></p><ul id="expMembers"></ul><div class="exp-join"><input id="expInvite" readonly aria-label="招待URL"><button id="expShowQR" type="button">招待QR</button><button id="expCopy" type="button">コピー</button></div><button id="expRaidStart" class="primary" type="button">討伐開始</button><button id="expRaidBack" type="button">退室</button></div></div><p id="expStatus" role="status"></p></div><div id="expGame" hidden><div class="exp-hud"><div class="exp-boss"><div><b id="expBossName"></b><small id="expBossHP"></small></div><div class="exp-hp"><i id="expBossFill"></i></div></div><span id="expTime"></span><div class="exp-hud-actions"><button id="expBattleInvite" type="button" hidden aria-label="レイド招待QR">QR</button><button id="expBattleLeave" type="button" aria-label="対戦を終了">×</button></div><div id="expPartyHP"></div></div><div class="exp-field"><canvas id="expCanvas" width="960" height="540" aria-label="ボス戦"></canvas><div id="expEvent" aria-live="polite"></div><div id="expResult" hidden><h2 id="expResultTitle"></h2><p id="expResultText"></p><button class="primary" id="expNext" type="button">王座へ進む</button><button id="expRetry" type="button">再挑戦</button><button id="expReturn" type="button">戻る</button></div></div><div id="expTouch"><div class="stick" id="expStick" aria-label="移動"><div class="knob" id="expKnob"></div></div><div class="touch-buttons"><button data-exp-act="guard">ガード</button><button data-exp-act="jump">ジャンプ</button><button data-exp-act="grab">つかみ</button><button data-exp-act="special">必殺技</button><button data-exp-act="attack">攻撃</button><button data-exp-act="heavy">強攻撃</button></div></div></div><dialog id="expInviteDialog" aria-labelledby="expQrTitle"><div class="exp-qr-head"><h3 id="expQrTitle">レイド招待QR</h3><button id="expQrClose" type="button" aria-label="閉じる">×</button></div><canvas id="expQR" aria-label="レイド参加用QRコード"></canvas><div class="exp-join"><input id="expQrURL" readonly aria-label="レイド招待URL"><button id="expQrCopy" type="button">コピー</button></div><p id="expQrRunning" hidden>招待中も戦闘は進行します。</p><p id="expQrStatus" role="status"></p></dialog></section></main></div><dialog id="outfitDialog" aria-labelledby="outfitTitle"><div><b id="outfitTitle"></b><button type="button" id="outfitClose">閉じる</button></div><div id="outfitGrid"></div><small>同じキャラで色が重なると、後のプレイヤーの色が自動で変わります。</small></dialog><dialog id="draftResult" aria-labelledby="draftWin">
  <small id="draftRound"></small><h2 id="draftWin"></h2><div id="draftScore"></div>
  <div id="draftNext"></div><div class="draftCards">
  <section><small id="draftSide0Label"></small>
@@ -1161,6 +1174,81 @@ window.addEventListener('error',function(e){if(e.message)fail(e.message);});
 if(typeof setTimeout==='function')setTimeout(function(){if(!window.RooftopRumble)fail('ゲームを初期化できません。HTMLをJavaScript対応ブラウザで開いてください。');},3500);
 })();
 const $=id=>document.getElementById(id);
+function outfitSystem(){
+ const names=['標準','紅蓮','蒼天','黄金','翡翠','紫苑','白銀','黒曜'];
+ const shades=[[0,0,0],[248,57,79],[53,133,255],[255,179,36],[34,211,150],[176,104,252],[214,234,253],[76,75,103]];
+ const cache=shades.map(()=>new Map());
+ // Recolour vector paints once per distinct swatch; no full-canvas filters or pixel reads.
+ function dye(index,col){
+  if(!index||typeof col!=='string'||col.length!==7||col[0]!=='#')return col;
+  const table=cache[index];
+  if(table.has(col))return table.get(col);
+  const rgb=parseInt(col.slice(1),16),r=rgb>>16,g=rgb>>8&255,b=rgb&255;
+  const lum=(r*.29+g*.57+b*.14)/255;
+  let paint=col;
+  if(lum>.126&&lum<.94&&!['#e8c9a4','#11141e','#e3cead','#141824','#f2d9a1','#e8c9a5'].includes(col)){
+   const l=index===6?.25+lum*.77:index===7?.10+lum*.50:lum;
+   const mix=shades[index].map((v,j)=>{
+    const channel=l<.56?v*l/.56:v+(255-v)*(l-.56)/.44;
+    return Math.round(channel*.91+[r,g,b][j]*.09)
+   });
+   paint='rgb('+mix.join(',')+')'
+  }
+  table.set(col,paint);return paint
+ }
+ const key='gorobrawl.fighter.colors.v1',saved=['',''];
+ try{
+  const data=JSON.parse(localStorage.getItem(key));
+  for(let i=0;i<2;i++)if(typeof data?.[i]==='string'&&/^[0-7]{36}$/.test(data[i]))saved[i]=data[i]
+ }catch{}
+ const get=(id,slot=0)=>Number(saved[slot]?.[id])||0;
+ function assign(m){
+  const list=m.players,sets=m.s?.outfits;
+  for(let i=0;i<list.length;i++){
+   const p=list[i],id=p.fighter??p.type;
+   let pick=sets?Number(sets[i]?.[id])||0:m.outfits?m.outfits[p.id]||0:get(id,i);
+   let used=0;
+   for(let j=0;j<i;j++){
+    const q=list[j];
+    if((q.fighter??q.type)===id)used|=1<<q.outfit
+   }
+   if(used&(1<<pick)){
+    const order=[1,3,7,10,12,16,17,19,22,27,30,32].includes(id)?[2,1,4,6]:[1,2,3,6];
+    pick=order.find(k=>!(used&(1<<k)))
+   }
+   p.outfit=pick;
+   if(p.twin)p.twin.outfit=pick
+  }
+ }
+ function open(id,slot=0,done=()=>{}){
+  const f=FIGHTERS[id];if(!f)return;
+  const dlg=$('outfitDialog'),grid=$('outfitGrid');
+  $('outfitTitle').textContent=f.name+'　カラー選択';
+  grid.replaceChildren();
+  names.forEach((name,index)=>{
+   const b=document.createElement('button'),art=document.createElement('canvas'),text=document.createElement('span');
+   b.type='button';art.width=130;art.height=120;
+   lobbyAvatarPaint(art,id,1,true,index);
+   b.setAttribute('aria-pressed',String(get(id,slot)===index));
+   text.textContent=(index+1)+'　'+name;b.append(art,text);grid.appendChild(b);
+   b.onclick=()=>{
+    const a=saved[slot].padEnd(36,'0').split('');a[id]=String(index);saved[slot]=a.join('');
+    try{localStorage.setItem(key,JSON.stringify(saved))}catch{}
+    dlg.close();
+    if(!slot){
+     if(id===selected)refreshArenaPreview(id);
+     for(const k of ['onlineFighterArt','ptFace','expHeroArt']){
+      const c=$(k);if(c&&Number(c.dataset.fighter)===id)lobbyAvatarPaint(c,id,1,true,index)
+     }
+    }
+    done()
+   }
+  });
+  dlg.showModal()
+ }
+ return {open,get,assign,dye,names,pack:()=>saved[0].padEnd(36,'0')}
+}
+const wardrobe=outfitSystem();
 const W=960,H=540,dt=1/60;
 // Original data-driven roster. All frame data is independently authored.
 const FIGHTERS=[
@@ -3691,8 +3779,10 @@ function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){
   c.transform(1,0,-rig.tilt,1,0,0);
   if(rig.roll){c.translate(0,-38);c.rotate(rig.roll);c.translate(0,38)}
  }else c.rotate(lean);if(spread&&!rig)c.rotate(Math.sin(a.t*.4)*.13);if(p.hitFlash)c.globalAlpha*=.86;
- const S=(d,col,st=edge,w=2.2)=>ink(c,d,col,st,w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,col,st,th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,col,w);
- const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g};
+ const shade=p.outfit??c.canvas?.outfit??0;
+ const dye=col=>shade?wardrobe.dye(shade,col):col;
+ const S=(d,col,st=edge,w=2.2)=>ink(c,d,dye(col),dye(st),w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,dye(col),dye(st),th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,dye(col),w);
+ const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),dye(v)));return g};
  const metal=G(-75,-5,'#d6d3c3','#8f99a3','#454d61','#93999b','#333846'),bone=G(-82,-40,'#e8e2d4','#bbb9b1','#737e8d'),gold=G(-80,-15,'#e8cea0','#a68c5c','#53443c','#9c8159');
  const dark=G(-76,0,'#5a6070','#303747','#1e2330'),iron='#323b4b',inkBlack='#141824';
  const trace=(d,col='#7d8b9c',w=1.15)=>S(d,null,col,w);
@@ -4253,7 +4343,7 @@ function landscapeLayer(c,m){
  }
  c.drawImage(cache.canvas,0,0,stage.width||W,stage.height||H);return cache.fixed
 }
-function draw(m,c,steady=false){
+function draw(m,c,steady=false){wardrobe.assign(m);
  c.clearRect(0,0,W,H);backdrop(c,m.stage,m.frame);c.save();if(!m.over&&!steady&&gameUI.prefs.Shake&&m.shake>1)c.translate((Math.random()-.5)*m.shake,(Math.random()-.5)*m.shake);
  if(m.stage.width)c.scale(W/m.stage.width,W/m.stage.width);
  const camera=courseCamera(m),cameraY=courseCameraY(m);if(camera||cameraY)c.translate(-camera,-cameraY);
@@ -4342,7 +4432,7 @@ function draw(m,c,steady=false){
   }
   if(!p.ground&&p.f.airJumps>1){c.fillStyle=p.f.color;for(let j=0;j<p.f.airJumps;j++){c.globalAlpha=j<p.jumps?1:.2;circle(c,p.x+(j-(p.f.airJumps-1)/2)*7,p.y-110,2.3,p.f.color)}c.globalAlpha=1;}
   if(p.hold&&!p.hold.finish){let v=m.players[p.hold.target];line(c,p.x+p.face*12,p.y-33,v.x-p.face*10,v.y-33,'#fff0a5',5);c.fillStyle='#fff0a5';c.font='bold 12px system-ui';c.textAlign='center';c.fillText(p.hold.phase==='throw'?'THROW':'方向で投げる / 攻撃で追撃',p.x,p.y-98)}
-  let flag=m.rule?p.tint:p.i?'#ff758a':'#6ee7e7';c.fillStyle=flag;c.font='bold 12px system-ui';c.textAlign='center';c.fillText(m.rule?((m.seat===p.i?'▼ ':'')+'P'+(p.i+1)):p.i===1?(m.s.mode==='cpu'?'CPU':m.s.mode==='training'?'DUMMY':'P2'):'P1',p.x,p.y-(p.f.role==='rush'?99:91));
+  let flag=m.rule?p.tint:p.i?'#ff758a':'#6ee7e7';c.fillStyle=flag;c.font='bold 12px system-ui';c.textAlign='center';c.fillText(!m.rule&&m.s.mode==='online'&&p.i===onlineSeat&&m.players[0].type===m.players[1].type?'▼ P'+(p.i+1):m.rule?((m.seat===p.i?'▼ ':'')+'P'+(p.i+1)):p.i===1?(m.s.mode==='cpu'?'CPU':m.s.mode==='training'?'DUMMY':'P2'):'P1',p.x,p.y-(p.f.role==='rush'?99:91));
   if(!m.course?.width&&(p.x<0||p.x>courseWidth(m)||p.y<14)){let x=clamp(p.x,18,courseWidth(m)-18),y=clamp(p.y-32,25,courseHeight(m)-25);circle(c,x,y,15,'#101a2fdd',flag);c.fillStyle=flag;c.fillText(String(p.i+1),x,y+4)}
  }
  for(let b of m.bolts){let r=b.r||9,col=m.players[b.p].f.color;if(b.style==='cart'){mountFX(c,b.x,b.y+16,m.frame);continue}
@@ -5618,7 +5708,7 @@ function installDraw(){
   if(enabled())$('start').textContent=size?'出場順を選ぶ':draft?'5体から選ぶ':'対戦開始';
  }
  function chooseHand(ids,side,done,size=0){
-  const need=size||3;
+  const need=size||3,colorSlot=side==='P2'&&!remote?1:0;
   $('drawKicker').textContent=size?'SQUAD　／　'+size+' vs '+size:'FIGHTER DRAFT　／　5 → 3';
   $('drawHelp').textContent='出場順に'+need+'体を選択。もう一度押すと取り消せます。';
   $('drawAuto').onclick=()=>{selected.splice(0,selected.length,...deal(ids,need));refresh()};
@@ -5627,7 +5717,7 @@ function installDraw(){
   grid.replaceChildren();
   const buttons=ids.map(id=>{
    const b=document.createElement('button'),art=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('small');
-   b.type='button';art.width=130;art.height=120;lobbyAvatarPaint(art,id,1,true);
+   b.type='button';art.width=130;art.height=120;lobbyAvatarPaint(art,id,1,true,wardrobe.get(id,colorSlot));
    n.textContent=FIGHTERS[id].name;s.textContent=FIGHTERS[id].type;b.append(art,n,s);
    b.onclick=()=>{
     const index=selected.indexOf(id);
@@ -5643,7 +5733,15 @@ function installDraw(){
     b.dataset.rank=pos<0?'':String(pos+1)
    });
    $('drawOrder').replaceChildren(...(need===5?['先鋒','次鋒','中堅','副将','大将']:['先鋒','中堅','大将']).map((s,j)=>{
-    const slot=document.createElement('span');slot.textContent=s+' '+(FIGHTERS[selected[j]]?.name||'—');return slot
+    const id=selected[j],slot=document.createElement(id==null?'span':'button');
+    slot.textContent=s+' '+(FIGHTERS[id]?.name||'—');
+    if(id!=null){
+     slot.textContent+=' ・ 色 '+(1+wardrobe.get(id,colorSlot));
+     slot.onclick=()=>wardrobe.open(id,colorSlot,()=>{
+      lobbyAvatarPaint(buttons[ids.indexOf(id)].querySelector('canvas'),id,1,true,wardrobe.get(id,colorSlot));refresh()
+     })
+    }
+    return slot
    }));
    ok.disabled=selected.length!==need;
   }
@@ -5726,7 +5824,7 @@ function installDraw(){
   const label=i=>!net&&i===1&&mode==='cpu'?'CPU':net&&seats?.[i]?.bot?'CPU '+(i+1):'P'+(i+1);
   const name=i=>FIGHTERS[p.fighters[i]].name;
   if(!shown){stopBattleMusic();clearInput();acc=0;paused=false}
-  shown=p;
+  wardrobe.assign(match);shown=p;
   $('draftRoster').innerHTML=lineup(match,p.opening);
   if(p.opening){
    $('draftRound').textContent='特おま対戦　／　出場順決定';
@@ -5743,9 +5841,10 @@ function installDraw(){
    const id='draftSide'+i;
    $(id+'Label').textContent=label(i)+'　'+['先鋒','中堅','大将'][d.at[i]];
    $(id+'Name').textContent=FIGHTERS[v.type].name;
+   if(match.players[0].type===match.players[1].type)$(id+'Label').textContent+=' ・ '+wardrobe.names[v.outfit];
    $(id+'Stocks').textContent=v.lives+' ストック';
    $(id+'Note').textContent=(p.opening?'先発':p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
-   lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true)
+   lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true,v.outfit)
   }
   const watching=net&&onlineSeat<0&&!bots,waiting=net&&p.ready[onlineSeat];
   go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':p.opening?'対戦開始':'次の対戦へ';
@@ -5902,6 +6001,14 @@ function createCup(){
 }
 const cupMode=createCup();
 const drawMode=installDraw();
+ $('outfitClose').onclick=()=>$('outfitDialog').close();
+ $('colorMain').onclick=()=>wardrobe.open(selected);
+ $('colorOther').onclick=()=>wardrobe.open(+$('opponent').value,1);
+ $('colorParty').onclick=()=>wardrobe.open(+$('ptFace').dataset.fighter||0);
+ $('colorHero').onclick=()=>wardrobe.open(+$('expHero').value);
+ $('colorRoom').onclick=()=>wardrobe.open(+$('onlineFighter').value,0,()=>{
+  if(onlineSeat>=0)arenaSeat(onlineSeat);else if(benchIndex()>=0)joinBench(true)
+ });
 function changeMode(next){mode=next;const course=mode==='athletic';$('athleticSetup').hidden=!course;$('battleOptions1').hidden=course;$('battleOptions2').hidden=course;$('start').textContent=course?'コースに挑戦':'対戦開始';refreshCourseRecord();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));$('difficulty').disabled=mode==='local';$('stocks').disabled=mode==='training';$('oppLabel').textContent=mode==='local'?'P2 ファイター':mode==='training'?'練習相手':'対戦相手';drawMode.sync()}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
 const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value};
@@ -6225,7 +6332,7 @@ function cleanLobbyName(value){return typeof value==='string'?Array.from(value.n
 try{lobbyNameChoice=cleanLobbyName(localStorage.getItem('gorobrawl.playerName'))}catch{}
 function lobbyNameSet(value,send=true){lobbyNameChoice=cleanLobbyName(value);try{localStorage.setItem('gorobrawl.playerName',lobbyNameChoice)}catch{}$('entryName').value=lobbyNameChoice;$('lobbyName').value=lobbyNameChoice;if(send){roomSend({type:'profile',name:lobbyNameChoice});$('lobbyNameHint').textContent='保存しました · 16文字まで'}}
 function lobbyDisplayName(v){return (v.title?'【'+v.title+'】 ':'')+(v.label||'PLAYER')+(v.id===onlineId?'（自分）':'')}
-function lobbyAvatarPaint(canvas,id,face=1,group=false){if(group&&canvas&&['morph','relay','dual'].includes(FIGHTERS[id]?.role)){const c=canvas.getContext('2d');if(c){const w=canvas.width||130,h=canvas.height||120;c.clearRect(0,0,w,h);arenaPortrait(c,id,w,h,face)}return}if(!canvas||!FIGHTERS[id])return;let c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,canvas.width||130,canvas.height||120);avatar(c,{f:FIGHTERS[id],face},65,110,1.12,face,0,false)}
+function lobbyAvatarPaint(canvas,id,face=1,group=false,outfit=wardrobe.get(id)){if(canvas)canvas.outfit=outfit;if(group&&canvas&&['morph','relay','dual'].includes(FIGHTERS[id]?.role)){const c=canvas.getContext('2d');if(c){const w=canvas.width||130,h=canvas.height||120;c.clearRect(0,0,w,h);arenaPortrait(c,id,w,h,face)}return}if(!canvas||!FIGHTERS[id])return;let c=canvas.getContext('2d');if(!c)return;c.clearRect(0,0,canvas.width||130,canvas.height||120);avatar(c,{f:FIGHTERS[id],face},65,110,1.12,face,0,false)}
 function lobbyAvatarSet(value){if(value==='auto'){lobbyAvatarManual=null;try{localStorage.removeItem('gorobrawl.avatar')}catch{}}else{const id=arenaFighterId(value);if(id===null)return;lobbyAvatarManual=id;try{localStorage.setItem('gorobrawl.avatar',String(id))}catch{}}syncArenaAvatar()}
 function lobbyMove(x,y,now=performance.now()){if(!roomState?.members||(roomState.running&&myZone()==='watch')||onlineSeat>=0||!Number.isFinite(x)||!Number.isFinite(y)||now-lobbyMoveSent<240)return false;lobbyMoveSent=now;roomSend({type:'lobbyMove',x:clamp(x,.09,.91),y:clamp(y,.32,.92)});return true}
 function renderLobbyPeople(r){
@@ -6240,7 +6347,7 @@ function renderLobbyPeople(r){
  $('floorTip').textContent=!Array.isArray(r.members)?'観戦者の移動はクラウド版のみ':r.running?'試合中 · タップして観戦':onlineSeat>=0?'床をタップして観戦席へ戻る':'床をタップして移動 · PCは矢印キー';
 }
 
-function roomSend(data){if(roomSocket?.readyState===1)roomSocket.send(JSON.stringify(data));}
+function roomSend(data){if(['start','seat','queue'].includes(data.type))data.outfits=wardrobe.pack();if(roomSocket?.readyState===1)roomSocket.send(JSON.stringify(data));}
 function openOnline(){syncArenaAvatar(false);refreshDictionaryQuotes();$('roomPanel').dataset.ready='false';$('readyStrip').dataset.ready='false';roomPractice=false;readyKey='';watchPending=false;clearChat();$('invitePanel').hidden=true;$('showInvite').setAttribute('aria-expanded','false');for(let n of lobbyActors.values())n.el.remove?.();lobbyActors.clear();lobbyPeopleKey='';$('lobbyPeople').textContent='';endToMenu();scene='lobby';$('menu').hidden=true;$('onlineLobby').hidden=false;$('onlineEntry').hidden=false;$('roomPanel').hidden=true;
  $('onlineStatus').textContent=location.protocol==='file:'?'オンラインは同梱の無料ルームサーバーから開くと利用できます。単体HTMLはオフライン専用です。':'部屋を作成、またはコードで参加してください。';
  $('entryName').value=lobbyNameChoice;$('lobbyName').value=lobbyNameChoice;$('lobbyNameHint').textContent='16文字まで · 空欄で自動名に戻す';
@@ -6320,7 +6427,12 @@ function renderBench(r,host,ready){
 function renderRoom(){if(!roomState)return;privateFight.refresh();quoteConnectionUI();let r=roomState;$('onlineEntry').hidden=true;$('roomPanel').hidden=false;$('roomCodeLabel').textContent='ROOM '+r.code;
  $('onlineStatus').textContent=r.running?'試合中':r.seats.every(Boolean)?'リングに2人揃いました':'リングに2人入ると対戦開始できます';
  $('ringState').textContent=r.running?'対戦中':r.seats.every(Boolean)?'対戦準備 OK':r.seats.filter(Boolean).length+' / 2 人';
- for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'+i),name=v?lobbyDisplayName(v):'リング P'+(i+1)+' に入る';$('seatName'+i).textContent=name;$('seatFighter'+i).textContent=v?brawlDisplayName(FIGHTERS[v.fighter]):'空席';$('seatRecord'+i).textContent=v?recordLabel(v):'';b.dataset.occupied=String(!!v);b.dataset.self=String(v?.id===onlineId);b.setAttribute('aria-label',v?name+' / '+brawlDisplayName(FIGHTERS[v.fighter]):name);b.disabled=r.running||!!v&&v.id!==onlineId;let canvas=$('ringAvatar'+i),avatarId=v?v.fighter:i;if(canvas.dataset.avatar!==String(avatarId)){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1)}}
+ $('colorRoom').disabled=r.running;
+ const ringLooks={players:r.seats.map((v,i)=>({type:v?.fighter??-1-i})),s:{outfits:r.seats.map(v=>({[v?.fighter]:v?.outfit||0}))}};
+ wardrobe.assign(ringLooks);
+ for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'+i),name=v?lobbyDisplayName(v):'リング P'+(i+1)+' に入る';$('seatName'+i).textContent=name;$('seatFighter'+i).textContent=v?brawlDisplayName(FIGHTERS[v.fighter]):'空席';$('seatRecord'+i).textContent=v?recordLabel(v):'';b.dataset.occupied=String(!!v);b.dataset.self=String(v?.id===onlineId);b.setAttribute('aria-label',v?name+' / '+brawlDisplayName(FIGHTERS[v.fighter]):name);b.disabled=r.running||!!v&&v.id!==onlineId;let canvas=$('ringAvatar'+i),avatarId=v?v.fighter:i;const color=ringLooks.players[i].outfit;
+ if(v&&r.seats.some((other,j)=>i!==j&&other?.fighter===v.fighter))$('seatFighter'+i).textContent+=' ・ '+wardrobe.names[color];
+ if(canvas.dataset.avatar!==String(avatarId)||canvas.outfit!==color){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1,true,color)}}
  $('lobbyAvatar').disabled=r.running&&onlineSeat>=0;$('lobbyName').disabled=$('saveLobbyName').disabled=r.running;renderLobbyPeople(r);
  const host=r.hostId?r.hostId===onlineId:onlineSeat===0;
  $('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();$('lobbyFloor').dataset.stand=String(!r.running&&onlineSeat>=0);$('hostBadge').textContent=(host?'部屋主':'閲覧のみ')+' · '+(squadSize(r.draw)||(r.draw==='draft'?3:r.stocks??3))+'機 / '+((r.seconds??300)/60)+'分 · '+stageLabel(r.stage);setText($('ringStageName'),stageLabel(r.stage)+(r.gimmicks===true?' / ギミックあり':''));renderStagePreview(r.stage,'onlineStageMap','onlineStageDescription',r.gimmicks===true);$('onlineGimmicks').value=r.gimmicks===true?'on':'off';for(const id of ['onlineStage','onlineGimmicks','onlineStocks','onlineSeconds','botFighter','botLevel'])$(id).disabled=r.running||!host; $('onlineStage').value=String(r.stage);hostPool?.sync(r.stagePool,host);drawMode.room(r,host);$('onlineStocks').disabled=r.running||!host||r.draw==='draft'||!!squadSize(r.draw);$('onlineStocks').value=String(squadSize(r.draw)||(r.draw==='draft'?3:r.stocks??3));$('onlineSeconds').value=String(r.seconds??300);$('roomRulesHint').textContent=host?'空席にCPUを追加できます':'部屋主のみ変更できます';for(let i=0;i<4;i++){let v=r.seats[i],b=$('bot'+i);b.hidden=i>=r.seats.length;b.textContent='P'+(i+1)+(v?.bot?'のCPUを削除':'にCPU追加');b.disabled=r.running||!host||!!v&&!v.bot}
@@ -6454,7 +6566,7 @@ if(c){$('bootHelp').hidden=true;$('start').textContent='対戦開始';$('start')
  n('expStoryOpen').onclick=()=>enter('story');n('expRaidOpen').onclick=()=>enter('raid');n('expLeave').onclick=leave;hero.onchange=()=>{refresh();send({type:'fighter',fighter:Number(hero.value)})};hard.onchange=()=>{refresh();send({type:'rules',hard:hard.value==='hard'})};n('expStoryStart').onclick=()=>solo(0);
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
  n('expNext').onclick=()=>solo(1);n('expRetry').onclick=()=>solo(chapter);n('expReturn').onclick=()=>{if(kind==='raid')send({type:'return'});setup()};
- async function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;let grant='';if(profileData&&profileKey){try{grant='&pass='+(await profileApi('pass')).pass}catch(e){set('expStatus',e.message);return}if(kind!=='raid'||scene!=='expedition-menu')return}const query=(create?'create=1':'code='+encodeURIComponent(code))+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/goro/raid?'+query+grant)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
+ async function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;let grant='';if(profileData&&profileKey){try{grant='&pass='+(await profileApi('pass')).pass}catch(e){set('expStatus',e.message);return}if(kind!=='raid'||scene!=='expedition-menu')return}const query=(create?'create=1':'code='+encodeURIComponent(code))+'&outfit='+wardrobe.get(+hero.value)+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/goro/raid?'+query+grant)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
  if(m.type==='raidTitles'){if(m.saved&&profileKey)profileQueue('get').catch(()=>profileStatus('称号の再読込に失敗しました'));else if(!profileKey&&m.keys)modeTitles.guest(m.keys);else if(m.saved===false)set('expStatus','称号を保存できませんでした。');return}if(m.type==='welcome'){myId=m.id;resumeToken=m.resume;rejoined=m.rejoined===true;if(rejoined&&K.validFighter(m.fighter))hero.value=String(m.fighter);else send({type:'fighter',fighter:Number(hero.value)||0});if(create)send({type:'rules',hard:hard.value==='hard'})}
  if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　ボスHP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
  n('expMembers').textContent='';for(const p of room.members){let li=document.createElement('li');li.textContent=(p.id===room.host?'部屋主 · ':'')+p.label+' / '+K.names[p.fighter];li.textContent+=p.ready?'　◆ 準備完了':'　待機中';if(p.ready)li.className='raid-ready';n('expMembers').appendChild(li)}n('expInvite').value=location.origin+'/?raid='+room.code;const me=room.members.find(p=>p.id===myId);
@@ -6463,7 +6575,7 @@ if(c){$('bootHelp').hidden=true;$('start').textContent='対戦開始';$('start')
  hero.disabled=room.running;heroArt();hard.disabled=room.host!==myId||room.running;hard.value=room.hard?'hard':'normal';if(!room.running&&scene==='expedition-game'&&state?.status==='running')setup()}
  if(m.type==='snapshot'){if(scene!=='expedition-game'&&m.state.status==='running')start(m.state);else if(scene==='expedition-game')state=m.state}
  if(m.type==='error')set('expStatus',m.message)};s.onclose=()=>{if(socket!==s)return;socket=null;room=null;closeInvite();setup();set('expStatus',myId!=='solo'?'接続が切れました。「前回のレイドに戻る」で90秒以内に戦闘へ復帰できます。':'部屋に参加できませんでした。満員・有効期限・通信状況を確認してください。')};s.onerror=()=>set('expStatus','通信できませんでした')}
- n('expCreate').onclick=()=>connect(true);n('expJoin').onclick=()=>connect(false,n('expCode').value.trim().toUpperCase());n('expRecent').onclick=()=>{const v=recent();if(v){n('expCode').value=v.code;connect(false,v.code)}};n('expRaidBack').onclick=()=>{disconnect();setup()};n('expRaidStart').onclick=()=>send({type:'start',ready:!room?.members.find(p=>p.id===myId)?.ready});n('expShowQR').onclick=n('expBattleInvite').onclick=openInvite;n('expQrClose').onclick=closeInvite;n('expInviteDialog').addEventListener('close',clear);
+ n('expCreate').onclick=()=>connect(true);n('expJoin').onclick=()=>connect(false,n('expCode').value.trim().toUpperCase());n('expRecent').onclick=()=>{const v=recent();if(v){n('expCode').value=v.code;connect(false,v.code)}};n('expRaidBack').onclick=()=>{disconnect();setup()};n('expRaidStart').onclick=()=>send({type:'start',outfit:wardrobe.get(+hero.value),ready:!room?.members.find(p=>p.id===myId)?.ready});n('expShowQR').onclick=n('expBattleInvite').onclick=openInvite;n('expQrClose').onclick=closeInvite;n('expInviteDialog').addEventListener('close',clear);
  async function copyInvite(source,status){try{await navigator.clipboard.writeText(n(source).value);set(status,'招待URLをコピーしました')}catch{n(source).select();set(status,'招待URLをコピーしてください')}}
  n('expCopy').onclick=()=>copyInvite('expInvite','expStatus');n('expQrCopy').onclick=()=>copyInvite('expQrURL','expQrStatus');
  const map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'jump',ArrowDown:'down',s:'down',' ':'jump',f:'jump',g:'attack',h:'heavy',t:'special',y:'guard',r:'grab'};
@@ -6713,11 +6825,11 @@ if(c){$('bootHelp').hidden=true;$('start').textContent='対戦開始';$('start')
    else {c.scale(b.face,1);path('M-107 -36 Q43 -59 32 8 Q23 39 -104 42Q93 0 -107 -36Z',col+'bf',bone,2)}
    c.restore()
   }
-  for(const p of s.players){
+  wardrobe.assign(s);for(const p of s.players){
    if(p.down||p.dead)continue;
    for(const h of [p,p.twin]){
     if(!h||h.dead)continue;
-    const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};c.save();
+    const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0,outfit:p.outfit};c.save();
     if(h.inv%5>2)c.globalAlpha=.5;
     avatar(c,fig,h.x,h.y,1,h.face,t,true);arenaFX(c,fig,{frame:t,players:[fig,b]});
     if(h.guard)orb(h.x,h.y-27,36,'#87f9ff44','#99ffff',2);
@@ -7022,7 +7134,7 @@ function arenaPresentationClient(){
 }
 arenaPresentationClient();
 function refreshArenaPreview(i){
- const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;
+ const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;art.outfit=wardrobe.get(i);$('colorMain').textContent=f.name+'　カラー変更　／　'+wardrobe.names[art.outfit];
  insignia($('arenaSeal'),i);$('sealName').textContent=SEALS[i][0];insignia($('sealMark'),i);const name=brawlDisplayName(f),record=typeof arenaLore==='undefined'?null:arenaLore[name];
  $('arenaPreviewNumber').textContent=String(i+1).padStart(2,'0')+' / '+FIGHTERS.length;
  $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';$('arenaPreviewQuote').textContent=record?.[3]||'';
@@ -7101,7 +7213,7 @@ setupArenaOnlinePicker();
   $('ptFriendlyRow').hidden=$('ptTeam').hidden=r.party!=='team'
  }
  function pick(id){
-  hero=id;lobbyAvatarPaint($('ptFace'),id,1,true);$('ptName').textContent=brawlDisplayName(FIGHTERS[id]);
+  hero=id;$('ptFace').dataset.fighter=String(id);lobbyAvatarPaint($('ptFace'),id,1,true);$('ptName').textContent=brawlDisplayName(FIGHTERS[id]);
   $('ptMain').hidden=false;$('ptGrid').hidden=true
  }
  function open(){
@@ -7177,7 +7289,7 @@ setupArenaOnlinePicker();
   }catch{can.hidden=true;status(invite)}
  };
  $('ptStart').onclick=()=>{
-  unlockSound();if(ws)return send({type:'start',ready:!room.members[room.seat].ready});
+  unlockSound();if(ws)return send({type:'start',outfits:wardrobe.pack(),ready:!room.members[room.seat].ready});
   const config=rules(),seats=Array.from({length:config.size},(_,i)=>({type:i?Math.floor(Math.random()*FIGHTERS.length):hero,label:i?'CPU':$('ptNick').value||'あなた',team:i%2,bot:!!i}));
   start(newMatch({...config,seats}),0)
  };

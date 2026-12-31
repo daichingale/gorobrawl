@@ -19,7 +19,7 @@ function installDraw(){
   if(enabled())$('start').textContent=size?'出場順を選ぶ':draft?'5体から選ぶ':'対戦開始';
  }
  function chooseHand(ids,side,done,size=0){
-  const need=size||3;
+  const need=size||3,colorSlot=side==='P2'&&!remote?1:0;
   $('drawKicker').textContent=size?'SQUAD　／　'+size+' vs '+size:'FIGHTER DRAFT　／　5 → 3';
   $('drawHelp').textContent='出場順に'+need+'体を選択。もう一度押すと取り消せます。';
   $('drawAuto').onclick=()=>{selected.splice(0,selected.length,...deal(ids,need));refresh()};
@@ -28,7 +28,7 @@ function installDraw(){
   grid.replaceChildren();
   const buttons=ids.map(id=>{
    const b=document.createElement('button'),art=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('small');
-   b.type='button';art.width=130;art.height=120;lobbyAvatarPaint(art,id,1,true);
+   b.type='button';art.width=130;art.height=120;lobbyAvatarPaint(art,id,1,true,wardrobe.get(id,colorSlot));
    n.textContent=FIGHTERS[id].name;s.textContent=FIGHTERS[id].type;b.append(art,n,s);
    b.onclick=()=>{
     const index=selected.indexOf(id);
@@ -44,7 +44,15 @@ function installDraw(){
     b.dataset.rank=pos<0?'':String(pos+1)
    });
    $('drawOrder').replaceChildren(...(need===5?['先鋒','次鋒','中堅','副将','大将']:['先鋒','中堅','大将']).map((s,j)=>{
-    const slot=document.createElement('span');slot.textContent=s+' '+(FIGHTERS[selected[j]]?.name||'—');return slot
+    const id=selected[j],slot=document.createElement(id==null?'span':'button');
+    slot.textContent=s+' '+(FIGHTERS[id]?.name||'—');
+    if(id!=null){
+     slot.textContent+=' ・ 色 '+(1+wardrobe.get(id,colorSlot));
+     slot.onclick=()=>wardrobe.open(id,colorSlot,()=>{
+      lobbyAvatarPaint(buttons[ids.indexOf(id)].querySelector('canvas'),id,1,true,wardrobe.get(id,colorSlot));refresh()
+     })
+    }
+    return slot
    }));
    ok.disabled=selected.length!==need;
   }
@@ -127,7 +135,7 @@ function installDraw(){
   const label=i=>!net&&i===1&&mode==='cpu'?'CPU':net&&seats?.[i]?.bot?'CPU '+(i+1):'P'+(i+1);
   const name=i=>FIGHTERS[p.fighters[i]].name;
   if(!shown){stopBattleMusic();clearInput();acc=0;paused=false}
-  shown=p;
+  wardrobe.assign(match);shown=p;
   $('draftRoster').innerHTML=lineup(match,p.opening);
   if(p.opening){
    $('draftRound').textContent='特おま対戦　／　出場順決定';
@@ -144,9 +152,10 @@ function installDraw(){
    const id='draftSide'+i;
    $(id+'Label').textContent=label(i)+'　'+['先鋒','中堅','大将'][d.at[i]];
    $(id+'Name').textContent=FIGHTERS[v.type].name;
+   if(match.players[0].type===match.players[1].type)$(id+'Label').textContent+=' ・ '+wardrobe.names[v.outfit];
    $(id+'Stocks').textContent=v.lives+' ストック';
    $(id+'Note').textContent=(p.opening?'先発':p.stocks[i]?'持ち越し':'新登場')+(net&&p.ready[i]?' ・ 準備完了':'');
-   lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true)
+   lobbyAvatarPaint($(id+'Art'),v.type,i?-1:1,true,v.outfit)
   }
   const watching=net&&onlineSeat<0&&!bots,waiting=net&&p.ready[onlineSeat];
   go.hidden=watching;go.disabled=!!waiting;go.textContent=waiting?'相手の準備待ち':p.opening?'対戦開始':'次の対戦へ';

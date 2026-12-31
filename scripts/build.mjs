@@ -1,3 +1,4 @@
+import {goroColors} from './goro-colors.mjs';
 import {tournament} from './goro-cup.mjs';
 import {drawModes} from './goro-draft.mjs';
 import {practiceTools} from './goro-practice.mjs';
@@ -54,7 +55,7 @@ const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
 const shareArt='goro-brawl-dawn.jpg';
 const shareAlt='暁の空と廃城を背景に輝く聖剣と、GORO BRAWL 暁の継承者のロゴ';
 const goroPage=tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks)))))));
-fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
+fs.writeFileSync('public/index.html',goroColors(goroPage).replace('</title>',`</title>
 <meta name="description" content="${shareDescription}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GORO BRAWL">
