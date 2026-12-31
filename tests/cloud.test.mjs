@@ -63,7 +63,7 @@ await send(r,o,{type:'profile',name:'  '});assert.match(r.members.get(o.peer).la
 await send(r,o,{type:'profile',name:'観戦者⭐'});await send(r,a,{type:'profile',name:'団長'});pass('Japanese player names broadcast, bounded, resettable and independent of avatars');
 assert.equal(last(a,'room').room.hostId,last(a,'welcome').id);
 await send(r,b,{type:'rules',stocks:5,seconds:60,stage:2});assert.equal(r.meta.stocks,3);assert.equal(r.meta.stage,-1);
-await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:10});assert.equal(r.meta.stage,10);await send(r,a,{type:'rules',stage:11});assert.equal(r.meta.stage,10);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
+await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:10});assert.equal(r.meta.stage,10);for(const stage of [11,12,13,14]){await send(r,a,{type:'rules',stage});assert.equal(r.meta.stage,stage)}await send(r,a,{type:'rules',stage:15});assert.equal(r.meta.stage,14);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
 assert.equal(last(a,'room').room.gimmicks,true);
 await send(r,b,{type:'rules',gimmicks:false});assert.equal(r.meta.gimmicks,true);
 await send(r,a,{type:'rules',gimmicks:false});assert.equal(last(o,'room').room.gimmicks,false);
