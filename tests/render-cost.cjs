@@ -16,10 +16,12 @@ for(const [stage,s] of E.STAGES.entries()){
  assert.equal(run('battleTrack.stage'),s.base??stage);
  run('syncBattleMusic(true)');assert.equal(created,1);
 }
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[7,0,0,0]);musicOdds.weights('menu')")),[7,0,0,0,0]);
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,7,0]);musicOdds.weights('menu')")),[0,5,5,5,5]);
-assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[7,0,0,0]);musicOdds.weights('menu')")),[7,0,0,0,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,7,0]);musicOdds.weights('menu')")),[0,5,5,5,5,5,5]);
+assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0,0,0]);
 assert.equal(run("selectBattleTrack(8,.99).name"),'citadel-1');
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,0,0,8]);musicOdds.weights('menu')")),[0,0,0,0,8,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[4,4,4,4,4]);musicOdds.weights('menu')")),Array(7).fill(4));
 context.screen={drawImage(){}};
 const layer=run('landscapeLayer');
 for(const [stage,sub] of [[0,false],[2,false],[6,true],[8,true],[10,true]]){
