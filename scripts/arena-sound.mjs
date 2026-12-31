@@ -10,7 +10,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <button id="stPrev" aria-label="前の曲">|◀</button><button id="stPlay" aria-label="再生">▶</button><button id="stNext" aria-label="次の曲">▶|</button>
  <button id="stRepeat" aria-pressed="false">↻<small>リピート</small></button></div>
  <div class="stVol"><label for="stVol">音量</label><input id="stVol" type="range" min="0" max="100" value="70"><output id="stPercent">70%</output></div>
- <details id="stCombat"><summary>効果音・ボイス　<small>試聴</small></summary><div id="stPads"></div><small class="stCast">エルディアス　VOICEVOX:青山龍星</small></details>
+ <details id="stCombat"><summary>効果音・ボイス　<small>試聴</small></summary><div id="stPads"></div><small class="stCast">エルディアス　／　英語ボイス</small></details>
  <details id="stEQ"><summary>イコライザー　<small>3 BAND EQ</small></summary>
  <div class="stPresets"><button data-eq="0,0,0">フラット</button><button data-eq="5,0,-1">重低音</button><button data-eq="-2,2,4">クリア</button><button data-eq="3,-2,3">迫力</button></div>
  ${['低音','中音','高音'].map((v,i)=>'<label>'+v+'<input id="stBand'+i+'" type="range" min="-10" max="10" value="0"><output id="stDb'+i+'">0 dB</output></label>').join('')}
@@ -27,7 +27,7 @@ function soundTest(){
   ['斬撃','steel0 steel1 steel2 steel3 steel4 steel5 cleave claw'],['打撃','punch fist0 fist1 fist2 fist3 fist4 fist5'],['射撃','gun0 gun1 gun2 gun3 canon'],['爆発','boom0 boom1 boom2'],
   ['被弾','hurt0 hurt1 hurt2 hurt3 hurt4 hurt5'],['機械','mech0 mech1 mech2 mech3 mech4'],['防御','parry break'],['魔獣','beast0 beast1 beast2 beast3 beast4 roar'],
   ['男性・高','mh0 mh1 mh2 mh3 mh4'],['男性・低','ml0 ml1 ml2 ml3 ml4'],['男性・中性','mn0 mn1 mn2 mn3 mn4'],['女性・高','fh1 fh0 fh2 fh3 fh4'],
-  ['かかってこい','king0'],['ふんっ！','king1'],['せいっ！','king2'],['王の台詞','king3 king4 kingB0 kingB1 kingB2 kingB3 kingB4 kingB5 king6 king7']
+  ['王・開戦','king0 king7'],['王・剣撃','king1 king2 kingB0 kingB1 king3 kingB2'],['王・深淵','kingNight kingB3 king4 kingEnough'],['王・被弾','kingB4 kingB5 king6']
  ];
  if(typeof battleFx==='undefined')$('stCombat').hidden=true;
  else for(const [label,keys] of pads){

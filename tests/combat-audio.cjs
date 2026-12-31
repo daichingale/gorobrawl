@@ -12,7 +12,7 @@ function node(){
   },stop(){}}
 }
 const device={currentTime:1,state:'running',destination:node(),createGain:node,createMediaElementSource:node,
- createBufferSource:node,createDynamicsCompressor:node,decodeAudioData(_,ok){ok({duration:72})}};
+ createBufferSource:node,createDynamicsCompressor:node,decodeAudioData(_,ok){ok({duration:cues.claw[0]+cues.claw[1]+.1})}};
 context.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)});
 context.device=device;
 const run=code=>vm.runInContext(code,context);
@@ -29,6 +29,13 @@ const run=code=>vm.runInContext(code,context);
  assert.equal(starts.length,1);assert(starts[0].startsWith('hurt'));
  run('gameUI.prefs.Se=0;gameUI.prefs.Voice=85');
  fx.reset();starts.length=0;
+ for(const [id,call] of [[36,'king2'],[37,'beast2'],[38,'king2'],[36,'kingB1']]){
+  p.type=id;p.attack=null;fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);
+  assert.deepEqual(starts,[call]);fx.reset();starts.length=0
+ }
+ p.type=0;p.attack=null;
+ IDs.soundTest.open=true;await fx.preview(['king0','king7']);
+ assert.deepEqual(starts,['king0']);IDs.soundTest.open=false;fx.stop();starts.length=0;
  const boss={x:600,hp:400,serial:0},s={kind:'story',chapter:1,frame:0,form:0,intro:84,players:[p],boss};
  fx.frame(s,true);fx.frame(s,true);assert.deepEqual(starts,['king0']);assert(targets.includes(.76));
  run('gameUI.prefs.Se=100');
@@ -37,8 +44,15 @@ const run=code=>vm.runInContext(code,context);
  s.form=1;s.intro=0;boss.serial++;boss.attack={type:'claw',age:1,len:33};
  for(const t of [1,3,12,12,23,24]){device.currentTime+=.2;boss.attack.age=t;fx.frame(s,true)}
  assert.equal(starts.filter(k=>k==='claw').length,3);
- s.form=2;boss.serial++;boss.attack={type:'void',age:1,len:47};
- fx.frame(s,true);assert.equal(starts.at(-1),'kingB3');
+ s.form=2;s.intro=45;boss.attack=null;fx.frame(s,true);
+ assert.equal(starts.at(-1),'kingNight');
+ device.currentTime+=3;s.intro=0;boss.serial++;boss.attack={type:'void',t:30,age:0,len:47};
+ fx.frame(s,true);fx.frame(s,true);assert.equal(starts.at(-1),'kingB3');
+ device.currentTime+=.5;boss.attack.age=1;fx.frame(s,true);
+ assert.equal(starts.at(-1),'boom1');
+ device.currentTime+=3;
+ assert.equal(starts.filter(k=>k==='kingB3').length,1);
+ fx.frame(s,true);assert.equal(starts.filter(k=>k==='kingB3').length,1);
  boss.attack.age=38;fx.frame(s,true);assert.equal(starts.at(-1),'boom2');
  s.status='won';fx.frame(s,true);fx.frame(s,true);
  assert.equal(starts.at(-1),'king6');assert.equal(starts.filter(k=>k==='king6').length,1);
