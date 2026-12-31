@@ -445,7 +445,7 @@ function fighter(i,type,x,y,lives,secondary=false){const p={i,type,f:FIGHTERS[ty
  p.secondary=secondary;if(p.f.role==='relic')p.relic=6;if(p.f.role==='limitblade')p.limit=0;if(p.f.role==='threshold')p.awakeLock=0;if(p.f.role==='oath')p.oathReady=true;if(p.f.role==='harvest'){p.ore=2;p.forge=0}
  if(p.f.role==='dual'&&!secondary){p.twin=fighter(i,type,x+(i?38:-38),y,1,true);p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62',weight:.78};p.twin.inv=p.inv}
  return p}
-function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*300,particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
+function newMatch(s){s={...s,stage:resolveStage(s.stage,s.seed)};let stage={...STAGES[s.stage],platforms:STAGES[s.stage].platforms.map(p=>({...p}))},p=stage.platforms[0];return {s,stage,players:[fighter(0,s.p1,p.x+p.w*.27,p.y,s.stocks),fighter(1,s.p2,p.x+p.w*.73,p.y,s.stocks)],frame:0,left:60*(s.seconds||300),particles:[],bolts:[],traps:[],shake:0,freeze:0,count: s.mode==='training'?0:180,over:false,winner:null,reason:'',lastEvent:'',eventTimer:0,seed:(s.seed??Date.now())>>>0,training:{dummy:"idle",hitboxes:false,trajectory:true,damage:0},launchTrace:null,lastHitInfo:null}}
 function stageGimmickState(m){
  if(!m.s.gimmicks)return;
  const g=STAGE_GIMMICKS[m.s.stage];if(!g)return;

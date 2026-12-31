@@ -32,12 +32,41 @@ await wait(()=>evaluate("location.pathname.endsWith('/arena/index.html') && type
 await size(320,640);
 assert(await evaluate(`(()=>{
  setArenaTitle(false);
+ document.querySelector('.edit-match').click();
  const panel=$('stageDescriptionTale');
  $('stage').value='13';$('stage').onchange();panel.open=true;
  const ok=!panel.hidden&&panel.offsetWidth>0&&panel.scrollWidth<=panel.clientWidth&&$('stageDescriptionStory').textContent.includes('橋は裂け');
  $('stage').value='-1';$('stage').onchange();
  return ok&&panel.hidden
 })()`));
+await evaluate("document.querySelector('.finish-rules').click();true");
+for(const [w,h,columns] of [[393,852,7],[844,390,14],[1280,900,14]]){
+ await size(w,h);await delay(80);
+ assert.deepEqual(await evaluate(`(()=>{
+  const tiles=Array.from($('roster').children);
+  return [tiles.length,tiles.filter(b=>b.offsetTop===tiles[0].offsetTop).length,document.documentElement.scrollWidth<=innerWidth]
+ })()`),[42,columns,true])
+}
+assert(await evaluate(`(()=>{
+ const tap=q=>document.querySelector(q).click();
+ tap('#roster [data-slot="1"]');tap('.board-tabs button:nth-child(2)');tap('#roster [data-slot="4"]');
+ if(selected!==1||$('opponent').value!=='4'||$('arenaFighterDialog').open)return false;
+ tap('.edit-match');tap('[data-control=stocks] .nudge:last-child');
+ tap('[data-control=localSeconds] .choice-trigger');tap('#choicePanel [data-index="6"]');
+ $('stage').value='0';$('stage').dispatchEvent(new Event('change',{bubbles:true}));
+ document.querySelector('.preview-trigger').scrollIntoView({block:'center'});
+ return $('stocks').value==='4'&&$('localSeconds').value==='420'&&!$('roster').offsetWidth
+})()`));
+const terrain=()=>evaluate("document.querySelector('[data-control=stage] canvas').toDataURL()");
+await delay(220);const still=await terrain();await delay(275);assert.notEqual(await terrain(),still);
+await evaluate("document.querySelector('[data-control=stageGimmicks] button:last-child').click();true");
+const fixed=await terrain();await delay(240);assert.equal(await terrain(),fixed);
+assert.deepEqual(await evaluate(`(()=>{
+ document.querySelector('.finish-rules').click();muted=true;$('start').click();
+ const result=[match.s.p1,match.s.p2,match.players[1].lives,match.left,match.s.gimmicks];
+ endToMenu();return result
+})()`),[1,4,4,420*60,false]);
+console.log('PASS 42-tile pick board, independent CPU targeting, live/frozen stage and timed four-stock duel');
 await evaluate(`(()=>{
  muted=true;setArenaTitle(false);onlineSeat=0;roomState={seats:[]};
  const m=newMatch({mode:'online',arena:true,p1:37,p2:38,stage:0,stocks:3,gimmicks:false,seed:123});

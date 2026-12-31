@@ -1,3 +1,4 @@
+import {stocks as stockCounts,durations} from './match-rules.mjs';
 import {searchRoom,searchTick} from './matchmaker.mjs';
 import {variantFrame} from './variants.mjs';
 import {broadcast} from './ring-stream.mjs';
@@ -10,7 +11,7 @@ export {RaidRoom} from './raid-room.mjs';
 import {fighterTuningResponse} from './fighter-tuning.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu,GAME_VERSION} from './engine.mjs';
 import {newLoginKey,accountId,accountStub,accountAction} from './profile.mjs';
-const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,ARENA_ROOM_TTL=30*24*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=335000;
+const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,ARENA_ROOM_TTL=30*24*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=durations.at(-1)*1000+35000;
 const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
 const roomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
 const autoLabel=id=>'PLAYER '+id.slice(0,4).toUpperCase();
@@ -363,7 +364,7 @@ export class GameRoom{
   this.fill()
  }const stage=msg.stage,stocks=msg.stocks,seconds=msg.seconds;if(Number.isInteger(stage)&&stage>=-1&&stage<STAGES.length)this.meta.stage=stage;
  if(Array.isArray(msg.stagePool)){const pool=STAGES.map((_,i)=>i).filter(i=>msg.stagePool.includes(i));if(pool.length)this.meta.stagePool=pool}
- if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if([1,2,3,4,5].includes(stocks))this.meta.stocks=stocks;if([60,120,180,300].includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
+ if(typeof msg.gimmicks==='boolean')this.meta.gimmicks=msg.gimmicks;if(stockCounts.includes(stocks))this.meta.stocks=stocks;if(durations.includes(seconds))this.meta.seconds=seconds;await this.saveMeta();this.announce();return}
  if(msg.type==='bot'){
   if(c.id!==this.hostId)return this.error(c,'部屋主のみCPUを管理できます');
   const i=msg.seat;
@@ -457,7 +458,7 @@ export class GameRoom{
   }else picks.push(v.fighter)
  }
  for(const v of seats)if(v.hand){delete v.hand;delete v.order;this.persist(v)}
- const settings={variant:this.meta.variant||'normal',...(seats.length>2?{party:this.meta.team?'team':'stock',friendly:!!this.meta.friendly,seats:seats.map(c=>({team:this.meta.sides?.[c.seat],type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,p1:picks[0],p2:picks[1],stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
+ const settings={variant:this.meta.variant||'normal',...(seats.length>2?{party:this.meta.team?'team':'stock',friendly:!!this.meta.friendly,seats:seats.map(c=>({team:this.meta.sides?.[c.seat],type:c.fighter,label:c.label,bot:!!c.bot,level:c.level}))}:{}),seconds:this.meta.seconds,arena:!!this.meta.arena,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,p1:picks[0],p2:picks[1],stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
  this.match=size?squadMatch(newMatch,settings,teams):teams?draftMatch(newMatch,settings,teams,hands):newMatch(settings);
  if(this.meta.arena&&!this.meta.ness){
   this.match.s.outfits=seats.map((v,i)=>Object.fromEntries((teams?.[i]||[picks[i]]).map(id=>[id,Number(v.outfits?.[id])||0])))

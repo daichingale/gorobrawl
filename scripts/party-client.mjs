@@ -11,7 +11,8 @@ export function partyClient(h){
  <canvas id="ptQR" hidden></canvas><div id="ptSeats"></div><button id="ptTeam">所属を変更</button></div>
  <fieldset id="ptRules"><legend>対戦ルール</legend>
  <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option></select>
- <select id="ptStage" aria-label="ステージ"><option value="-1">ランダム</option></select><p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
+ <select id="ptStage" aria-label="ステージ"><option value="-1">ランダム</option></select><select id="ptGimmicks" aria-label="ステージギミック"><option value="on">ギミック ON</option><option value="off" selected>OFF</option></select>
+ <select id="ptStocks" aria-label="ストック"></select><p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
  <div class="ptRow"><select id="ptSize" aria-label="参加人数"><option value="4">4人</option><option value="3">3人</option><option value="2">2人</option></select>
  <select id="ptTime" aria-label="制限時間"><option value="60">1分</option><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
  <small>空席にはCPUが参加します。人数設定を超えた場合は参加者全員で対戦。</small></fieldset>
@@ -34,10 +35,10 @@ function setupParty(){
  let ws=null,room=null,hero=0,invite='',playing=false,nextSend=0,oldMode='cpu';
  const status=t=>$('ptStatus').textContent=t,send=data=>{if(ws?.readyState===1)ws.send(JSON.stringify(data))};
  stageOptions('ptStage');const pool=randomPanel('ptStage');
- const rules=()=>({stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
+ const rules=()=>({stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,stocks:+$('ptStocks').value||3,gimmicks:$('ptGimmicks').value==='on',seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
  function describe(){
-  const r=rules();
-  $('ptHint').textContent={stock:'各3ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各3ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
+  const r=rules();$('ptStocks').hidden=!['stock','team'].includes(r.party);
+  $('ptHint').textContent={stock:'各'+r.stocks+'ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各'+r.stocks+'ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
   $('ptFriendlyRow').hidden=$('ptTeam').hidden=r.party!=='team'
  }
  function pick(id){
@@ -68,7 +69,7 @@ function setupParty(){
  function render(r){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
-  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
+  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptStocks').value=rule.stocks??3;$('ptGimmicks').value=rule.gimmicks?'on':'off';$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
   $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
   $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();
@@ -166,7 +167,7 @@ function setupParty(){
   const time=Math.ceil(m.left/60);bar.dataset.clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
   for(const p of m.players){
    const cell=bar.children[p.i],self=p===local;
-   const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':'●'.repeat(p.lives)||'脱落';
+   const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':p.lives>5?'●×'+p.lives:'●'.repeat(p.lives)||'脱落';
    const meter=self?arenaMeter(p):null;
    const extra=meter?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
    if(m.rule==='team'){

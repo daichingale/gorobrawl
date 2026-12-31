@@ -57,6 +57,15 @@ await send(r,o,{type:'profile',name:'  '});assert.match(r.members.get(o.peer).la
 await send(r,o,{type:'profile',name:'観戦者⭐'});await send(r,a,{type:'profile',name:'団長'});pass('Japanese player names broadcast, bounded, resettable and independent of avatars');
 assert.equal(last(a,'room').room.hostId,last(a,'welcome').id);
 await send(r,b,{type:'rules',stocks:5,seconds:60,stage:2});assert.equal(r.meta.stocks,3);assert.equal(r.meta.stage,-1);
+for(let n=1;n<=9;n++){
+ await send(r,a,{type:'rules',stocks:n,seconds:60*(n+1)});
+ assert.equal(last(o,'room').room.stocks,n);
+ assert.equal(last(o,'room').room.seconds,60*(n+1));
+}
+for(const bad of [0,-1,1.5,10,99,'3',null]){
+ await send(r,a,{type:'rules',stocks:bad,seconds:bad});
+ assert.equal(r.meta.stocks,9);assert.equal(r.meta.seconds,600)
+}
 await send(r,a,{type:'rules',stage:5});assert.equal(r.meta.stage,5);await send(r,a,{type:'rules',stage:10});assert.equal(r.meta.stage,10);for(const stage of [11,12,13,14]){await send(r,a,{type:'rules',stage});assert.equal(r.meta.stage,stage)}await send(r,a,{type:'rules',stage:15});assert.equal(r.meta.stage,14);await send(r,a,{type:'rules',stage:-1});assert.equal(r.meta.stage,-1);await send(r,a,{type:'rules',stocks:2,seconds:60,stage:1});assert.equal(last(o,'room').room.stocks,2);assert.equal(last(o,'room').room.seconds,60);
 assert.equal(last(a,'room').room.gimmicks,true);
 await send(r,b,{type:'rules',gimmicks:false});assert.equal(r.meta.gimmicks,true);
@@ -256,8 +265,11 @@ const partyUsers=[firstParty];
 for(let i=1;i<4;i++)partyUsers.push((await worker.fetch(partyReq('?code='+partyCode+'&fighter='+i),env)).webSocket);
 assert.equal((await worker.fetch(partyReq('?code='+partyCode),env)).status,409);
 await send(pr,partyUsers[1],{type:'start'});assert(!pr.party.running);
-await send(pr,firstParty,{type:'rules',party:'team',size:4,seconds:60,friendly:true});
+await send(pr,firstParty,{type:'rules',party:'team',size:4,seconds:540,stocks:8,gimmicks:true,stage:0,friendly:true});
 for(const u of partyUsers)if(pr.party.people.has(u.peer))await send(pr,u,{type:'start'});clearInterval(pr.party.timer);
+assert.equal(pr.party.match.left,540*60);
+assert(pr.party.match.players.every(p=>p.lives===8));
+assert.equal(pr.party.match.s.gimmicks,true);
 assert.equal(pr.party.match.friendly,true);pr.party.match.count=0;
 const partyPlayer=pr.party.match.players[3],oldX=partyPlayer.x;
 await send(pr,partyUsers[3],{type:'input',input:{x:-1}});pr.party.tick();assert.ok(partyPlayer.x<oldX);

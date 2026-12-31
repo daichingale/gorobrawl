@@ -1,9 +1,11 @@
+import {prepMarkup,battlePrep} from './battle-prep.mjs';
 // The engine owns the original controls, including live room state and tournament entries.
 function choices(){
  if(typeof HTMLSelectElement==='undefined'||!document.body?.querySelectorAll)return;
- const direct=new Set(['expHard','cupSize','stocks','ptSize','ringMode','ringFriendly','onlineStocks','stageGimmicks','onlineGimmicks']);
+ const direct=new Set(['expHard','cupSize','difficulty','botLevel','ptSize','ringMode','ringFriendly','ptGimmicks','stageGimmicks','onlineGimmicks']);
  const names={ptRule:'対戦ルール',opponent:'対戦相手',lobbyAvatar:'アバター',botFighter:'CPUファイター',practicePick:'練習相手',profileTitleSelect:'称号',trainDamage:'相手の％',trainSelfDamage:'自分の％',onlineDraw:'選出ルール',localDraw:'選出ルール'};
  const el=(tag,cls,txt='')=>{const a=document.createElement(tag);a.className=cls;a.textContent=txt;if(tag==='button')a.type='button';return a};
+ const prep=battlePrep(el),syncs=new WeakMap();
  const panel=el('dialog','choice-panel'),head=el('div','choice-head'),title=el('h2','','選択'),close=el('button','','×'),list=el('div','choice-list');
  panel.id='choicePanel';title.id='choiceHeading';close.setAttribute('aria-label','閉じる');panel.setAttribute('aria-labelledby',title.id);
  head.append(title,close);panel.append(head,list);document.body.append(panel);
@@ -46,7 +48,7 @@ function choices(){
     if(s.id==='expHard'){
      const [jp,en]=opt.label.split(' / ');b.textContent=jp;b.append(el('small','',en))
     }
-    b.dataset.index=i;b.disabled=s.disabled||opt.disabled||!!opt.closest('optgroup[disabled]');
+    prep.tile(b,s,opt);b.dataset.index=i;b.disabled=s.disabled||opt.disabled||!!opt.closest('optgroup[disabled]');
     b.setAttribute('aria-pressed',String(opt.selected));
     b.onclick=e=>{e.preventDefault();choose(i)};buttons.push(b)
    }
@@ -54,7 +56,7 @@ function choices(){
   }
   function show(){
    if(s.disabled||panel.open)return;
-   open=s;title.textContent=s.id==='opponent'?document.getElementById('oppLabel').textContent:name;rows(list);panel.showModal();
+   open=s;panel.dataset.kind=prep.kind(s.id);title.textContent=s.id==='opponent'?document.getElementById('oppLabel').textContent:name;rows(list);panel.showModal();
    const focus=list.querySelector('[aria-pressed=true]:enabled')||list.querySelector(':enabled');
    focus?.focus({preventScroll:true});list.scrollTop=focus?focus.offsetTop-(list.clientHeight-focus.offsetHeight)/2:0
   }
@@ -62,6 +64,7 @@ function choices(){
   trigger.append(caption);trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',panel.id);
   trigger.onclick=e=>{e.preventDefault();show()};
   if(inline)group.classList.add('choice-inline');else group.append(trigger);
+  prep.stepper(s,group,choose);
   function sync(rebuild=false){
    group.hidden=s.hidden||s.style.display==='none';
    if(inline){
@@ -72,12 +75,13 @@ function choices(){
     }
    }else{
     const text=s.selectedOptions[0]?.label||'選択';
-    if(caption.textContent!==text)caption.textContent=text;
-    trigger.setAttribute('aria-label',name+'　'+text);trigger.disabled=s.disabled||!s.length
+    if(!['heroes','scenes'].includes(prep.kind(s.id))&&caption.textContent!==text)caption.textContent=text;
+    trigger.setAttribute('aria-label',name+'　'+text);trigger.disabled=s.disabled||!s.length;
+    prep.refreshTrigger(s,trigger,caption);prep.syncCounter(s,group);s.refreshMovie?.()
    }
    if(open===s&&panel.open){if(s.disabled||!s.isConnected)panel.close();else if(rebuild)rows(list)}
   }
-  controls.set(s,group);
+  controls.set(s,group);syncs.set(s,sync);
   // Room snapshots and presets change the value without firing a DOM change event.
   for(const key of ['value','selectedIndex']){
    const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,key);
@@ -106,6 +110,7 @@ function choices(){
   count.addEventListener('change',limits);new MutationObserver(limits).observe(count,{attributes:true,attributeFilter:['max']});limits()
  }
  document.querySelectorAll('select').forEach(enhance);
+ prep.arrange(s=>syncs.get(s)());
  new MutationObserver(records=>{
   if(open&&!open.isConnected&&panel.open)panel.close();
   for(const r of records)for(const node of r.addedNodes){
@@ -116,11 +121,11 @@ function choices(){
  }).observe(document.body,{childList:true,subtree:true})
 }
 export function choiceUI(html){
- return html.replace('art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);',"insignia(n('expHeroPick'),id);art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);")
+ return prepMarkup(html).replace('art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);',"insignia(n('expHeroPick'),id);art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);")
  .replace('伝承・技データを見る　›</button></div><label>難易度','伝承・技データ　›</button></div><label>難易度')
  .replace('この端末で遊ぶ人数<input','プレイヤー数<input').replace('専用部屋・チーム／コイン等　<span>','みんなで対戦<span>')
  .replace('</head>',()=>'<style>'+theme+'</style></head>')
- .replace('</script></body>',()=>';('+choices+')();</script></body>')
+ .replace('</script></body>',()=>';'+battlePrep+';('+choices+')();</script></body>')
 }
 const theme=`
 body select.choice-source,body .choice-control[hidden]{display:none!important}
