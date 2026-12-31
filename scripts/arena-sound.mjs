@@ -10,6 +10,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <button id="stPrev" aria-label="前の曲">|◀</button><button id="stPlay" aria-label="再生">▶</button><button id="stNext" aria-label="次の曲">▶|</button>
  <button id="stRepeat" aria-pressed="false">↻<small>リピート</small></button></div>
  <div class="stVol"><label for="stVol">音量</label><input id="stVol" type="range" min="0" max="100" value="70"><output id="stPercent">70%</output></div>
+ <details id="stCombat"><summary>効果音・ボイス　<small>試聴</small></summary><div id="stPads"></div></details>
  <details id="stEQ"><summary>イコライザー　<small>3 BAND EQ</small></summary>
  <div class="stPresets"><button data-eq="0,0,0">フラット</button><button data-eq="5,0,-1">重低音</button><button data-eq="-2,2,4">クリア</button><button data-eq="3,-2,3">迫力</button></div>
  ${['低音','中音','高音'].map((v,i)=>'<label>'+v+'<input id="stBand'+i+'" type="range" min="-10" max="10" value="0"><output id="stDb'+i+'">0 dB</output></label>').join('')}
@@ -22,6 +23,21 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  </div></dialog>`;
 function soundTest(){
  const dialog=$('soundTest'),storage='brawlarena.soundtest.1',clock=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+ const pads=[
+  ['斬撃','steel0 steel1 steel2 steel3 steel4 steel5 cleave claw'],['打撃','punch fist0 fist1 fist2 fist3 fist4 fist5'],['射撃','gun0 gun1 gun2 gun3 canon'],['爆発','boom0 boom1 boom2'],
+  ['被弾','hurt0 hurt1 hurt2 hurt3 hurt4 hurt5'],['機械','mech0 mech1 mech2 mech3 mech4'],['防御','parry break'],['魔獣','beast0 beast1 beast2 beast3 beast4 roar'],
+  ['男性・高','mh0 mh1 mh2 mh3 mh4'],['男性・低','ml0 ml1 ml2 ml3 ml4'],['男性・中性','mn0 mn1 mn2 mn3 mn4'],['女性・高','fh1 fh0 fh2 fh3 fh4'],
+  ['かかってこい','king0'],['ふんっ！','king1'],['せいっ！','king2'],['王の台詞','king3 king4 kingB0 kingB1 kingB2 kingB3 kingB4 kingB5 king6 king7']
+ ];
+ if(typeof battleFx==='undefined')$('stCombat').hidden=true;
+ else for(const [label,keys] of pads){
+  const button=document.createElement('button');button.type='button';button.textContent=label;
+  button.onclick=async()=>{
+   $('stNotice').textContent='';const notice=await battleFx.preview(keys.split(' '));
+   if(notice)$('stNotice').textContent=notice
+  };
+  $('stPads').append(button)
+ }
  const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
  STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
@@ -45,9 +61,10 @@ function soundTest(){
  function save(){try{localStorage.setItem(storage,JSON.stringify({fav:[...fav],id,vol:$('stVol').value,eq:bands.map(b=>b.value)}))}catch{}}
  function levels(){
   const vol=+$('stVol').value/100;
+  const level=typeof battleFx==='undefined'?vol:vol*battleFx.trim(tracks[id].url.split('/').pop().split('.')[0]);
   $('stPercent').textContent=Math.round(vol*100)+'%';
   bands.forEach((b,i)=>{$('stDb'+i).textContent=(+b.value>0?'+':'')+b.value+' dB';filters[i]?.gain.setTargetAtTime(+b.value,ctx.currentTime,.02)});
-  if(gain)gain.gain.setTargetAtTime(vol,ctx.currentTime,.02);else if(player)player.volume=vol;
+  if(gain)gain.gain.setTargetAtTime(level,ctx.currentTime,.02);else if(player)player.volume=Math.min(1,level);
   save()
  }
  let fallback=false,recovery,quietSince=0,bookmark=null;
@@ -197,7 +214,7 @@ function soundTest(){
   dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
   library();save();
   if(!play){locate();return}
-  prepare();player.src=t.url;
+  prepare();levels();player.src=t.url;
   if(bookmark?.id===id&&bookmark.time>0)player.currentTime=bookmark.time;
   bookmark=null;progress();playTrack()
  }
@@ -218,6 +235,7 @@ function soundTest(){
  $('stOpen').onclick=$('stInGame').onclick=open;
  $('stClose').onclick=()=>dialog.close();
  dialog.onclose=()=>{
+  if(typeof battleFx!=='undefined')battleFx.stop();
   if(player)bookmark=player.ended||player.error?null:{id,time:player.currentTime,duration:player.duration};
   serial++;disconnect();fallback=false;$('stEQ').hidden=false;
   if(resume&&scene==='game'){paused=false;acc=0;clearInput()}resume=false;syncBattleMusic(true)
@@ -284,7 +302,12 @@ const skin=`
 #soundTest .stControls small{display:block;font:10px system-ui;letter-spacing:0}
 #soundTest #stPlay{background:#e6c789;color:#111821;border-radius:50%;width:52px;height:52px;border:3px double #7a603a}
 #soundTest #stEQ{border-block:1px solid #8a77494d;padding:10px 0;font-size:13px}
-#stEQ summary{cursor:pointer}
+#stEQ summary,#stCombat summary{cursor:pointer}
+#stCombat{padding:9px 0;font-size:13px;border-top:1px solid #8a77494d}
+#stPads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:9px}
+#soundTest #stPads button{font:500 12px/1.25 system-ui;letter-spacing:0;padding:4px 1px;border:1px solid #8a77494d}
+#soundTest #stPads button:nth-child(n+13){color:#efce89;background:#ddac5314}
+#soundTest #stPads button:active{background:#dfbe80;color:#111a22}
 #soundTest .stPresets{gap:1px}#soundTest .stPresets button{font-size:12px;padding:4px}
 #soundTest #stTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #soundTest #stTabs button{font:600 clamp(11px,3.15vw,13px)/1.3 var(--serif,serif);border:1px solid #8b745247;padding:5px 0;letter-spacing:0;min-height:40px}

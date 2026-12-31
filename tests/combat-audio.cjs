@@ -1,0 +1,47 @@
+// Run against the generated game in its normal scope, with Web Audio nodes
+// replaced by a recorder so the test works in CI without a sound device.
+const {assert,context,vm,IDs,fs}=require('./arena-harness.cjs');
+const cues=JSON.parse(fs.readFileSync('scripts/combat-cues.json'));
+const starts=[],targets=[];
+const param=()=>({value:1,setTargetAtTime(v){targets.push(v)},cancelScheduledValues(){}});
+function node(){
+ return {gain:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),playbackRate:param(),
+  connect(to){return to},disconnect(){},start(t,offset,len){
+   const key=Object.keys(cues).find(k=>cues[k][0]===offset&&cues[k][1]===len);
+   assert(key);starts.push(key)
+  },stop(){}}
+}
+const device={currentTime:1,state:'running',destination:node(),createGain:node,createMediaElementSource:node,
+ createBufferSource:node,createDynamicsCompressor:node,decodeAudioData(_,ok){ok({duration:72})}};
+context.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)});
+context.device=device;
+const run=code=>vm.runInContext(code,context);
+(async()=>{
+ await run('sound=device; muted=false; battleFx.warm()');
+ const fx=run('battleFx');
+ assert(fx.ready());assert(fx.trim('fang')<.5);assert(fx.trim('frost-2')>1.9);
+ fx.mix({src:'/music/iron-1.mp3'},{name:'iron-1'});
+ const p={i:0,type:0,x:200,damage:0,lives:3},m={frame:1,players:[p]};
+ fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);fx.frame(m);
+ assert.deepEqual(starts,['cleave','mh2']);assert(targets.includes(.89));
+ fx.reset();starts.length=0;run('musicEnabled=false;gameUI.prefs.Voice=0');
+ p.attack=null;fx.frame(m);p.damage=14;fx.frame(m);
+ assert.equal(starts.length,1);assert(starts[0].startsWith('hurt'));
+ run('gameUI.prefs.Se=0;gameUI.prefs.Voice=85');
+ fx.reset();starts.length=0;
+ const boss={x:600,hp:400,serial:0},s={kind:'story',chapter:1,frame:0,form:0,intro:84,players:[p],boss};
+ fx.frame(s,true);fx.frame(s,true);assert.deepEqual(starts,['king0']);assert(targets.includes(.76));
+ run('gameUI.prefs.Se=100');
+ device.currentTime+=2;boss.serial++;boss.attack={type:'lance',age:1,len:19};
+ fx.frame(s,true);fx.frame(s,true);assert.deepEqual(starts,['king0','steel1','king2']);
+ s.form=1;s.intro=0;boss.serial++;boss.attack={type:'claw',age:1,len:33};
+ for(const t of [1,3,12,12,23,24]){device.currentTime+=.2;boss.attack.age=t;fx.frame(s,true)}
+ assert.equal(starts.filter(k=>k==='claw').length,3);
+ s.form=2;boss.serial++;boss.attack={type:'void',age:1,len:47};
+ fx.frame(s,true);assert.equal(starts.at(-1),'kingB3');
+ boss.attack.age=38;fx.frame(s,true);assert.equal(starts.at(-1),'boom2');
+ const count=starts.length;run('muted=true');boss.serial++;fx.frame(s,true);
+ assert.equal(starts.length,count);run('muted=false');IDs.soundTest.open=true;
+ for(const key of Object.keys(cues)){assert.equal(await fx.preview([key]),'');assert.equal(starts.at(-1),key)}
+ console.log('PASS combat clips, voice/SE/mute isolation, music trim and duck, snapshot deduplication and three royal forms')
+})().catch(e=>{console.error(e);process.exitCode=1});
