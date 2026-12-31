@@ -182,3 +182,24 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert.equal(K.score(king,3,0).points-K.score(king,3,1).points,12000);
  console.log('PASS stage points, no damage, lost stock, defeat and retry bonus');
 }
+{
+ const trial=K.battle(party[0],road[2],false,3),m=trial.duel;
+ m.count=0;
+ const [hero,enemy]=m.players;
+ const base=K.battle(party[0],{...road[2],type:'duel'},false,3).duel.players[1];
+ assert(enemy.f.speed<base.f.speed);
+ const origin=m.players.map(p=>p.x);
+ for(let i=0;i<45;i++)K.step(trial);
+ assert(m.players.some(p=>p.team&&Math.abs(p.x-origin[p.i])>10));
+ assert(m.players.every(p=>!p.attack));
+ assert.equal(hero.damage,0);
+ hero.inv=0;
+ Core.applyHit(m,enemy,hero,{kind:'heavy',face:1,dir:'side',dmg:25,k:8,angle:-.4},{x:400,y:300});
+ assert.equal(hero.damage,8);
+ const simulated=createExpeditionKernel({...Core,step(match){match.players[0].damage++;match.frame++}});
+ const wave=simulated.battle(party[0],road[2],false,3);
+ simulated.step(wave);simulated.step(wave);
+ assert(wave.players[0].inv>=40);
+ assert(wave.duel.hordeRest-wave.duel.frame>=80);
+ console.log('PASS horde patrol, opening grace, damage cap and escape window');
+}

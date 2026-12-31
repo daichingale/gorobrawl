@@ -288,14 +288,40 @@ function partyEnd(m){
  const [a,b]=sides;m.over=true;m.winner=a.value===b.value&&a.damage===b.damage?-1:a.id;
  m.reason=m.winner<0?'引き分け':(m.rule==='team'?['蒼組','紅組'][a.id]:'P'+(a.id+1)+' '+m.players[a.id].label)+' の勝利'
 }
+function hordeInput(m,p){
+ const hero=m.players[0],pl=mainPlatform(m),hard=p.level>1,t=m.frame;
+ const normalAI=()=>cpu(m,p,hero,p.level);
+ // Never interrupt recovery, a throw in progress or a committed attack.
+ if(p.ledge||p.hold||p.heldBy!=null||p.attack||p.stun||
+    !p.ground&&(p.x<pl.x+5||p.x>pl.x+pl.w-5||p.y>pl.y+10))return normalAI();
+ const alive=m.players.filter(q=>q.team===1&&q.lives&&!q.dead);
+ const period=hard?120:168,turn=Math.floor(t/period);
+ const rank=(alive.indexOf(p)-turn%alive.length+alive.length)%alive.length;
+ const leaders=hard?2:t%period>=108?2:1;
+ if(!hero.dead&&t>=(hard?22:48)&&rank<leaders&&t>=(m.hordeRest||0)){
+  const input=normalAI();
+  if(input.attack||input.special||input.heavy||input.grab){
+   if(t<(m.nextStrike||0))return blank();
+   m.nextStrike=t+(hard?30:61)
+  }
+  return input
+ }
+ // The others drift between interior patrol points and sometimes stand still.
+ const b=blank(),phase=t+p.i*47,step=Math.floor(phase/100);
+ const left=pl.x+44,right=pl.x+pl.w-44;
+ const gap=p.x-hero.x,space=hard?102:134;
+ let target=left+(right-left)*((p.i*37+step*23)%101)/100;
+ if(Math.abs(gap)<space){
+  const side=hero.x-left<space?1:right-hero.x<space?-1:Math.sign(gap)||(p.i%2?1:-1);
+  target=hero.x+side*(space+26)
+ }else if(phase%100<36||Math.sign(target-hero.x)!==Math.sign(gap))return b;
+ const dx=clamp(target,left,right)-p.x;
+ if(Math.abs(dx)>14)b.x=Math.sign(dx)*.48;
+ return b
+}
 function partyBot(m,p){
  if(p.dead)return blank();
- // Only a pair of small fighters press the attack at a time on Normal.
- if(m.horde&&p.team===1&&p.ground&&!p.attack&&!p.hold&&p.heldBy==null&&p.level===1){
-  const hero=m.players[0],distance=q=>Math.abs(q.x-hero.x);
-  const rank=m.players.filter(q=>q.team===1&&!q.dead&&distance(q)<distance(p)).length;
-  if(rank>=2&&distance(p)<100+rank*14)return blank()
- }
+ if(m.horde&&p.team===1)return hordeInput(m,p);
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
  const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
  if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
@@ -1488,6 +1514,10 @@ function justDodge(m,p,o,a){
  notify(m,'ジャスト回避！')
 }
 function applyHit(m,att,def,a,point){
+ if(m.horde&&def.i===0&&att.team===1){
+  // Include projectiles and specials that bypass the fighter power multiplier.
+  a={...a,dmg:Math.min(a.dmg,att.level>1?11:8),k:a.k*(att.level>1?.9:.8)}
+ }
  if(m.rule&&!m.friendly&&m.players[att.i].team===m.players[def.i].team)return false;if(!eligible(def)){if(def.justWindow)justDodge(m,att,def,a);return false}
  if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);
  if(a.moonBurst)a={...a,face:def.x>=att.x?1:-1};if(a.kind==='grab')return startGrab(m,att,def,a,point);
