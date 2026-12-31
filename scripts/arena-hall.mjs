@@ -43,8 +43,9 @@ const hallCSS=`
 #menu #roster .fighter,#arenaOnlinePicker .arena-picker-card{
  position:relative;align-items:center;border-radius:1px;overflow:hidden;text-align:center;padding:3px 2px 7px;border:1px solid #88795688;
  background:linear-gradient(0deg,#090e14 22%,#131d2899),url("./gathering-hall.webp") center/cover;box-shadow:0 4px 9px #0006;transition:border-color .16s,box-shadow .16s}
-#menu #roster .fighter canvas,#arenaOnlinePicker .arena-picker-card canvas{
+#menu #roster .fighter canvas,#arenaOnlinePicker .arena-picker-card img{
  width:100%;height:auto;aspect-ratio:1.24;object-fit:contain;background:radial-gradient(ellipse at 50% 58%,color-mix(in srgb,var(--hue,#a4ccea) 38%,transparent),transparent 69%);filter:drop-shadow(0 3px 2px #0009)}
+#arenaOnlinePicker .arena-picker-card img{filter:none;pointer-events:none}
 #menu #roster .fighter span,#arenaOnlinePicker .arena-picker-card strong{display:block;text-align:center;font:600 15px var(--serif);letter-spacing:.08em;color:#f6ead6;padding:3px 0}
 #menu #roster .fighter small,#arenaOnlinePicker .arena-picker-card small{display:block;text-align:center;color:#bcb9af;font-weight:400;padding:0 2px;line-height:1.35}
 #menu #roster .fighter.active,#arenaOnlinePicker .arena-picker-card[aria-pressed=true]{border-color:#ffe1a1;box-shadow:inset 0 0 0 2px #cca25e,inset 0 -25px 35px #b8872844,0 0 13px #f4be5144}

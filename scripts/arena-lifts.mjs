@@ -17,6 +17,23 @@ const lifts={
  flameform_special:['火輪蹴','火花 → 炎の蹴り上げ',6,7,16,69,7,[[37,19,29,4],[36,54,32,7]]],
  limitblade_special:['月裂斬','横薙ぎ → 返し斬り → 昇月',7,6,16,82,7.1,[[45,21,33,3],[26,39,34,3],[17,70,35,7]]]
 };
+const tactics={
+ phase_up:'ほうきで前後の足元を同時に掃い、2段目で真上へ。落ちてくる相手にもう一度上弱を合わせてお手玉を狙う。',
+ trap_up:'両脇から結晶をせり上げ、胸元に集めて頭上で弾く。3段目で高く浮いたらジャンプして空上へ。',
+ relay_up:'霧灯の姿で杖を振り、足元の前後から真上へ噴き上げる。2段目のあと、浮遊で高さを合わせて追撃。',
+ ranged_up:'杖を前上から頭上へ回し、背後で振り抜く。正面から飛び越えてくる相手を迎え撃ち、振り向いて追う。',
+ duet_up:'背後から灯をすくい、頭上を通して正面へ送る。背中に着地する相手を拾って前方へ追撃。',
+ blood_up:'背中側を斬り上げ、返す刃で前上へ飛ばす。相手が背後に回る瞬間に振ると2段とも狙える。',
+ rush_dash:'足元へ滑り込み、2段目で斜め前へ斬り上げる。前に跳んで空前で追おう。',
+ cat_dash:'爪で足を払い、跳ね上げた相手に追い爪を重ねる。3段目のあとに相手の真下へ潜り込もう。',
+ power_dash:'斧の柄を当ててから、重い刃で高く打ち上げる。振り終わりの隙が大きいので、相手の着地を狙おう。',
+ chain_side:'足元を突き、2段目で斜め前に浮かせる。先端を当ててから前へ跳び、空中で追いかけよう。',
+ glider_side:'横払いから返し刃で頭上へ浮かせる。上を取れそうならジャンプ長押しで滑空に移ろう。',
+ tiger_side:'左右の爪で引っかけ、3段目でかち上げる。浮きが低いうちは一歩詰めて追撃を狙おう。',
+ martial_special:'足払い、膝、蹴り上げの3段。地上で横＋必殺を一度押せば最後まで出る。近距離で足を止めた相手に。',
+ flameform_special:'地上では火花を当ててから炎の蹴りで斜め上へ。下必殺で先に燃やし、消火される前に踏み込もう。',
+ limitblade_special:'地上で横薙ぎから返し斬り、最後に頭上へ斬り上げる。臨界中はゲージを残したまま大ダメージを狙える。'
+};
 function liftMove(p,a){
  if(a.air||p.legacyArena||a.advance||a.command||p.f.role==='relay'&&p.relay)return a;
  const id=p.f.role+'_'+(a.kind==='special'?'special':a.dir),spec=LIFT_BOOK[id];
@@ -98,6 +115,18 @@ export function installLifts(hook,client){
  }`);
  hook('if(!p.stun&&p.attack?.spinDash)',"if(p.attack?.liftId&&p.attack.dir==='dash'&&p.attack.t>=p.attack.start-1)p.vx*=.62;\n if(!p.stun&&p.attack?.spinDash)");
  if(!client)return;
+ hook('const arenaTips=',`const LIFT_TIPS=${JSON.stringify(tactics)};
+ const arenaTips=`);
+ hook('for(const f of FIGHTERS)if(arenaTips[f.role])f.desc=arenaTips[f.role];',`
+ for(const f of FIGHTERS){
+  if(arenaTips[f.role])f.desc=arenaTips[f.role];
+  for(const dir of ['up','side','dash','special']){
+   const id=f.role+'_'+dir,info=LIFT_BOOK[id];
+   if(!info)continue;
+   const key={up:'上弱',side:'横弱',dash:'ダッシュ攻撃',special:'地上横必殺'}[dir];
+   f.desc=key+'「'+info[0]+'」は'+info[7].length+'段技。'+LIFT_TIPS[id]+' '+f.desc;
+  }
+ }`);
  hook('if(active&&!a.projectile&&!a.action', 'if(active&&!a.liftId&&!a.projectile&&!a.action');
  hook('if(p.attack.lowReach){',`if(p.attack.liftId){
   const a=p.attack,live=active&&(a.t-a.start)%a.beat<4;

@@ -54,7 +54,7 @@ function guideRows(i,book){
    const damage=points.map(pt=>pt[3]).join('＋');
    const control=a.kind==='special'?'横必殺':({side:'横弱',up:'上弱',dash:'ダッシュ攻撃'})[a.dir];
    title=a.kind==='special'?name:title+'・'+name;
-   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+control+'（地上・'+points.length+'段）<br>'+path+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>最終段で打ち上げ</td></tr>');
+   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+control+'（地上・'+points.length+'段）<br>'+path+'<br>'+LIFT_TIPS[a.liftId]+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>最終段で打ち上げ</td></tr>');
    return
   }
   if(a.finish)a={...a,...a.finish};
@@ -184,11 +184,11 @@ function filterGuide(rows){
  $('artClear').onclick=()=>{group.value=search.value='';refresh()};
  $('artCount').textContent=sections.reduce((n,g)=>n+g.items.length,0)+'件';
 }
-export function namedMoves(html){
+export function namedMoves(html,rename=new Map()){
  const names=Object.fromEntries(Object.entries(book).map(([key,line])=>{
   const groups=line.split('|').map(g=>g.split(' ').map(n=>n.replaceAll('_',' ')));
   if(groups.map(g=>g.length).slice(1).join()!=='4,5,3,6')throw Error('Invalid move list '+key);
-  return [key,groups]
+  return [rename.get(key)||key,groups]
  }));
  const start=html.indexOf('function renderMoveGuide(i){'),end=html.indexOf('const posture=crouchKind(FIGHTERS[i]);',start);
  if(start<0||end<0)throw Error('Missing Goro move guide');
