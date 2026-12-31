@@ -445,10 +445,12 @@ pass('CPU edits preserve the seat, team, queue and wins, require host and reset 
  const guest=(await worker.fetch(arenaReq('?code='+code),arenaEnv)).webSocket;
  const bot=(seat,action='add')=>send(room,host,{type:'bot',seat,action,fighter:seat+1});
  const start=()=>send(room,guest,{type:'start',ready:true});
+ await send(room,host,{type:'rules',variant:'danger'});await send(room,guest,{type:'rules',variant:'assist'});assert.equal(room.roomState().variant,'danger');
  await bot(0);await start();assert(!room.running());
  await bot(1);await send(room,guest,{type:'zone',zone:'lounge'});
  await send(room,guest,{type:'start',ready:false});assert(!room.running());
  await start();room.stopTimer();assert(room.running());assert.equal(last(guest,'snapshot').match.players.length,2);
+ assert.equal(room.match.s.variant,'danger');room.match.count=0;room.last-=38;room.tick();assert(room.match.players[1].damage>=100);
  const id=room.matchId;await send(room,host,{type:'start'});assert.equal(room.matchId,id);
  room.finish(1,'test');assert(!room.running());
  await send(room,host,{type:'rules',multi:true});await start();assert(!room.running());

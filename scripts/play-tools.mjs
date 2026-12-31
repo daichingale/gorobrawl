@@ -1,3 +1,4 @@
+import {variants} from './variants.mjs';
 import {withFilm} from './film.mjs';
 import {withGallery} from './gallery.mjs';
 function installPlayTools(){
@@ -33,5 +34,5 @@ function renderRoom(){if(!roomState)return;renderQuickReady();
  if(roomPractice&&benchIndex()>=0)$('arenaName').textContent='対戦待ち '+(benchIndex()+1)+'番目 ・ 練習中';
  `);
  patch("textContent='個人練習室 / '+match.stage.name","textContent=benchIndex()>=0?'対戦待ち '+(benchIndex()+1)+'番目 ・ 練習中':'個人練習室 / '+match.stage.name");
- return withFilm(withGallery(h.replace('</script>',()=>';('+installPlayTools.toString()+')();</script>')))
+ return variants(withFilm(withGallery(h.replace('</script>',()=>';('+installPlayTools.toString()+')();</script>'))))
 }
