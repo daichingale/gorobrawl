@@ -79,6 +79,38 @@ export function createExpeditionKernel(E){
   const s={kind,chapter,hard,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
   fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
  }
+ // Story routes stay fixed through retries. Boss chapters retain their save and award IDs.
+ function route(hero,available=names.map((_,i)=>i),random=Math.random){
+  function sample(source,count){
+   const pool=[...new Set(source)],result=[];
+   while(result.length<count&&pool.length)result.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
+   return result
+  }
+  const ids=sample(available.filter(id=>validFighter(id)&&id!==hero),5);
+  if(ids.length<5)throw Error('Not enough story rivals');
+  const stages=sample([0,1,2,3,4,5],5);
+  const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:[1,2,2,3,3][i]}));
+  road.splice(3,0,{type:'gate',name:'門衛騎士オルド'});
+  road.push({type:'rival',name:foes[hero][1]},{type:'king',name:king});
+  return road
+ }
+ function battle(player,node,hard){
+  const s=make([player],'story',node.type==='king'?1:0,hard);
+  s.encounter=node.type;
+  if(node.type==='duel'){
+   const m=E.newMatch({arena:true,mode:'vs',stage:node.stage,stocks:2,p1:player.fighter,p2:node.id,seed:113+node.id*31+node.stage});
+   const [p,q]=m.players;
+   Object.assign(p,{id:player.id,fighter:player.fighter,label:player.label});
+   s.players=[p];s.pairs[player.id]=m;s.duel=m;s.level=hard?4:node.level;
+   s.intro=0;s.event='';s.remaining=m.left;
+   s.boss={name:node.name,stock:true,lives:q.lives,damage:0,maxLives:q.lives}
+  }else if(node.type==='gate'){
+   Object.assign(s.boss,{name:node.name,style:'knight',variant:7,cd:28,r:55});
+   s.pairs[player.id].players[1].f.size=55/33;
+   s.event=node.name
+  }
+  return s
+ }
  function prepare(s,b,target){
   const patterns={
    rush:['rush','pounce','slash','rush'],fire:['wave','fall','dive','wheel'],rain:['fall','wheel','rush','fall'],
@@ -131,8 +163,15 @@ export function createExpeditionKernel(E){
   b.x=from+(a.x-from)*Math.min(1,ease*1.65);b.y=388-170*4*u*(1-u);
   return u<.73?[]:[[b.x,b.y-10,u>.93?78:44]]
  }
- function advance(s,inputs={}){
+ function advance(s,inputs={},botInput=E.cpu){
   if(s.status!=='running')return s;
+  if(s.duel){
+   const m=s.duel,[p,q]=m.players;
+   E.step(m,[cleanInput(inputs[p.id]),botInput(m,q,p,s.level)]);
+   s.frame=m.frame;s.remaining=m.left;s.boss.damage=q.damage;s.boss.lives=q.lives;
+   if(m.over)s.status=m.winner===0?'won':'lost';
+   return s
+  }
   if(s.intro){s.intro--;if(!s.intro)s.event='';return s}
   if(s.freeze){s.freeze--;return s}
   if(--s.remaining<=0){s.status='lost';return s}
@@ -233,5 +272,5 @@ export function createExpeditionKernel(E){
   view.effects=s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {bolts:m.bolts.map(({x,y,r,style})=>({x,y,r,style})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
  }
- return {foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
+ return {route,battle,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step:advance,snapshot}
 }
