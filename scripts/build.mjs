@@ -47,13 +47,20 @@ const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
 fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
-fs.writeFileSync('public/index.html',tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks))))))));
+const icons=['favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png'];
+const goroPage=tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(mainHtml,hooks)))))));
+fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`));
 
 // Stable for identical builds. A client or room code change updates both visible labels.
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 const digest=createHash('sha256');
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
 for(const name of fs.readdirSync('public/skies').sort())digest.update(fs.readFileSync('public/skies/'+name));
+for(const icon of icons)digest.update(fs.readFileSync('public/'+icon));
 const fingerprint=digest.digest('hex');
 // Major/minor launches are editorial decisions. Auto-increment only the patch.
 const series='3.0';
