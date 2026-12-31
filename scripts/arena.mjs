@@ -1,3 +1,4 @@
+import {articulatedArt} from './arena-joints.mjs';
 import {addRealms} from "./realms.mjs";
 import {goroClient,goroLore,goroRoster,goroStory} from './goro.mjs';
 import {ringLobby} from "./arena-ring.mjs";
@@ -22,7 +23,7 @@ export function independentTwinEngine(source){
  return source.replace(marker,'function twinInput(input){const q=input.twin||input;return {...blank(),...q,x:Number.isFinite(q.x)?q.x:input.x,y:Number.isFinite(q.y)?q.y:input.y,twin:undefined}}');
 }
 export function makeArena(original,{online=true,goro=false}={}){
- let h=applyClassicArt(expandedArenaArt(expandedArenaEngine(independentTwinEngine(original))));
+ let h=articulatedArt(applyClassicArt(expandedArenaArt(expandedArenaEngine(independentTwinEngine(original)))));
  function replace(from,to){if(typeof from==='string'?!h.includes(from):!from.test(h))throw Error('Arena source marker missing: '+String(from).slice(0,100));h=h.replace(from,to)}
  // Translate the source roster before deriving alternate forms and training helpers.
  if(goro)h=goroRoster(h);else{

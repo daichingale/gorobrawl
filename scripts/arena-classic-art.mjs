@@ -24,13 +24,17 @@ export function applyClassicArt(html){
   const poly=(points,color,outline=edge,w=2)=>S(points.map((p,i)=>[i?'L':'M',...p]).concat([['Z']]),color,outline,w);
   const stroke=(x1,y1,x2,y2,col,w=5)=>{D(x1,y1,x2,y2,edge,w+3);D(x1,y1,x2,y2,col,w)};
   const boot=(xx,yy,col,w=7)=>{foot(xx,yy,col,w);D(xx-w/2,yy-4,xx+w/2,yy-4,'#b6a58e',1)};
-  const stance=(col,w=7,span=12)=>{limb(-7,-25,-span+walk,-4,col,w);limb(8,-25,span-walk,-4,col,w);boot(-span+walk,-3,col,w);boot(span-walk,-3,col,w)};
+  const stance=(col,w=7,span=12)=>{if(rig)return planted(col,w,span);limb(-7,-25,-span+walk,-4,col,w);limb(8,-25,span-walk,-4,col,w);boot(-span+walk,-3,col,w);boot(span-walk,-3,col,w)};
   const faceAt=(x,y,w,h,col=skin,hair='#463b42')=>{E(x,y,w,h,col);E(x-5,y-2,2.2,3.2,edge,null,0);E(x+6,y-2,2.2,3.2,edge,null,0);D(x+1,y+6,x+5,y+6,'#9c6762',1.3);};
   const belt=(y=-23,x=0,w=16)=>{stroke(x-w,y,x+w,y,'#695649',4);E(x,y,4,3,brass)};
-  const wrist=(sx,sy,ix,iy,color,w=6)=>{const hx=active?ax:ix,hy=active?ay:iy;limb(sx,sy,hx,hy,color,w);E(hx,hy,w*.67,w*.6,color);return [hx,hy]};
+  const support=(sx,sy,x,y,col,w)=>{
+   const tx=x+(rig?.offX||0),ty=y+(rig?.offY||0);
+   limb(sx,sy,tx,ty,col,w);return [tx,ty]
+  };
+  const wrist=(sx,sy,ix,iy,color,w=6)=>{let hx=active?ax:ix,hy=active?ay:iy;if(rig)[hx,hy,sx]=grip(sx,sy,ix,iy);limb(sx,sy,hx,hy,color,w);E(hx,hy,w*.67,w*.6,color);return [hx,hy]};
   const jewel=(x,y,col=f.color,s=4)=>gem(x,y,s,col);
   const scarf=(col,xx=-12,yy=-44)=>{poly([[xx-4,yy-5],[xx+17,yy-3],[xx+15,yy+5],[xx-3,yy+5]],col);poly([[xx,yy],[xx-15-walk,yy+14],[xx-28-walk,yy+13],[xx-15-walk,yy+4]],col)};
-  const withWeapon=(h,rest,fn)=>{if(grab)return;c.save();c.translate(h[0],h[1]);c.rotate(active?aim:rest);fn();c.restore()};
+  const withWeapon=(h,rest,fn,angle=aim)=>{if(grab)return;c.save();c.translate(h[0],h[1]);c.rotate(rig?rest+(angle-rest)*rig.weight:active?aim:rest);fn();c.restore()};
   const swordShape=(length,width,col=steel)=>{stroke(-12,0,5,0,'#76584a',5);poly([[3,-width-2],[8,-width],[8,width],[3,width+2]],brass);poly([[8,-width],[length-7,-width*.65],[length,0],[length-7,width*.65],[8,width]],col);D(10,0,length-5,0,'#687883',1.5)};
   const pole=(lo,hi,col='#9d8161')=>stroke(lo,0,hi,0,col,4.5);
   const blade=(len=30,col=steel)=>{swordShape(len,4.5,col)};
@@ -53,14 +57,14 @@ export function applyClassicArt(html){
     poly([[-13,-66],[13,-68],[10,-59],[-10,-58]],skin);
     eyes(-6,-64,7,-64,'#253f44',3.8);
     poly([[-18,-59],[14,-58],[11,-48],[-3,-43],[-18,-49]],'#274e52');
-    scarf('#73bda6',-12,-47);limb(-12,-38,-25,-25,'#50796f',5);withWeapon([-26,-25],2.7,()=>blade(27));
+    scarf('#73bda6',-12,-47);const rear=support(-12,-38,-25,-25,'#50796f',5);withWeapon(rear,2.7,()=>blade(27),Math.PI-aim);
     withWeapon(wrist(9,-37,20,-29,'#5e9381'),.45,()=>blade(31,'#e9e5ce'));break}
    case 'ranged':{ // Flame keeper with round hat, apron and glowing staff.
     stance('#796047',6,11);robe(cloth('#bc8254','#896348','#4a3840'),21);
     poly([[-13,-43],[10,-43],[15,-11],[-15,-11]],'#c8ab83');belt(-28,0,15);E(-12,-21,4,6,'#9e6547');
     E(0,-65,17,20,skin);E(-5,-64,2.5,3,edge,null,0);E(6,-64,2.5,3,edge,null,0);E(1,-55,6,3,'#985a46');poly([[-17,-72],[-19,-61],[-12,-58],[-12,-72]],'#a67854');poly([[12,-72],[19,-71],[18,-59],[13,-58]],'#a67854');
     E(0,-77,32,7,'#543b39');poly([[-20,-77],[-16,-91],[13,-93],[21,-77]],'#93623f');D(-19,-80,20,-80,'#dfb777',4);jewel(8,-81,'#ffd28c',4);
-    limb(-13,-42,-18,-25,'#b77c52',7);withWeapon(wrist(12,-40,24,-31,'#a87855'),-1.27,()=>{pole(-38,29);E(28,0,11,9,brass);orb(32,0,9,'#ffb458');poly([[39,-6],[53,0],[39,6]],'#ffd897')});break}
+    support(-13,-42,-18,-25,'#b77c52',7);withWeapon(wrist(12,-40,24,-31,'#a87855'),-1.27,()=>{pole(-38,29);E(28,0,11,9,brass);orb(32,0,9,'#ffb458');poly([[39,-6],[53,0],[39,6]],'#ffd897')});break}
    case 'power':{ // Mountain executioner, horned angular helm and enormous axe.
     const slate=cloth('#9ba7b0','#5c6982','#283449');stance('#596474',10,19);
     poly([[-24,-52],[25,-52],[35,-34],[25,-11],[-25,-11],[-35,-35]],slate);
@@ -70,7 +74,7 @@ export function applyClassicArt(html){
     poly([[-17,-78],[-31,-96],[-30,-75],[-21,-61]],'#e0d1a9');poly([[17,-78],[31,-96],[30,-75],[21,-61]],'#e0d1a9');
     poly([[-21,-66],[22,-66],[17,-55],[-16,-56]],'#1d2a34');D(-14,-62,13,-62,'#b9e3ee',3);D(0,-85,0,-68,steel,2);
     belt(-21,0,21);jewel(0,-34,'#d1e4e9',5);
-    glove(-26,-26,11,slate);withWeapon(wrist(18,-35,26,-23,slate,10),-1.10,()=>{pole(-22,34);S([['M',11,-5],['L',18,-13],['Q',35,-36,48,-26],['Q',43,-13,41,-1],['Q',46,11,48,26],['Q',33,35,18,13],['L',11,5],['Z']],steel);S([['M',18,-6],['Q',32,-22,42,-23],['Q',35,0,42,23],['Q',29,18,18,6],['Z']],'#75869b');trace([['M',43,-24],['Q',36,0,43,24]],'#f4e9d0',2)});break}
+    glove(...support(-17,-38,-26,-26,slate,9),11,slate);withWeapon(wrist(18,-35,26,-23,slate,10),-1.10,()=>{pole(-22,34);S([['M',11,-5],['L',18,-13],['Q',35,-36,48,-26],['Q',43,-13,41,-1],['Q',46,11,48,26],['Q',33,35,18,13],['L',11,5],['Z']],steel);S([['M',18,-6],['Q',32,-22,42,-23],['Q',35,0,42,23],['Q',29,18,18,6],['Z']],'#75869b');trace([['M',43,-24],['Q',36,0,43,24]],'#f4e9d0',2)});break}
    case 'trap':{ // Crystal engineer, spectacles, tool harness, three-prong tuning fork.
     const blue=cloth('#688aab','#3d5778','#263243');stance('#415269',6,13);robe(blue,18);
     poly([[-21,-51],[10,-51],[20,-31],[6,-18],[-21,-28]],'#71899f');D(-10,-47,10,-23,'#bfad8b',4);belt(-23,0,18);
@@ -83,7 +87,7 @@ export function applyClassicArt(html){
     E(0,-65,22,21,'#b98b68');poly([[-22,-70],[-20,-82],[-11,-88],[7,-86],[19,-79],[21,-69],[10,-73],[-9,-73]],'#62463c');D(-19,-70,19,-70,'#8e414c',6);
     eyes(-7,-63,8,-63,edge,4);D(-6,-53,7,-53,'#613c3a',2);E(-21,-66,4,5,brass);
     belt(-18,0,20);for(let i=-15;i<=15;i+=10)E(i,-18,6,3,'#71575d',steel,1.3);
-    limb(-19,-38,-31,-27,skin,12);glove(-31,-27,14,'#7b7787');const h=wrist(18,-38,31,-27,'#b98b68',12);glove(...h,15,'#9c8b83');break}
+    glove(...support(-19,-38,-31,-27,skin,12),14,'#7b7787');const h=wrist(18,-38,31,-27,'#b98b68',12);glove(...h,15,'#9c8b83');break}
    case 'phase':{ // Moon dancer on a brush, with long silver hair and a floating hem.
     const violet=p.phase==='anchor'?cloth('#e1a88c','#885a6e','#583953'):cloth('#d8cde9','#8d83c2','#4f4f83');
     const float=pose&&!p.ground?Math.sin(frame*.18)*2:0;
@@ -115,7 +119,7 @@ export function applyClassicArt(html){
     poly([[-19,-73],[-15,-47],[-23,-43],[-25,-64]],'#735e8a');E(0,-77,37,6,'#564369');
     poly([[-23,-78],[-12,-102],[5,-91],[18,-93],[12,-84],[21,-78]],'#987bb3');D(-18,-81,16,-81,'#dbb2da',3);jewel(-6,-82,'#e6c7f5',4);
     const h=wrist(10,-36,21,-25,'#ad8fb9',6);
-    if(!grab){const length=a?.tip?Math.min(151,Math.max(50,35*f.reach+(a.reachOffset||0))):40;const t=active?aim:.58,ex=h[0]+Math.cos(t)*length,ey=h[1]+Math.sin(t)*length;
+    if(!grab){const length=a?.tip?Math.min(151,Math.max(50,35*f.reach+(a.reachOffset||0))):40;const t=rig?(.58+(aim-.58)*rig.weight):active?aim:.58,ex=h[0]+Math.cos(t)*length,ey=h[1]+Math.sin(t)*length;
      stroke(h[0]-4,h[1]+2,h[0]+5,h[1]-1,brass,5);trace([['M',h[0],h[1]],['Q',h[0]+(ex-h[0])*.38,h[1]+(ey-h[1])*.3+16,ex,ey]],edge,5.5);trace([['M',h[0],h[1]],['Q',h[0]+(ex-h[0])*.38,h[1]+(ey-h[1])*.3+16,ex,ey]],'#d7b6e7',3);
      for(let i=1;i<6;i++){let u=i/6;E(h[0]+(ex-h[0])*u, h[1]+(ey-h[1])*u+Math.sin(Math.PI*u)*7,2.5,2,'#af8dba',edge,1)}
      jewel(ex,ey,'#eacdf7',4)}break}
@@ -139,7 +143,7 @@ export function applyClassicArt(html){
    case 'chain':{ // Flying fencer, plumed hat, striped trousers and needle rapier.
     const rose=cloth('#c885a6','#925270','#47334e');stance('#ddd1b9',6,16);poly([[-15,-49],[13,-49],[17,-27],[8,-12],[-10,-17],[-20,-31]],rose);belt(-27,0,15);
     E(0,-65,17,19,skin);poly([[-17,-68],[-18,-48],[-8,-50],[-3,-63]],'#664659');E(0,-78,28,6,'#643c58');poly([[-15,-78],[-9,-90],[13,-89],[18,-78]],'#a75f7d');trace([['M',-9,-87],['Q',-25,-100,-44,-90],['Q',-30,-77,-12,-83]],'#e9c7d4',4);
-    eyes(-6,-64,8,-64,'#51384c',3.8);scarf('#e3c3bd',-9,-45);limb(-12,-39,-22,-38,'#b47890',6);
+    eyes(-6,-64,8,-64,'#51384c',3.8);scarf('#e3c3bd',-9,-45);support(-12,-39,-22,-38,'#b47890',6);
     withWeapon(wrist(12,-39,23,-31,'#c38aa2',6),.13,rapier);break}
    case 'resonance':{ // Crystalline monk with a levitating resonance ball.
     const ice=cloth('#a4d7ea','#5a91bd','#304a76');stance('#577ba3',6,12);robe(ice,18);
@@ -150,17 +154,27 @@ export function applyClassicArt(html){
    case 'martial':{ // Disciplined martial artist, bare head, tied sash, wrapped fists.
     stance('#d1b798',8,17);poly([[-19,-48],[17,-48],[21,-17],[-21,-17]],'#b3a087');poly([[-16,-47],[1,-27],[17,-48],[15,-21],[-12,-22]],'#ece0bc');D(-14,-25,15,-25,'#543c49',6);poly([[-2,-25],[11,-10],[16,-15],[5,-25]],'#674d4e');
     faceAt(0,-65,19,21,'#c5946b');poly([[-19,-70],[-18,-84],[-8,-87],[-4,-96],[4,-89],[15,-86],[20,-71],[10,-74],[-10,-74]],'#52443d');D(-18,-72,18,-72,'#d6b781',5);poly([[-18,-71],[-35,-62],[-32,-56],[-15,-65]],'#cdb384');
-    limb(-13,-39,-24,-34,skin,10);glove(-24,-34,10,'#e2cba6');const h=wrist(12,-39,26,-28,skin,10);glove(...h,11,'#e2cba6');break}
+    glove(...support(-13,-39,-24,-34,skin,10),10,'#e2cba6');const h=wrist(12,-39,26,-28,skin,10);glove(...h,11,'#e2cba6');break}
    case 'glider':{ // Sailor with triangular sail, little tricorn and rudder knife.
     const navy=cloth('#829bb9','#475f84','#30354f');const span=p.glide?52:38;
     poly([[0,-56],[-span,-67],[-span-10,-27],[-15,-34],[0,-21],[15,-34],[span+10,-27],[span,-67]],'#789bbb');D(-span,-60,0,-28,'#cfdbdc',2);D(span,-60,0,-28,'#cfdbdc',2);D(0,-59,0,-24,'#b9a98a',3);
     stance('#3d5473',6,13);poly([[-13,-49],[12,-49],[18,-20],[-17,-20]],navy);belt(-24,0,14);
     faceAt(0,-65,17,17,'#c9a892');poly([[-29,-79],[-16,-77],[-8,-88],[7,-87],[17,-78],[28,-81],[21,-69],[-21,-69]],'#344b71');D(-17,-72,19,-72,'#d4c1a0',2);jewel(1,-77,'#a8dce8',3);
+    if(rig&&a?.boltStyle==='arrow'&&rig.weight>.1){
+     const [x,y]=wrist(11,-37,23,-29,'#8093b4',6);
+     c.save();c.translate(x,y);c.rotate(aim);
+     const draw=-12-23*rig.load;
+     trace([['M',-12,-29],['Q',13,0,-12,29]],brass,4);
+     trace([['M',-12,-29],['L',draw,0],['L',-12,29]],'#f3e7d0',1.4);
+     if(a.t<a.start){stroke(draw,0,draw+51,0,steel,2);poly([[draw+50,-4],[draw+58,0],[draw+50,4]],brass)}
+     c.restore();limb(-10,-39,x+draw*Math.cos(aim),y+draw*Math.sin(aim),'#8093b4',6);break
+    }
     withWeapon(wrist(11,-37,23,-29,'#8093b4',6),.25,()=>{pole(-13,12);poly([[10,-5],[28,-11],[36,0],[28,11],[10,5]],'#a9c8db')});break}
    case 'trickdog':{ // Shadow hound with recognizable snout, tail, collar and four moving paws.
-    const black=cloth('#7a555e','#433544','#282630');const t=moving?walk:0;
+    const black=cloth('#7a555e','#433544','#282630');const t=rig?rig.run*9*Math.sin(rig.phase)+rig.weight*7:moving?walk:0;
     trace([['M',-29,-28],['Q',-51,-32,-48,-51],['Q',-52,-59,-57,-57]],f.color,5);
-    E(-6,-29,29,15,black,f.color,2.1);for(let j=0;j<4;j++){let xx=-25+j*15;limb(xx,-26,xx+(j%2?1:-1)*t,-5,'#493845',6);boot(xx+(j%2?1:-1)*t,-3,'#70515c',5)}
+    E(-6,-29,29,15,black,f.color,2.1);for(let j=0;j<4;j++){let xx=-25+j*15;const py=-3-(rig?rig.drop+rig.tuck*9+rig.run*7*Math.max(0,Math.cos(rig.phase+j*Math.PI)):0);
+    const px=xx+(j%2?1:-1)*t;limb(xx,-26,px,py-2,'#493845',6,1);boot(px,py,'#70515c',5)}
     poly([[10,-37],[12,-60],[23,-51],[25,-39],[42,-37],[46,-27],[27,-19],[13,-23]],black,f.color,2.1);poly([[12,-57],[15,-68],[26,-54]],'#ae7975',f.color,1.6);E(28,-39,3,4,'#ffe3b8',null,0);E(43,-30,5,4,'#28222c');D(10,-38,12,-20,'#cda15e',5);jewel(12,-23,'#eac18c',4);break}
    case 'blood':{ // Asymmetric bandaged exile, red scarf and curved blood sickle.
     const red=cloth('#b65f66','#863846','#452936');stance('#634052',6,15);poly([[-18,-49],[14,-47],[24,-13],[2,-17],[-22,-6],[-15,-34]],red);belt(-23,0,14);
@@ -178,7 +192,7 @@ export function applyClassicArt(html){
    case 'flameform':{ // Flame brawler: topknot, orange sleeveless coat, glowing handwraps.
     stance('#65484b',8,18);poly([[-16,-48],[14,-48],[21,-18],[-21,-18]],'#ad6a49');poly([[-16,-48],[-5,-45],[3,-18],[-16,-17]],'#e0a36f');D(-16,-23,15,-23,'#5f3741',5);
     faceAt(0,-65,18,20,'#b98b72');E(0,-89,9,7,'#5e3833');poly([[-19,-71],[-17,-84],[2,-88],[18,-79],[20,-70],[11,-74],[-10,-73]],'#6d4235');D(-18,-74,18,-74,'#e29a56',4);poly([[-17,-74],[-36,-77],[-30,-67],[-15,-69]],'#e89d59');
-    limb(-13,-40,-22,-26,skin,10);glove(-22,-26,10,'#a87955');const h=wrist(12,-39,25,-29,skin,10);glove(...h,11,'#df925b');E(h[0]+2,h[1],7,7,'#ffb172',null,0);break}
+    glove(...support(-13,-40,-22,-26,skin,10),10,'#a87955');const h=wrist(12,-39,25,-29,skin,10);glove(...h,11,'#df925b');E(h[0]+2,h[1],7,7,'#ffb172',null,0);break}
    case 'relic':{ // Relic collector, big backpack, mantle and chain-ball artifact.
     const moss=cloth('#8fb9a0','#4a8076','#304750');stance('#59756a',6,13);E(-21,-34,17,25,'#7c8a72');robe(moss,19);
     poly([[-22,-51],[-28,-36],[-9,-29],[0,-43],[12,-29],[25,-37],[20,-51]],'#b9c8a6');faceAt(0,-64,16,17,'#c0b9a0');
@@ -195,10 +209,10 @@ export function applyClassicArt(html){
     const olive=cloth('#9bb76e','#466a53','#284340');stance('#708f5c',10,18);E(0,-40,29,32,olive);
     poly([[-30,-58],[-42,-84],[-16,-72],[-6,-96],[4,-78],[21,-91],[28,-70],[41,-83],[33,-53],[12,-37],[-14,-38]],'#63815b');
     for(let j=-1;j<=1;j++){E(j*14,-65,7,10,p.damage>=100?'#ff9864':'#e3ed8d');E(j*14+1,-65,2,5,edge,null,0)}
-    for(let i=0;i<4;i++){const s=i<2?-1:1,y=-38+(i%2)*11,x=active&&i===2?ax:s*(31+(i%2)*4);trace([['M',s*17,y],['Q',s*38,y-5,x,y+13]],edge,13);trace([['M',s*17,y],['Q',s*38,y-5,x,y+13]],'#91ae65',9);E(x,y+13,5,5,'#bacb87')}
+    for(let i=0;i<4;i++){const s=i<2?-1:1,y=-38+(i%2)*11,x=active&&i===2?ax:s*(31+(i%2)*4),tip=active&&i===2?ay:y+13+(rig?Math.sin(frame*.16+i)*3:0);trace([['M',s*17,y],['Q',s*38,y-5,x,tip]],edge,13);trace([['M',s*17,y],['Q',s*38,y-5,x,tip]],'#91ae65',9);E(x,tip,5,5,'#bacb87')}
     D(-13,-44,13,-44,'#b3c68a',2);break}
    case 'oath':{ // Little sun pilgrim: round body, oversized contract ball.
-    const ochre=cloth('#efd294','#b97f51','#67404b');E(0,-33,32,30,ochre);boot(-16,-3,'#9c754e',8);boot(16,-3,'#9c754e',8);
+    const ochre=cloth('#efd294','#b97f51','#67404b');E(0,-33,32,30,ochre);if(rig)planted('#9c754e',8,16);else{boot(-16,-3,'#9c754e',8);boot(16,-3,'#9c754e',8)}
     E(0,-40,24,19,'#392c41');E(-8,-42,4,4,'#f7dda2',null,0);E(8,-42,4,4,'#f7dda2',null,0);D(-3,-33,3,-33,'#b18b72',1.4);
     poly([[-27,-50],[-14,-72],[0,-63],[15,-72],[27,-50],[16,-53],[-17,-53]],'#dfac66');jewel(0,-58,'#fff2ba',4);
     const h=wrist(18,-28,28,-21,'#be8c61',7);orb(h[0]+9,h[1]-6,p.oathReady===false?7:14,'#eec775');D(h[0]+3,h[1]-6,h[0]+15,h[1]-6,'#9a744e',2);break}

@@ -74,30 +74,4 @@ export function motion(hook,client){
  hook('if(h.r)circle(c,h.x,h.y,h.r,active?',`if(p.attack.kind==='grab'&&!p.legacyArena){
   round(c,Math.min(p.x,h.x)-h.r,h.y-h.r,Math.abs(p.x-h.x)+2*h.r,2*h.r,h.r,active?'#ff446540':'#ffe19915',active?'#ff5577':'#ffe199')
  }else if(h.r)circle(c,h.x,h.y,h.r,active?`);
- hook(' const active=!!a||!!p.hold||!!p.throwAnim',` const motionPose=pose?attackPose(p):null;
- let swing=0;
- if(motionPose?.heavy){
-  const {draw,extend}=motionPose,up=a.dir==='up',low=a.dir==='down';
-  ax=22-39*draw+(up?-14:low?12:25)*extend;
-  ay=-31+(up?18:-32)*draw+(up?-41:low?27:-5)*extend;
-  swing=(up?2.5:low?-3.6:-2.35)*draw;
-  if(low&&!a.air)swing-=1.31*extend;
-  walk-=5*(draw+extend)
- }else if(motionPose&&a.dir==='down'){
-  ax=20+22*motionPose.extend;ay=-31+19*motionPose.extend;swing=-1.38*motionPose.extend
- }else if(motionPose?.roll!=null){
-  spread=true;ax=38;ay=-36
- }else if(p.hold?.finish?.style==='wheel'){
-  const angle=Math.PI*p.hold.age/p.hold.finish.frames;
-  ax=39*Math.cos(angle);ay=-34-44*Math.sin(angle)
- }
- const active=!!a||!!p.hold||!!p.throwAnim`);
- hook('c.rotate(lean);if(spread)',`if(motionPose){
-  const {shift,duck,roll}=motionPose;
-  // Shear around planted feet. Rolls pivot through the torso.
-  c.transform(1,0,-shift/40,1-duck,0,0);
-  if(roll!=null){c.translate(0,-38);c.rotate(roll);c.translate(0,38)}
- }else c.rotate(lean);if(spread&&!motionPose)`);
- hook('const aim=back?Math.PI:', 'const aim=swing+(back?Math.PI:');
- hook("a?.dir==='down'?Math.PI/2:.03;", "a?.dir==='down'?Math.PI/2:.03);");
 }
