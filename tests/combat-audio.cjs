@@ -8,7 +8,7 @@ function node(){
  return {gain:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),playbackRate:param(),
   connect(to){return to},disconnect(){},start(t,offset,len){
    const key=Object.keys(cues).find(k=>cues[k][0]===offset&&cues[k][1]===len);
-   assert(key);starts.push(key)
+   assert(key);if(key.startsWith('king'))assert.equal(this.playbackRate.value,1);starts.push(key)
   },stop(){}}
 }
 const device={currentTime:1,state:'running',destination:node(),createGain:node,createMediaElementSource:node,
@@ -40,6 +40,8 @@ const run=code=>vm.runInContext(code,context);
  s.form=2;boss.serial++;boss.attack={type:'void',age:1,len:47};
  fx.frame(s,true);assert.equal(starts.at(-1),'kingB3');
  boss.attack.age=38;fx.frame(s,true);assert.equal(starts.at(-1),'boom2');
+ s.status='won';fx.frame(s,true);fx.frame(s,true);
+ assert.equal(starts.at(-1),'king6');assert.equal(starts.filter(k=>k==='king6').length,1);
  const count=starts.length;run('muted=true');boss.serial++;fx.frame(s,true);
  assert.equal(starts.length,count);run('muted=false');IDs.soundTest.open=true;
  for(const key of Object.keys(cues)){assert.equal(await fx.preview([key]),'');assert.equal(starts.at(-1),key)}

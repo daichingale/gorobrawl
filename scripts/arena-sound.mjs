@@ -10,7 +10,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <button id="stPrev" aria-label="前の曲">|◀</button><button id="stPlay" aria-label="再生">▶</button><button id="stNext" aria-label="次の曲">▶|</button>
  <button id="stRepeat" aria-pressed="false">↻<small>リピート</small></button></div>
  <div class="stVol"><label for="stVol">音量</label><input id="stVol" type="range" min="0" max="100" value="70"><output id="stPercent">70%</output></div>
- <details id="stCombat"><summary>効果音・ボイス　<small>試聴</small></summary><div id="stPads"></div></details>
+ <details id="stCombat"><summary>効果音・ボイス　<small>試聴</small></summary><div id="stPads"></div><small class="stCast">エルディアス　VOICEVOX:青山龍星</small></details>
  <details id="stEQ"><summary>イコライザー　<small>3 BAND EQ</small></summary>
  <div class="stPresets"><button data-eq="0,0,0">フラット</button><button data-eq="5,0,-1">重低音</button><button data-eq="-2,2,4">クリア</button><button data-eq="3,-2,3">迫力</button></div>
  ${['低音','中音','高音'].map((v,i)=>'<label>'+v+'<input id="stBand'+i+'" type="range" min="-10" max="10" value="0"><output id="stDb'+i+'">0 dB</output></label>').join('')}
@@ -304,6 +304,7 @@ const skin=`
 #soundTest #stEQ{border-block:1px solid #8a77494d;padding:10px 0;font-size:13px}
 #stEQ summary,#stCombat summary{cursor:pointer}
 #stCombat{padding:9px 0;font-size:13px;border-top:1px solid #8a77494d}
+#soundTest .stCast{display:block;margin:10px 0 2px;font:12px system-ui;letter-spacing:.02em}
 #stPads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:9px}
 #soundTest #stPads button{font:500 12px/1.25 system-ui;letter-spacing:0;padding:4px 1px;border:1px solid #8a77494d}
 #soundTest #stPads button:nth-child(n+13){color:#efce89;background:#ddac5314}
