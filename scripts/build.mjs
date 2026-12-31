@@ -1,3 +1,4 @@
+import {communityLogo} from './community-logos.mjs';
 import {arenaEdition} from './arena-edition.mjs';
 import {goroColors} from './goro-colors.mjs';
 import {tournament} from './goro-cup.mjs';
@@ -49,14 +50,14 @@ if(fs.existsSync(victoryDir))fs.cpSync(victoryDir,'public/arena/victory',{recurs
 const {nessClient}=await import('./ness.mjs');
 const {FIGHTERS}=await import('../src/engine.mjs');
 fs.mkdirSync('public/ness',{recursive:true});
-fs.writeFileSync('public/ness/index.html',nessTech(nessClient(mainHtml,FIGHTERS),true));
+fs.writeFileSync('public/ness/index.html',communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness'));
 const icons=['favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png'];
 const shareDescription='ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。';
 const shareTitle='GORO BRAWL — 暁の継承者';
 const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
 const shareArt='goro-brawl-dawn.jpg';
 const shareAlt='暁の空と廃城を背景に輝く聖剣と、GORO BRAWL 暁の継承者のロゴ';
-const goroPage=enhance(mainHtml,false);
+const goroPage=communityLogo(enhance(mainHtml,false),'goro');
 fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 <meta name="description" content="${shareDescription}">
 <meta property="og:type" content="website">
