@@ -83,3 +83,8 @@ for(const difficult of [true,false]){
  assert(!b.attack)
 }
 console.log('PASS raid target rotation, seven telegraphs, delayed hits, stagger and damage multiplier');
+const groupRaid=K.make([{id:'three',fighter:11},{id:'two',fighter:18}],'raid');
+groupRaid.players[0].relay=2;
+const groupView=K.snapshot(groupRaid);
+assert.equal(groupView.players[0].relay,2);
+assert.ok(groupView.players[1].twin);

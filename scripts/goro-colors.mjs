@@ -1,6 +1,25 @@
 function outfitSystem(){
  const names=['標準','紅蓮','蒼天','黄金','翡翠','紫苑','白銀','黒曜'];
  const shades=[[0,0,0],[248,57,79],[53,133,255],[255,179,36],[34,211,150],[176,104,252],[214,234,253],[76,75,103]];
+ // The network and saves carry only the owner's original 0–7 palette.
+ // Two extra swatches per outfit keep the same member recognizable after swaps.
+ shades.push(
+  [255,102,140],[41,209,229],[255,145,64],[81,112,244],
+  [233,97,184],[123,231,132],[188,67,63],[255,194,89],
+  [35,200,180],[219,176,255],[62,242,190],[240,75,110],
+  [161,115,255],[255,206,85],[28,118,171],[107,221,251]
+ );
+ function member(base,role,part=0){
+  if(!part)return base;
+  if(role==='relay'&&part===2)return 16+base;
+  return 8+base
+ }
+ function palette(base,p,f){
+  if(f.role==='dual'&&(p.secondary||f.color==='#f3b4c2'))return member(base,f.role,1);
+  if(f.role==='morph'&&(p.form==='beast'||f.style==='heavy'))return member(base,f.role,1);
+  if(f.role==='relay')return member(base,f.role,p.relay??(f.color==='#c8b288'?1:f.color==='#93e3e0'?2:0));
+  return base
+ }
  const cache=shades.map(()=>new Map());
  // Recolour vector paints once per distinct swatch; no full-canvas filters or pixel reads.
  function dye(index,col){
@@ -48,6 +67,7 @@ function outfitSystem(){
   const f=FIGHTERS[id];if(!f)return;
   const dlg=$('outfitDialog'),grid=$('outfitGrid');
   $('outfitTitle').textContent=f.name+'　カラー選択';
+  $('outfitMembers').textContent=({dual:'左から A人形・B人形',relay:'左から 霧灯・錆筒・疾輪',morph:'左から 通常形態・獣装形態',duet:'灯霊は本体と別の色で表示'})[f.role]||'';
   grid.replaceChildren();
   names.forEach((name,index)=>{
    const b=document.createElement('button'),art=document.createElement('canvas'),text=document.createElement('span');
@@ -70,18 +90,42 @@ function outfitSystem(){
   });
   dlg.showModal()
  }
- return {open,get,assign,dye,names,pack:()=>saved[0].padEnd(36,'0')}
+ return {open,get,assign,dye,names,palette,member,pack:()=>saved[0].padEnd(36,'0')}
 }
 
-export function goroColors(h){
+export function goroColors(h,renderOnly=false){
  function patch(a,b){if(!h.includes(a))throw Error('Colour hook missing '+a);h=h.replace(a,()=>b)}
  patch('const $=id=>document.getElementById(id);','const $=id=>document.getElementById(id);\n'+outfitSystem.toString()+'\nconst wardrobe=outfitSystem();')
- patch('const S=(d,col,st=edge,w=2.2)=>ink(c,d,col,st,w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,col,st,th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,col,w);',`const shade=p.outfit??c.canvas?.outfit??0;
+ patch('const S=(d,col,st=edge,w=2.2)=>ink(c,d,col,st,w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,col,st,th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,col,w);',`const baseOutfit=p.outfit??c.canvas?.outfit??0;
+ const shade=wardrobe.palette(baseOutfit,p,f);
  const dye=col=>shade?wardrobe.dye(shade,col):col;
  const S=(d,col,st=edge,w=2.2)=>ink(c,d,dye(col),dye(st),w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,dye(col),dye(st),th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,dye(col),w);`)
  patch('const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));','const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),dye(v)));')
  patch('function draw(m,c,steady=false){','function draw(m,c,steady=false){wardrobe.assign(m);')
  patch("function lobbyAvatarPaint(canvas,id,face=1,group=false){", "function lobbyAvatarPaint(canvas,id,face=1,group=false,outfit=wardrobe.get(id)){if(canvas)canvas.outfit=outfit;")
+ patch("const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};",`const f=h.f||(h.form==='beast'?NOVA_BEAST:h.relay?RELAY_FORMS[h.relay]:FIGHTERS[p.fighter]),fig={...h,f,i:0,secondary:h===p.twin,outfit:p.outfit};`);
+ patch("for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])", "wardrobe.assign(s);for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])")
+ patch("c.fillStyle=q.f.color;c.font='bold 13px system-ui';c.textAlign='center';c.fillText('B '+Math.round(q.damage)+'%',q.x,q.y-84);",`c.fillStyle=m.rule?p.tint:p.i?'#ff94a5':'#8dfcfc';c.font='bold 13px system-ui';c.textAlign='center';c.fillText('P'+(p.i+1)+' B '+Math.round(q.damage)+'%',q.x,q.y-94);`);
+ const tag=h.match(/c.fillText\((m.rule\?\(\(m.seat===p.i\?.*?:'P1'),p.x,p.y-/);
+ if(!tag)throw Error('No player label');
+ patch(tag[0],"c.fillText(("+tag[1]+")+(p.twin?' A':p.f.role==='relay'?' '+RELAY_NAMES[p.relay||0]:''),p.x,p.y-");
+ patch("if(h.inv%5>2)c.globalAlpha=.5;",`if(fig.secondary){
+     c.fillStyle=ink;c.fillRect(h.x-32,h.y-111,64,19);
+     c.fillStyle=p.id===myId?'#aefff8':bone;c.font='bold 13px sans-serif';c.textAlign='center';
+     c.fillText((p.id===myId?'自分':p.label)+' B',h.x,h.y-97,61)
+    }
+    if(h.inv%5>2)c.globalAlpha=.5;`);
+ patch("(p.id===myId?'自分':p.label)+' '+Math.floor(p.damage)", "(p.id===myId?'自分':p.label)+(p.twin?' A':FIGHTERS[p.fighter].role==='relay'?' '+RELAY_NAMES[p.relay||0]:'')+' '+Math.floor(p.damage)");
+ patch("orb(-31,-57,8,'#ffc17a');poly([[-39,-53],[-32,-44],[-25,-54]],'#f3c692')",`const spirit=wardrobe.dye(wardrobe.member(baseOutfit,'duet',1),'#8599b1');orb(-31,-57,8,spirit);poly([[-39,-53],[-32,-44],[-25,-54]],spirit)`);
+ const lamp=h.match(/if\(p.f.role==='duet'&&!p.companion.cool\).*?q.hp.*?\n/)[0];
+ patch(lamp,lamp.replaceAll('p.f.color','spirit').replace('let q=p.companion;', "let q=p.companion;const spirit=wardrobe.dye(wardrobe.member(p.outfit,'duet',1),'#8599b1');").replace("spirit+'66'","p.f.color+'66'"));
+ patch("if(h.guard)orb(h.x,h.y-27,36",`if(f.role==='duet'&&h.companion?.split&&!h.companion.cool){
+     const q=h.companion,spirit=wardrobe.dye(wardrobe.member(p.outfit,'duet',1),'#8599b1');
+     orb(q.x,q.y,15,'#292938',spirit,2);
+     orb(q.x,q.y,9,spirit);orb(q.x,q.y,4,'#fff9ce')
+    }
+    if(h.guard)orb(h.x,h.y-27,36`);
+ if(renderOnly)return h;
  patch("const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;","const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;art.outfit=wardrobe.get(i);$('colorMain').textContent=f.name+'　カラー変更　／　'+wardrobe.names[art.outfit];")
  patch('<div id="drawSettings"', '<button class="colorButton" id="colorMain" type="button">カラー変更</button><div id="drawSettings"')
  patch('<select id="opponent"></select>','<select id="opponent"></select><button class="colorButton" id="colorOther" type="button">相手のカラー変更</button>')
@@ -101,8 +145,6 @@ export function goroColors(h){
  patch("send({type:'start',ready:!room.members", "send({type:'start',outfits:wardrobe.pack(),ready:!room.members")
  patch("+'&fighter='+(Number(hero.value)||0)", "+'&outfit='+wardrobe.get(+hero.value)+'&fighter='+(Number(hero.value)||0)")
  patch("send({type:'start',ready:!room?.members","send({type:'start',outfit:wardrobe.get(+hero.value),ready:!room?.members")
- patch("const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};","const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0,outfit:p.outfit};")
- patch("for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])", "wardrobe.assign(s);for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])")
  patch("for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'+i)",`$('colorRoom').disabled=r.running;
  const ringLooks={players:r.seats.map((v,i)=>({type:v?.fighter??-1-i})),s:{outfits:r.seats.map(v=>({[v?.fighter]:v?.outfit||0}))}};
  wardrobe.assign(ringLooks);
@@ -110,8 +152,8 @@ export function goroColors(h){
  patch('if(canvas.dataset.avatar!==String(avatarId)){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1)}',`const color=ringLooks.players[i].outfit;
  if(v&&r.seats.some((other,j)=>i!==j&&other?.fighter===v.fighter))$('seatFighter'+i).textContent+=' ・ '+wardrobe.names[color];
  if(canvas.dataset.avatar!==String(avatarId)||canvas.outfit!==color){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1,true,color)}`)
- patch("c.fillText(m.rule?((m.seat===p.i?", "c.fillText(!m.rule&&m.s.mode==='online'&&p.i===onlineSeat&&m.players[0].type===m.players[1].type?'▼ P'+(p.i+1):m.rule?((m.seat===p.i?")
- patch('<dialog id="draftResult"',`<dialog id="outfitDialog" aria-labelledby="outfitTitle"><div><b id="outfitTitle"></b><button type="button" id="outfitClose">閉じる</button></div><div id="outfitGrid"></div><small>同じキャラで色が重なると、後のプレイヤーの色が自動で変わります。</small></dialog><dialog id="draftResult"`)
+ patch("c.fillText((m.rule?((m.seat===p.i?", "c.fillText((!m.rule&&m.s.mode==='online'&&p.i===onlineSeat&&m.players[0].type===m.players[1].type?'▼ P'+(p.i+1):m.rule?((m.seat===p.i?")
+ patch('<dialog id="draftResult"',`<dialog id="outfitDialog" aria-labelledby="outfitTitle"><div><b id="outfitTitle"></b><button type="button" id="outfitClose">閉じる</button></div><small id="outfitMembers"></small><div id="outfitGrid"></div><small>同じキャラで色が重なると、後のプレイヤーの色が自動で変わります。</small></dialog><dialog id="draftResult"`)
  patch(" $('colorMain').onclick", " $('outfitClose').onclick=()=>$('outfitDialog').close();\n $('colorMain').onclick")
  patch('</head>',`<style>
  button.colorButton,#menu button.colorButton{color:#f6dca8;background:#171a22;border:1px solid #8c744d;padding:10px 12px;font:600 13px system-ui;min-height:38px;margin:6px 0}
