@@ -21,3 +21,23 @@ assert.ok(draws>0);
 run("closeArenaOnlinePicker();openArenaOnlinePicker('expHero')");
 assert.equal(count,draws);
 console.log('PASS 15 move descriptions and cached picker images for '+draws+' available fighters');
+run(`(()=>{
+ for(const role of ['dual','relay','morph','duet']){
+  const type=FIGHTERS.findIndex(f=>f.role===role),f=FIGHTERS[type];
+  for(let base=0;base<8;base++){
+   const m={players:Array.from({length:4},()=>({type})),s:{outfits:Array(4).fill({[type]:base})}};
+   wardrobe.assign(m);
+   const paints=[];
+   for(const {outfit} of m.players){
+    const palette=p=>wardrobe.palette(outfit,p,f);
+    paints.push(palette({}));
+    if(role==='dual')paints.push(palette({secondary:true}));
+    if(role==='morph')paints.push(palette({form:'beast'}));
+    if(role==='relay')paints.push(palette({relay:1}),palette({relay:2}));
+    if(role==='duet')paints.push(wardrobe.member(outfit,role,1));
+   }
+   if(new Set(paints.map(i=>wardrobe.dye(i,'#8599b1'))).size!==paints.length)throw Error(role+' duplicate member shade '+base);
+  }
+ }
+})()`);
+console.log('PASS independent group palettes in 4-player mirrors for every outfit');
