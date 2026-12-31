@@ -91,8 +91,8 @@ assert.ok(groupView.players[1].twin);
 
 for(let hero=0;hero<36;hero++){
  const road=K.route(hero,undefined,()=>.36);
- assert.deepEqual(road.map(r=>r.type),['duel','duel','duel','gate','duel','duel','rival','king']);
- const ids=road.filter(r=>r.type==='duel').map(r=>r.id);
+ assert.deepEqual(road.map(r=>r.type),['duel','duel','horde','gate','pair','giant','rival','king']);
+ const ids=road.filter(r=>r.id!=null).map(r=>r.id);
  assert.equal(new Set(ids).size,5);assert(!ids.includes(hero));
  const player={id:'solo',fighter:hero};
  assert.equal(K.battle(player,road[6],false).boss.name,K.foes[hero][1]);
@@ -113,17 +113,55 @@ for(let hero=0;hero<36;hero++){
  const retry=K.battle(player,road[0],true);
  assert.equal(retry.duel.players[1].type,cpu.type);
  assert.equal(retry.duel.s.stage,m.s.stage);assert.equal(retry.players[0].lives,3);
- assert.deepEqual(road.filter(r=>r.type==='duel').map(r=>r.level),[1,1,1,2,2]);
+ assert.deepEqual(road.filter(r=>r.id!=null).map(r=>r.level),[1,1,1,2,2]);
  for(const node of road){
   const next=K.battle(player,node,false,2);
   assert.equal(next.players[0].lives,2);
   assert.equal(next.players[0].damage,0);
   if(next.duel){
    assert.equal(next.duel.players[1].lives,1);
-   assert.equal(next.boss.maxLives,1);
+   assert.equal(next.boss.maxLives,({horde:20,pair:2})[node.type]||1);
    assert.equal(next.level,node.level)
   }else if(node.type!=='king')assert.equal(next.boss.lives,3)
  }
 }
-assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.type==='duel').map(r=>r.id),[1,2,3,4,5]);
+assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.id!=null).map(r=>r.id),[1,2,3,4,5]);
 console.log('PASS 36 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
+const road=K.route(0,undefined,()=>0);
+for(const i of [2,4,5]){
+ const s=K.battle(party[0],road[i],false,2),m=s.duel;
+ const allies=m.players.filter(p=>!p.team),enemies=m.players.filter(p=>p.team);
+ assert.deepEqual([allies.length,enemies.length],i===2?[1,6]:i===4?[2,2]:[3,1]);
+ assert(!m.friendly);
+ const strike={kind:'attack',face:1,dmg:10,k:7,growth:.1,angle:-.4};
+ if(i!==2)assert.equal(Core.applyHit(m,allies[0],allies[1],strike,{x:400,y:300}),false);
+ m.count=0;
+ for(let j=0;j<35;j++)K.step(s);
+ assert(m.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+ let count=0;
+ while(s.status==='running'&&count<21){
+  m.freeze=0;
+  for(const p of enemies)if(p.lives){
+   Object.assign(p,{dead:0,inv:0,stun:1,x:1500,y:340,ledge:null});count++
+  }
+  K.step(s);
+  assert.equal(s.boss.lives,s.boss.maxLives-count);
+  if(s.status==='running')for(let j=0;j<25;j++)K.step(s)
+ }
+ assert.equal(count,s.boss.maxLives);assert.equal(s.status,'won');
+}
+console.log('PASS 20 opponents in six slots, 2v2 and giant 3v1 friendly fire and victory');
+function launchSpeed(i){
+ const m=K.battle(party[0],road[i],false,2).duel;
+ const [hero,target]=m.players;
+ target.inv=0;
+ assert.equal(hero.lives,2);
+ assert.equal(target.lives,1);
+ if(i===2)assert(target.f.size<.7);
+ if(i===5)assert(target.f.size>=2);
+ assert(Core.applyHit(m,hero,target,{kind:'attack',dir:'side',face:1,dmg:10,k:7,growth:.1,angle:-.4},{x:400,y:300}));
+ return Math.hypot(target.vx,target.vy)
+}
+const normalSpeed=launchSpeed(4);
+assert(launchSpeed(2)>normalSpeed&&normalSpeed>launchSpeed(5));
+console.log('PASS miniature and giant launch speeds relative to normal');

@@ -88,13 +88,53 @@ export function createExpeditionKernel(E){
   }
   const ids=sample(available.filter(id=>validFighter(id)&&id!==hero),5);
   if(ids.length<5)throw Error('Not enough story rivals');
+  // Keep single-body silhouettes for all six small rivals and the giant.
+  const single=id=>![6,11,18].includes(id);
+  for(const slot of [2,4]){
+   if(single(ids[slot]))continue;
+   const swap=ids.findIndex((id,i)=>i!==2&&i!==4&&single(id));
+   if(swap>=0)[ids[swap],ids[slot]]=[ids[slot],ids[swap]]
+  }
   const stages=sample([0,1,2,3,4,5],5);
   const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:i<3?1:2}));
+  const others=(omit,count)=>sample(available.filter(i=>validFighter(i)&&i!==hero&&!omit.includes(i)),count);
+  Object.assign(road[2],{type:'horde',name:names[ids[2]]+'軍団'});
+  const [partner,second]=others([ids[3],ids[4]],2);
+  Object.assign(road[3],{type:'pair',allies:[partner],second,name:names[ids[3]]+'＆'+names[second]});
+  Object.assign(road[4],{type:'giant',allies:others([ids[4]],2),name:'ジャイアント'+names[ids[4]]});
   road.splice(3,0,{type:'gate',name:'門衛騎士オルド'});
   road.push({type:'rival',name:foes[hero][1]},{type:'king',name:king});
   return road
  }
+ function squad(player,node,hard,lives){
+  const horde=node.type==='horde',pair=node.type==='pair';
+  const seat=(type,team)=>({type,bot:true,team,label:names[type],level:team===0?2:hard?4:node.level});
+  const seats=[{...seat(player.fighter,0),bot:false},seat(node.id,1)];
+  if(horde)for(let i=0;i<5;i++)seats.push(seat(node.id,1));
+  else{
+   seats.push(seat(node.allies[0],0));
+   seats.push(pair?seat(node.second,1):seat(node.allies[1],0))
+  }
+  const formation=horde?[.5,.07,.93,.21,.79,.33,.67]:pair?[.17,.83,.35,.65]:[.25,.78,.1,.4];
+  const m=E.newMatch({arena:true,mode:'story',stage:node.stage,formation,stocks:1,seats,seconds:300,party:'team',friendly:false,seed:123+node.id});
+  m.seat=0;m.horde=horde;m.reserves=horde?14:0;
+  const hero=m.players[0];
+  Object.assign(hero,{id:player.id,fighter:player.fighter,label:player.label,lives});
+  for(const p of m.players){
+   p.tint=p.team?'#ff8994':p.i?'#83dfff':'#aaffeb';
+   if(p.team===1&&!pair){
+    p.f=horde?{...p.f,size:.60,weight:.28,power:p.f.power*.54,reach:p.f.reach*.78}:
+      {...p.f,size:2.1,weight:2.15,power:p.f.power*1.25,reach:p.f.reach*1.38};
+    p.storyBody=p.f
+   }
+  }
+  const count=horde?20:pair?2:1;
+  return {encounter:node.type,kind:'story',chapter:0,form:0,hard,players:[hero],pairs:{[player.id]:m},duel:m,
+   frame:0,intro:0,event:'',remaining:m.left,status:'running',level:hard?4:node.level,
+   boss:{name:node.name,stock:true,lives:count,maxLives:count,damage:0}}
+ }
  function battle(player,node,hard,lives=3){
+  if(['horde','pair','giant'].includes(node.type))return squad(player,node,hard,lives);
   const s=make([player],'story',node.type==='king'?1:0,hard);
   s.encounter=node.type;
   if(node.type==='duel'){
@@ -169,6 +209,21 @@ export function createExpeditionKernel(E){
   if(s.status!=='running')return s;
   if(s.duel){
    const m=s.duel,[p,q]=m.players;
+   if(m.rule){
+    E.step(m,[cleanInput(inputs[p.id])]);
+    const enemies=m.players.filter(v=>v.team===1);
+    for(const v of enemies)if(v.storyBody&&v.f!==v.storyBody){
+     v.f=v.storyBody;
+     if(m.horde)v.inv=Math.min(12,v.inv)
+    }
+    s.frame=m.frame;s.remaining=m.left;
+    s.boss.lives=m.reserves+enemies.reduce((sum,v)=>sum+v.lives,0);
+    s.boss.damage=q.damage;
+    if(!p.lives)s.status='lost';
+    else if(!s.boss.lives)s.status='won';
+    else if(m.over)s.status='lost';
+    return s
+   }
    // Allow time to approach and recover between hits without interrupting offstage recovery.
    const rest=s.level===1&&q.ground&&!q.attack&&!q.hold&&q.heldBy==null&&
     (m.frame<40||q.stats.hits>0&&m.frame-q.lastHit<60);

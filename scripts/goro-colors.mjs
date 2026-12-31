@@ -49,7 +49,7 @@ function outfitSystem(){
   const list=m.players,sets=m.s?.outfits;
   for(let i=0;i<list.length;i++){
    const p=list[i],id=p.fighter??p.type;
-   let pick=sets?Number(sets[i]?.[id])||0:m.outfits?m.outfits[p.id]||0:get(id,i);
+   let pick=m.horde&&i?i-1:sets?Number(sets[i]?.[id])||0:m.outfits?m.outfits[p.id]||0:get(id,i);
    let used=0;
    for(let j=0;j<i;j++){
     const q=list[j];
