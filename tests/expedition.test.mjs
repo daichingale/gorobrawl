@@ -290,3 +290,59 @@ console.log('PASS miniature and giant launch speeds relative to normal');
  assert.equal(seen.size,12);
  console.log('PASS 12 royal techniques and matching telegraphs across all three forms')
 }
+
+{
+ const player={id:'easy',fighter:0};
+ for(let fighter=0;fighter<36;fighter++){
+  const route=K.route(fighter,undefined,()=>.42);
+  for(const node of route){
+   const s=K.battle({...player,fighter},node,'easy',1);
+   assert.equal(s.easy,true);assert.equal(s.hard,false);
+   assert.equal(s.players[0].lives,3);
+   if(s.duel)assert.equal(s.level,1);
+   if(s.duel?.rule)for(const p of s.duel.players.filter(p=>p.team===1))assert.equal(p.level,1);
+   if(['gate','rival'].includes(node.type)){
+    assert.equal(s.boss.lives,2);assert.equal(s.boss.maxLives,2);
+    assert.equal(s.pairs.easy.players[1].lives,2)
+   }
+  }
+ }
+ const king=road[7];
+ for(const [mode,hp] of [['normal',300],[false,300],['hard',1350],[true,1350]]){
+  const s=K.battle(player,king,mode,1);
+  assert.equal(s.boss.hp,hp);assert.equal(s.players[0].lives,1);
+  assert.equal(s.easy,false)
+ }
+ const raid=K.make([player],'raid',0,'easy');
+ assert.equal(raid.easy,false);assert.equal(raid.boss.hp,K.raidHealth(1,false));
+ let s=K.battle(player,king,'easy',1);
+ for(const [i,hp] of [180,252,360].entries()){
+  assert.equal(s.form,i);assert.equal(s.boss.maxHp,hp);assert.equal(s.boss.hp,hp);
+  assert.equal(s.boss.limit,64);assert.equal(s.players[0].damage,0);
+  assert.equal(s.players[0].lives,3);
+  s.intro=0;s.boss.hp=0;s.players[0].lives=i===0?1:3;s.players[0].damage=i===0?110:0;
+  K.step(s);
+  if(i<2){
+   assert.equal(s.players[0].lives,3);assert.equal(s.players[0].damage,0);
+   assert.equal(s.royalSave.lives,3);
+   s=K.retryKing(player,king,'easy',s.royalSave)
+  }
+ }
+ assert.equal(s.status,'won');
+ assert.ok(!K.score(s,3,2).bonus.some(([name])=>/ノーミス|無傷|難しい/.test(name)));
+ function firstAttack(mode){
+  let strike;
+  const engine=createExpeditionKernel({...Core,applyHit(m,q,p,a){strike=a;return true}});
+  const s=engine.battle(player,king,mode);
+  s.intro=0;
+  for(let i=0;i<100&&!s.boss.attack;i++)engine.step(s);
+  const lead=s.boss.attack.total;
+  for(let i=0;i<220&&s.boss.attack;i++)engine.step(s);
+  assert.ok(strike);return {lead,strike,rest:s.boss.cd}
+ }
+ const normal=firstAttack('normal'),easy=firstAttack('easy');
+ assert.equal(easy.lead,normal.lead+30);assert.equal(easy.rest,72);
+ assert.equal(easy.strike.dmg,normal.strike.dmg*.65);
+ assert.ok(easy.strike.k<normal.strike.k&&easy.strike.growth<normal.strike.growth);
+ console.log('PASS easy story routes for 36 fighters, full refresh, phase retries, scoring, attack timing and raid isolation')
+}
