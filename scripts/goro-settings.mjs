@@ -2,7 +2,7 @@ const tabs=['登録情報','挑戦者','称号コレクション','オプショ�
 const settings=[
  ['サウンド',[['Bgm','対戦BGM',65,0,100],['Victory','勝利BGM',78,0,100],['Se','効果音',100,0,100],['Music','BGM再生',true]]],
  ['操作',[['Stick','仮想スティック感度',100,70,150],['Opacity','タッチ操作の濃さ',86,30,100]]],
- ['画面・通知',[['Shake','画面の揺れ',true],['Particles','攻撃の火花',true],['Corona','タイトルの日食演出',true],['Notice','称号の獲得通知',true],['Chat','流れるコメント',true]]]
+ ['画面・通知',[['Shake','画面の揺れ',true],['Particles','攻撃の火花',true],['Corona','タイトルの背景演出',true],['Notice','称号の獲得通知',true],['Chat','流れるコメント',true]]]
 ];
 const panel=settings.map(([group,items])=>`<section class="profile-block"><h3>${group}</h3>${items.map(([id,label,value,min,max])=>`<label class="pref-row"><span>${label}</span>${typeof value==='number'?`<input type="range" min="${min}" max="${max}" value="${value}" id="pref${id}"><output id="val${id}"></output>`:`<input type="checkbox" role="switch" id="pref${id}">`}</label>`).join('')}</section>`).join('');
 const style=`

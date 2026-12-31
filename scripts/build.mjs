@@ -11,7 +11,7 @@ import {goroSource,goroRoster} from './goro.mjs';
 import {expandedArenaEngine} from './arena-roster.mjs';
 import fs from 'node:fs';
 import {makeArena,independentTwinEngine} from './arena.mjs';
-const previous=fs.existsSync('public/index.html')?fs.readFileSync('public/index.html','utf8').match(/<meta name="build" content="(\d+)\.(\d+)-([a-f0-9]+)">/):null;
+const previous=fs.existsSync('public/index.html')?fs.readFileSync('public/index.html','utf8').match(/<meta name="build" content="(\d+)\.(\d+)(?:\.(\d+))?-([a-f0-9]+)">/):null;
 const html=fs.readFileSync(new URL('../game.html',import.meta.url),'utf8');
 const {version}=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 if(!html.includes('>PLAYTEST '+version+'</div>'))throw new Error('game.html version must match package.json');
@@ -53,8 +53,12 @@ fs.writeFileSync('public/index.html',tournament(drawModes(practiceTools(namedMov
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 const digest=createHash('sha256');
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));
+for(const name of fs.readdirSync('public/skies').sort())digest.update(fs.readFileSync('public/skies/'+name));
 const fingerprint=digest.digest('hex');
-const release=previous?previous[1]+'.'+(Number(previous[2])+Number(previous[3]!==fingerprint)):'2.21';
+// Major/minor launches are editorial decisions. Auto-increment only the patch.
+const series='3.0';
+const patch=previous&&previous[1]+'.'+previous[2]===series?Number(previous[3]||0)+Number(previous[4]!==fingerprint):0;
+const release=series+'.'+patch;
 for(const file of editions){
  const page=fs.readFileSync(file,'utf8');
  const updated=page.replace(/(Version |class="version">)\d+\.\d+/g,(_,label)=>label+release)

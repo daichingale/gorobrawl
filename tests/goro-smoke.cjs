@@ -1,4 +1,8 @@
 const {fs,vm,assert,context,IDs,E}=require('./arena-harness.cjs');
+const titlePage=fs.readFileSync(process.argv[2],"utf8");
+assert(titlePage.includes('class="title-chapter">暁の継承者'));
+assert(titlePage.includes('id="skyOpen"'));
+for(const sky of ["dawn","ice","sakura","lava","stars"])assert.equal(fs.readFileSync("public/skies/"+sky+".webp").toString("ascii",8,12),"WEBP");
 assert.match(fs.readFileSync(process.argv[2],'utf8'),/<footer class="title-footer"><a class="goroku-return" href="https:\/\/miuchi-goroku[^"]+">身内語録へ戻る<\/a>/);
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);

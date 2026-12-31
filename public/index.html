@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta name="build" content="2.27-4d41db4f2549372b20fa065b5eed39c894d59510b5ec55c59ddc3bb57b34d2ce">
+<meta name="build" content="3.0.0-65a8cb1fa7efe050155da94b818fa4f41a72ed4235616b4e02b5f699137b2ef9">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>GOROBRAWL — 対戦アクション</title>
+<title>GORO BRAWL — 暁の継承者</title>
 <style>
 :root{color-scheme:dark;--ink:#e9edf1;--muted:#a3acbc;--bg:#0c101b;--panel:#171d2b;--lime:#dcff61;--cyan:#6ee7e7;--red:#ff758a}
 *{box-sizing:border-box}body{margin:0;background:#0c101b;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;overscroll-behavior:none}button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,select:focus-visible{outline:3px solid var(--lime)}button:disabled{opacity:.45;cursor:not-allowed}button,select{border:1px solid #3b465c;background:#212a3a;border-radius:8px;padding:10px 15px;font-weight:700}button:hover{border-color:var(--lime)}button.primary{background:var(--lime);color:#131925;border:0;font-weight:900}button.secondary{background:transparent}select{min-width:0;width:100%}
@@ -317,7 +317,7 @@ body.playing #arenaTitleHome,body.expedition-playing #arenaTitleHome{display:non
 body.arena-title-open .app{max-width:none;padding:0}
 body.arena-title-open .app>header{display:none}
 #arenaTitle{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vh,95px) max(7vw,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(8vw,env(safe-area-inset-left,0px));background:#10151e;color:#eee7da}
-.title-scene{position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#0a0d13f5 0%,#0a0d13b0 39%,#0a0d1320 72%,#0a0d1330 100%),linear-gradient(0deg,#0a0d13f0 0%,transparent 35%),url("/arena/eternal-night.webp") center center/cover no-repeat,radial-gradient(ellipse at 78% 25%,#454b54,#101722 52%,#0a0d13 80%)}
+.title-scene{position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#0a0d13f5 0%,#0a0d13b0 39%,#0a0d1320 72%,#0a0d1330 100%),linear-gradient(0deg,#0a0d13f0 0%,transparent 35%),var(--sky,url("/skies/dawn.webp")) center center/cover no-repeat,radial-gradient(ellipse at 78% 25%,#454b54,#101722 52%,#0a0d13 80%)}
 #arenaTitle:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;box-shadow:inset 0 0 130px #070a0dbc;background:linear-gradient(180deg,#0a0d1340,transparent 24%,transparent 70%,#0a0d1360)}
 .title-content{position:relative;width:min(100%,490px);max-width:100%;margin:0;animation:title-appear .65s ease-out both}
 @keyframes title-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -411,7 +411,7 @@ body.arena-title-open .app>header{display:none}
  body:not(.playing):not(.expedition-playing) .app>header .brand{font-size:16px;letter-spacing:.09em}
  .arena-header-right{gap:8px}.arena-header-right .version{font-size:10px}
  #arenaTitle{padding:clamp(30px,6vh,58px) max(23px,env(safe-area-inset-right,0px)) max(43px,env(safe-area-inset-bottom,0px)) max(23px,env(safe-area-inset-left,0px));justify-content:center}
- .title-scene{background:linear-gradient(180deg,#0a0d1380,#0a0d1350 30%,#0a0d13ce 59%,#0a0d13f5 100%),linear-gradient(90deg,#0a0d1380,transparent 95%),url("/arena/eternal-night.webp") 65% center/cover no-repeat,#182029}
+ .title-scene{background:linear-gradient(180deg,#0a0d1380,#0a0d1350 30%,#0a0d13ce 59%,#0a0d13f5 100%),linear-gradient(90deg,#0a0d1380,transparent 95%),var(--sky,url("/skies/dawn.webp")) 65% center/cover no-repeat,#182029}
  .title-heading{margin-bottom:27px}.title-seal{margin-bottom:13px}
  #arenaTitleLogo{font-size:clamp(64px,13vw,86px)}
  .title-chapter{margin-top:18px;font-size:13px}
@@ -814,6 +814,22 @@ body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:non
 body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--pad-opacity)!important}
 @media(max-height:450px){#profileDialog .profile-head{padding:2px 0;gap:2px}#profileDialog #profileClose{min-height:32px;height:32px}}</style>
 <style>
+#arenaTitle .title-secondary{column-gap:16px}
+#arenaTitle:not([data-sky=eclipse]) .title-scene{background-position:center,center,72% center,center}
+#skyDialog{width:min(650px,94vw);max-height:90dvh;overflow:auto;padding:18px;background:linear-gradient(150deg,#1b212b,#0b1018);color:#f4e9d3;border:1px solid #99805a;box-shadow:0 20px 85px #000c}
+#skyDialog::backdrop{background:#040609da}
+#skyDialog header{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px;padding:0;background:none}
+#skyDialog h2{margin:0;font:500 20px "Yu Mincho",serif;letter-spacing:.12em}
+#skyDone{color:#f3dfbc;background:transparent;border:1px solid #7b6b50;padding:7px 12px;font-size:13px}
+#skyList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#skyList button{position:relative;padding:0;border:1px solid #5b5244;border-radius:2px;background:#111722;color:#efe6d6;overflow:hidden}
+#skyList button[aria-pressed=true]{border-color:#ffda87;box-shadow:0 0 0 1px #ffda87;color:#ffda87}
+#skyList button[aria-pressed=true]:before{content:'◆';position:absolute;top:6px;left:7px;text-shadow:0 1px 4px black}
+#skyList img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#skyList span{display:block;padding:8px 0;font:500 14px "Yu Mincho",serif;letter-spacing:.08em}
+@media(min-width:580px){#skyList{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:410px){#arenaTitle .title-secondary{column-gap:12px}#arenaTitle .title-secondary button{font-size:11px}}
+</style><style>
  #artFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0, .8fr) auto;gap:6px;align-items:center;margin:8px 0}
  #artFilters>*{min-width:0;padding:7px 5px;font-size:13px}
  #artFilters input{font-size:16px;background:#10151d;color:#fff;border:1px solid #766447;border-radius:5px}
@@ -858,15 +874,15 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  .cupPair span{font-size:13px;padding:9px 4px;border-bottom:1px solid #423b32}
  .cupPair [data-state=human]{color:#a2d9fa}.cupPair [data-state=win]{color:#ffdf87}.cupPair [data-state=out]{opacity:.5}
  </style></head><body><div class="app">
-<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">2.27 · 永夜の巡礼</div></div></header>
+<header><div class="brand">GORO <em>BRAWL</em></div><div class="arena-header-right"><button type="button" id="arenaTitleHome" aria-label="タイトルに戻る">タイトルへ</button><div class="version">3.0.0 · 暁の継承者</div></div></header>
 <main>
-<section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
+<dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle" hidden aria-labelledby="arenaTitleLogo">
  <div class="title-scene" aria-hidden="true"></div>
  <div class="title-content">
   <div class="title-heading">
    <div class="title-seal" aria-hidden="true"><i></i></div>
    <h1 id="arenaTitleLogo"><span>GORO</span><span>BRAWL</span></h1>
-   <p class="title-chapter">永夜の巡礼</p>
+   <p class="title-chapter">暁の継承者</p>
   </div>
   <nav class="title-nav" aria-label="ゲームモード">
    <button class="title-route" id="arenaTitleBattle" type="button"><span>対戦</span><small>CPU・2人対戦・練習</small><i aria-hidden="true"></i></button>
@@ -874,9 +890,9 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
    <button class="title-route" id="arenaTitleOnline" type="button"><span>オンライン対戦</span><small>対戦・観戦・交流</small><i aria-hidden="true"></i></button>
    <button class="title-route" id="arenaTitleRaid" type="button"><span>レイドバトル</span><small>最大4人で巨大なボスに挑む</small><i aria-hidden="true"></i></button>
   </nav>
-  <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
+  <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール・設定</button><button id="stOpen" type="button" aria-label="エクストラ・サウンドテスト">エクストラ</button><button id="skyOpen" type="button" aria-haspopup="dialog">背景変更</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
- <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 2.27</span></footer>
+ <footer class="title-footer"><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><span>Version 3.0.0</span></footer>
  </section><section class="menu" id="menu">
  <button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="profileDialog">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5 19c2-7 12-7 14 0"/></svg>
@@ -1044,7 +1060,7 @@ body.custom-touch :is(#game,#expTouch) :is(.stick,.touch-buttons){opacity:var(--
  <select id="titleState" aria-label="獲得状況"><option value="">すべて</option><option value="earned">獲得済み</option><option value="locked">未獲得</option></select></div>
  <div class="pager"><button id="titlesPrev">‹　前へ</button><span id="titlePosition" aria-live="polite"></span><button id="titlesNext">次へ　›</button></div>
  <div id="profileAchievements" class="profile-list"></div></section></div>
- <div id="prefPanel3" hidden><p class="pref-note">変更はこの端末に自動保存されます。</p><section class="profile-block"><h3>サウンド</h3><label class="pref-row"><span>対戦BGM</span><input type="range" min="0" max="100" value="65" id="prefBgm"><output id="valBgm"></output></label><label class="pref-row"><span>勝利BGM</span><input type="range" min="0" max="100" value="78" id="prefVictory"><output id="valVictory"></output></label><label class="pref-row"><span>効果音</span><input type="range" min="0" max="100" value="100" id="prefSe"><output id="valSe"></output></label><label class="pref-row"><span>BGM再生</span><input type="checkbox" role="switch" id="prefMusic"></label></section><section class="profile-block"><h3>操作</h3><label class="pref-row"><span>仮想スティック感度</span><input type="range" min="70" max="150" value="100" id="prefStick"><output id="valStick"></output></label><label class="pref-row"><span>タッチ操作の濃さ</span><input type="range" min="30" max="100" value="86" id="prefOpacity"><output id="valOpacity"></output></label></section><section class="profile-block"><h3>画面・通知</h3><label class="pref-row"><span>画面の揺れ</span><input type="checkbox" role="switch" id="prefShake"></label><label class="pref-row"><span>攻撃の火花</span><input type="checkbox" role="switch" id="prefParticles"></label><label class="pref-row"><span>タイトルの日食演出</span><input type="checkbox" role="switch" id="prefCorona"></label><label class="pref-row"><span>称号の獲得通知</span><input type="checkbox" role="switch" id="prefNotice"></label><label class="pref-row"><span>流れるコメント</span><input type="checkbox" role="switch" id="prefChat"></label></section><button id="resetPrefs">オプションを初期値に戻す</button></div>
+ <div id="prefPanel3" hidden><p class="pref-note">変更はこの端末に自動保存されます。</p><section class="profile-block"><h3>サウンド</h3><label class="pref-row"><span>対戦BGM</span><input type="range" min="0" max="100" value="65" id="prefBgm"><output id="valBgm"></output></label><label class="pref-row"><span>勝利BGM</span><input type="range" min="0" max="100" value="78" id="prefVictory"><output id="valVictory"></output></label><label class="pref-row"><span>効果音</span><input type="range" min="0" max="100" value="100" id="prefSe"><output id="valSe"></output></label><label class="pref-row"><span>BGM再生</span><input type="checkbox" role="switch" id="prefMusic"></label></section><section class="profile-block"><h3>操作</h3><label class="pref-row"><span>仮想スティック感度</span><input type="range" min="70" max="150" value="100" id="prefStick"><output id="valStick"></output></label><label class="pref-row"><span>タッチ操作の濃さ</span><input type="range" min="30" max="100" value="86" id="prefOpacity"><output id="valOpacity"></output></label></section><section class="profile-block"><h3>画面・通知</h3><label class="pref-row"><span>画面の揺れ</span><input type="checkbox" role="switch" id="prefShake"></label><label class="pref-row"><span>攻撃の火花</span><input type="checkbox" role="switch" id="prefParticles"></label><label class="pref-row"><span>タイトルの背景演出</span><input type="checkbox" role="switch" id="prefCorona"></label><label class="pref-row"><span>称号の獲得通知</span><input type="checkbox" role="switch" id="prefNotice"></label><label class="pref-row"><span>流れるコメント</span><input type="checkbox" role="switch" id="prefChat"></label></section><button id="resetPrefs">オプションを初期値に戻す</button></div>
  </div></section>
 
 <script>
@@ -5201,7 +5217,7 @@ return (function modeClient(){
  $('titleGroup').onchange=$('titleState').onchange=$('titleSearch').oninput=()=>{page=0;collection()};
  $('titlesPrev').onclick=()=>{page--;collection()};$('titlesNext').onclick=()=>{page++;collection()};
  return {prefs,select,collection,get current(){return active}};
-})([["サウンド",[["Bgm","対戦BGM",65,0,100],["Victory","勝利BGM",78,0,100],["Se","効果音",100,0,100],["Music","BGM再生",true]]],["操作",[["Stick","仮想スティック感度",100,70,150],["Opacity","タッチ操作の濃さ",86,30,100]]],["画面・通知",[["Shake","画面の揺れ",true],["Particles","攻撃の火花",true],["Corona","タイトルの日食演出",true],["Notice","称号の獲得通知",true],["Chat","流れるコメント",true]]]]);
+})([["サウンド",[["Bgm","対戦BGM",65,0,100],["Victory","勝利BGM",78,0,100],["Se","効果音",100,0,100],["Music","BGM再生",true]]],["操作",[["Stick","仮想スティック感度",100,70,150],["Opacity","タッチ操作の濃さ",86,30,100]]],["画面・通知",[["Shake","画面の揺れ",true],["Particles","攻撃の火花",true],["Corona","タイトルの背景演出",true],["Notice","称号の獲得通知",true],["Chat","流れるコメント",true]]]]);
 const PROFILE_KEY='gorobrawl.profile.key',GUEST_KEY='gorobrawl.guest.progress';
 let profileKey='',profileData=null,profileBusy=false,profileOpener=null,guestProgress={ko:0,unlocked:[]},challengeId=null,challengeFinished=false,localKoSeen=0,practicePending=0,practiceEvent=null,practiceSending=false,profileChain=Promise.resolve();
 try{profileKey=localStorage.getItem(PROFILE_KEY)||'';const g=JSON.parse(localStorage.getItem(GUEST_KEY)||'null');if(g&&Number.isInteger(g.ko)&&Array.isArray(g.unlocked))guestProgress={ko:Math.max(0,g.ko),athletic:Math.max(0,Math.floor(g.athletic)||0),unlocked:g.unlocked.filter(id=>Number.isInteger(id)&&id>=0&&id<FIGHTERS.length)}}catch{}
@@ -7158,16 +7174,83 @@ setupArenaOnlinePicker();
 })();;(function eclipse(){
  const title=document.getElementById('arenaTitle'),scene=title?.querySelector?.('.title-scene');
  if(!scene||!window.ResizeObserver||!window.MutationObserver)return;
+ const skies=[
+  ['dawn','暁の聖剣','#ffcf77'],['ice','氷天の聖堂','#8effef'],
+  ['sakura','月影の桜','#ffb4cd'],['lava','紅蓮の城塞','#ff7534'],
+  ['stars','星詠みの塔','#ffe2ad'],['eclipse','永夜の日食','#ffce85']
+ ];
+ const key='gorobrawl.title.sky',dialog=document.getElementById('skyDialog');
+ const image=id=>id==='eclipse'?'/arena/eternal-night.webp':'/skies/'+id+'.webp';
+ let chosen='dawn';
+ try{const saved=localStorage.getItem(key);if(skies.some(([id])=>id===saved))chosen=saved}catch{}
+ function select(id){
+  chosen=id;title.dataset.sky=id;
+  scene.style.setProperty('--sky','url("'+image(id)+'")');
+  for(const b of dialog.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',String(id===b.dataset.sky));
+ }
+ select(chosen);
+ document.getElementById('skyOpen').onclick=()=>{
+  if(!dialog.querySelector('[data-sky]')){
+   for(const [id,name] of skies){
+    const b=document.createElement('button'),img=document.createElement('img'),caption=document.createElement('span');
+    img.src=image(id);img.alt='';caption.textContent=name;b.type='button';b.dataset.sky=id;
+    b.setAttribute('aria-pressed',String(id===chosen));b.append(img,caption);
+    b.onclick=()=>{select(id);try{localStorage.setItem(key,id)}catch{}dialog.close();sync()};
+    document.getElementById('skyList').appendChild(b)
+   }
+  }
+  dialog.showModal()
+ };
+ document.getElementById('skyDone').onclick=()=>dialog.close();
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  if(!ctx)return;
  canvas.width=canvas.height=360;
  canvas.style.cssText='position:absolute;pointer-events:none;mix-blend-mode:screen';
  scene.appendChild(canvas);
- let timer=0,visible=false;
+ let alignX=.72,timer=0,visible=false;
  const arc=(a,r)=>[180+r*Math.cos(a),180+r*Math.sin(a)];
+ function drift(t){
+  const w=canvas.width,h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const ice=chosen==='ice',petal=chosen==='sakura',stars=chosen==='stars',lava=chosen==='lava';
+  const color=skies.find(([id])=>id===chosen)[2];
+  const scale=Math.max(w/1672,h/941),offset=(w-1672*scale)*alignX;
+  const [mx,my]=ice?[1190,276]:petal?[1260,111]:stars?[1250,260]:lava?[1260,412]:[1205,350];
+  const cx=offset+mx*scale,cy=(h-941*scale)/2+my*scale;
+  const r=scale*(lava?220:ice?245:stars?120:155);
+  const pulse=0.5+0.5*Math.sin(t*(lava?2.7:1.1));
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+  g.addColorStop(0,color);g.addColorStop(1,color+'00');
+  ctx.fillStyle=g;ctx.globalAlpha=.12+.26*pulse;
+  ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  if(ice){
+   ctx.save();ctx.translate(cx,cy);ctx.scale(1.45,.32);ctx.rotate(.08*Math.sin(t*.4));
+   ctx.globalAlpha=.24;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()
+  }
+  for(let i=0;i<(petal?31:65);i++){
+   const seed=i*.61803399%1,q=(t*(.021+.005*(i%6))+.732*i)%1;
+   const size=(.6+seed)*Math.min(1.15,h/500);
+   let x=(.06+.93*seed)*w,y=(ice||petal?q:1-q)*h;
+   x+=Math.sin(t*(.48+seed)+i)*(petal?26:9)+(petal?45:10)*(.5-q);
+   let alpha=Math.sin(q*Math.PI)*(.44+.4*seed);
+   if(stars){
+    x=seed*w;y=(i*.437%1)*h*.68;
+    alpha=.18+.66*Math.pow(.5+.5*Math.sin(t*(.6+seed)+i),4)
+   }
+   ctx.globalAlpha=alpha;ctx.fillStyle=i%4?color:'#fff8d9';
+   ctx.beginPath();
+   if(petal)ctx.ellipse(x,y,3.8*size,(.4+1.35*Math.abs(Math.sin(t+i)))*size,t*.86+i,0,Math.PI*2);
+   else ctx.arc(x,y,size*(lava?1.1:.84),0,Math.PI*2);
+   ctx.fill();
+   if(stars&&alpha>.59){
+    ctx.fillRect(x-.32,y-4*size,.64,8*size);ctx.fillRect(x-3*size,y-.32,6*size,.64)
+   }
+  }
+ }
  function draw(){
   const t=performance.now()/1000;
+  if(chosen!=='eclipse')return drift(t);
   ctx.clearRect(0,0,360,360);
   // Fade into the clouds at either end, leaving the bell tower in shadow.
   for(let j=0;j<160;j++){
@@ -7194,11 +7277,16 @@ setupArenaOnlinePicker();
  function sync(){
   const w=scene.clientWidth,h=scene.clientHeight,k=Math.max(w/1440,h/810);
   const align=parseFloat(getComputedStyle(scene).backgroundPositionX.split(',')[2])/100;
+  alignX=align;
   const x=(w-1440*k)*align+1098*k,y=(h-810*k)*.5+137*k;
-  Object.assign(canvas.style,{left:x-180*k+'px',top:y-180*k+'px',width:360*k+'px',height:360*k+'px'});
-  visible=document.body.dataset.corona!=="off"&&!title.hidden&&!document.hidden&&!motion.matches&&w>0&&h>0&&x-170*k<w&&y+170*k>0;
+  const original=chosen==='eclipse';
+  const d=Math.min(1,960/Math.max(w,h,1));
+  canvas.width=original?360:Math.round(w*d);canvas.height=original?360:Math.round(h*d);
+  if(!original)Object.assign(canvas.style,{left:'0',top:'0',width:'100%',height:'100%'});
+  else Object.assign(canvas.style,{left:x-180*k+'px',top:y-180*k+'px',width:360*k+'px',height:360*k+'px'});
+  visible=document.body.dataset.corona!=="off"&&!title.hidden&&!document.hidden&&!motion.matches&&w>0&&h>0&&(!original||(x-170*k<w&&y+170*k>0));
   canvas.hidden=!visible;
-  if(visible&&!timer){draw();timer=setInterval(draw,50)}
+  if(visible){draw();if(!timer)timer=setInterval(draw,50)}
   if(!visible&&timer){clearInterval(timer);timer=0}
  }
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-corona']});new ResizeObserver(sync).observe(scene);
