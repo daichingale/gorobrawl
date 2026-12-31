@@ -40,25 +40,24 @@ for row,role in enumerate(['ronin','parasol','hunter','mage','guard','pilgrim'])
                 b.data.objects.remove(o,do_unlink=True)
                 if not mesh.users and mesh.name.startswith('folds'):b.data.meshes.remove(mesh)
         phase=n*tau/16
-        stride=cos(phase)
-        z=.852-.048*stride**2
-        top=z+.59
+        z=.842
+        top=z+.59+.014*sin(phase)
         cloth=[1,8,2,9,0,2][row]
         leaned=.128 if row==2 else .06
         for side in [-1,1]:
             hip=V((0,.107*side,z))
-            ankle=V((stride*side*.303,.115*side,.09+.158*max(0,-side*sin(phase))))
+            ankle=V((side*.17,.129*side,.09))
             knee=joint(hip,ankle,(1,.09*side,0),.408)
             rod(hip,knee,.118,cloth)
             rod(knee,ankle,.079,0)
             rod(ankle-V((.078,0,.015)),ankle+V((.164,0,-.04)),.066,6)
             shoulder=V((leaned,.18*side,top-.114))
-            hand=V((.08-.242*stride*side,.238*side,top-.652+.045*stride**2))
+            hand=V((.08,.238*side,top-.634))
             if side==-1 and row:
-                hand=V((.41+.055*stride,-.209,top-.32+.025*sin(phase)))
+                hand=V((.41,-.209,1.112))
                 if row==1:hand.x-=.19
                 if row in (2,3,4):
-                    foot=V((hand.x-.18*stride,hand.y,.025+.19*max(0,sin(phase))))
+                    foot=V((hand.x-.056,hand.y,.025))
                     end=hand+(hand-foot)*[0,0,.36,.66,.72][row]
                     rod(foot.lerp(end,.075),foot.lerp(end,.925),.032,2)
                     if row==3:
@@ -73,7 +72,7 @@ for row,role in enumerate(['ronin','parasol','hunter','mage','guard','pilgrim'])
             rod(elbow,hand,.082,cloth)
             ell(hand,(.055,.049,.069),2)
         hem=[.35,.105,.53,.10,.49,.18][row]
-        fabric([(-.104+.04*sin(phase),0,hem,.403,.277),(0,0,z,.213,.189),(leaned,0,top-.12,.2,.272),(leaned,0,top,.112,.13)],cloth,phase)
+        fabric([(-.104+.028*sin(phase),0,hem,.403,.277),(0,0,z,.213,.189),(leaned,0,top-.12,.2,.272),(leaned,0,top,.112,.13)],cloth,.35*sin(phase))
         ell((0,0,z+.103),(.222,.204,.066),2)
         ell((leaned+.018,0,top+.108),(.136,.131,.182),0)
         if row in (0,3):

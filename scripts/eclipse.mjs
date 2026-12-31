@@ -154,15 +154,10 @@ function eclipse(){
    ctx.beginPath();ctx.ellipse(95+i*32-175*q+18*sin(i+t),q*500,2.9,1+.7*sin(i+t*3),i+t,0,tau);ctx.fill()
   }
  }
- // Coordinates follow each painted path. The last value at each point
- // is the full sprite size, including transparent padding above the head.
- const roads=[
-  [[279,358,31],[335,354,29],[377,348,25],[405,344,23]],
-  [[405,344,24],[375,349,26],[348,354,27],[300,357,30]],
-  [[221,309,33],[272,298,28],[331,285,23],[388,276,18]],
-  [[227,336,31],[277,327,29],[310,320,27],[352,300,24]],
-  [[307,329,20],[352,316,18],[383,307,16]],
-  [[588,212,18],[630,206,17],[674,204,15]]
+ // Fixed contact points on the painted ground: x, y, sprite size, facing.
+ const perches=[
+  [342,355,29,1], [383,348,26,-1], [313,290,26,1],
+  [296,324,27,1], [372,311,18,-1], [618,207,18,1]
  ];
  const night=document.createElement('canvas'),nightCtx=night.getContext('2d');
  night.width=260;night.height=90;
@@ -199,13 +194,9 @@ function eclipse(){
    return
   }
   if(role===-1)return shinobi(elapsed);
-  const c=role===5?nightCtx:ctx,road=roads[role],u=elapsed/duration;
-  const p=u*(road.length-1),i=Math.min(road.length-2,Math.floor(p));
-  const [x,y,size]=road[i].map((v,k)=>v+(road[i+1][k]-v)*(p-i));
-  const dir=Math.sign(road[1][0]-road[0][0]);
-  const distance=abs(x-road[0][0]);
-  const cycle=distance/(.46*(size+road[0][2])/2);
-  const frame=Math.floor(16*cycle)%16;
+  const c=role===5?nightCtx:ctx;
+  const [x,y,size,dir]=perches[role];
+  const frame=Math.floor(elapsed*4)%16;
   c.save();
   if(role===5)c.setTransform(2,0,0,2,-1140,-350);
   c.translate(x,y);c.scale(dir,1);
@@ -213,9 +204,8 @@ function eclipse(){
   c.fillStyle='#09091388';c.beginPath();c.ellipse(0,0,size*.24,size*.035,0,0,tau);c.fill();
   c.drawImage(atlas,frame*96,role*96,96,96,-size*.5,-size*.93,size,size);
   if(role===5||role===3){
-   const stride=cos(frame*tau/16);
-   if(role===5)c.translate(size*(.144+.023*stride),-size*.335);
-   else c.translate(size*(.13+.06*stride),-size*(.69-.044*Math.max(0,sin(frame*tau/16))));
+   if(role===5)c.translate(size*.128,-size*.337);
+   else c.translate(size*.143,-size*.694);
    const g=c.createRadialGradient(0,0,0,0,0,3.3);
    g.addColorStop(0,'#fff1ae');g.addColorStop(.28,'#ffbd61b0');g.addColorStop(1,'#ffab4b00');
    c.fillStyle=g;c.fillRect(-4,-4,8,8)
