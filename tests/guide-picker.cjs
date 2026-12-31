@@ -91,3 +91,33 @@ run('closeArenaFighter()');
 IDs.expStoryStart.onclick();
 assert.doesNotMatch(IDs.expTrack.innerHTML,/gate|rival|king|♜|♛|✦/);
 console.log('PASS spoiler-free story selection, details and future stages');
+const {listeners,win}=require('./arena-harness.cjs');
+context.Audio=class{
+ paused=true;
+ play(){this.paused=false}
+ pause(){this.paused=true}
+};
+run('musicEnabled=true;muted=false');
+IDs.expNext.onclick();
+assert(run("scene==='expedition-game'&&!battleMusic.paused"));
+run('battleMusic.pause()');
+for(const fn of win.handlers.focus)fn({});
+assert(run('!battleMusic.paused'));
+const down={pointerType:'touch',pointerId:8,clientX:90,clientY:50,preventDefault(){}};
+IDs.expStick.setPointerCapture=()=>{throw Error('capture unavailable')};
+const press=()=>IDs.expStick.handlers.pointerdown[0](down);
+press();
+assert.match(IDs.expKnob.style.transform,/translate/);
+for(const fn of listeners.pointerup)fn({pointerId:9});
+assert(IDs.expKnob.style.transform);
+for(const fn of listeners.pointercancel)fn(down);
+assert.equal(IDs.expKnob.style.transform,'');
+press();
+for(const fn of listeners.touchend)fn({touches:[]});
+assert.equal(IDs.expKnob.style.transform,'');
+press();
+for(const fn of win.handlers.orientationchange)fn({});
+assert.equal(IDs.expKnob.style.transform,'');
+IDs.expBattleLeave.onclick();
+assert(run('battleMusic.paused'));
+console.log('PASS story stick capture failure, multi-touch release, rotation and music resumption');
