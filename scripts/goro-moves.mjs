@@ -48,6 +48,15 @@ function guideRows(i,book){
  const heading=s=>rows.push('<tr class="moveGroup"><th colspan="6">'+s+'</th></tr>');
  const deg=x=>Math.round(x*180/Math.PI);
  function row(title,input,a={}){
+  if(a.liftId){
+   const [name,path,,,,angle,,points]=LIFT_BOOK[a.liftId];
+   const frames=points.map((_,i)=>a.start+i*a.beat+'F').join(' → ');
+   const damage=points.map(pt=>pt[3]).join('＋');
+   const control=a.kind==='special'?'横必殺':({side:'横弱',up:'上弱',dash:'ダッシュ攻撃'})[a.dir];
+   title=a.kind==='special'?name:title+'・'+name;
+   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+control+'（地上・'+points.length+'段）<br>'+path+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>最終段で打ち上げ</td></tr>');
+   return
+  }
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
   const damage=hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';

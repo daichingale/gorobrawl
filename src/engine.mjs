@@ -840,6 +840,40 @@ function linkVelocity(att,def,a){
  return {profile:'pop',power:Math.hypot(vx,vy),vx,vy,angle:Math.atan2(vy,vx),sliding:false,
   drag:.86,airDrag:.92,gravity:1,bounce:false,bounced:false,stun:12}
 }
+const LIFT_BOOK={"phase_up":["月掃き","前後の足元 → 真上",5,7,9,90,4.7,[[39,16,29,3],[0,66,33,5]],true],"trap_up":["晶花","前後の足元 → 胸元 → 真上",6,5,10,89,5.1,[[37,13,28,2],[0,43,31,2],[0,78,31,5]],true],"ranged_up":["火輪","前上 → 真上 → 後ろ上",5,5,9,94,4.9,[[38,43,28,2],[0,70,29,2],[-35,48,30,4]]],"duet_up":["送り灯","後ろ上 → 真上 → 前上",4,6,8,83,4.9,[[-40,42,28,2],[0,66,30,2],[36,49,30,4]]],"relay_up":["霧の噴水","前後の足元 → 真上",5,6,9,90,4.8,[[34,14,26,3],[0,71,30,5]],true],"blood_up":["緋の弧","後ろ上 → 前上",7,7,12,76,5.6,[[-37,49,33,4],[35,59,34,6]]],"rush_dash":["燕返し","低く斬り込み → 振り上げ",4,6,13,68,5.4,[[32,15,26,3],[34,48,28,6]]],"cat_dash":["猫じゃらし","爪払い → 跳ね上げ → 追い爪",4,5,12,79,5.1,[[30,13,24,2],[27,36,26,2],[21,61,28,5]]],"power_dash":["地割り","斧の柄 → 刃で打ち上げ",8,8,18,71,7.2,[[36,23,32,5],[43,50,35,8]]],"chain_side":["二連刺し","下段突き → 斜め上突き",4,5,9,66,4.8,[[45,14,23,3],[49,42,25,5]]],"glider_side":["風切り","横払い → 返し刃",5,6,10,78,5.2,[[37,26,27,3],[28,51,30,5]]],"tiger_side":["虎爪","右爪 → 左爪 → かち上げ",5,5,12,74,5.5,[[31,21,26,2],[37,31,26,2],[29,54,29,5]]],"martial_special":["連環蹴","足払い → 膝 → 蹴り上げ",5,5,15,76,6.7,[[36,14,27,3],[26,30,27,3],[35,59,30,6]]],"flameform_special":["火輪蹴","火花 → 炎の蹴り上げ",6,7,16,69,7,[[37,19,29,4],[36,54,32,7]]],"limitblade_special":["月裂斬","横薙ぎ → 返し斬り → 昇月",7,6,16,82,7.1,[[45,21,33,3],[26,39,34,3],[17,70,35,7]]]};
+function liftMove(p,a){
+ if(a.air||p.legacyArena||a.advance||a.command||p.f.role==='relay'&&p.relay)return a;
+ const id=p.f.role+'_'+(a.kind==='special'?'special':a.dir),spec=LIFT_BOOK[id];
+ if(!spec)return a;
+ const [name,route,start,beat,lag,degrees,power,points]=spec;
+ const active=beat*(points.length-1)+4;
+ const label=({dash:'ダッシュ攻撃',side:'横弱',up:'上弱'})[a.dir];
+ Object.assign(a,{liftId:id,baseLabel:(a.kind==='special'?'横必殺':label)+'・'+name,beat,
+  start,active,end:start+active+lag,flight:'lift',angle:-degrees*Math.PI/180,angleHigh:-degrees*Math.PI/180,
+  k:power,growth:a.kind==='special'?.087:a.dir==='up'?.039:.05,repeatEvery:beat,
+  fireEnd:!!a.burn,igniteEnd:!!a.kindle});
+ liftBeat(a,0);
+ return a
+}
+function liftBeat(a,t){
+ const points=LIFT_BOOK[a.liftId][7],i=Math.floor(t/a.beat),last=i===points.length-1;
+ a.chainLink=!last;a.burn=last&&a.fireEnd;a.kindle=last&&a.igniteEnd;
+ a.r=t%a.beat<4?points[i][2]:0;
+ a.dmg=points[i][3];
+ a.label=a.baseLabel+'・'+(i+1)+'段目'
+}
+function liftPoint(a,elapsed){
+ const spec=LIFT_BOOK[a.liftId],points=spec[7];
+ const t=clamp(elapsed,0,a.active-1),i=Math.floor(t/a.beat);
+ const [x,y,r]=points[i],next=points[i+1]||points[i];
+ const u=clamp((t%a.beat-2)/(a.beat-2),0,1);
+ return {x:x+(next[0]-x)*u,y:y+(next[1]-y)*u,r,both:!!spec[8]&&i===0}
+}
+function liftBoxes(p,a){
+ const q=liftPoint(a,a.t-a.start);
+ const front={x:p.x+a.face*q.x,y:p.y-q.y,r:q.r};
+ return q.both?[front,{...front,x:p.x-a.face*q.x}]:[front]
+}
 function move(p,kind,dir,face,command,jabIndex=0){
  let air=!p.ground;
  let a={kind,dir,face,t:0,hit:new Set(),spawned:false,air,label:'',growth:.1};
@@ -1127,11 +1161,11 @@ function move(p,kind,dir,face,command,jabIndex=0){
   if(a.airMove==='front'&&(role==='power'||p.form==='beast'))a.meteor={x:40,y:0,r:19,frames:3,front:true};
  }
  if(a.airMove&&!p.legacyArena)aerialPower(p,a);if(role==='resonance'&&a.dmg){const resonance=1+clamp(p.damage||0,0,150)*.0045;a.k*=resonance;a.growth*=resonance;}
- if(!p.legacyArena&&kind==='attack'&&!a.air&&!command)lightMove(p,a,jabIndex);
- if(kind==='special'&&!p.legacyArena){const skill=defenseWindow(arenaMove(p,a,command));return skill.kind==='grab'?grabArt(p,skill):skill}
+ if(!p.legacyArena&&kind==='attack'&&!a.air&&!command){lightMove(p,a,jabIndex);liftMove(p,a)}
+ if(kind==='special'&&!p.legacyArena){const skill=defenseWindow(arenaMove(p,a,command));return skill.kind==='grab'?grabArt(p,skill):dir==='side'&&!command?liftMove(p,skill):skill}
  return a
 }
-function hitbox(p,a){
+function hitbox(p,a){if(a.liftId)return liftBoxes(p,a)[0];
  if(a.lowReach)return {x:p.x+a.face*a.lowReach,y:p.y-10,r:a.r};
  if(a.roundKick)return {x:p.x+a.face*32,y:p.y-14,r:a.r};
  if(a.jab)return {x:p.x+a.face*30,y:p.y-(a.jabStyle==='昇'?38:a.jabStyle==='蹴'?20:26),r:a.r};
@@ -1145,6 +1179,10 @@ function hitbox(p,a){
 }
 function meteorBox(p,a){let d=a.meteor;if(!d)return null;return {x:p.x+d.x*a.face,y:p.y+d.y,r:d.r}}
 function aerialContact(p,a,o){if(a.quake&&(!o.ground||Math.abs(p.y-o.y)>12))return null;
+ if(a.liftId){
+  const h=liftBoxes(p,a).find(box=>touches(box,o));
+  return h?{a,h}:null
+ }
  let h=hitbox(p,a),sweet=meteorBox(p,a);
  if(a.lowReach){
   if((o.x-p.x)*a.face<0)return null;
@@ -1295,7 +1333,13 @@ function updateGrabs(m,inputs){
  }
 }
 function chainLast(a){return a.t>=a.start+a.active-a.repeatEvery}
-function chainVelocity(att,def,a){let up=a.dir==='up',tx=att.x+a.face*(up?9:29),ty=att.y-(up?25:7);return {vx:clamp(att.vx+(tx-def.x)*.28+(def.observed?.x||0)*.7,-13,13),vy:clamp(att.vy+(ty-def.y)*.25+(def.observed?.y||0)*.6,-15,8)}}
+function chainVelocity(att,def,a){
+ if(a.liftId){
+  const t=a.t-a.start,next=(Math.floor(t/a.beat)+1)*a.beat;
+  const q=liftPoint(a,next),frames=Math.max(2,next-t);
+  return {vx:clamp(att.vx+(att.x+a.face*q.x-def.x)/frames,-14,14),
+   vy:clamp((att.y-q.y+24-def.y)/frames-.85,-12,8)}
+ }let up=a.dir==='up',tx=att.x+a.face*(up?9:29),ty=att.y-(up?25:7);return {vx:clamp(att.vx+(tx-def.x)*.28+(def.observed?.x||0)*.7,-13,13),vy:clamp(att.vy+(ty-def.y)*.25+(def.observed?.y||0)*.6,-15,8)}}
 function launchVector(att,def,a){
  if(a.jab&&a.jab<a.jabCount)return linkVelocity(att,def,a);
  if(((a.spin||a.chord||a.vortex||a.cyclone)&&!a.finalSpin)||a.series&&a.series<3){
@@ -1640,6 +1684,7 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
   else if(x){let target=speed*x,delta=target-p.vx,brake=Math.sign(p.vx)!==Math.sign(x)||Math.abs(p.vx)>Math.abs(target);let rate=acc*(brake?1.65:1.12);p.vx+=clamp(delta,-rate,rate)}
   else{let drag=p.attack?.kind==='attack'?.89:p.f.style==='swift'?.82:p.f.style==='heavy'?.86:.84;p.vx*=drag;if(Math.abs(p.vx)<.08)p.vx=0}
  }else p.vx*=p.guard?.57:(p.launch?(p.ground&&p.launch.sliding?.80:p.launch.drag):.985);
+ if(p.attack?.liftId&&p.attack.dir==='dash'&&p.attack.t>=p.attack.start-1)p.vx*=.62;
  if(!p.stun&&p.attack?.spinDash){let a=p.attack;if(a.t<a.start)p.vx*=.68;else if(a.t<a.start+a.active)p.vx=a.face*a.spinSpeed;else p.vx*=p.ground?.76:.88}
  if(p.ground&&p.attack&&p.attack.kind==='heavy')p.vx*=.86;
  if(p.arc)arcStep(p,x);if(p.jumpCut>0){p.jumpCut--;if(!input.jump&&!p.attack&&!p.stun&&p.vy<-5){p.vy*=p.f.style==='heavy'?.64:.79;p.jumpCut=0}}
@@ -1784,8 +1829,9 @@ function combat(m){
   if(a.action&&!a.spawned){a.spawned=true;executeAction(m,p,a)}
   if(a.projectile&&!a.spawned){a.spawned=true;if(a.throwItem)p.item=false;let q=a.fromCompanion&&p.companion&&!p.companion.cool?p.companion:null;m.bolts.push({x:q?q.x+a.face*12:p.x+a.face*27,y:q?q.y:p.y-24,vx:(a.boltSpeed||8.7)*a.face,vy:a.boltVy||0,gravity:a.boltGravity||0,style:a.boltStyle||'',r:a.boltRadius||9,homing:a.homing||0,life:a.boltLife||85,p:p.i,a:{...a,kind:'special',remote:true}});tone(480,.09,'sine',.04)}
   if(a.splitFire&&a.spawned&&!a.divided){const b=m.bolts[m.bolts.length-1];a.divided=true;m.bolts.push({...b,x:p.x-a.face*27,vx:-b.vx,a:{...b.a,face:-a.face}})}
+  if(a.liftId)liftBeat(a,a.t-a.start);
   if(a.repeatEvery&&(a.t-a.start)%a.repeatEvery===0)a.hit.clear();
-  if(p.i===0&&a.r&&a.dmg>0&&a.kind!=='grab'){hitCourseTargets(m,hitbox(p,a),p.x,p.y-25);let sweet=meteorBox(p,a);if(sweet&&meteorActive(a))hitCourseTargets(m,sweet,p.x,p.y-25)}
+  if(p.i===0&&a.r&&a.dmg>0&&a.kind!=='grab'){for(const box of a.liftId?liftBoxes(p,a):[hitbox(p,a)])hitCourseTargets(m,box,p.x,p.y-25);let sweet=meteorBox(p,a);if(sweet&&meteorActive(a))hitCourseTargets(m,sweet,p.x,p.y-25)}
   for(const o of rivals(m,p)){if(a.r&&(!m.rule||a.kind!=='grab'||!hits.some(z=>z.p===p&&z.a.kind==='grab'))&&!a.hit.has(o.i)&&eligible(o)){let contact=aerialContact(p,a,o);if(contact)hits.push({p,o,...contact})}
   if(a.r&&a.kind!=='grab'&&o.twin&&eligible(o.twin)&&!a.hit.has('twin'+o.i)){let contact=aerialContact(p,a,o.twin);if(contact)hits.push({p,o:o.twin,...contact})}
  }

@@ -47,7 +47,18 @@ export function sampleRig(p,frame,pose){
   q.weight=ready*settle;q.trail=(pull-hit*.7)*10;
   q.step=(force?7:dash?9:4)*q.weight;
   q.lean=pose?0:(.10*hit-.065*pull);
-  if(a.lowReach){
+  if(a.liftId){
+   const tip=liftPoint(a,t),swing=Math.atan2(32-tip.y,tip.x);
+   const wind=1-fire;
+   q.lean=(tip.x*.003-.13*wind)*q.weight;
+   q.trail=-tip.x*.26*hit;q.lift=(32-tip.y)*.09*hit;
+   if(r==='martial'||r==='flameform'){
+    q.round=hit;q.kick=hit;q.reach=tip.x;q.arcHeight=tip.y;
+    aim(14,-46,.25,q.weight);q.lean=-.25*hit
+   }else{
+    aim(tip.x*.64-13*wind,-33+(32-tip.y)*.65+10*wind,swing+.65*wind,q.weight)
+   }
+  }else if(a.lowReach){
    // Extend at ankle height, point just below the wrist.
    aim(12+31*fire,-30+13*fire,-.22+.32*fire,q.weight);
    q.step=8*q.weight;q.trail=-9*hit
