@@ -60,8 +60,8 @@ function createMixer(url,cues){
   active.clear();recent.clear();voiceEnd=0;lastActor='';
   if(duck){duck.gain.cancelScheduledValues(sound.currentTime);duck.gain.setTargetAtTime(1,sound.currentTime,.03)}
  }
- function next(list){
-  const key=list[0]+':'+list.length,n=rotation.get(key)||0;
+ function next(list,scope='battle'){
+  const key=scope+':'+list[0]+':'+list.length,n=rotation.get(key)||0;
   rotation.set(key,(n+1)%list.length);return list[n]
  }
  function play(key,x=480,level=1,rate=1,actor='',preview=false){
@@ -73,7 +73,7 @@ function createMixer(url,cues){
   source.buffer=data;source.playbackRate.value=rate;
   amp.gain.value=vol*level*(preview?1:1/Math.sqrt(1+active.size*.26));
   let tail=source.connect(amp);
-  // Give the final form more chest resonance without stretching Japanese syllables.
+  // Give the final form more chest resonance without changing speech timing.
   if((actor==='abyssPlayer'||actor==='king'&&royal?.form===2)&&key.startsWith('king')&&sound.createBiquadFilter){
    const body=sound.createBiquadFilter();
    body.type='lowshelf';body.frequency.value=190;body.gain.value=2.8;
@@ -100,8 +100,12 @@ function createMixer(url,cues){
  const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast'.split(' ');
  const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31]);
  function cry(id,x,damage,big){
-  if(id===36||id===38){play(damage?'kingB4':big?'king2':'king1',x,.88,1,id===38?'abyssPlayer':'kingPlayer');return}
-  const bank=id===37?'beast':id===36||id===38?'ml':voices[id]||'mn';
+  if(id===36||id===38){
+   const actor=id===38?'abyssPlayer':'kingPlayer';
+   const lines=damage?['kingB4','kingB5']:big?['king2','kingB1','kingB0']:['king1','kingB0','king1','king3'];
+   play(next(lines,actor),x,.88,1,actor);return
+  }
+  const bank=id===37?'beast':voices[id]||'mn';
   if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
   const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
   play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
@@ -147,18 +151,23 @@ function createMixer(url,cues){
   if(king&&!royal.intro&&data){
    royal.intro=true;
    if(s.intro||!b.serial){
-    if(!s.form)play('king0',x,1.18,1,'king');
+    if(!s.form)play(next(['king0','king7']),x,1.18,1,'king');
     else if(s.form===1)play('roar',x,.84,1.16,'king');
-    else play('kingB5',x,1,1,'king')
+    else play('kingNight',x,1,1,'king')
    }
   }
   if(b.hp<royal.hp||b.damage>royal.damage){
    play(next(['hurt1','hurt3','punch']),x,.83);
-   if(b.stagger&&!royal.stagger&&king)play(s.form===1?'beast1':'kingB4',x,1,s.form===1?.88:1,'king')
+   if(b.stagger&&!royal.stagger&&king&&s.status!=='won')play(s.form===1?'beast1':next(['kingB4','kingB5']),x,1,s.form===1?.88:1,'king')
   }
   royal.hp=b.hp;royal.damage=b.damage;royal.stagger=b.stagger;
   if(king&&s.status==='won'&&!royal.won){royal.won=true;play('king6',x,1.23,1,'king')}
   if(s.status==='won')return;
+  // Start the long line during the tell so "here" lands with the collapse.
+  // Remember the serial across repeated render frames and skip the release call.
+  if(king&&a?.type==='void'&&!a.age&&a.t<=30&&royal.warned!==b.serial){
+   if(play('kingB3',x,1,1,'king'))royal.warned=b.serial
+  }
   if(!a||!a.age)return;
   // Cross thresholds instead of checking equality. A remote snapshot or a
   // dropped frame can skip one or more of the active ticks.
@@ -178,8 +187,15 @@ function createMixer(url,cues){
    void:'boom1',wave:'boom1',torrent:'gun3',wheel:'steel4',fall:'mech4',pounce:'claw',dive:'fist1',rush:'fist1'};
   play(hit[type]||'fist4',x,.95,.94);
   if(!king){if(type==='pounce')play('beast0',x,.8,.83,'beast');return}
-  const line={lance:'king2',rise:'kingB1',returnBlade:'kingB2',verdict:'king4',rush:'king1',slash:'king2',
-   howl:'beast4',ember:'beast3',claw:'beast0',bound:'beast2',palm:'king1',thorn:'kingB2',orbit:'king4',void:'kingB3'};
+  if(royal.warned===b.serial)return;
+  // Leave occasional swings to the weapon and reserve words for signature moves.
+  if(s.form!==1&&['rush','slash','wheel','wave','fall','dive','pounce','torrent'].includes(type)){
+   if(!next(['swing',null,'swing']))return;
+   play(next(['king1','kingB0','king2','king3']),x,.97,1,'king');
+   return
+  }
+  const line={lance:'king2',rise:'kingB1',returnBlade:'kingB2',verdict:'king4',
+   howl:'beast4',ember:'beast3',claw:'beast0',bound:'beast2',palm:'king1',thorn:'kingB2',orbit:'kingEnough',void:'kingB3'};
   const key=s.form===1?(line[type]?.startsWith('beast')?line[type]:'beast0'):line[type]||next(['king1','kingB0','king3']);
   play(key,x,1,s.form===1?.85:1,'king')
  }
@@ -201,8 +217,8 @@ function createMixer(url,cues){
   unlockSound();await warm();
   if(token!==sequence||!test.open)return '';
   if(!data)return '音源を読み込めませんでした。';
-  const key=next(list),actor=/^(king|mh|mn|ml|fh|beast|roar)/.test(key)?'preview':'';
-  return play(key,480,key==='king0'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
+  const key=next(list,'preview'),actor=/^(king|mh|mn|ml|fh|beast|roar)/.test(key)?'preview':'';
+  return play(key,480,key==='king0'||key==='king7'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  return {warm,stop,mix,frame,preview,trim,trap(x){
