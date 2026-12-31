@@ -154,3 +154,32 @@ console.log('PASS royal hit zones at ground and head height, independent of rend
  }
  console.log('PASS recovery guides, effects and input in',process.argv[2])
 }
+
+{
+ const {ctx,touchButtons,no}=require('./arena-harness.cjs');
+ const api=run('({FIGHTERS,GRAPPLE_BOOK,guideRows,goroArts,newMatch,step,blank,arenaFX})');
+ const button=touchButtons.find(b=>b.dataset.act==='grab');
+ const event=(x,y)=>({pointerId:811,clientX:x,clientY:y,pointerType:'touch',preventDefault:no});
+ const press=(dy=0)=>{
+  button.handlers.pointerdown[0](event(50,50));
+  button.handlers.pointerup[0](event(50,50+dy));
+  return run('(()=>{const input=inputFor(0);tapQueue.clear();touchDirs={};return input})()')
+ };
+ for(const [role,[wire,name]] of Object.entries(api.GRAPPLE_BOOK)){
+  const i=api.FIGHTERS.findIndex(f=>f.role===role),list=[];
+  api.guideRows(i,api.goroArts,[],list);
+  assert(list.some(r=>r.input==='空中つかみ'&&r.title===name&&r.tip.includes('上下左右')));
+  assert.equal(list.some(r=>r.title==='ワイヤー復帰'),!!wire);
+  if(wire)assert(list.some(r=>r.title===wire&&r.input==='地上ワイヤーつかみ'));
+  const m=run("mode='cpu';scene='game';clearInput();match=newMatch({mode:'cpu',p1:"+i+",p2:0,stage:3,arena:true,stocks:3,seed:4})");
+  const [p,o]=m.players;m.count=0;
+  for(const q of m.players)Object.assign(q,{x:335+q.i*(wire?116:48),y:255,inv:0,ground:false,groundOn:null});
+  for(let t=0;t<55&&!o.damage;t++){
+   const input=!t?press():p.hold?.reeling&&p.hold.age===5?press(-36):api.blank();
+   api.step(m,[input,api.blank()]);
+   api.arenaFX(ctx,p,m)
+  }
+  assert(o.damage>0&&p.throwAnim?.dir==='up',role)
+ }
+ console.log('PASS 12 grapple guides, simulated touch grabs, throw flicks and effects in',process.argv[2])
+}

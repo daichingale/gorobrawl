@@ -229,7 +229,16 @@ function guideRows(i,book,notes=[],list){
    }
   }
   heading(prefix+'つかみ・投げ');
-  row(grab[0],'つかみ',move(p,'grab','side',1));
+  const hand=move(p,'grab','side',1);
+  if(hand.wire)row(hand.label,'地上ワイヤーつかみ',hand,'離れた相手を引き寄せる。弱で追撃、方向入力で投げる。空振りの隙に注意。');
+  else row(grab[0],'つかみ',hand);
+  if(GRAPPLE_BOOK[role]){
+   const sky=move({...p,ground:false},'grab','side',1);
+   const aim={forward:'前方へ飛ばす',back:'背後へ投げる',up:'上空へ放る',down:'下へ叩き落とす'}[sky.finish.dir];
+   row(sky.label,'空中つかみ',sky,(sky.wire?'ワイヤーで引き寄せる。':'正面の相手を捕まえる。')+
+    '方向入力なしで'+aim+'。つかんだ直後に上下左右で投げ分ける。着地か崖つかまりまで1回。');
+   if(sky.wire)row('ワイヤー復帰','崖の外で内側へ＋つかみ',{},'相手に当たらなければ、近くの崖に引っ掛けて戻る。下入力で崖つかまりを見送れる。空中つかみと回数を共有。')
+  }
   const t=role==='grappler';
   row(grab[1],'つかみ中に弱',{dmg:(t?2.4:1.8)*p.f.power});
   ['前','後','上','下'].forEach((d,j)=>row(grab[j+2],d+'投げ',{start:9,dmg:t?[13,13,9.5,10][j]:(j===3?7:9)*p.f.power,angle:(t?[-.37,-.24,-1.5,-1.17]:[-.42,-.42,-1.48,-1.09])[j]}));
