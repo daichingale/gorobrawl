@@ -98,34 +98,81 @@ function installDraw(){
   if(!shown)return;
   shown=null;result.close();clearInput();acc=0
  }
- function lineup(m,opening=false){
-  const d=m.draft,ranks=['先鋒','中堅','大将'];
-  return '<div class="seriesBoard">'+d.teams.map((team,i)=>{
-   const player=i===1&&m.s.mode==='cpu'?'CPU':'P'+(i+1);
+ // Render each outfit once, even when the same opponent lost several stocks.
+ function portraits(){
+  const cache=new Map(),canvas=document.createElement('canvas');
+  canvas.width=130;canvas.height=120;
+  return (id,side,color=0)=>{
+   const key=id+'/'+color+'/'+side;
+   if(!cache.has(key)){
+    lobbyAvatarPaint(canvas,id,side?-1:1,true,color);
+    cache.set(key,canvas.toDataURL?.()||'')
+   }
+   const name=brawlDisplayName(FIGHTERS[id]);
+   return '<img class="boutIcon" alt="'+name+'" title="'+name+'" src="'+cache.get(key)+'">'
+  }
+ }
+ function report(m,opening=false){
+  const pic=portraits(),teams=m.draft?.teams||m.squad;
+  const label=i=>i===1&&m.s.mode==='cpu'?'CPU':'P'+(i+1);
+  const ranks=['先鋒','中堅','大将'],bouts=[...(m.bouts||[])];
+  // A time limit or disconnect can end a match without another elimination.
+  if(m.over&&(m.draft?m.draft.round>bouts.length:m.players.every(p=>p.lives>0))){
+   const end=m.players.map(p=>Math.max(0,p.lives));
+   bouts.push({ids:m.players.map(p=>p.type),start:m.draft?.initial||bouts.at(-1)?.end||[m.s.stocks,m.s.stocks],end,timeout:m.left<=0,stopped:true})
+  }
+  const name=id=>brawlDisplayName(FIGHTERS[id]);
+  const totals=teams.map(team=>team.map(()=>({taken:0,targets:[]})));
+  const history=bouts.map((b,n)=>{
+   const players=b.ids.map(type=>({type}));
+   wardrobe.assign({players,s:m.s});
+   const taken=b.end.map((v,i)=>Math.max(0,b.start[1-i]-b.end[1-i]));
+   const lost=b.end.map((left,i)=>m.squad?left<b.start[i]:left===0);
+   const winner=lost[0]===lost[1]?-1:lost[0]?1:0;
+   const title=b.timeout?'時間切れ':b.stopped?'終了':winner<0?'相打ち':label(winner)+' 勝利';
+   const sides=b.ids.map((id,i)=>{
+    const foe=1-i,icon=pic(id,i,players[i].outfit),row=totals[i][teams[i].indexOf(id)];
+    row.icon=icon;
+    if(taken[i]){
+     row.taken+=taken[i];
+     const target=b.ids[foe],last=b.end[foe]===0||!!m.squad;
+     row.targets.push('<div class="boutTarget">'+pic(target,foe,players[foe].outfit)+'<span>'+name(target)+'</span><b>×'+taken[i]+'</b>'+(last?'<em>撃破</em>':'')+'</div>')
+    }
+    const count=m.squad?(taken[foe]?0:1):b.end[i];
+    return '<div class="boutSide">'+icon+'<div><b>'+name(id)+'</b><small>'+label(i)+'　'+(m.squad?1:b.start[i])+' → '+count+' 機</small></div></div>'
+   });
+   return '<section class="boutPair"><div>第'+(n+1)+'戦　'+title+'</div>'+sides.join('')+'</section>'
+  }).join('');
+  const board='<div class="seriesBoard">'+teams.map((team,i)=>{
+   const cur=m.draft?m.draft.at[i]:Math.min(team.length-1,m.s.stocks-m.players[i].lives);
    const rows=team.map((id,j)=>{
-    const out=j<d.at[i]||j===d.at[i]&&m.players[i].lives<=0;
-    const record=d.records[i][j];
-    const note=record.defeated.map(k=>FIGHTERS[k].name).join('・');
-    const status=out?'敗退':j>d.at[i]?(m.over?'未出場':'待機'):'';
-    return '<div class="seriesRow'+(out?' fallen':'')+'"><span>'+ranks[j]+'</span> <b>'+FIGHTERS[id].name+'</b>'+
-     (opening?'':'<strong>'+record.taken+' 奪取</strong>')+
-     (opening||!note&&!status?'':'<div>'+[status,note&&note+' 撃破'].filter(Boolean).join(' ／ ')+'</div>')+'</div>'
+    const out=j<cur||j===cur&&m.players[i].lives<=0,row=totals[i][j];
+    const status=out?'敗退':j>cur?(m.over?'未出場':'待機'):'';
+    const rank=m.draft?ranks[j]:(j+1)+'番';
+    const icon=row.icon||pic(id,i,m.s.outfits?.[i]?.[id]??wardrobe.get(id,i));
+    return '<div class="seriesRow'+(out?' fallen':'')+'"><div class="boutFighter">'+icon+'<div><small>'+rank+' '+status+'</small><b>'+name(id)+'</b></div></div>'+
+     (opening?'':'<strong>'+row.taken+' ストック奪取</strong>'+row.targets.join(''))+'</div>'
    }).join('');
    if(opening){
-    const hand=d.hands[i].map(id=>'<span class="'+(team.includes(id)?'picked':'bench')+'">'+FIGHTERS[id].name+'</span>').join(' ');
-    return '<div><div class="seriesHeading">'+player+' 抽選候補</div><div class="seriesPool">'+hand+'</div>'+rows+'</div>'
+    const hand=m.draft.hands[i].map(id=>'<span class="'+(team.includes(id)?'picked':'bench')+'">'+name(id)+'</span>').join(' ');
+    return '<div><div class="seriesHeading">'+label(i)+' 抽選候補</div><div class="seriesPool">'+hand+'</div>'+rows+'</div>'
    }
-   return '<div><div class="seriesHeading">'+player+'　計 '+d.records[i].reduce((n,r)=>n+r.taken,0)+' ストック奪取</div>'+rows+'</div>'
-  }).join('')+'</div>'
+   return '<div><div class="seriesHeading">'+label(i)+'　計 '+totals[i].reduce((n,r)=>n+r.taken,0)+' 機奪取</div>'+rows+'</div>'
+  }).join('')+'</div>';
+  return {board,history}
  }
  function finalBoard(){
-  if(match?.draft?.round&&match.over){
-   const stats=$('resultStats');
-   const total=document.createElement('div');
-   total.textContent=match.players.map((p,i)=>mLabel(i)+' 合計 '+Math.round(p.stats.damage)+'% 与ダメージ ／ 最大 '+p.stats.maxCombo+' HIT').join('　｜　');
-   function mLabel(i){return i===1&&match.s.mode==='cpu'?'CPU':'P'+(i+1)}
-   stats.innerHTML=lineup(match);stats.appendChild(total)
+  if(!(match?.draft?.round||match?.squad)||!match.over)return;
+  const stats=$('resultStats'),{board,history}=report(match);
+  const total=match.players.map((p,i)=>(i===1&&match.s.mode==='cpu'?'CPU':'P'+(i+1))+'　与ダメージ '+Math.round(p.stats.damage)+'% ・ 最大 '+p.stats.maxCombo+' HIT').join('<br>');
+  const win=match.winner;
+  if(win===0||win===1){
+   const side=win===1&&match.s.mode==='cpu'?'CPU':'P'+(win+1);
+   $('overlayTitle').textContent=side+' 総合勝利';
   }
+  $('overlayText').textContent=match.reason;
+  stats.innerHTML='<div class="boutReport"><h3>全対戦リザルト</h3>'+history+'<h3>キャラ別の奪取記録</h3>'+board+'<div class="boutTotal">'+total+'</div></div>';
+  stats.scrollTop=0
  }
  function intermission(){
   const d=match?.draft,p=d?.pending;
@@ -136,7 +183,7 @@ function installDraw(){
   const name=i=>FIGHTERS[p.fighters[i]].name;
   if(!shown){stopBattleMusic();clearInput();acc=0;paused=false}
   wardrobe.assign(match);shown=p;
-  $('draftRoster').innerHTML=lineup(match,p.opening);
+  $('draftRoster').innerHTML=report(match,p.opening).board;
   if(p.opening){
    $('draftRound').textContent='特おま対戦　／　出場順決定';
    $('draftWin').textContent='両チームの選出';
@@ -182,7 +229,7 @@ function installDraw(){
  },true);
  $('drawCancel').onclick=()=>dlg.close();
  local.onchange=sync;
- return {finalBoard,intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
+ return {portraits,finalBoard,intermission,closeResult,launch,create,hand,room,sync,close(){if(remote&&dlg.open)dlg.close()}}
 }
 export function drawModes(h){
  function patch(a,b){if(!h.includes(a))throw Error('Missing draft hook '+a);h=h.replace(a,()=>b)}
@@ -220,8 +267,41 @@ export function drawModes(h){
  patch("$('pause').textContent=result?'結果':'再開';","if(result)drawMode.finalBoard();$('pause').textContent=result?'結果':'再開';");
  patch("function togglePause(){","function togglePause(){if(match?.draft?.pending)return;");
  patch("function endToMenu(){","function endToMenu(){drawMode.closeResult();");
- patch("result?match.reason:'対戦を一時停止しています'","result?(match.draft?.round?'第'+match.draft.round+'戦 ・ '+match.players.map(p=>FIGHTERS[p.type].name+' '+Math.max(0,p.lives)).join(' 対 ')+' ／ ':'')+match.reason:'対戦を一時停止しています'");
+ patch("if(scene==='game'&&e.target?.closest?.('.arena,.touch,.hud,.touch-info'))", "if(scene==='game'&&!e.target?.closest?.('#resultStats')&&e.target?.closest?.('.arena,.touch,.hud,.touch-info'))");
  patch('</head>',`<style>
+ body.playing #arena:has(#overlay.show .boutReport){touch-action:pan-y;overflow:visible}
+ body.playing #game #overlay.show[data-result=true]:has(.boutReport){
+  position:fixed;inset:0;z-index:95;gap:6px;box-sizing:border-box;height:100dvh;
+  padding:max(12px,env(safe-area-inset-top)) 8px max(12px,env(safe-area-inset-bottom));background:#080d15f7;
+ }
+ body.playing #game #overlay:has(.boutReport) h2{font:600 clamp(21px,4.5dvh,36px) Georgia,serif;letter-spacing:.03em}
+ #overlay:has(.boutReport) #overlayText{font-size:12px}
+ #game #resultStats:has(.boutReport){width:min(100%,580px);max-width:100%;min-height:0;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+ .boutReport h3{margin:10px 0 5px;color:#f5d697;font:600 16px Georgia,"Yu Mincho",serif;letter-spacing:.1em}
+ .boutReport .boutPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;background:linear-gradient(95deg,#142631,#181a22 50%,#2d1e29);margin:5px 0;padding:4px 6px;border-block:1px solid #ab92604a}
+ .boutPair>div:first-child{grid-column:1/-1;letter-spacing:.07em;color:#eace92;font-weight:bold}
+ .boutIcon{object-fit:contain;width:36px;height:36px;flex:none}
+ .boutSide,.seriesRow .boutFighter,.seriesRow .boutTarget{display:flex;align-items:center;text-align:left;gap:4px;overflow-wrap:anywhere}
+ .boutSide:last-child{flex-direction:row-reverse;text-align:right}
+ .boutSide b,.boutFighter b{display:block;font-size:13px;color:#fff6e2}
+ .boutSide small,.boutFighter small{display:block;color:#c4ccd6;font:11px system-ui}
+ .seriesBoard .seriesRow.fallen{filter:none}
+ .seriesBoard .seriesRow.fallen .boutFighter{filter:grayscale(1);opacity:.7}
+ .seriesBoard .seriesRow strong{float:none;display:block;font-size:11px;padding:2px 0;color:#f8d78d}
+ .seriesRow .boutTarget{border-top:1px solid #cbae7530;gap:2px;line-height:1.2;min-height:26px}
+ .seriesRow .boutTarget img{width:30px;height:30px}
+ #resultStats .seriesRow .boutTarget{font-size:12px;gap:4px}
+ #resultStats .seriesRow .boutTarget span{font-size:12px}
+ .seriesRow .boutTarget span{color:#fff2de;flex:1}
+ .seriesRow .boutTarget b{color:#fff;text-decoration:none;white-space:nowrap}
+ .seriesRow .boutTarget em{font:10px system-ui;color:#ffdb8d;white-space:nowrap}
+ .boutTotal{padding:10px 0;color:#dfd7c6}
+ #cupBoard .cupPair span{display:flex;align-items:center;flex-wrap:wrap}
+ #cupBoard .cupPair small{width:100%;color:#f3d698}
+ #cupBoard .cupPair [data-state=out]{opacity:.84}
+ #cupBoard .cupPair img{width:28px;height:28px}
+ #cupBoard .cupPair small img{vertical-align:middle}
+
  #draftResult{box-sizing:border-box;text-align:center;color:#f6efdf;width:min(94vw,490px);max-height:94dvh;overflow:auto;background:linear-gradient(135deg,#202332,#0c101a 68%);border:1px solid #c5a46a;padding:clamp(12px,3vh,24px);box-shadow:inset 0 0 0 4px #10141d,inset 0 0 0 5px #a9905b61}
  #draftResult::backdrop{background:#04060adc}
  #draftResult h2{margin:5px 0;color:#fff1cd;font:600 clamp(18px,3vh,26px) serif}

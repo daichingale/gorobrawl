@@ -6,6 +6,7 @@ export function deal(pool,n,random=Math.random){
 }
 export function draftMatch(create,settings,teams,hands){
  const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:3});
+ m.bouts=[];
  m.draft={teams,hands,at:[0,0],round:0,initial:[3,3],
   records:teams.map(team=>team.map(()=>({taken:0,defeated:[]}))),
   pending:{opening:true,ready:[false,false]}
@@ -14,9 +15,12 @@ export function draftMatch(create,settings,teams,hands){
 }
 export function advanceDraft(m,create){
  if(!m.draft||!m.over||m.draft.pending)return;
- const {teams,at,records,initial}=m.draft;
+ const {teams,at,records,initial,round}=m.draft;
+ if(!round||m.bouts.length>=round)return;
  // Count only stocks removed in this bout, even if the opponent carried one over.
  const stocks=m.players.map(p=>Math.max(0,p.lives));
+ const bout={ids:m.players.map(p=>p.type),start:[...initial],end:stocks};
+ m.bouts.push(bout);
  for(const i of [0,1]){
   const foe=1-i,record=records[i][at[i]];
   record.taken+=Math.max(0,initial[foe]-stocks[foe]);
@@ -25,6 +29,7 @@ export function advanceDraft(m,create){
  if(m.left<=0){
   const [a,b]=m.players.map((p,i)=>p.lives+3*(2-at[i]));
   if(a!==b)m.winner=a>b?0:1;
+  bout.timeout=true;
   m.reason='時間切れ・総ストック '+a+' 対 '+b;
   return
  }
@@ -68,11 +73,19 @@ export function squadSize(rule){
 export function squadMatch(create,settings,teams){
  const m=create({...settings,p1:teams[0][0],p2:teams[1][0],stocks:teams[0].length});
  m.squad=teams;
+ m.bouts=[];
  return m
 }
 // Replace the eliminated fighter during the respawn delay. The other player,
 // stage, clock, lingering projectiles and accumulated damage stay in play.
 export function rotateStock(m,create){
+ // Log both losses together before either fighter is replaced, including the final KO.
+ if(!m.over&&!m.players[0].dead&&!m.players[1].dead)return;
+ const start=m.bouts.at(-1)?.end||[m.s.stocks,m.s.stocks];
+ if(m.players[0].lives<start[0]||m.players[1].lives<start[1]){
+  const end=m.players.map(p=>Math.max(0,p.lives));
+  m.bouts.push({ids:m.players.map(p=>p.type),start,end});
+ }
  if(m.over)return;
  for(let i=0;i<2;i++){
   const p=m.players[i],next=m.squad[i][m.s.stocks-p.lives];
