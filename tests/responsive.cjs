@@ -53,4 +53,49 @@ for(const [w,h] of [[390,667],[320,550],[568,320],[844,390],[390,667]]){
 }
 console.log('PASS Arena Eldias online victory, stats and room button through rotation');
 
+assert(await evaluate("!!document.querySelector('#victoryArt canvas[aria-label*=エルディアス]')"));
+const burst=await evaluate(`(()=>{
+ resetResult();$('overlay').classList.remove('show');
+ const m=match;m.over=false;m.frame=200;m.count=0;m.left=1800;
+ const [a,p]=m.players;a.inv=p.inv=0;p.lives=1;p.dead=0;p.damage=195;
+ a.x=460;p.x=515;a.y=p.y=300;
+ applyHit(m,a,p,{kind:'heavy',dir:'side',face:1,dmg:28,k:16,growth:.12,angle:-.35},{x:p.x,y:p.y-25});
+ for(let i=0;i<90&&!m.over;i++){
+  if(i%2===0)draw(m,c,true);
+  step(m,[blank(),blank()])
+ }
+ if(!m.over||p.lives!==0)throw Error('Finishing hit missed');
+ showOverlay(true);
+ return !!document.getElementById('lastBurst')&&$('arena').classList.contains('finishing')
+})()`);
+assert(burst);
+await delay(640);assert(await evaluate("!!document.getElementById('lastBurst')&&getComputedStyle($('overlay')).visibility==='hidden'"));
+await wait(()=>evaluate("!document.getElementById('lastBurst')"));
+await evaluate(`(()=>{
+ resetResult();$('overlay').classList.remove('show');scene='lobby';$('game').classList.remove('show');
+ document.body.classList.remove('playing','online-playing');openOnline();onlineId='p0';onlineSeat=0;
+ const seats=[18,35,37,38].map((fighter,seat)=>({id:'p'+seat,seat,fighter,avatar:fighter,label:'参加者'+seat,zone:'ring',bot:seat===3}));
+ roomState={hostId:onlineId,code:'ABCDEFAABBCC',draw:'fixed',stage:-1,seconds:300,stocks:3,multi:true,rotation:'loser',members:seats,seats,queue:[],sides:[0,1,0,1]};
+ roomSocket={readyState:1,send(s){const data=JSON.parse(s);if(data.type==='rules'){Object.assign(roomState,data);renderRoom()}}};
+ renderRoom();$('hostTools').open=true
+})()`);
+await delay(80);
+await evaluate(`document.querySelector('[data-control=ringMode] button:last-child').click();true`);
+await delay(80);
+assert(await evaluate("roomState.team&&!$('ringTeams').hidden"));
+await evaluate("$('side1').click();true");
+assert.deepEqual(await evaluate("roomState.sides"),[0,0,0,1]);
+await evaluate("$('evenSides').click();true");
+assert.deepEqual(await evaluate("roomState.sides"),[0,1,0,1]);
+for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
+ await size(w,h);await delay(100);
+ const overflow=await evaluate(`(()=>{
+  const panel=document.querySelector('.lobby-side'),edge=panel.getBoundingClientRect();
+  return [...panel.querySelectorAll('button,summary,canvas,input,details')].filter(el=>{
+   const r=el.getBoundingClientRect();return r.width&&(r.left<edge.left-1||r.right>edge.right+1)
+  }).map(el=>el.id||el.textContent)
+ })()`);
+ assert.deepEqual(overflow,[],'Room rules overflow at '+w);
+}
+console.log('PASS Winner portrait, last-stock zoom, team controls and mobile lobby widths');
 }finally{ws?.close();proc.kill();await delay(150);fs.rmSync(profile,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

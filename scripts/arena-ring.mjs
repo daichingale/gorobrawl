@@ -1,8 +1,69 @@
-const ui=`<div class="ringModes"><label>対戦形式<select id="ringMode"><option value="duel">1対1</option><option value="multi">みんなで対戦（3〜4人）</option></select></label><label>試合後の交代<select id="rotation"><option value="loser">負け抜け</option><option value="winner">勝ち抜け</option><option value="fixed">同じメンバーで連戦</option></select></label></div><small id="rotationHint"></small>`;
+const ui=`<div class="ringModes"><label>対戦形式<select id="ringMode"><option value="duel">1対1</option><option value="multi">乱闘</option><option value="team">チーム戦</option></select></label>
+<small id="ringModeHint"></small>
+<div id="ringTeams" hidden>
+ <div class="teamHead"><b>チーム分け</b><button type="button" id="evenSides">均等に分ける</button></div>
+ <div class="sideGrid">${Array.from({length:4},(_,i)=>`<button type="button" id="side${i}"><b></b><span></span></button>`).join('')}</div>
+ <small id="sideHint"></small>
+ <label>味方への攻撃<select id="ringFriendly"><option value="off">なし</option><option value="on">あり</option></select></label>
+</div>
+<label>試合後の交代<select id="rotation"><option value="loser">負け抜け</option><option value="winner">勝ち抜け</option><option value="fixed">同じメンバーで連戦</option></select></label></div><small id="rotationHint"></small>`;
 const queue=`<section id="waitBench"><div><strong>対戦待ち</strong><button id="joinQueue">列に並ぶ</button></div><p id="waitLine"></p>
 <div id="queueFloor" class="lobby-floor" tabindex="0" role="region" aria-label="対戦待ち。床をタップして参加・移動。矢印キーでも移動できます">
 <div id="queueActors"></div><div class="lobby-floor-tip" id="queueTip"></div></div></section>`;
-const css=`
+const css=`#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax(288px,31%);gap:14px}
+#onlineLobby .lobby-side{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}
+#onlineLobby .lobby-side>*{min-width:0;grid-column:1/-1;margin:0}
+#onlineLobby .lobby-side h3{color:#ead7b2;letter-spacing:.08em}
+#onlineLobby .lobby-avatar-setting{grid-template-columns:50px minmax(0,1fr);align-items:end;gap:10px}
+#onlineLobby .lobby-avatar-setting canvas{width:50px;height:50px}
+#onlineLobby .lobby-avatar-setting>div,#onlineLobby .lobby-name-row input{min-width:0}
+#onlineLobby .lobby-side .online-row{grid-template-columns:1fr}
+#onlineLobby .lobby-side .choice-trigger{font-size:13px;padding:8px 10px}
+#onlineLobby .lobby-side .choice-trigger span{white-space:normal;overflow-wrap:anywhere}
+#onlineLobby .lobby-name-row button{min-width:66px;min-height:44px}
+#onlineLobby #hostTools{border-top:1px solid #a58651;padding:5px 0;scroll-margin-top:12px}
+#hostTools>summary{line-height:1.5;font:700 16px/1.6 var(--serif,serif);padding:9px 0;color:#ffe5ae}
+#hostTools #hostBadge{display:block;font:500 12px/1.6 sans-serif;color:#cfc4ad;margin-top:3px;overflow-wrap:anywhere}
+#hostTools .ringModes{display:block}
+#hostTools label:not(.stage-pool label){margin:15px 0 6px;line-height:1.55;font-size:13px;font-weight:600;color:#e6dbc3}
+#hostTools label>.choice-control{margin-top:6px}
+#hostTools .choice-inline button{font-size:13px;line-height:1.35;padding:8px 2px;letter-spacing:0;min-height:44px}
+#hostTools [data-control="onlineGimmicks"] button{font-size:12px}
+#hostTools .choice-inline[data-control="ringMode"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#hostTools .choice-inline[data-control="ringMode"] button{white-space:nowrap}
+#hostTools :is(#ringModeHint,#sideHint,#rotationHint,#roomRulesHint){margin:6px 0;color:#c7cbd2;font-size:12px;line-height:1.6}
+#hostTools[data-multi=true] label:has(#onlineDraw),#hostTools [hidden]{display:none!important}
+#hostTools #ringTeams{margin-top:12px;padding:10px;background:#060c1466;border:1px solid #b3945c55;border-radius:6px}
+#hostTools .teamHead{display:flex;justify-content:space-between;align-items:center;font:600 14px var(--serif,serif);color:#eed9ae}
+#hostTools #evenSides{font-size:12px;min-height:36px;padding:6px 9px}
+#hostTools .sideGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+#hostTools .sideGrid button{display:grid;gap:4px;min-height:57px;line-height:1.25;padding:8px 4px;min-width:0}
+#hostTools .sideGrid b{font-size:14px}
+#hostTools .sideGrid span{font:500 12px/1.4 sans-serif;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hostTools .sideGrid button[data-side="0"]{color:#a7e5ff;background:#132e42;border-color:#5d9ccb}
+#hostTools .sideGrid button[data-side="1"]{color:#ffb6ad;background:#401d26;border-color:#c37474}
+#hostTools .sideGrid button:disabled{opacity:1}
+#ringHall .ring button[data-side="0"]{--seat:#82d9ff;box-shadow:inset 0 4px #7acfff}
+#ringHall .ring button[data-side="1"]{--seat:#ff939e;box-shadow:inset 0 4px #ff8491}
+#hostTools .bot-actions button{min-width:0;min-height:42px;padding:6px 3px}
+#hostTools label[for=onlineStage],#hostTools label[for=botFighter]{border-top:1px solid #aa8c5a66;padding-top:14px}
+#hostTools .stage-preview{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
+#hostTools .stage-preview canvas{max-width:100%;height:auto}
+#hostTools .stage-pool summary{font-size:12px;line-height:1.45;white-space:normal}
+#hostTools #closeRules{width:100%;min-height:44px;margin-top:14px}
+#onlineLobby #roomPanel:has(#hostTools[open]) #readyStrip{position:static;max-width:100%;margin:10px 0}
+#onlineLobby #readyStrip[data-ready=true]{background:#101924}
+#onlineLobby #readyStrip #readyTitle{font-size:clamp(13px,3.8vw,17px)}
+@media(max-width:880px){
+ #onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr)}
+ #onlineLobby .lobby-side{padding:clamp(10px,3.5vw,18px)}
+}
+@media(min-width:560px) and (max-width:880px){
+ #onlineLobby .lobby-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #onlineLobby .lobby-side :is(.lobby-name,.lobby-avatar-setting){grid-column:auto}
+ #hostTools .sideGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
 #hostTools .bot-actions button[hidden]{display:none!important}
 #ringHall[data-multi=true] .ring{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #ringHall[data-multi=true] .ring-vs,#ringHall .ring button[hidden],#game #battleQueue[hidden]{display:none!important}
@@ -34,18 +95,31 @@ function renderBench(r,host,ready){
  const line=r.queue||[],my=benchIndex(),fighters=r.seats.filter(Boolean),people=fighters.filter(p=>!p.bot);
  const pending=people.filter(p=>!p.ready),me=r.seats[onlineSeat];
  $('ringHall').dataset.multi=String(!!r.multi);
- $('ringMode').value=r.multi?'multi':'duel';$('rotation').value=r.rotation||'loser';
+ const team=!!r.team,sides=r.sides||[0,1,0,1],locked=r.running||!host;
+ $('hostTools').dataset.multi=String(!!r.multi);
+ $('ringTeams').hidden=!team;
+ $('ringModeHint').textContent=team?'3〜4人・CPU参加可。蒼組と紅組に分かれて対戦。':r.multi?'3〜4人・最後まで残った人が勝利。':'2人で対戦。CPUも参加できます。';
+ $('ringFriendly').value=r.friendly?'on':'off';
+ $('evenSides').disabled=$('ringFriendly').disabled=locked;
+ $('ringMode').value=team?'team':r.multi?'multi':'duel';$('rotation').value=r.rotation||'loser';
  $('rotation').disabled=$('ringMode').disabled=r.running||!host;
  const hint={winner:'勝った人が待機者と交代し、列の最後尾へ。',loser:'負けた人が待機者と交代し、列の最後尾へ。',fixed:'同じメンバーで連戦。空席ができたときだけ交代。'};
  $('rotationHint').textContent=hint[r.rotation||'loser']+' 空席には対戦待ちの先頭から入ります。';
- $('ringStageName').textContent=(r.multi?'みんなで対戦':'1対1')+' ／ '+$('rotation').selectedOptions[0].textContent+' ／ '+stageLabel(r.stage);
+ $('ringStageName').textContent=(team?'チーム戦'+(r.friendly?'（味方攻撃あり）':''):r.multi?'乱闘':'1対1')+' ／ '+$('rotation').selectedOptions[0].textContent+' ／ '+stageLabel(r.stage);
  for(let i=0;i<4;i++){
   const b=$('seat'+i),p=r.seats[i],ok=!!(p?.bot||p?.ready);
   b.hidden=i>=r.seats.length;b.dataset.confirmed=String(ok);
   const state=!p?'':r.running?'対戦中':p.bot?('CPU '+(['','やさしい','ふつう','強い','最強'][p.level]||'')):ok?'✓ 準備完了':'○ 未準備';
-  $('confirm'+i).textContent=state;
-  if(p)b.setAttribute('aria-label','P'+(i+1)+' '+p.label+' '+state)
+  const side=$('side'+i),group=sides[i]?'紅組':'蒼組';
+  side.disabled=locked;side.dataset.side=String(sides[i]);
+  setText(side.querySelector('b'),'P'+(i+1)+'　'+group);setText(side.querySelector('span'),p?.label||'空席');
+  b.dataset.side=team?String(sides[i]):'';
+  $('confirm'+i).textContent=(team?group+'　':'')+state;
+  b.setAttribute('aria-label','P'+(i+1)+' '+(team?group+' ':'')+(p?.label||'空席')+' '+state)
  }
+ const both=!team||new Set(fighters.map(p=>sides[p.seat])).size===2;
+ $('sideHint').textContent=both||fighters.length<3?(host?'席をタップして所属を変更':'部屋主がチームを設定します'):'蒼組・紅組に1人以上ずつ配置してください';
+ if(team&&!r.running&&!ready)setText($('readyDetail'),both?'3〜4人で開始できます。CPUも参加できます。':$('sideHint').textContent);
  const count=(people.length-pending.length)+' / '+people.length;
  const missing=pending.map(p=>'P'+(p.seat+1)+' '+p.label).join('・');
  $('ringState').textContent=r.running?'対戦中':ready?'準備完了 '+count:fighters.length+' / '+r.seats.length+' 人';
@@ -79,7 +153,10 @@ function renderBench(r,host,ready){
 }
 export function ringLobby(h){
  const patch=(from,to)=>{if(!h.includes(from))throw Error('Ring hook '+from);h=h.replace(from,()=>to)};
- patch('</style>',css+'</style>');
+ patch('</head>','<style>'+css+'</style></head>');
+ patch('</small></details><div class="online-row"><button id="watchRoom">','</small><button type="button" id="closeRules">設定を閉じてリングへ</button></details><div class="online-row"><button id="watchRoom">');
+ patch("$('ringRules').onclick=()=>{","$('closeRules').onclick=()=>{$('hostTools').open=false;$('ringRules').scrollIntoView?.({block:'center'})};$('ringRules').onclick=()=>{");
+ patch("$('hostTools').scrollIntoView?.({block:'center'","$('hostTools').scrollIntoView?.({block:'start'");
  patch('<label for="onlineStage">',ui+'<label for="onlineStage">');
  patch('<p class="location-line">',queue+'<p class="location-line">');
  patch('<button id="stInGame"', '<button id="battleQueue" hidden>対戦待ちに入る</button><button id="stInGame"');
@@ -104,16 +181,23 @@ export function ringLobby(h){
  patch('function renderRoom(){',[benchIndex,joinBench,renderBench].join('\n')+'\nfunction renderRoom(){');
  patch('for(let i=0;i<2;i++){let v=r.seats[i],b=$(\'seat\'', "for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'");
  patch("for(let i=0;i<2;i++)$('seat'", "for(let i=0;i<4;i++)$('seat'");
- patch("const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map", "const ready=!r.running&&r.seats.filter(Boolean).length>=(r.multi?3:2),key=ready?r.seats.filter(Boolean).map");
+ patch("const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map", "const ready=!r.running&&r.seats.filter(Boolean).length>=(r.multi?3:2)&&(!r.team||new Set(r.seats.filter(Boolean).map(p=>r.sides[p.seat])).size===2),key=ready?r.seats.filter(Boolean).map");
  patch("$('practiceStart').disabled=r.running&&onlineSeat>=0;", "$('practiceStart').disabled=r.running&&onlineSeat>=0;renderBench(r,host,ready);");
- patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value==='multi',rotation:$('rotation').value,stage:");
+ patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value!=='duel',team:$('ringMode').value==='team',friendly:$('ringFriendly').value==='on',sides:Array.from({length:4},(_,i)=>Number($('side'+i).dataset.side??i%2)),rotation:$('rotation').value,stage:");
  patch("])$(id).onchange=sendRules;","])$(id).onchange=sendRules;$('ringMode').onchange=$('rotation').onchange=sendRules;");
+ patch("const sendRules=()=>{",`$('ringFriendly').onchange=()=>sendRules();
+ for(let i=0;i<4;i++)$('side'+i).onclick=()=>{const side=$('side'+i);side.dataset.side=String(1-Number(side.dataset.side));sendRules()};
+ $('evenSides').onclick=()=>{
+  const order=[0,1,2,3].sort((a,b)=>Number(!!roomState.seats[b])-Number(!!roomState.seats[a]));
+  order.forEach((i,j)=>$('side'+i).dataset.side=String(j%2));sendRules()
+ };
+ const sendRules=()=>{`);
  patch("$('onlineStart').onclick=()=>roomSend({type:'start'})","$('joinQueue').onclick=$('battleQueue').onclick=()=>onlineSeat>=0?roomSend({type:'watch'}):joinBench(benchIndex()<0);$('onlineStart').onclick=()=>roomSend({type:'start',ready:!roomState.seats[onlineSeat]?.ready})");
  patch("arenaSeat(onlineSeat);else syncArenaAvatar()", "arenaSeat(onlineSeat);else if(benchIndex()>=0)joinBench(true);else syncArenaAvatar()");
  patch("if(msg.type==='snapshot'){let fresh=", "if(msg.type==='spectateStart'){watchPending=true;return}if(msg.type==='snapshot'){let fresh=");
  patch("onlineLatest=msg.match;if(!roomPractice",`onlineLatest=msg.match;if(msg.match.rule){
   msg.match.seat=onlineSeat;
-  for(const p of msg.match.players)p.tint=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'][p.i]
+  for(const p of msg.match.players)p.tint=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'][p.team??p.i]
  }if(!roomPractice`);
  patch("match=onlineLatest;if(!match.over)",`match=onlineLatest;$('game').classList.toggle('partyGame',!!match.rule);
  if(match.rule)$('partyHud').replaceChildren(...match.players.map(()=>document.createElement('div')));

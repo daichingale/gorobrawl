@@ -130,6 +130,15 @@ export function partyEngine(source){
  hook("if(a.pick)pickMove", "if(p.f.role==='cat'&&a.action==='shadow')exchange(m,p,a,input);if(a.pick)pickMove");
  hook('function respawn(m,p){','function respawn(m,p){p.swapLock=0;');
  hook('p.x=pl.x+pl.w*(p.i?.73:.27)','p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27))');
+ // Capture the actual attacker before ko() clears launch. Never award a team kill.
+ hook('def.launch=L;', 'if(m.rule)L.source=att.i;def.launch=L;');
+ hook('attacker:att.i,move:a.kind','attacker:att.i,target:def.i,move:a.kind');
+ hook('p.ledge=null;p.launch=null;if(m.launchTrace',`p.ledge=null;
+ if(m.rule&&p.launch&&p.stun>0){
+  const source=m.players[p.launch.source];
+  if(source&&source.team!==p.team)source.stats.ko++
+ }
+ p.launch=null;if(m.launchTrace`);
  hook('m.players[1-p.i].stats.ko++;p.lives--',`if(m.rule){
   if(m.rule==='stock'||m.rule==='team')p.lives--;
   if(m.reserves>0&&p.team===1){

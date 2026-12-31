@@ -115,19 +115,23 @@ export class GameRoom{
  resetReady(){
   for(const c of this.members.values())if(c.ready){c.ready=false;this.persist(c)}
  }
+ won(i){
+  const m=this.match;
+  return m.winner>=0&&(m.rule==='team'?m.players[i]?.team:i)===m.winner
+ }
  rotate(){
   if(!this.meta.arena)return;
   const w=this.match.winner,policy=this.meta.rotation||'loser';
   const original=this.seats.filter(c=>c&&!c.bot);
   this.seats=this.seats.map(c=>c?.standin?null:c);
   this.fill();
-  const outgoing=original.filter(c=>c&&!c.bot&&policy!=='fixed'&&(w<0||(policy==='winner'?c.seat===w:c.seat!==w)));
+  const outgoing=original.filter(c=>c&&!c.bot&&policy!=='fixed'&&(w<0||(policy==='winner'?this.won(c.seat):!this.won(c.seat))));
   // Only rotate as many seats as there are challengers already waiting.
   const count=this.waiting().length;
   for(const c of outgoing.slice(0,count)){this.seats[c.seat]=null;this.enqueue(c)}
   this.fill();this.saveMeta().catch(()=>{})
  }
- roomState(){return {draw:this.meta.draw||'fixed',multi:!!this.meta.multi,rotation:this.meta.rotation||'loser',queue:this.waiting().map(c=>this.memberView(c)),code:this.meta.code,count:this.members.size+this.seats.filter(v=>v?.bot).length,hostId:this.hostId,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,stocks:this.meta.stocks,seconds:this.meta.seconds,running:this.running(),seats:this.seats.map(c=>c&&this.memberView(c)),members:[...this.members.values(),...this.seats.filter(v=>v?.bot)].map(c=>this.memberView(c))}}
+ roomState(){return {draw:this.meta.draw||'fixed',multi:!!this.meta.multi,team:!!this.meta.team,sides:this.meta.sides||[0,1,0,1],friendly:!!this.meta.friendly,rotation:this.meta.rotation||'loser',queue:this.waiting().map(c=>this.memberView(c)),code:this.meta.code,count:this.members.size+this.seats.filter(v=>v?.bot).length,hostId:this.hostId,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,stocks:this.meta.stocks,seconds:this.meta.seconds,running:this.running(),seats:this.seats.map(c=>c&&this.memberView(c)),members:[...this.members.values(),...this.seats.filter(v=>v?.bot)].map(c=>this.memberView(c))}}
  announce(){if(!this.meta)return;const payload=JSON.stringify({type:'room',room:this.roomState()});for(const c of this.members.values())this.send(c,payload)}
  snapshotFighter(f){
   if(this.meta?.ness&&f&&nessNames[f.role])return {...f,name:nessNames[f.role]};
@@ -149,11 +153,11 @@ export class GameRoom{
  stopTimer(){if(this.timer!==null){clearInterval(this.timer);this.timer=null}}
  recordResult(){if(this.recorded||!this.match?.over)return;this.recorded=true;if(this.match.draft?.round===0||!this.seats.filter(Boolean).length)return;const w=this.match.winner;const m=this.match,ids=this.seats.filter(Boolean).map(c=>c.account);
  if(m.frame>=120&&m.reason&&!/退出|エラー|空になり/.test(m.reason)&&new Set(ids.filter(Boolean)).size===ids.filter(Boolean).length){
-  for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={arena:this.publicArena(),id:this.matchId,win:i===w,loss:w>=0&&i!==w,cpu:this.seats.some(v=>v?.bot),fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats,feats:earnedFeats(m,i)};
+  for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(!c.account||c.bot)continue;let body={arena:this.publicArena(),id:this.matchId,win:this.won(i),loss:w>=0&&!this.won(i),cpu:this.seats.some(v=>v?.bot),fighter:m.players[i].type,stage:m.s.stage,stats:m.players[i].stats,feats:earnedFeats(m,i)};
    const job=accountStub(this.env,c.account).fetch('https://internal/account/match',{method:'POST',body:JSON.stringify(body)}).then(async res=>{if(res.ok){let profile=await res.json();if(this.members.has(c.ws)&&c.account===ids[i])this.send(c,{type:'account',profile})}}).catch(()=>{});this.ctx.waitUntil?.(job)
   }
  }
- for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(i===w){c.wins=(c.wins??0)+1;c.streak=(c.streak??0)+1}else c.streak=0;if(!c.bot)this.persist(c)}this.saveMeta().catch(()=>{})}
+ for(let i=0;i<m.players.length;i++){const c=this.seats[i];if(this.won(i)){c.wins=(c.wins??0)+1;c.streak=(c.streak??0)+1}else c.streak=0;if(!c.bot)this.persist(c)}this.saveMeta().catch(()=>{})}
  finish(winner,reason,skip=false){if(!this.running())return;this.match.over=true;if(this.match.draft)delete this.match.draft.pending;this.match.winner=winner;this.match.reason=reason;this.recordResult();this.snapshot();this.stopTimer();if(!skip)this.rotate();this.announce()}
  stand(c){
   c.wait=0;if(c.seat<0)return;
@@ -216,6 +220,13 @@ export class GameRoom{
    if(msg.multi)this.seats.push(null,null);
    else for(const v of this.seats.splice(2))if(v&&!v.bot)this.enqueue(v)
   }
+  if(!this.meta.multi||msg.team===false)this.meta.team=false;
+  else if(msg.team===true)this.meta.team=true;
+  if(this.meta.team){
+   if(Array.isArray(msg.sides)&&msg.sides.length===4&&msg.sides.every(t=>t===0||t===1))this.meta.sides=msg.sides;
+   this.meta.sides??=[0,1,0,1];
+   if(typeof msg.friendly==='boolean')this.meta.friendly=msg.friendly
+  }else{delete this.meta.sides;delete this.meta.friendly}
   if(this.meta.arena&&!this.meta.ness){
    const draw=this.meta.multi?'fixed':['fixed','random','draft','squad3','squad5'].includes(msg.draw)?msg.draw:this.meta.draw;
    if(draw!==this.meta.draw){
@@ -248,6 +259,7 @@ export class GameRoom{
  const cpuOnly=this.meta.arena&&lineup.length>0&&lineup.every(v=>v.bot);
  if(this.meta.arena){
   if(lineup.length<(this.meta.multi?3:2))return this.error(c,'リングに参加者が揃っていません');
+  if(this.meta.team&&new Set(lineup.map(v=>this.meta.sides[v.seat])).size!==2)return this.error(c,'蒼組と紅組に1人以上ずつ配置してください');
   if(cpuOnly){
    if(!ready)return;
    c.zone='watch';this.persist(c)
@@ -276,6 +288,8 @@ export class GameRoom{
  this.resetReady();
  const seats=this.seats.filter(Boolean);
  if(this.meta.multi){
+  // Compact vacant seats without changing a fighter's team.
+  if(this.meta.team)this.meta.sides=[...seats.map(v=>this.meta.sides[v.seat]),...this.seats.flatMap((v,i)=>v?[]:[this.meta.sides[i]])];
   this.seats=[...seats,...Array(4-seats.length).fill(null)];
   seats.forEach((v,i)=>{v.seat=i;if(!v.bot)this.persist(v)});this.saveMeta().catch(()=>{})
  }if(!this.meta.arena){const grant=await gate(this.env).fetch('https://internal/match',{method:'POST'});if(!grant.ok)return this.error(c,'本日の無料対戦枠に達しました。明日また遊べます。')}if(!seats.every((v,i)=>this.seats[i]===v))return;
@@ -290,7 +304,7 @@ export class GameRoom{
   }else picks.push(v.fighter)
  }
  for(const v of seats)if(v.hand){delete v.hand;delete v.order;this.persist(v)}
- const settings={...(seats.length>2?{party:'stock',seats:seats.map(c=>({type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,p1:picks[0],p2:picks[1],stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
+ const settings={...(seats.length>2?{party:this.meta.team?'team':'stock',friendly:!!this.meta.friendly,seats:seats.map(c=>({team:this.meta.sides?.[c.seat],type:c.fighter,label:c.label,bot:!!c.bot,level:c.level})),seconds:this.meta.seconds}:{}),arena:!!this.meta.arena,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,p1:picks[0],p2:picks[1],stocks:this.meta.stocks,mode:'online',names:seats.map(v=>v.label),level:0,seed:crypto.getRandomValues(new Uint32Array(1))[0]};
  this.match=size?squadMatch(newMatch,settings,teams):teams?draftMatch(newMatch,settings,teams,hands):newMatch(settings);
  if(this.meta.arena&&!this.meta.ness){
   this.match.s.outfits=seats.map((v,i)=>Object.fromEntries((teams?.[i]||[picks[i]]).map(id=>[id,Number(v.outfits?.[id])||0])))
