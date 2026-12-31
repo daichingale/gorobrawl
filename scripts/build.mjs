@@ -1,3 +1,4 @@
+import {combatAudio} from './combat-audio.mjs';
 import {menuAudio} from "./menu-audio.mjs";
 import {choiceUI} from "./choice-ui.mjs";
 import {modeGallery} from "./mode-gallery.mjs";
@@ -62,7 +63,7 @@ const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness'
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
  .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
-fs.writeFileSync('public/_headers','/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
+fs.writeFileSync('public/_headers','/audio/*\n  Access-Control-Allow-Origin: *\n/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
  .replace('function victoryTheme(', 'const storyChallengerTheme="'+challengerTheme+'";const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
@@ -98,7 +99,11 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 
 // Stable for identical builds. A client or room code change updates both visible labels.
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
-for(const file of editions)fs.writeFileSync(file,menuAudio(choiceUI(modeGallery(fs.readFileSync(file,"utf8"),file.includes("/ness/")))));
+for(const file of editions){
+ const ness=file.includes('/ness/');
+ const page=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
+ fs.writeFileSync(file,combatAudio(page,ness));
+}
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
 for(const file of [...editions,...fs.readdirSync('src').filter(n=>n.endsWith('.mjs')).sort().map(n=>'src/'+n)])digest.update(fs.readFileSync(file));

@@ -1,0 +1,224 @@
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+
+const clips=JSON.parse(fs.readFileSync(new URL('./combat-cues.json',import.meta.url)));
+const mp3=fs.readFileSync(new URL('../public/audio/combat.mp3',import.meta.url));
+const revision=createHash('sha256').update(mp3).digest('hex').slice(0,12);
+
+// The browser observes the rendered match, including remote snapshots. Never
+// emit sound from a simulated CPU match, a replay portrait or the room worker.
+function createMixer(url,cues){
+ const active=new Set(),recent=new Map(),rotation=new Map();
+ const prefs=()=>typeof gameUI==='undefined'?{Se:100,Voice:85,Bgm:65}:gameUI.prefs;
+ let data,loading,bus,voiceEnd=0,lastActor='',sequence=0,previous=new Map(),lastFrame=-1,lastMode='',royal=null;
+ let music,stem,duck,attempt=0,speaking;
+ const test=$('soundTest');
+ // Integrated track loudness in LUFS. Leave peak headroom on the quietest tracks.
+ const integrated={citadel:[-25.3,-23,-25.8],ashen:[-25.3,-25.2,-22.4],moon:[-19.3,-18.6,-20],
+  iron:[-28.7,-23.4,-20],frost:[-28.8,-29.5,-23.8],violet:[-18.7,-25.5,-19.3],fang:[-15.6],throne:[-16.3]};
+ function trim(name){
+  const [key,n]=name.split('-'),level=integrated[key]?.[(+n||1)-1];
+  return level?Math.min(2.15,10**((-22.5-level)/20)):1
+ }
+ function mix(a,track){
+  const name=track?.fallback?'':track?.theme?.split('/').pop().split('.')[0]||track?.name||'';
+  const gain=prefs().Bgm/100*trim(name);
+  if(music!==a){
+   stem?.disconnect();duck?.disconnect();stem=duck=null;music=a;
+   // Cross-origin streams without CORS have to stay on native playback.
+   if(sound?.createMediaElementSource&&(!/^https?:/.test(a.src)||new URL(a.src).origin===location.origin)){
+    try{
+     const g=sound.createGain(),d=sound.createGain();
+     g.connect(d).connect(sound.destination);
+     sound.createMediaElementSource(a).connect(g);stem=g;duck=d;
+     g.gain.value=gain
+    }catch{}
+   }
+  }
+  if(stem){
+   if(stem.gain.value!==gain)stem.gain.value=gain
+  }else a.volume=Math.min(1,gain);
+ }
+ function warm(){
+  if(!sound?.decodeAudioData||muted||typeof fetch!=='function')return;
+  if(data||loading||Date.now()<attempt)return loading;
+  attempt=Date.now()+4000;
+  loading=fetch(url).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
+   .then(bytes=>new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail)))
+   .then(buffer=>{
+    if(buffer.duration<cues.claw[0]+cues.claw[1]-.03)throw Error('short audio');
+    const compressor=sound.createDynamicsCompressor();
+    compressor.threshold.value=-9;compressor.ratio.value=8;compressor.knee.value=6;
+    compressor.attack.value=.002;compressor.release.value=.14;
+    compressor.connect(sound.destination);bus=compressor;data=buffer
+   }).catch(()=>{}).finally(()=>{loading=null})
+  return loading
+ }
+ function stop(){
+  sequence++;
+  for(const s of active)try{s.stop()}catch{}
+  active.clear();recent.clear();voiceEnd=0;lastActor='';
+  if(duck){duck.gain.cancelScheduledValues(sound.currentTime);duck.gain.setTargetAtTime(1,sound.currentTime,.03)}
+ }
+ function next(list){
+  const key=list[0]+':'+list.length,n=rotation.get(key)||0;
+  rotation.set(key,(n+1)%list.length);return list[n]
+ }
+ function play(key,x=480,level=1,rate=1,actor='',preview=false){
+  if(!data||muted||document.hidden||(!preview&&test.open)||!cues[key])return false;
+  const t=sound.currentTime,vol=(actor?prefs().Voice:prefs().Se)/100;
+  if(!vol||active.size>=10||(!preview&&!actor&&(active.size>=8||t-(recent.get(key)??-1)<.065)))return false;
+  if(actor&&!preview&&t<voiceEnd&&!(actor==='king'&&lastActor!=='king'))return false;
+  const [start,length]=cues[key],source=sound.createBufferSource(),amp=sound.createGain();
+  source.buffer=data;source.playbackRate.value=rate;
+  amp.gain.value=vol*level*(preview?1:1/Math.sqrt(1+active.size*.26));
+  let tail=source.connect(amp);
+  if(sound.createStereoPanner){
+   const pan=sound.createStereoPanner();pan.pan.value=Math.max(-.32,Math.min(.32,(x-480)/1580))||0;
+   tail=tail.connect(pan)
+  }
+  tail.connect(bus);active.add(source);recent.set(key,t);
+  source.onended=()=>{active.delete(source);tail.disconnect();source.disconnect()};
+  source.start(t,start,length);
+  if(actor){
+   if(speaking&&active.has(speaking))try{speaking.stop()}catch{}
+   speaking=source;lastActor=actor;voiceEnd=t+length/rate+(actor==='king'?.06:.38);
+   if(duck&&!preview){
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setTargetAtTime(actor==='king'?.76:.89,t,.025);
+    duck.gain.setTargetAtTime(1,t+length/rate,.14)
+   }
+  }
+  return true
+ }
+ const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast'.split(' ');
+ const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31]);
+ function cry(id,x,damage,big){
+  const bank=voices[id]||'mn';
+  if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
+  const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
+  play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
+ }
+ function fighter(p,key,id){
+  const x=p.x,a=p.attack,old=previous.get(key),strike=a&&a.t>=Math.max(0,(a.start||0)-(a.projectile?0:2));
+  const now={id,t:a?.t,kind:a?.kind,strike:!!strike,damage:p.damage,lives:p.lives,parry:p.parryLock,
+   block:p.blockLag,blast:p.blastFX,fuse:p.fuse,grab:!!p.hold,jumps:p.jumps,form:p.form};
+  previous.set(key,now);
+  if(!old||old.id!==id)return;
+  if(p.lives<old.lives){play('break',x,1.12);cry(id,x,true,true);return}
+  if(p.dead||p.down)return;
+  if(p.blastFX>(old.blast||0))play('boom0',x);
+  if(p.fuse&&!old.fuse)play('mech0',x,.67);
+  if(p.hold&&!old.grab)play('fist3',x,.68);
+  if(p.form!==old.form&&p.form==='beast')play('beast3',x,.88,.85,'beast');
+  if(p.parryLock>(old.parry||0))play('parry',x,.92);
+  else if(p.blockLag>(old.block||0))play('mech1',x,.65,1.35);
+  if(p.damage>old.damage){
+   const delta=p.damage-old.damage,big=delta>=10;
+   play(big?next(['hurt4','hurt5','fist5']):next(['punch','hurt0','hurt2','fist3']),x,big?1.16:.84,big?.94:1.05);
+   if(big||delta>=5&&next([true,false,false]))cry(id,x,true,big)
+  }
+  if(!strike||old.strike&&a.t>=old.t&&a.kind===old.kind)return;
+  const big=a.kind==='heavy',skill=a.kind==='special',blade=edged.has(id),mech=id===33;
+  let name=a.projectile?(mech?'mech2':id===7?'canon':next(['gun0','gun1','gun2'])):
+   mech?next(['mech1','mech3','mech0']):blade?(big?'cleave':id===25||id===27?'claw':next(['steel0','steel1','steel3','steel2'])):
+   big?'fist5':next(['fist1','fist0','fist2']);
+  if(a.kind==='grab')name='fist1';
+  if(['trap','set','build','mirror'].includes(a.action))name='mech0';
+  if(a.beam)name='canon';
+  play(name,x,big||skill?.88:.59,1+(a.air?.05:0)-(big?.08:0));
+  if(big||skill&&next([true,false]))cry(id,x,false,big)
+ }
+ function boss(s){
+  const b=s.boss,a=b.attack,x=b.x,king=s.kind==='story'&&s.chapter===1;
+  if(!royal||royal.form!==s.form){
+   royal={form:s.form,hp:b.hp,damage:b.damage,serial:-1,intro:false,won:false};
+  }
+  if(king&&!royal.intro&&data){
+   royal.intro=true;
+   if(s.intro||!b.serial){
+    if(!s.form)play('king0',x,1.35,.92,'king');
+    else if(s.form===1)play('roar',x,.84,1.16,'king');
+    else play('kingB5',x,1,.84,'king')
+   }
+  }
+  if(b.hp<royal.hp||b.damage>royal.damage){
+   play(next(['hurt1','hurt3','punch']),x,.83);
+   if(b.stagger&&!royal.stagger&&king)play(s.form===1?'beast1':'kingB4',x,1,.88,'king')
+  }
+  royal.hp=b.hp;royal.damage=b.damage;royal.stagger=b.stagger;
+  if(king&&s.status==='won'&&!royal.won){royal.won=true;play('king6',x,1.32,.94,'king')}
+  if(!a||!a.age)return;
+  // Cross thresholds instead of checking equality. A remote snapshot or a
+  // dropped frame can skip one or more of the active ticks.
+  const type=a.type,fresh=royal.serial!==b.serial,age=fresh?0:royal.age;
+  royal.age=a.age;royal.serial=b.serial;
+  const crossed=t=>age<t&&a.age>=t;
+  if(type==='claw'&&(crossed(11)||crossed(22)))play('claw',x,.76,a.age>=22?.83:1.13);
+  if(type==='dive'&&crossed(.73*a.len))play('fist5',x,1.1,.87);
+  if(type==='void'&&crossed(.78*a.len))play('boom2',a.x,1.12,.92);
+  if(type==='verdict'&&(crossed(6)||crossed(12)))play('steel3',a.x,.68,1.12);
+  if(type==='bound'&&(crossed(.5*a.len)||crossed(.97*a.len)))play('fist4',x,.87);
+  if(type==='returnBlade'&&crossed(.56*a.len))play('steel0',x,.76,1.3);
+  if(type==='fall'&&crossed(.92*a.len))play('boom0',a.x,.82);
+  if(!fresh)return;
+  const hit={lance:'steel1',rise:'cleave',returnBlade:'steel4',verdict:'break',slash:'steel2',
+   claw:'claw',howl:'boom1',ember:'boom0',bound:'fist5',palm:'punch',thorn:'break',orbit:'boom1',
+   void:'boom1',wave:'boom1',torrent:'gun3',wheel:'steel4',fall:'mech4',pounce:'claw',dive:'fist1',rush:'fist1'};
+  play(hit[type]||'fist4',x,.95,.94);
+  if(!king){if(type==='pounce')play('beast0',x,.8,.83,'beast');return}
+  const line={lance:'king2',rise:'kingB1',returnBlade:'kingB2',verdict:'king4',rush:'king1',slash:'king2',
+   howl:'beast4',ember:'beast3',claw:'beast0',bound:'beast2',palm:'king1',thorn:'kingB2',orbit:'king4',void:'kingB3'};
+  const key=s.form===1?(line[type]?.startsWith('beast')?line[type]:'beast0'):line[type]||next(['king1','kingB0','king3']);
+  play(key,x,1,[.92,.85,.83][s.form],'king')
+ }
+ function frame(s,exp=false){
+  if(!s||!sound||muted||document.hidden||test.open||!exp&&paused)return;
+  const m=s.duel||s,mode=exp?s.kind+':'+s.encounter+':'+s.form:'battle';
+  if(mode!==lastMode||m.frame<lastFrame){previous.clear();royal=null;lastMode=mode;stop()}
+  lastFrame=m.frame;
+  if(exp&&!s.duel)boss(s);
+  for(const p of m.players){
+   const key=p.id??p.i,id=p.type??p.fighter;
+   fighter(p,key,id);
+   if(p.twin)fighter(p.twin,'twin'+key,id)
+  }
+ }
+ async function preview(list){
+  stop();const token=sequence;
+  if(muted)return '音声をONにすると試聴できます。';
+  unlockSound();await warm();
+  if(token!==sequence||!test.open)return '';
+  if(!data)return '音源を読み込めませんでした。';
+  const key=next(list),actor=/^(king|mh|mn|ml|fh|beast|roar)/.test(key)?'preview':'';
+  return play(key,480,key==='king0'?1.35:key==='king6'?1.32:1,key.startsWith('king')?.92:1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ return {warm,stop,mix,frame,preview,trim,trap(x){
+  if(!data)return false;
+  if(typeof cupSimulating==='undefined'||!cupSimulating)play('boom0',x);
+  return true
+ },reset(){stop();royal=null;previous.clear()},ready:()=>!!data}
+}
+
+export function combatAudio(html,ness=false){
+ const base=ness?'https://gorobrawl.trombonedaidai.workers.dev':'';
+ const url=base+'/audio/combat.mp3?v='+revision;
+ function patch(marker,replace){
+  if(html.split(marker).length!==2)throw Error('Combat audio hook: '+marker);
+  html=html.replace(marker,()=>replace)
+ }
+ patch('function unlockSound(){','const battleFx=('+createMixer+')('+JSON.stringify(url)+','+JSON.stringify(clips)+');\nfunction unlockSound(){');
+ patch("if(sound.state!=='running')sound.resume().catch(()=>{});","if(sound.state!=='running')sound.resume().catch(()=>{});battleFx.warm();");
+ patch('state=s;finished=false;acc=0;last=0;', 'state=s;finished=false;acc=0;last=0;battleFx.reset();');
+ patch('function stopSong(){if(menuSong)', 'function stopSong(){if(scene!=="expedition-game"||state?.status==="running")battleFx.stop();if(menuSong)');
+ patch('function draw(m,c,steady=false){',"function draw(m,c,steady=false){if(scene==='game'&&m===match)battleFx.frame(m);");
+ patch('const s=state;if(!s)return;\n  const b=s.boss,a=b.attack','const s=state;if(!s)return;battleFx.frame(s,true);\n  const b=s.boss,a=b.attack');
+ patch('function stopBattleMusic(reset=false){','function stopBattleMusic(reset=false){if(muted||paused&&scene==="game"||reset&&scene!=="expedition-game")battleFx.stop();');
+ patch("tone(120,.18,'triangle',.06)", "battleFx.trap(t.x)||tone(120,.18,'triangle',.06)");
+ patch('function tone(freq,dur=.08,type=\'triangle\',vol=.04){',"function tone(freq,dur=.08,type='triangle',vol=.04){if(battleFx.ready()&&![380,410,660,120].includes(freq))return;");
+ html=html.replace('if(battleMusic)battleMusic.volume=gameUI.prefs.Bgm/100;','');
+ patch("if(!battleMusic.paused)return;","battleFx.mix(battleMusic,battleTrack);if(!battleMusic.paused)return;");
+ patch('a.loop=true;a.volume='+(ness?'.65':'gameUI.prefs.Bgm/100')+";a.preload='auto';","a.loop=true;a.preload='auto';");
+ return html
+}
