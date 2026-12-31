@@ -26,6 +26,7 @@ function soundTest(){
  const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
  STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,url:battleMusicSource({name,stage,index})})));
  tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',win:true,url:'./victory/clear.mp3'});
+ tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',win:true,url:'./victory/challenger.mp3'});
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
  const fav=new Set(Array.isArray(prefs.fav)?prefs.fav:[]),bands=[0,1,2].map(i=>$('stBand'+i));
  let id=tracks[prefs.id]?Number(prefs.id):0,player,ctx,gain,analyser,filters=[],data,frame,group='all',history=[],bag=[],repeat=0,shuffle=false,resume=false,serial=0;

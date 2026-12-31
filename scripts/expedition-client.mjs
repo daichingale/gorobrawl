@@ -65,7 +65,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
  }
  function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;stopBattleMusic(true)}
- function setup(){stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){if(film)endFilm();stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic();state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
@@ -128,7 +128,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
   const special=r.bonus.length?rows(r.bonus):'<small>今回はボーナスなし</small>';
   board.innerHTML='<header>STAGE 0'+(chapter+1)+'　／　'+(s.hard?'HARD':'NORMAL')+'</header>'+
    '<strong>'+(end?'ALL CLEAR':'STAGE CLEAR')+'</strong><section><article><h3>戦績</h3>'+rows(r.base)+
-   '</article><article><h3>特別ボーナス</h3>'+special+'</article></section>'+
+   '</article><article><h3>特別ボーナス　'+r.bonus.length+'件</h3>'+special+'</article></section>'+
    '<footer><span>今回の得点<b>+'+fmt(r.points)+'</b></span><span>巡礼スコア<b id="expTotal">'+fmt(total)+'</b></span></footer>'+
    (end?'<details><summary>'+(total>best?'自己ベスト更新':'自己ベスト　'+fmt(best))+'　·　全8戦の記録</summary>'+rows(tally.map((v,i)=>['第'+(i+1)+'戦',v]))+'</details>':'')+
    '<button type="button" id="scoreNext">'+(end?'結末を見る':'次の対戦を見る')+'　›</button>';
@@ -143,10 +143,12 @@ export function setupExpedition(K,online,renderKing,renderRival){
   n('scoreNext').onclick=()=>{if(!board.hidden){show('expScore',false);afterWin(s)}}
  }
  let checkpoint=3;
- function solo(ch){
+ function solo(ch,retry=false){
   frames=[];cursor=replay=recorded=0;waiting=false;chapter=ch;
   const id=Number(hero.value)||0;
-  start(K.battle({id:'solo',fighter:id,label:K.names[id]},road[ch],hard.value==='hard',checkpoint))
+  const player={id:'solo',fighter:id,label:K.names[id]},abyss=hard.value==='hard';
+  const save=retry&&road[ch].type==='king'&&state?.royalSave;
+  start(save?K.retryKing(player,road[ch],abyss,save):K.battle(player,road[ch],abyss,checkpoint))
  }
  function portrait(id,index,player){
   const panel=n(id),ctx=panel.getContext('2d'),node=road[index];
@@ -167,6 +169,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
    try{
     c=ctx;
     const b=K.battle({id:'solo',fighter:Number(hero.value)},node,false);
+    if(node.type==='king'&&state?.status==='lost'&&state.form)b.boss.style=K.forms[state.form][1];
     monarch(b,{...b.boss,x:272,y:316,r:106,face:-1},node.type==='king'?'#ffdc77':'#ffa687',12)
    }finally{c=previous}
   }
@@ -184,16 +187,20 @@ export function setupExpedition(K,online,renderKing,renderRival){
  }
  function preview(index,outcome,text=''){
   waiting=true;clear();
+  if(outcome!=='end'&&(typeof gameUI==='undefined'||gameUI.prefs.Bgm))victoryTheme(Number(hero.value),false,'./victory/challenger.mp3');
   if(outcome==='next')checkpoint=state.players[0].lives;
+  const resume=outcome==='loss'&&road[index].type==='king'?state.royalSave:null;
+  if(resume)text='第'+(resume.form+1)+'形態から再挑戦　·　ダメージ 0％';
+  set('expRetry',resume?'第'+(resume.form+1)+'形態に再挑戦':'再挑戦');
   const node=road[index],win=outcome==='end',loss=outcome==='loss',first=outcome==='start';
   n('expResult').dataset.route='yes';
   show('expResult',true);show('expRoad',true);
   set('expResultTitle',win?'巡礼完遂':loss?'第'+(index+1)+'戦　敗北':first?'永夜の巡礼':'第'+index+'戦　勝利');
   set('expStage','STAGE '+String(index+1).padStart(2,'0'));
-  set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:checkpoint));
+  set('expStageKind',({duel:'対戦',horde:'軍団戦 · 20体',pair:'2 対 2',giant:'3 対 1',gate:'中ボス',rival:'宿敵',king:'決戦'})[node.type]+'　/　全8戦　　自分 ◆×'+(win?state.players[0].lives:resume?.lives??checkpoint));
   set('expResultText',text);show('expResultText',!!text);
   set('roadP1',[Number(hero.value),...(node.allies||[])].map(i=>brawlDisplayName(FIGHTERS[i])).join('＆'));
-  set('roadP2',node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
+  set('roadP2',resume?K.forms[resume.form][0]:node.type==='duel'?brawlDisplayName(FIGHTERS[node.id]):node.name);
   const track=n('expTrack');
   track.style.setProperty('--progress',(index/7*100)+'%');
   track.style.setProperty('--previous',((first||loss||win?index:index-1)/7*100)+'%');
@@ -220,7 +227,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
  function clear(){for(const id of held.keys())release(id);keys={};touch=K.blank();pointer=null;n('expKnob').style.transform='';}
  n('expStoryOpen').onclick=()=>enter('story');n('expRaidOpen').onclick=()=>enter('raid');n('expLeave').onclick=leave;hero.onchange=()=>{refresh();send({type:'fighter',fighter:Number(hero.value)})};hard.onchange=()=>{refresh();send({type:'rules',hard:hard.value==='hard'})};n('expStoryStart').onclick=begin;
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
- n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden)solo(state?chapter+1:0)};n('expRetry').onclick=()=>{if(waiting&&!n('expRetry').hidden)solo(chapter)};n('expReturn').onclick=()=>{if(kind==='raid')send({type:'return'});setup()};
+ n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden)solo(state?chapter+1:0)};n('expRetry').onclick=()=>{if(waiting&&!n('expRetry').hidden)solo(chapter,true)};n('expReturn').onclick=()=>{if(kind==='raid')send({type:'return'});setup()};
  function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;const query=(create?'create=1':'code='+encodeURIComponent(code))+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/arena/raid?'+query)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
  if(m.type==='welcome'){myId=m.id;resumeToken=m.resume;rejoined=m.rejoined===true;if(rejoined&&K.validFighter(m.fighter))hero.value=String(m.fighter);else send({type:'fighter',fighter:Number(hero.value)||0});if(create)send({type:'rules',hard:hard.value==='hard'})}
  if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　ボスHP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
@@ -255,7 +262,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
  let checkMusic=0;
  function resumeSong(){if(expMusicStage!==null&&battleMusic?.paused)syncBattleMusic(true)}
  for(const ev of ['pointerdown','pageshow','focus'])window.addEventListener(ev,resumeSong,true);
- const active=()=>scene==='expedition-game'&&!waiting&&!finished&&!n('expInviteDialog').open;
+ const active=()=>!film&&scene==='expedition-game'&&!waiting&&!finished&&!n('expInviteDialog').open;
  for(const el of [stick,...document.querySelectorAll('#expTouch button[data-exp-act]')]){
   el.addEventListener('pointerdown',e=>{
    if(!active())return;
@@ -510,6 +517,72 @@ export function setupExpedition(K,online,renderKing,renderRival){
   }
   c.restore()
  }
+ // A separate, wall-clock scene. The simulation, its clock and the replay buffer stay idle.
+ let film=null;
+ function endFilm(){
+  film=null;n('expGame').dataset.cinema='';show('expSkip',false);
+  clear();last=acc=0
+ }
+ function startFilm(now){
+  clear();frames=[];cursor=recorded=0;acc=0;
+  film={start:now,duration:quiet.matches?1650:5900};
+  n('expGame').dataset.cinema='yes';show('expSkip',true);
+  set('expEvent',K.forms[state.form][0])
+ }
+ n('expSkip').onclick=()=>{if(film)endFilm()};
+ window.addEventListener('keydown',e=>{
+  if(film&&['Enter','Escape',' '].includes(e.key)&&!e.repeat){e.preventDefault();endFilm()}
+ });
+ function movie(now){
+  const s=state,u=Math.max(0,(now-film.start)/film.duration);
+  if(u>=1){endFilm();renderExpedition();return}
+  const third=s.form===2,t=quiet.matches?151:u*275;
+  const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
+  const old=!quiet.matches&&u<.36,q=quiet.matches?1:old?u/.36:(u-.36)/.64;
+  const color=old?(third?'#ff8055':'#ffd68d'):(third?'#c49bff':'#ff8045');
+  const style=K.forms[s.form-(old?1:0)][1],giant=style==='abyss';
+  c.save();
+  c.fillStyle='#070710';c.fillRect(0,0,960,540);
+  c.save();c.translate(480,270);c.scale(1.16,1.16);c.translate(-480,-270);
+  realm(c,old?6:third?5:1,t);
+  c.restore();
+  c.fillStyle='#080710aa';c.fillRect(0,0,960,540);
+  const x=old?480:third?515:535,y=old?245:245;
+  glow(x,y,410,color+'80');
+  // The old seal breaks. Fragments reverse direction as the next body emerges.
+  c.save();c.translate(x,y);
+  const radius=old?190-75*smooth(q):162+76*smooth(q*1.8);
+  seal(0,0,radius,t*.004,color+'85',third?18:9);
+  seal(0,0,radius+15,-t*.002,'#ffedc444',24);
+  for(let i=0;i<76;i++){
+   const v=(i*.317+t*.002)%1,d=40+v*480,angle=i*2.4+t*.001;
+   c.save();c.rotate(angle);c.translate(d,0);c.rotate(i+t*.013);
+   c.globalAlpha=.85*Math.sin(v*Math.PI);
+   path('M0 -11L3 2 0 6 -3 2Z',i%4?color:bone);c.restore()
+  }
+  c.restore();
+  const z=old?(third?2:2.4)+q*.65:giant?1.24+.66*(1-smooth(q*1.65)):1.94+.62*(1-smooth(q*1.65));
+  const rise=old?76*smooth(q):95*(1-smooth(q*2.4));
+  c.save();c.translate(x,y+rise);c.scale(z,z);
+  const body={...s.boss,style,x:0,y:giant?148:style==='knight'?70:52,face:-1,
+   collapse:old?smooth(q):0,reveal:old?0:1-smooth(q*1.9),walk:t*.25,
+   gaitWeight:old||giant?0:Math.sin(q*Math.PI)*.7};
+  renderKing(c,body,t,false,false);
+  c.restore();
+  const shade=c.createLinearGradient(0,305,0,478);
+  shade.addColorStop(0,'#04040900');shade.addColorStop(1,'#040409');
+  c.fillStyle=shade;c.fillRect(0,305,960,200);
+  c.fillStyle='#030407';c.fillRect(0,0,960,47);c.fillRect(0,481,960,59);
+  c.textAlign='center';c.shadowBlur=9;c.shadowColor='#000';
+  c.fillStyle=color;c.font='bold 22px Georgia';
+  c.fillText(old?'E L D I A S':third?'P H A S E   Ⅲ':'P H A S E   Ⅱ',480,389);
+  c.fillRect(170,381,184,1);c.fillRect(606,381,184,1);
+  c.fillStyle=bone;c.font='600 43px "Yu Mincho",serif';
+  c.fillText(old?(third?'獣の影が、空を覆う。':'王冠が、砕けた。'):K.forms[s.form][0].split('・')[1],480,449);
+  c.shadowBlur=0;
+  c.globalAlpha=Math.max(1-smooth(u*12),smooth((u-.91)/.09),quiet.matches?0:1-smooth(Math.abs(u-.36)*14));
+  c.fillStyle='#020207';c.fillRect(0,0,960,540);c.restore()
+ }
  function renderExpedition(){
   const s=state;if(!s)return;
   const b=s.boss,a=b.attack,t=s.frame-s.intro,col=({fire:'#ff995c',slam:'#ffcf75',rain:'#baabff',rush:'#78efec',knight:'#ffd383',beast:'#ff675d',abyss:s.kind==='raid'?'#56eada':'#c19bff'})[b.style];
@@ -525,13 +598,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
     c.save();c.globalAlpha=.19/i;monarch(s,{...b,x,y:388-rise*4*f*(1-f)},col,t-i*2,true);c.restore()
    }
   }
-  const u=s.intro&&s.form?1-s.intro/144:1;
-  const fall=Math.min(1,u/.43),fade=fall*fall*(3-2*fall);
-  const old=s.fallen||b;
-  const stageX=old.x+(b.x-old.x)*fade,stageY=old.y+(b.y-old.y)*fade;
-  if(u<.43){
-   monarch(s,{...b,x:stageX,y:stageY,face:old.face,collapse:fade,style:K.forms[s.form-1][1],r:K.forms[s.form-1][3],flash:u>.36?6:0},bone,t)
-  }else monarch(s,b,col,t);
+  monarch(s,b,col,t);
   if(telegraph)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
   if(a?.age&&a.type==='slash'){
@@ -590,23 +657,6 @@ export function setupExpedition(K,online,renderKing,renderRival){
    for(const z of m.stage?.platforms.slice(1)||[]){if(resourcePlatform(c,z))continue;c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
   }
   clash(b,t,col);
-  if(u<1){
-   c.save();c.translate(stageX,stageY-80);c.globalAlpha=Math.sin(u*Math.PI);
-   const burst=Math.max(0,(u-.43)/.57);
-   c.save();c.scale(.1+Math.min(1,u*2.5)+burst*2,.1+Math.min(1,u*2.5)+burst*2);
-   c.rotate(.45*burst);
-   for(let i=0;i<13;i++){
-    c.rotate(.483);
-    c.save();c.scale(1,.56+.4*Math.sin(i*17)**2);
-    path('M0 0L-18 -80 -8 -115 -47 -156 -25 -203 -88 -340 -19 -204 -40 -157 -1 -116 -13 -81Z',i%2?bone:col);
-    path('M-42 -156L-97 -167 -124 -208 -95 -171Z',bone);
-    c.restore()
-   }
-   c.restore();
-   seal(0,0,32+164*u,5*u,bone,16);seal(0,0,48+127*u,-3*u,col,12);
-   for(let j=0;j<64;j++){c.rotate(2.4);let r=Math.abs(u-.4)*(200+j*9);path('M0 '+r+'l4 16 -4 18 -4 -16Z',j%3?col:bone)}
-   c.restore();c.fillStyle='rgba(255,244,201,'+Math.max(0,1-11*Math.abs(u-.43))+')';c.fillRect(0,0,960,540)
-  }
   }
   set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
   const squad=s.duel?.rule?s.duel.players:null;
@@ -636,7 +686,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
    preview(7,'end',lore?.[5]||'永夜の王を討ち果たした。')
   }else preview(chapter+1,'next',chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
- function loop(now){try{if(scene==='expedition-game'&&state&&!waiting){if(now-checkMusic>2000){checkMusic=now;resumeSong()}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){K.step(state,{solo:input()},cpu);acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
+ function loop(now){try{if(scene==='expedition-game'&&state&&!waiting){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
  if(online&&typeof location!=='undefined'){const code=new URLSearchParams(location.search).get('raid');if(/^[A-F0-9]{12}$/.test(code||'')){enter('raid');n('expCode').value=code;connect(false,code)}}
 }
 
