@@ -22,7 +22,9 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <div role="status" id="stNotice"></div>
  </section>
  <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
- <input id="stSearch" placeholder="キャラ名・曲名で検索" type="search" aria-label="楽曲検索">
+ <div class="stFilters"><select id="stGenre" aria-label="ジャンル"><option value="">全ジャンル</option></select>
+ <input id="stSearch" placeholder="曲名・キャラ名" type="search" aria-label="楽曲検索"></div>
+ <div class="stMatches"><output id="stCount" aria-live="polite"></output><button id="stClear" hidden>絞り込み解除</button></div>
  <div id="stList"></div></section>
  </div></dialog>`;
 function soundTest(){
@@ -44,44 +46,98 @@ function soundTest(){
   };
   $('stPads').append(button)
  }
- const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯'];
- const tracks=titles.map((title,i)=>({title,by:brawlDisplayName(FIGHTERS[i]),win:true,url:'./victory/'+String(i).padStart(2,'0')+'.mp3'}));
- STAGE_MUSIC_BANK.forEach((bank,stage)=>bank.forEach((name,index)=>tracks.push({title:STAGES[stage].name+'　'+['Ⅰ','Ⅱ','Ⅲ'][index],by:'ステージ '+(stage+1),stage,mix:name,url:battleMusicSource({name,stage,index})})));
- tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',category:'story',icon:'✦',url:'./victory/clear.mp3'});
- tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',category:'story',icon:'⚔',url:'./victory/challenger.mp3'});
+ const titles=['風に託す便り','明日も灯る炉','最後の城門','硝子の庭','断鎖','妹の星座','二つの咆哮','光の器','封印の頁','青空の葬列','狐火の道','三つの名','燕返し','遠い聖歌','百手の先','帆を上げよ','影の足音','灰に咲く紅','ふたりぶんの明日','火の拳','六つの祈り','月鋼一閃','死境からの帰還','最後の願い','地底の朝','屋根裏の鈴','空の伝言','虎王の凱旋','雪解けの家','小さな命','枝の上の夢','弟の待つ丘','パン屑の行進曲','心臓のワルツ','やさしい怪物','奈落に咲く灯',
+  '剣を返す日','三つの咆哮、ひとつの鈴','最後の星を返す影','金の針を置いて','春を運ぶ白い翼','六翼の夜明け'];
+ // Keep category (where it plays) separate from family and searchable arrangement.
+ const families={
+  house:['ハウス','house'],wave:['シンセウェーブ','synthwave シンセウェイヴ'],
+  fusion:['冒険・フュージョン','adventure fusion'],chip:['チップチューン','chiptune 8bit 8ビット'],
+  electro:['エレクトロ','electronic EDM'],rock:['ロック','rock'],
+  orchestra:['オーケストラ','orchestra'],world:['民族・和風','world folk'],ambient:['アンビエント','ambient']
+ };
+ const victoryStyles=[
+  'orchestra 幻想序曲','world アコースティック','orchestra ホルン行進曲','ambient ガラスの小品',
+  'orchestra ブラス','orchestra 木管小品','world 祭礼の太鼓','orchestra 弦楽','orchestra 幻想交響曲',
+  'orchestra 叙情弦楽','world 和風撥弦','orchestra 木管アンサンブル','orchestra 弦楽舞曲',
+  'orchestra 室内楽','world 太鼓','fusion 民族フュージョン','electro ダークエレクトロ','orchestra 交響詩',
+  'ambient オルゴール','rock ハードロック','world 民族笛','rock メロディックロック','orchestra ブラス',
+  'orchestra 木管','world 民族弦楽','world 和風','fusion マリンバ','world 民族打楽器','orchestra ホルン',
+  'ambient 木琴','ambient ドリーム','world 民族舞曲','world フォーク','orchestra ワルツ',
+  'world アコースティック','orchestra 幻想交響曲',
+  'orchestra 金管 トロンボーン','rock ヘヴィメタル','orchestra オルガン チェレスタ',
+  'orchestra ヴァイオリン ハープ','world 和風 篠笛','orchestra 交響ファンファーレ'
+ ];
+ const bank={
+  citadel:[['屋根道の伝令','orchestra 弦楽'],['閉ざされた城門','orchestra 吹奏楽 行進曲'],['星の降る王都','orchestra シンフォニック']],
+  ashen:[['熔炉の鼓動','orchestra 管弦楽'],['残り火の舞','world 地中海 ウード'],['灰の協奏曲','orchestra バロック ヴァイオリン']],
+  moon:[['月明かりの獣道','fusion ジャズ'],['木々のささやき','world マリンバ'],['泉に映る星','ambient 民族笛']],
+  iron:[['鉄と砂の行進','orchestra インダストリアル 打楽器'],['砂塵の決闘','rock ウェスタン'],['錆びた動力炉','electro ブレイクビーツ']],
+  frost:[['凍河を越えて','orchestra ファンタジー'],['氷晶の舞踏会','orchestra グラスベル 室内楽'],['雪原の遠征隊','orchestra 弦楽']],
+  violet:[['天球の大聖堂','orchestra オルガン'],['欠けた星の旋律','orchestra ピアノ協奏曲'],['星図の迷路','fusion ジャズファンク']]
+ };
+ function victory(i){
+  return {title:titles[i],style:victoryStyles[i],by:brawlDisplayName(FIGHTERS[i]),win:true,fighter:i,url:victorySource(i)}
+ }
+ // Favourites and last played are stored by library index, independent of fighter ID.
+ const tracks=titles.slice(0,36).map((_,i)=>victory(i));
+ STAGE_MUSIC_BANK.forEach((list,stage)=>list.forEach((name,index)=>{
+  const [title,style]=bank[name.split('-')[0]][index];
+  const by=STAGES.filter((s,i)=>musicOdds.pool(i).includes(name)).map(s=>s.name).join(' / ');
+  tracks.push({title,by,style,stage,mix:name,url:battleMusicSource({name,stage,index})})
+ }));
+ tracks.push({title:'暁の凱旋',by:'永夜の巡礼 · ステージクリア',category:'story',icon:'✦',style:'orchestra ファンファーレ',url:'./victory/clear.mp3'});
+ tracks.push({title:'挑戦の刻',by:'永夜の巡礼 · 対戦前',category:'story',icon:'⚔',style:'orchestra ブラス',url:'./victory/challenger.mp3'});
  tracks.push(
-  {title:'飢えた王',by:'エルディアス · 獣型',category:'boss',icon:'♞',url:'./victory/fang.mp3'},
-  {title:'空席の王座',by:'エルディアス · 最終形態',category:'boss',icon:'♛',url:'./victory/throne.mp3'},
-  {title:'月下の聖堂',by:'巡礼の支度',category:'menu',icon:'☽',url:'./victory/haven.mp3'},
-  {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',url:'./victory/dawn.mp3'},
-  {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'},
-  {title:'黒き暁の行進',by:'旧タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
-  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',mix:'versus',url:'./victory/versus.mp3'},
-  {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',url:'./victory/anthem.mp3'},
+  {title:'飢えた王',by:'エルディアス · 獣型',category:'boss',icon:'♞',style:'orchestra 戦闘打楽器',url:'./victory/fang.mp3'},
+  {title:'空席の王座',by:'エルディアス · 最終形態',category:'boss',icon:'♛',style:'orchestra ダークオーケストラ',url:'./victory/throne.mp3'},
+  {title:'月下の聖堂',by:'巡礼の支度',category:'menu',icon:'☽',style:'ambient ピアノ',url:'./victory/haven.mp3'},
+  {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',style:'orchestra 終幕組曲',url:'./victory/dawn.mp3'},
+  {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',style:'ambient 幻想曲',url:'./victory/companions.mp3'},
+  {title:'黒き暁の行進',by:'旧タイトル',category:'menu',icon:'♛',style:'orchestra 行進曲',url:'./victory/march.mp3'},
+  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',mix:'versus',style:'rock シンフォニックロック',url:'./victory/versus.mp3'},
+  {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',style:'orchestra シンフォニック',url:'./victory/anthem.mp3'},
   // Keep the three moved arrangements at their original library indices.
   ...[
-   ['flamenco','火花を散らせ · スパニッシュ','日蝕の闘技場','♬'],
-   ['taiko','火花を散らせ · 和太鼓','月影の桜','◉'],
-   ['nocturne','火花を散らせ · 夜想曲','星渡りの城塞','☽'],
-   ['vanguard','勝鬨のファンファーレ','オーケストラ','♜'],
-   ['ignition','限界を越えて','シンフォニックロック','⚔'],
-   ['overdrive','OVERDRIVE','エレクトロハウス','ϟ'],
-   ['starfall','STARFALL','ドラムンベース','✦'],
-   ['skyline','BAYLINE GROOVE','ファンキーハウス','◈'],
-   ['gridlock','GRIDLOCK','シンセウェーブ','⬡'],
-   ['prism','PRISM SHIFT','フューチャーベース','◇'],
-   ['slipstream','SLIPSTREAM','ブラスフュージョン','➤'],
-   ['underice','氷の下の星空','アンビエント・ブレイクス','❄'],
-   ['wildwood','月夜の大追跡','パーカッションファンク','☽'],
-   ['ratchet','RATCHET RUSH','インダストリアルD＆B','⚙'],
-   ['cloudwake','雲を追い越せ','ケルティックロック','♬']
+   ['flamenco','火花を散らせ · 朱の舞','world スパニッシュ フラメンコ','♬'],
+   ['taiko','火花を散らせ · 桜吹雪','world 和太鼓','◉'],
+   ['nocturne','火花を散らせ · 星の夜','ambient 夜想曲','☽'],
+   ['vanguard','勝鬨のファンファーレ','orchestra ファンファーレ','♜'],
+   ['ignition','限界を越えて','rock シンフォニックロック','⚔'],
+   ['overdrive','OVERDRIVE','house エレクトロハウス','ϟ'],
+   ['starfall','STARFALL','electro ドラムンベース D&B','✦'],
+   ['skyline','BAYLINE GROOVE','house ファンキーハウス','◈'],
+   ['gridlock','GRIDLOCK','wave シンセウェーブ','⬡'],
+   ['prism','PRISM SHIFT','electro フューチャーベース','◇'],
+   ['slipstream','SLIPSTREAM','fusion ブラスフュージョン','➤'],
+   ['underice','氷の下の星空','ambient アンビエント・ブレイクス','❄'],
+   ['wildwood','月夜の大追跡','fusion パーカッションファンク','☽'],
+   ['ratchet','RATCHET RUSH','electro インダストリアルD＆B ドラムンベース','⚙'],
+   ['cloudwake','雲を追い越せ','fusion ケルティックロック','♬'],
+   ['tidal','TIDAL SIGNAL','house ディープハウス Deep House','◈'],
+   ['switchback','SWITCHBACK','house ピアノハウス スピードガラージ','ϟ'],
+   ['afterglow','AFTERGLOW','wave アウトラン Outrun','☀'],
+   ['blackout','BLACKOUT RUN','wave ダークシンセ Darksynth','⬡'],
+   ['lavaflow','火の谷を駆けて','fusion アフロラテン ジャズフュージョン','♨'],
+   ['kestrel','屋根伝いの追い風','fusion レースフュージョン スティールパン','➤'],
+   ['redshift','RED SHIFT','chip チップメタル ロック 変拍子','⚔'],
+   ['bitstorm','BITSTORM','chip チップパンク ロック','✦']
   ].map(([mix,title,style,icon])=>{
    const menu=musicOdds.menu.includes(mix);
    const stages=STAGES.filter((s,i)=>musicOdds.pool(i).includes(mix)).map(s=>s.name);
-   const by=menu?'対戦・オンライン · '+style:stages.includes(style)?style:style+' · '+stages.join(' / ');
-   return {mix,title,by,category:menu?'menu':'stage',icon,url:musicOdds.url(mix)}
+   return {mix,title,style,by:menu?'対戦・オンライン':stages.join(' / '),category:menu?'menu':'stage',icon,url:musicOdds.url(mix)}
   })
  );
+ for(let i=36;i<titles.length;i++)tracks.push(victory(i));
+ const genre=$('stGenre');
+ const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+ for(const [value,[label]] of Object.entries(families)){
+  const opt=document.createElement('option');opt.value=value;opt.textContent=label;genre.appendChild(opt)
+ }
+ for(const t of tracks){
+  const [family,...description]=t.style.split(' ');
+  t.genre=family;t.style=description.join(' ');
+  t.search=normalize([t.title,...families[family],t.style].join(' '))
+ }
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
@@ -179,7 +235,7 @@ function soundTest(){
  window.addEventListener('pageshow',recover);
  function progress(){
   const d=player?.duration??bookmark?.duration,t=player?.currentTime||bookmark?.time||0;
-  $('stNow').textContent=clock(t);$('stEnd').textContent=Number.isFinite(d)?clock(d):tracks[id].win?'0:08':'–:––';
+  $('stNow').textContent=clock(t);$('stEnd').textContent=Number.isFinite(d)?clock(d):'–:––';
   $('stSeek').value=d?t/d*1000:0
  }
  function controls(){
@@ -204,9 +260,9 @@ function soundTest(){
   frame=requestAnimationFrame(paint)
  }
  function filtered(){
-  const q=$('stSearch').value.trim().toLowerCase();
+  const q=normalize($('stSearch').value);
   return tracks.map((t,i)=>i).filter(i=>{
-   const t=tracks[i];return (group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(t.title+t.by).toLowerCase().includes(q)
+   const t=tracks[i];return (group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(!genre.value||t.genre===genre.value)&&(t.search.includes(q)||normalize(t.by).includes(q))
   })
  }
  function queue(){
@@ -227,24 +283,27 @@ function soundTest(){
  }
  function library(){
   const list=$('stList');list.replaceChildren();
-  for(const i of queue()){
+  const ids=queue();
+  $('stCount').textContent=ids.length+' 曲';
+  $('stClear').hidden=!(group!=='all'||genre.value||$('stSearch').value);
+  for(const i of ids){
    const t=tracks[i],row=document.createElement('div'),b=document.createElement('button'),heart=document.createElement('button');
    row.dataset.current=String(id===i);b.innerHTML='<i></i><span></span><small></small>';
-   if(t.win)insignia(b,i);else b.querySelector('i').textContent=t.icon||'♫';
+   if(t.win)insignia(b,t.fighter);else b.querySelector('i').textContent=t.icon||'♫';
    b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=t.by;
    b.onclick=()=>{bookmark=null;choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
    heart.onclick=()=>{if(fav.has(i))fav.delete(i);else fav.add(i);if(group==='fav')order=null;save();library()};
    row.append(b,heart);list.append(row)
   }
-  if(!list.children.length)list.textContent=group==='fav'?'♡ でお気に入りに追加できます':'該当する曲がありません';
+  if(!list.children.length)list.textContent=group==='fav'&&!fav.size?'♡ でお気に入りに追加できます':'該当する曲がありません';
   for(const b of $('stTabs').children)b.setAttribute('aria-pressed',String(group===b.dataset.group))
  }
  function choose(i,play){
   id=i;const t=tracks[id];
   $('stWho').textContent=tags[category(t)]+'　'+t.by;$('stName').textContent=t.title;
   $('stIndex').textContent=String(id+1).padStart(2,'0')+' / '+tracks.length;
-  $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[i][1]+'")':'none');
+  $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[t.fighter][1]+'")':'none');
   dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
   library();save();
   if(!play){locate();return}
@@ -329,7 +388,7 @@ function soundTest(){
   if(resume&&scene==='game'){paused=false;acc=0;clearInput()}resume=false;syncBattleMusic(true)
  };
  $('stPlay').onclick=()=>{
-  if(!player||player.paused){const ids=queue();if(!ids.includes(id)&&ids.length){choose(ids[0],true);return}}
+  if(!player||player.paused){const ids=queue();if(!ids.length)return;if(!ids.includes(id)){choose(ids[0],true);return}}
   prepare();if(!player.paused){player.pause();return}
   if(!player.src||player.error||player.ended)choose(id,true);
   else{ $('stNotice').textContent='';playTrack() }
@@ -339,16 +398,13 @@ function soundTest(){
  $('stRepeat').onclick=()=>{repeat=(repeat+1)%3;$('stRepeat').setAttribute('aria-pressed',String(!!repeat));$('stRepeat').querySelector('small').textContent=['リピート','全曲','1曲'][repeat]};
  $('stShuffle').onclick=()=>{
   shuffle=!shuffle;order=null;
-  // If a search or tab change hid this track, restore the context that contains it.
-  if(!shuffle&&!filtered().includes(id)){
-   $('stSearch').value='';
-   if(!filtered().includes(id))group='all'
-  }
   $('stShuffle').setAttribute('aria-pressed',String(shuffle));
   library();locate()
  };
  for(const b of $('stTabs').children)b.onclick=()=>{group=b.dataset.group;filter()};
  $('stSearch').oninput=filter;
+ genre.onchange=filter;
+ $('stClear').onclick=()=>{group='all';genre.value='';$('stSearch').value='';filter()};
  bands.forEach((b,i)=>{b.value=prefs.eq?.[i]??0;b.oninput=levels});
  $('stVol').value=prefs.vol??70;$('stVol').oninput=levels;
  for(const b of dialog.querySelectorAll('[data-eq]'))b.onclick=()=>{b.dataset.eq.split(',').forEach((v,i)=>bands[i].value=v);levels()};
@@ -421,7 +477,13 @@ const skin=`
 #soundTest #stList button:first-child{min-width:0}
 #stWho{overflow-wrap:anywhere}
 
-#soundTest #stSearch{width:100%;color:#f2e6cf;background:#070d1566;border:1px solid #977b5655;border-radius:2px;font-size:16px;margin:8px 0;padding:8px}
+#soundTest .stFilters{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7px;margin-top:8px}
+#soundTest .stMatches{display:flex;min-height:34px;align-items:center;justify-content:space-between}
+#soundTest #stClear{font:12px system-ui;color:#f5d394;letter-spacing:0;padding:3px 0;min-height:34px}
+#soundTest #stClear[hidden]{display:none}
+#soundTest #stList :is(small,span){overflow-wrap:anywhere;letter-spacing:.03em}
+#soundTest #stSearch,#soundTest #stGenre{min-width:0;width:100%;color:#f2e6cf;background:#070d1566;border:1px solid #977b5655;border-radius:2px;font:16px system-ui;margin:0;padding:8px;min-height:42px}
+#soundTest #stGenre{color:#ffe09b;border-color:#ae915d;background-color:#1a2330;font:600 14px system-ui;padding:6px 3px;letter-spacing:0}
 #stList{position:relative;max-height:54vh;overflow-y:auto;font-size:13px;overscroll-behavior:contain}
 #stList>div{display:flex;border-bottom:1px solid #b79d6329}
 #stList>div[data-current=true]{background:linear-gradient(90deg,#c4a66233,transparent);box-shadow:inset 2px 0 #d4b87b}

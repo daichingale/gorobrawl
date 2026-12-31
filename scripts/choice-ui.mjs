@@ -21,7 +21,7 @@ function choices(){
  panel.onclose=()=>{open=null;list.replaceChildren()};
  const controls=new WeakMap();
  function enhance(s){
-  if(controls.has(s)||['onlineFighter','practiceFighter','expHero','stScene'].includes(s.id)||s.multiple)return;
+  if(controls.has(s)||['onlineFighter','practiceFighter','expHero','stScene','stGenre'].includes(s.id)||s.multiple)return;
   const group=el('span','choice-control'),inline=direct.has(s.id);
   const label=s.labels?.[0],name=s.getAttribute('aria-label')||names[s.id]||label?.firstChild?.textContent.trim()||'選択';
   group.dataset.control=s.id;group.setAttribute('role','group');group.setAttribute('aria-label',name);

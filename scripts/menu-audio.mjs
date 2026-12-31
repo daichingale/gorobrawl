@@ -6,7 +6,10 @@ function makeMusicOdds(base){
  const urban=['skyline','gridlock','prism'];
  // Append to the original stage order so existing per-stage sliders stay aligned.
  const extra={
-  '湾岸スカイライン':'slipstream',
+  '湾岸スカイライン':['slipstream','tidal','afterglow'],
+  'ネオン環状線':['switchback','blackout'],
+  'CITADEL ROOF':'kestrel','ASHEN COURT':'lavaflow',
+  '日蝕の闘技場':'redshift','VIOLET VAULT':'bitstorm',
   'FROST CAUSEWAY':'underice','霜の大峡谷':'underice',
   'MOON SANCTUM':'wildwood',
   'IRON DUNES':'ratchet',
@@ -20,7 +23,7 @@ function makeMusicOdds(base){
   const bank=STAGE_MUSIC_BANK[stage.base??scene]||STAGE_MUSIC_BANK[0];
   const original=urban.includes(score)?[score,...urban.filter(k=>k!==score)]:score?[...bank,score]:bank;
   const bonus=extra[stage.name];
-  return bonus?[...original,bonus]:original
+  return bonus?original.concat(bonus):original
  }
  function track(scene,bank,index){
   const name=pool(scene)[index];

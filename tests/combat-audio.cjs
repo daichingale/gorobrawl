@@ -19,7 +19,7 @@ const run=code=>vm.runInContext(code,context);
 (async()=>{
  await run('sound=device; muted=false; battleFx.warm()');
  const fx=run('battleFx');
- assert(fx.ready());assert(fx.trim('fang')<.5);assert(fx.trim('frost-2')>1.9);
+ assert(fx.ready());assert(fx.trim('fang')<.5);assert.equal(fx.trim('frost-2'),1);assert.equal(fx.trim('iron-1'),1);
  fx.mix({src:'/music/iron-1.mp3'},{name:'iron-1'});
  const p={i:0,type:0,x:200,damage:0,lives:3},m={frame:1,players:[p]};
  fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);fx.frame(m);
