@@ -43,20 +43,36 @@ const book={
 };
 
 // Runs only when opening the fighter's data. Keep the simulation and network payload unchanged.
-function guideRows(i,book){
+function guideRows(i,book,notes=[]){
  const rows=[],base=FIGHTERS[i],role=base.role;
  const heading=s=>rows.push('<tr class="moveGroup"><th colspan="6">'+s+'</th></tr>');
  const deg=x=>Math.round(x*180/Math.PI);
- function row(title,input,a={}){
+ function row(title,input,a={},tip=''){
+  const explain=(text,route='')=>{notes[rows.length]={title,input,text,route}};
+
   if(a.liftId){
    const [name,path,,,,angle,,points]=LIFT_BOOK[a.liftId];
    const frames=points.map((_,i)=>a.start+i*a.beat+'F').join(' → ');
    const damage=points.map(pt=>pt[3]).join('＋');
    const control=a.kind==='special'?'横必殺':({side:'横弱',up:'上弱',dash:'ダッシュ攻撃'})[a.dir];
    title=a.kind==='special'?name:title+'・'+name;
-   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+control+'（地上・'+points.length+'段）<br>'+path+'<br>'+LIFT_TIPS[a.liftId]+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>最終段で打ち上げ</td></tr>');
+   input=(a.kind==='special'?'地上':'')+control+'・'+points.length+'段';
+   explain(LIFT_TIPS[a.liftId],path);
+   rows.push('<tr><td><b class="artName">'+title+'</b><small>'+input+'</small></td><td>'+frames+'</td><td>'+a.end+'F</td><td>'+damage+'</td><td>−'+angle+'°</td><td>打ち上げ</td></tr>');
    return
   }
+  const effect=title.match(/・(単発|多段)( \/ 下側メテオ)?$/);
+  if(effect){
+   title=title.slice(0,-effect[0].length);
+   tip=(effect[1]==='多段'?'続けて複数回ヒットする。':'一撃で吹き飛ばす。')+(effect[2]?'下側を当てるとメテオになる。':'');
+  }
+  if(a.roundKick){input='下弱';tip='回し蹴りで浮かせる。命中後は上弱やジャンプで追撃できる。'}
+  if(!tip&&/^空中.*・/.test(input)){
+   const [action,kind]=input.split('・');
+   input=action;
+   tip=({浮かせ:'相手を浮かせて追撃を狙う。',撃墜:'相手を大きく吹き飛ばしたいときに使う。',運び:'上空へ運びながら追撃する。'})[kind]||kind;
+  }
+  if(tip)explain(tip);
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
   const damage=hit?a.dmg.toFixed(1)+(a.upFinish?' × '+Math.ceil(a.active/a.repeatEvery):''):'—';
@@ -87,14 +103,14 @@ function guideRows(i,book){
    dirs.forEach((dir,j)=>{
     const a=move(p,names===heavy?'heavy':'attack',dir,1);
     if(names===heavy)chargeHeavy(a,100);
-    row(names[j],a.label+(a.roundKick?'（命中後に上弱・ジャンプ可）':''),a)
+    row(names[j],a.label,a)
    });
   }
   heading(prefix+'必殺技');
-  function special(dir,state={},note='',command){
+  function special(dir,state={},note='',command,tip=''){
    const a=move({...p,ground:true,...state},'special',dir,1,command);
    const input=({neutral:'通常',side:'横',up:'上',down:'下'})[dir]+'必殺';
-   row(a.label.replace(/^(通常|横|上|下)必殺・/,''),note||input,a);
+   row(a.label.replace(/^(通常|横|上|下)必殺・/,''),note||input,a,tip);
    return a
   }
   for(const dir of ['neutral','side','up','down']){
@@ -103,7 +119,7 @@ function guideRows(i,book){
     continue
    }
    const a=special(dir);
-   if(a.counter)row('返刃反撃',a.label.split('・').pop()+'成功時・被弾威力＋7（最大23%）');
+   if(a.counter)row('返刃反撃','カウンター',{},a.label.split('・').pop()+'の成功時に発動。受けた攻撃の威力に7を加えて反撃する。最大23％。');
    const flying=move({...p,ground:false},'special',dir,1);
    if(flying.label!==a.label||flying.airClamp)special(dir,{ground:false},'空中'+({neutral:'通常',side:'横',down:'下',up:'上'})[dir]+'必殺');
    if(a.pick==='fire'||a.pick==='silver'){
@@ -117,23 +133,23 @@ function guideRows(i,book){
   }
   if(role==='trap'){
    row('ビーコン爆発','設置後に横必殺',{dmg:12.5,angle:-1.15});
-   row('双晶光線','2基同時に起爆',{dmg:14,angle:-1.32});
+   row('双晶光線','横必殺・2基',{dmg:14,angle:-1.32},'ビーコンを2基同時に起爆すると、2基の間に光線が走る。');
   }
-  if(role==='duet')row('灯霊追撃','分離中に通常攻撃',{dmg:3.1,angle:-.85});
-  if(role==='trickdog')row('影の追撃','影写し中に通常攻撃',{dmg:5,angle:-.62});
+  if(role==='duet')row('灯霊追撃','通常攻撃',{dmg:3.1,angle:-.85},'灯霊の分離中に通常攻撃を出すと、灯霊も追撃する。');
+  if(role==='trickdog')row('影の追撃','通常攻撃',{dmg:5,angle:-.62},'影写しの間は通常攻撃に合わせて影も攻撃する。');
   if(role==='mouse')row('ほっぺがいっぱい！','横必殺・木の実3個目',{dmg:13,angle:-1.22});
   if(role==='goblin'){
-   row('抜き打ち点火','爆弾がある間に通常必殺');
-   row('時限爆破','下必殺・貼り付け後に自動起爆（最大13%）');
-   row('早めの店じまい','貼り付け後に横必殺を当てて起爆');
+   row('抜き打ち点火','通常必殺',{},'爆弾がある間に通常必殺で点火する。');
+   row('時限爆破','下必殺',{},'貼り付けた爆弾は時間が経つと自動で起爆する。最大13％。');
+   row('早めの店じまい','横必殺',{},'爆弾を貼り付けた相手に横必殺を当てると、時間を待たずに起爆する。');
   }
   if(role==='charge')special('neutral',{energy:100},'通常必殺・蓄光最大');
   if(role==='power')special('down',{riposte:1},'ガード成功後に下必殺');
   if(role==='limitblade')special('down',{limit:100},'下必殺・臨界最大');
   if(role==='threshold')special('down',{damage:100},'下必殺・100%以上');
   if(role==='oath')special('down',{oathReady:false},'下必殺・契約破り後');
-  if(role==='automaton')special('down',{anchorClock:{}},'下必殺・3巻きの横必殺後');
-  if(role==='martial')special('side',{linkWindow:1,powerMeter:20},'通常攻撃命中後に横必殺・ゲージ20消費');
+  if(role==='automaton')special('down',{anchorClock:{}},'下必殺',null,'ゼンマイを3回巻いて横必殺を出したあとに使える。');
+  if(role==='martial')special('side',{linkWindow:1,powerMeter:20},'横必殺',null,'通常攻撃が命中したあとに横必殺で踏み込む。強ゲージを20消費する。');
   if(role==='rush'){
    row('疾風三連・二段','横必殺→必殺',{start:4,end:26,dmg:4,angle:-.2,flight:'arc'});
    for(const [title,input,angle,flight] of [['天','↑',-1.43,'lift'],['風','中立',-.29,'drive'],['地','↓',1.28,'spike']])
@@ -160,26 +176,49 @@ function guideRows(i,book){
  return rows
 }
 
-function filterGuide(rows){
+function filterGuide(rows,notes){
  const search=$('artSearch'),group=$('artGroup');
  search.value='';group.value='';
  const norm=v=>v.normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
- const sections=[];
- for(const html of rows){
+ const sections=[],panel=$('artNotes'),table=$('moveTable'),data=$('artDataTab'),tips=$('artTipsTab');
+ let reading=false;
+ for(const [index,html] of rows.entries()){
   const text=html.replace(/<[^>]*>/g,' ');
   if(html.includes('class="moveGroup"'))sections.push({html,text,items:[]});
-  else sections.at(-1).items.push({html,key:norm(html.split('</small>')[0].replace(/<[^>]*>/g,''))});
+  else{
+   const note=notes[index];
+   const key=norm(html.split('</small>')[0].replace(/<[^>]*>/g,'')+(note?note.route+note.text:''));
+   sections.at(-1).items.push({html,key,note});
+  }
  }
  function refresh(){
-  const query=norm(search.value),out=[];let count=0;
+  const query=norm(search.value),out=[],cards=[];let count=0,explained=0;
+  data.setAttribute('aria-pressed',String(!reading));tips.setAttribute('aria-pressed',String(reading));
+  panel.hidden=!reading;table.hidden=reading;
   for(const section of sections){
    if(group.value&&!section.text.includes(group.value))continue;
    const hits=section.items.filter(a=>a.key.includes(query)||norm(section.text).includes(query));
    if(hits.length){out.push(section.html,...hits.map(a=>a.html));count+=hits.length}
+   const info=hits.map(item=>item.note).filter(Boolean);
+   explained+=info.length;
+   if(info.length)cards.push('<h4>'+section.text.trim()+'</h4>'+info.map(n=>
+    '<article><b>'+n.title+'</b><small>'+n.input+'</small>'+
+    (n.route?'<div>'+n.route+'</div>':'')+'<p>'+n.text+'</p></article>').join(''));
+
   }
-  $('moveTable').querySelector('tbody').innerHTML=out.join('');
+  if(reading){
+   panel.innerHTML=cards.join('')||'<p>この条件の解説はありません。技データで数値を確認できます。</p>';
+   count=explained;
+  }else table.querySelector('tbody').innerHTML=out.join('');
   $('artCount').textContent=count?count+'件':'該当なし';
  }
+ const guide=$('moveGuide');
+ guide.ontoggle=()=>{if(guide.open)guide.scrollIntoView?.({block:'start'})};
+ tips.hidden=!notes.some(Boolean);
+ data.onclick=()=>{reading=false;refresh()};
+ tips.onclick=()=>{reading=true;refresh()};
+ table.hidden=false;panel.hidden=true;panel.innerHTML='';
+ data.setAttribute('aria-pressed','true');tips.setAttribute('aria-pressed','false');
  search.oninput=group.onchange=refresh;
  $('artClear').onclick=()=>{group.value=search.value='';refresh()};
  $('artCount').textContent=sections.reduce((n,g)=>n+g.items.length,0)+'件';
@@ -192,11 +231,21 @@ export function namedMoves(html,rename=new Map()){
  }));
  const start=html.indexOf('function renderMoveGuide(i){'),end=html.indexOf('const posture=crouchKind(FIGHTERS[i]);',start);
  if(start<0||end<0)throw Error('Missing Goro move guide');
- return (html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+filterGuide.toString()+'\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const rows=guideRows(i,goroArts);\n'+html.slice(end))
- .replace('<div id="moveTable">',`<div id="artFilters"><input id="artSearch" type="search" placeholder="技名・操作・形態" aria-label="技を検索"><select id="artGroup" aria-label="技の種類"><option value="">すべて</option><option>弱</option><option>地上攻撃</option><option>空中攻撃</option><option>強打</option><option>必殺技</option><option>コマンド技</option><option>つかみ・投げ</option></select><button type="button" id="artClear">解除</button><output id="artCount"></output></div><div id="moveTable">`)
- .replace("rows.join('')+'</tbody></table>';","rows.join('')+'</tbody></table>';filterGuide(rows);")
+ return (html.slice(0,start)+'const goroArts='+JSON.stringify(names)+';\n'+filterGuide.toString()+'\n'+guideRows.toString()+'\nfunction renderMoveGuide(i){const notes=[],rows=guideRows(i,goroArts,notes);\n'+html.slice(end))
+ .replace('<div id="moveTable">',`<div id="artViews" role="group" aria-label="技の表示"><button type="button" id="artDataTab" aria-controls="moveTable">技データ</button><button type="button" id="artTipsTab" aria-controls="artNotes">特徴・使い方</button></div><div id="artFilters"><input id="artSearch" type="search" placeholder="技名・操作・形態" aria-label="技を検索"><select id="artGroup" aria-label="技の種類"><option value="">すべて</option><option>弱</option><option>地上攻撃</option><option>空中攻撃</option><option>強打</option><option>必殺技</option><option>コマンド技</option><option>つかみ・投げ</option></select><button type="button" id="artClear">解除</button><output id="artCount"></output></div><div id="artNotes" hidden></div><div id="moveTable">`)
+ .replace("rows.join('')+'</tbody></table>';","rows.join('')+'</tbody></table>';filterGuide(rows,notes);")
  .replace('<th>技</th><th>発生','<th>技名 ／ 操作</th><th>発生')
  .replace('</head>',`<style>
+ #artViews{display:flex;gap:4px;margin-top:10px}
+ #artViews button{flex:1;padding:9px 3px;background:#141b24;color:#deceb1;border:1px solid #77664b;border-radius:3px;font:600 13px system-ui}
+ #artViews button[aria-pressed=true]{background:#e3c88e;color:#161820}
+ #artViews button[hidden],#artNotes[hidden],#moveTable[hidden]{display:none!important}
+ #artNotes h4{margin:10px 0 0;padding:5px 8px;background:#28262a;color:#dfc98f;font-size:12px}
+ #artNotes article{padding:12px 8px;border-bottom:1px solid #85704666}
+ #artNotes b{font:600 16px Georgia,"Yu Mincho",serif;color:#ffe4a3}
+ #artNotes small{display:block;font:12px system-ui;color:#bcc5d0;margin:4px 0}
+ #artNotes article div{font-size:13px;color:#e9d2a2;margin-top:8px}
+ #artNotes p{font:14px/1.75 system-ui;color:#e6e8ed;margin:6px 0 0;text-align:left}
  #artFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0, .8fr) auto;gap:6px;align-items:center;margin:8px 0}
  #artFilters>*{min-width:0;padding:7px 5px;font-size:13px}
  #artFilters input{font-size:16px;background:#10151d;color:#fff;border:1px solid #766447;border-radius:5px}

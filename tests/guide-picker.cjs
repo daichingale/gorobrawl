@@ -1,10 +1,10 @@
 const {vm,assert,context,IDs,el}=require('./arena-harness.cjs');
 const run=src=>vm.runInContext(src,context);
 assert.equal(run(`FIGHTERS.filter((f,i)=>{
- const rows=guideRows(i,goroArts).join('');
+ const notes=[],rows=guideRows(i,goroArts,notes).join('');
  const key=Object.keys(LIFT_TIPS).find(k=>k.startsWith(f.role+'_'));
  if(!key)return false;
- return rows.includes(LIFT_TIPS[key])&&f.desc.includes(LIFT_TIPS[key])&&rows.includes(LIFT_BOOK[key][0])
+ return !rows.includes(LIFT_TIPS[key])&&!rows.includes(LIFT_BOOK[key][1])&&notes.some(n=>n.text===LIFT_TIPS[key]&&n.route===LIFT_BOOK[key][1])&&rows.includes(LIFT_BOOK[key][0])
 }).length`),15);
 const cards=[];let count=0;
 context.document.createElement=tag=>({...el(),tag,children:[],appendChild(node){this.children.push(node)},toDataURL(){return 'data:image/png;base64,'+(++count)}});
@@ -41,3 +41,19 @@ run(`(()=>{
  }
 })()`);
 console.log('PASS independent group palettes in 4-player mirrors for every outfit');
+run('renderMoveGuide(5)');
+IDs.artSearch.value='月掃き';
+IDs.artTipsTab.onclick();
+assert.match(IDs.artNotes.innerHTML,/前後の足元 → 真上/);
+assert.match(IDs.artNotes.innerHTML,/お手玉/);
+assert.equal(IDs.moveTable.hidden,true);
+assert.equal(IDs.artCount.textContent,'1件');
+IDs.artDataTab.onclick();
+assert.equal(IDs.artSearch.value,'月掃き');
+assert.equal(IDs.artNotes.hidden,true);
+assert.equal(IDs.moveTable.hidden,false);
+run('renderMoveGuide(14)');
+assert.equal(IDs.artSearch.value,'');
+assert.equal(IDs.artNotes.innerHTML,'');
+assert.doesNotMatch(IDs.moveTable.innerHTML,/命中後に|被弾威力|消費して|お手玉/);
+console.log('PASS separate move data and tactics views, persistent search and fighter reset');
