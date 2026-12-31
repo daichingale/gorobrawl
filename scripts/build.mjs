@@ -46,6 +46,7 @@ fs.mkdirSync('public/arena',{recursive:true});
 const enhance=(base,arena)=>goroColors(tournament(drawModes(practiceTools(namedMoves(goroSettings(addEclipse(modeHtml(base,hooks,arena),arena),arena))))));
 fs.writeFileSync('public/arena/index.html',arenaEdition(makeArena(html),enhance));
 
+fs.cpSync(new URL('../assets/eldias/',import.meta.url),'public/eldias',{recursive:true});
 const victoryDir=new URL('../assets/victory/',import.meta.url);
 if(fs.existsSync(victoryDir))fs.cpSync(victoryDir,'public/arena/victory',{recursive:true});
 
@@ -58,6 +59,7 @@ const clearTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('clear.mp3',v
 const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challenger.mp3',victoryDir),'base64');
 // Serve the long soundtrack on demand. The Ness proxy only carries numbered victory files.
 const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
+ .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
 fs.writeFileSync('public/_headers','/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
