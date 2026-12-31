@@ -281,6 +281,12 @@ export function createExpeditionKernel(E){
   b.x=from+(a.x-from)*Math.min(1,ease*1.65);b.y=388-170*4*u*(1-u);
   return u<.73?[]:[[b.x,b.y-10,u>.93?78:44]]
  }
+ // Rendering samples the real collision routine on copies, including aerial root motion.
+ function sampleRoyal(b,a,age){
+  const pose={x:a.from,y:388,face:b.face};
+  const points=motion(pose,{...a,age});
+  return {x:pose.x,y:pose.y,points}
+ }
  function advance(s,inputs={},botInput=E.cpu){
   if(s.status!=='running')return s;
   if(s.duel){
@@ -401,7 +407,7 @@ export function createExpeditionKernel(E){
      const damage=art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2;
      const power=art?.power??(a.type==='dive'?9:7);
      if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
-      if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock)b.stagger=60}
+      if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock){b.stagger=60;if(s.kind==='story')b.staggerTime=60}}
       a.hit.push(key);m.freeze=Math.max(m.freeze,7);
       b.impact={x:victim.x,y:victim.y-28,dir,life:12}
      }
@@ -418,7 +424,7 @@ export function createExpeditionKernel(E){
    b.gaitWeight=weight+.3*(Math.min(1,distance/3)-weight)
   }
   if(!b.stock&&b.hp>0&&b.poise>=b.limit&&!b.stagger){
-   b.stagger=s.hard?64:94;b.poise=0;b.attack=null;b.cd=20;b.y=388;s.freeze=Math.max(s.freeze,8)
+   b.stagger=s.hard?64:94;if(s.kind==='story')b.staggerTime=b.stagger;b.poise=0;b.attack=null;b.cd=20;b.y=388;s.freeze=Math.max(s.freeze,8)
   }
   if(s.players.every(p=>p.down))s.status='lost';
   else if(b.stock?b.lives<=0:b.hp<=0){
@@ -503,5 +509,5 @@ export function createExpeditionKernel(E){
   }
   return result
  }
- return {techniques,royalPath,route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidHealth,validFighter,blank,cleanInput,make,join,step,snapshot}
 }
