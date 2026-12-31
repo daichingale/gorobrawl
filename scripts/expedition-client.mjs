@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias){
  const n=id=>document.getElementById(id),show=(id,v)=>n(id).hidden=!v, set=(id,v)=>n(id).textContent=v;
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -96,6 +96,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  let road=[],waiting=false;
  let tally=[],retries=0,frames=[],cursor=0,recorded=0,replay=0;
  const quiet=typeof matchMedia==='undefined'?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
+ const eldias=createEldias(K,quiet);
  const fmt=v=>v.toLocaleString('ja-JP');
  function capture(s,now){
   if(quiet.matches||now-recorded<31||s.intro||s.duel?.count)return;
@@ -437,18 +438,21 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
  }
  function clash(b,t,col){
-  if(!b.stock){
+  if(!b.stock&&(state.kind!=='story'||b.poise||b.stagger)){
    const x=Math.max(76,Math.min(884,b.x)),y=b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-(b.style==='knight'&&state.kind==='story'?174:b.r*2.38+18));
-   const ratio=b.stagger?b.stagger/(state.hard?64:94):b.poise/b.limit;
+   const ratio=b.stagger?b.stagger/(b.staggerTime||(state.hard?64:94)):b.poise/b.limit;
    c.fillStyle='#090c1edb';c.fillRect(x-58,y-4,116,8);
    c.fillStyle=b.stagger?'#fff1b4':col;c.fillRect(x-56,y-2,112*Math.min(1,ratio),4);
    for(let j=-1;j<=1;j++){c.fillStyle=ink;c.fillRect(x+28*j,y-2,2,4)}
-   if(b.stagger){
+   if(b.stagger&&state.kind!=='story'){
     seal(b.x,b.y-65,52+8*Math.sin(t*.1),t*.06,'#ffdb91',8);
     glow(b.x,b.y-55,105,'#ffbc573d')
    }
   }
   const hit=b.impact;if(!hit)return;
+  if(quiet.matches&&state.kind==='story'&&!b.stock){
+   orb(hit.x,hit.y,24,null,'#fff5ce',2);return
+  }
   const f=1-hit.life/12;c.save();c.translate(hit.x,hit.y);c.scale(hit.dir,1);
   c.globalAlpha=1-f;glow(0,0,89,'#fff6c6b0');orb(0,0,21+64*f,null,'#fff5ce',3*(1-f)+.5);
   for(let j=0;j<15;j++){
@@ -479,10 +483,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const sheets={};
  function loadRoyalArt(){
   if(typeof Image!=='function')return;
-  for(const key of [...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2"]){
+  for(const key of [...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
    if(sheets[key])continue;
    const image=sheets[key]=new Image();
    image.decoding='async';
+   if(eldias.keys.includes(key)&&!key.endsWith('1'))image.fetchPriority='low';
    image.onerror=()=>{delete sheets[key]};
    image.src='/eldias/'+key+'.webp'
   }
@@ -512,7 +517,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(!img?.naturalWidth||!img.complete)return false;
   const u=action?.age?action.age/action.len:0;
   const wind=action&&!action.age?1-action.t/action.total:0;
-  const back=b.follow?b.follow.left/b.follow.duration:0;
+  const back=!action&&b.follow?b.follow.left/b.follow.duration:0;
   const leap=['dive','rush','pounce','bound'].includes(move);
   if(leap&&u&&u<.94)return false;
   let frame;
@@ -528,7 +533,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const f=u?5+Math.min(3,3*u/release):5*Math.min(1,wind*1.15);
    frame=path[Math.round(f)];
    if(move==='claw'&&u)frame=action.age%11<5?7:6;
-   if(move==='slash'&&u)frame=u<.36?5:u<.59?6:u<.88?7:8;
+   if(move==='slash'&&u)frame=eldias.slashFrame(u);
    if(move==='lance'&&u)frame=u<.72?7:8
   }
   const [rows,feet,anchor,z]=cycles[id],row=Math.floor(frame/3),col=frame%3;
@@ -549,7 +554,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const x=left-418*col-anchor,y=top-feet[row];
   const paint=()=>c.drawImage(img,left,top,right-left,bottom-top,x,y,right-left,bottom-top);
   paint();
-  if(!ghost&&b.flash){c.globalCompositeOperation='lighter';c.globalAlpha*=b.flash/10;paint()}
+  if(!ghost&&b.flash&&!quiet.matches){c.globalCompositeOperation='lighter';c.globalAlpha*=b.flash/10;paint()}
   c.restore();return true
  }
  function drawArt(b,a,t,art){
@@ -571,6 +576,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
  }
  function drawRoyal(ctx,b,t,portrait,ghost){
+  if(!portrait&&eldias.pose(ctx,b,t,ghost,sheets))return;
   if(!portrait&&royalCel(b,t,ghost))return;
   const image=sheets[b.style];
   if(!image?.naturalWidth||!image.complete)return renderKing(ctx,b,t,portrait,ghost);
@@ -637,6 +643,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function royalScene(s,b,t,ghost){
   const human=b.style==='knight',beast=b.style==='beast',giant=!human&&!beast;
   const portrait=c!==canvas.getContext('2d'),a=b.attack;
+  if(quiet.matches)t=0;
   const shade=human?'#ffc373':beast?'#ff572a':'#b884ff';
   const height=giant?190:human?74:53;
   const reveal=portrait||b.collapse?0:Math.min(1,(s.intro||0)/(s.form?75:84));
@@ -671,24 +678,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const theta=-.72-1.23*charge*charge*(3-2*charge);
    glow(12+121*Math.cos(theta),121*Math.sin(theta),8+25*charge,'#ffdc76c9');c.restore()
   }
-  if(a?.age&&beast&&a.type==='pounce'){
-   c.save();c.translate(b.x,b.y-34);c.scale(b.face,1);
-   c.globalAlpha*=Math.sin(Math.PI*a.age/a.len);
-   for(let i=0;i<3;i++)path('M-29 '+(i*11)+'Q28 '+(i*11-23)+' 68 '+(i*11+12)+'Q32 '+(i*11-16)+' -29 '+(i*11)+'Z','#ffcd83aa');
-   c.restore()
-  }
   if(giant){
    glow(b.x,b.y-113,45,'#ebb7ff66');
    if(a?.t&&['torrent','fall'].includes(a.type))glow(b.x,b.y-181,28+38*(1-a.t/a.total),'#fb85ff88')
-  }
-  if(!portrait&&b.follow&&['pounce','dive'].includes(b.follow.type)){
-   const age=1-b.follow.left/b.follow.duration;
-   c.save();c.globalAlpha=1-age;
-   for(let j=-10;j<=10;j++){
-    const x=b.x+j*(3+age*10),y=385-(j*j%19+6)*Math.sin(age*Math.PI)*2;
-    orb(x,y,2+Math.abs(j)%4,j%3?shade:bone)
-   }
-   c.restore()
   }
  }
  function monarch(s,b,col,t,ghost=false){
@@ -869,8 +861,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(s.duel)draw(s.duel,c);
   else{
   scenery(s,col,t);
+  const royal=s.kind==='story'&&!b.stock;
   const telegraph=a&&(!a.age||a.type==='torrent');
-  if(a?.age&&['pounce','rush','dive'].includes(a.type)){
+  if(royal)eldias.behind(c,b,t,sheets);
+  else if(a?.age&&['pounce','rush','dive'].includes(a.type)){
    for(let i=b.style==="abyss"?1:3;i>0;i--){
     const f=Math.max(0,(a.age-i*2)/a.len),rise=a.type==='rush'?0:a.type==='dive'?170:104;
     const progress=f*f*(3-2*f);
@@ -879,9 +873,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    }
   }
   monarch(s,b,col,t);
-  if(telegraph)warning(b,a,t);
+  if(telegraph&&!royal)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
-  if(a?.age&&K.techniques[a.type])drawArt(b,a,t,K.techniques[a.type]);
+  if(royal)eldias.front(c,b,t);
+  else if(a?.age&&K.techniques[a.type])drawArt(b,a,t,K.techniques[a.type]);
   else if(a?.age&&a.type==='slash'){
    const f=a.age/a.len;
    c.save();c.translate(a.from,332);c.scale(b.face,1);c.rotate(-1.95+f*f*(3-2*f)*2.34);
@@ -949,7 +944,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   n('expBossFill').style.width=(100*(b.stock?b.lives/(b.maxLives||(s.hard?5:3)):b.hp/b.maxHp))+'%';
   let sec=Math.ceil(s.remaining/60);set('expTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
   set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
-  const call=a&&!a.age?names[a.type]+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
+  const call=a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
   set('expEvent',s.event||(b.stagger?'体勢崩し　与ダメージ ×1.35':call));
  if(!finished&&s.status!=='running'&&expMusicStage!==null)stopSong();
  if(kind==='story'&&!finished){
