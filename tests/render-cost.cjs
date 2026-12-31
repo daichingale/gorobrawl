@@ -18,7 +18,7 @@ for(const [stage,s] of E.STAGES.entries()){
 }
 assert.deepEqual(Array.from(run("musicOdds.set('menu',[7,0,0,0]);musicOdds.weights('menu')")),[7,0,0,0,0]);
 assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,7,0]);musicOdds.weights('menu')")),[0,5,5,5,5]);
-assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0,0]);
 assert.equal(run("selectBattleTrack(8,.99).name"),'citadel-1');
 context.screen={drawImage(){}};
 const layer=run('landscapeLayer');

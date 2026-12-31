@@ -161,16 +161,21 @@ assert.deepEqual(await evaluate("[0,.25,.5,.999999].map(v=>musicOdds.pick('menu'
 assert.deepEqual(await evaluate("$('stEqual').click();musicOdds.weights('menu')"),[5,5,5,5,5]);
 console.log('PASS A single menu track can reach 100%, survive the last slider reaching zero and reset');
 assert.deepEqual(await evaluate("musicOdds.menu"),['versus','vanguard','ignition','overdrive','starfall']);
-for(const [stage,mix] of [[8,'nocturne'],[11,'flamenco'],[12,'taiko'],[13,'skyline'],[14,'gridlock']]){
+// Older favourites and weighted mixes keep the same order. Equal mixes gain the new songs.
+assert.deepEqual(await evaluate("musicOdds.set(8,[0,0,0,12]);musicOdds.weights(8)"),[0,0,0,12,0]);
+assert.deepEqual(await evaluate("musicOdds.set(8,[3,2,1]);musicOdds.weights(8)"),[3,2,1,0,0]);
+assert.deepEqual(await evaluate("musicOdds.set(13,[2,2,2]);musicOdds.weights(13)"),[2,2,2,2]);
+for(const [stage,mix,count] of [[8,'nocturne',5],[11,'flamenco',4],[12,'taiko',4],[13,'skyline',4],[14,'gridlock',3],
+ [13,'slipstream',4],[4,'underice',4],[9,'underice',4],[2,'wildwood',4],[3,'ratchet',4],[8,'cloudwake',5]]){
  const result=await evaluate(`(()=>{
   const stage=${stage},mix='${mix}',select=$('stScene');
-  select.value=String(stage);select.onchange();
+  select.value=String(stage);select.onchange();$('stEqual').click();
   const list=musicOdds.pool(stage),inputs=[...$('stWeights').querySelectorAll('input')];
   inputs.forEach((slider,i)=>{if(list[i]!==mix){slider.value=0;slider.dispatchEvent(new Event('input'))}});
   const track=selectBattleTrack(stage,.99);
   return [inputs.length,track.name,battleMusicSource(track).endsWith('/'+mix+'.mp3')]
  })()`);
- assert.deepEqual(result,[stage>=13?3:4,mix,true]);
+ assert.deepEqual(result,[count,mix,true]);
 }
 console.log('PASS Stage sliders and battle audio agree for moved arrangements and both city stages');
 await evaluate("$('stClose').click();true");
