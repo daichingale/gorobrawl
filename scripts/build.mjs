@@ -1,4 +1,7 @@
 import {playTools} from "./play-tools.mjs";
+import {padLayout} from "./pad-layout.mjs";
+import {ringTools} from "./ring-tools.mjs";
+import {shareFighters} from "./room-roster.mjs";
 import {duelLayout} from './duel-layout.mjs';
 import {fighterLayout} from './fighter-layout.mjs';
 import {royalClient} from './royal-roster.mjs';
@@ -108,7 +111,9 @@ for(const file of editions){
  const ness=file.includes('/ness/');
  const menu=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
  const page=fighterLayout(royalClient(menu,file==='public/arena/index.html'));
- fs.writeFileSync(file,playTools(combatAudio(duelLayout(page),ness),file));
+ const shared=duelLayout(file==='public/arena/index.html'?page:shareFighters(page));
+ const tools=playTools(combatAudio(shared,ness),file);
+ fs.writeFileSync(file,padLayout(ringTools(tools)));
 }
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
