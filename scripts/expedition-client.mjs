@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia){
  const n=id=>document.getElementById(id),show=(id,v)=>n(id).hidden=!v, set=(id,v)=>n(id).textContent=v;
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -89,6 +89,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopSong();stopResultMusic();disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
+  if(s.boss.loom)loadRoyalArt(true,s.form);
   expMusicStage=s.duel?.s.stage??(kind==='raid'?3:chapter===7?5:chapter===6?2:1);
   playBattle(s)}
  function playBattle(s){
@@ -99,7 +100,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  let road=[],waiting=false;
  let tally=[],retries=0,frames=[],cursor=0,recorded=0,replay=0;
  const quiet=typeof matchMedia==='undefined'?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
- const eldias=createEldias(K,quiet);
+ const eldias=createEldias(K,quiet),aurelia=createAurelia();
  const fmt=v=>v.toLocaleString('ja-JP');
  function capture(s,now){
   if(quiet.matches||now-recorded<31||s.intro||s.duel?.count)return;
@@ -237,7 +238,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const style=revealed?e.type:i<2?'duel':'sealed';
    return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
-  if(index>=6)loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow);
+  if(index>=6)loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow,loss?state.form:0);
   portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
@@ -485,13 +486,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    [646,626,608,628,970,1235,.49,1009,844]]
  };
  const sheets={};
- function loadRoyalArt(loom){
+ function loadRoyalArt(loom,form=0){
   if(typeof Image!=='function')return;
-  for(const key of loom?['aurelia','loom']:[...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
+  for(const key of loom?['aurelia','loom',...aurelia.keys(form)]:[...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
    if(sheets[key])continue;
    const image=sheets[key]=new Image();
    image.decoding='async';
-   if(eldias.keys.includes(key)&&!key.endsWith('1'))image.fetchPriority='low';
+   if(key.startsWith('aurelia-')||(eldias.keys.includes(key)&&!key.endsWith('1')))image.fetchPriority='low';
    image.onerror=()=>{delete sheets[key]};
    if(key==='aurelia')image.onload=()=>{
     if(waiting&&road[7]&&K.lastEnemy(Number(hero.value)).vow&&!n('expRoad').hidden&&n('expStage').textContent==='STAGE 08')portrait('expRight',7,false)
@@ -690,44 +691,38 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    if(a?.t&&['torrent','fall'].includes(a.type))glow(b.x,b.y-181,28+38*(1-a.t/a.total),'#fb85ff88')
   }
  }
- // Atlas anchors are registered at the feet (or the trailing hem) of each pose.
- const weaverCels=[
-  [[0,0,390,360,200],[397,0,400,360,180],[798,0,456,360,211]],
-  [[0,361,407,370,166],[409,361,387,370,159],[796,361,458,370,210]],
-  [[0,733,360,521,184],[361,733,451,521,234],[812,733,442,521,222]]
- ];
- function drawWeaver(b,t,portrait=false){
-  const k=b.style==='knight'?0:b.style==='beast'?1:2,a=b.attack,img=sheets.aurelia;
-  const charge=a&&!a.age?1-a.t/a.total:0,u=a?.age?a.age/a.len:0;
-  const tilt=b.stagger?-.19:0,beat=quiet.matches?0:Math.sin(t*.064);
-  const scale=portrait?268/weaverCels[k][0][3]:[.434,.48,.582][k];
+ function drawWeaver(b,t,portrait=false,intro=0){
+  const k=b.style==='knight'?0:b.style==='beast'?1:2,a=b.attack;
+  const charge=a&&!a.age?1-a.t/a.total:0;
+  const beat=quiet.matches||portrait?0:Math.sin(t*.064);
+  const height=aurelia.heights[k],cy=-height*.59;
   const col=['#ffdb89','#87f4e4','#ffe4ae'][k];
-  const pose=b.stagger?0:a?.age?2:charge>.16||b.follow?1:0;
-  const [sx,sy,w,h,anchor]=weaverCels[k][pose];
-  const depth=portrait?0:b.stagger?17:beat*(k===2?9:2)-3;
+  const id=portrait?0:aurelia.boss(k,b,intro);
+  const hovering=k===2&&!b.stagger&&!a;
+  const landing=intro>12&&intro<40&&!quiet.matches;
+  const depth=landing?-4*(k===2?35:61)*(40-intro)*(intro-12)/784:hovering?beat*6:0;
   c.save();c.translate(b.x,b.y+depth);c.scale(-b.face,1);
-  const cy=-h*scale*.59;
-  glow(0,cy,h*scale*.69,col+'55');
+  if(portrait)c.scale(268/height,268/height);
+  glow(0,cy,height*.69,col+'55');
   if(!b.stagger){
-   seal(0,cy,h*scale*(.38+.044*charge),quiet.matches?0:t*.006,col+'98',12);
+   seal(0,cy,height*(.38+.044*charge),quiet.matches?0:t*.006,col+'98',12);
    for(let j=-2;j<=2;j++){
     const x=j*27,h0=cy*.79;
-    c.beginPath();c.moveTo(x,h0);c.quadraticCurveTo(x*2+beat*21,h0+19,3*x,-h*scale*1.36);
+    c.beginPath();c.moveTo(x,h0);c.quadraticCurveTo(x*2+beat*21,h0+19,3*x,-height*1.36);
     c.strokeStyle=j?'#ee606c6e':'#ffb2908c';c.lineWidth=1;c.stroke()
    }
   }
-  if(img?.naturalWidth){
-   c.save();c.translate(0,cy);c.rotate(tilt);c.translate(0,-cy);
-   if(b.flash>3)c.filter='brightness(1.9)';
-   c.shadowColor='#05050c';c.shadowBlur=9;
-   c.drawImage(img,sx,sy,w,h,-anchor*scale,-h*scale,w*scale,h*scale);
-   c.restore()
-  }else{
+  c.save();
+  if(b.flash>3)c.filter='brightness(1.9)';
+  c.shadowColor='#05050c';c.shadowBlur=9;
+  // A late or failed bank can never hide the boss or change a hitbox.
+  if(!aurelia.draw(c,sheets,k,id)&&!aurelia.draw(c,sheets,k,a?.age?2:charge>.16?1:0)){
    orb(0,cy,36,ink,col,3);seal(0,cy,52,t*.02,bone,8)
   }
-  if(charge)glow(-scale*w*.28,cy,13+28*charge,'#ff9476e0');
+  c.restore();
+  if(charge)glow(-height*.28,cy,13+28*charge,'#ff9476e0');
   if(b.stagger){
-   for(let j=-2;j<=2;j++)orb(j*11,-h*scale+17+6*Math.sin(t*.16+j),2.7,col)
+   for(let j=-2;j<=2;j++)orb(j*11,-height*.7+6*Math.sin(t*.16+j),2.7,col)
   }
   c.restore()
  }
@@ -788,7 +783,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(b.dead)return;
   if(s.kind==='story'){
    if(b.stock)renderRival(c,b,t,s.encounter==='gate');
-   else if(b.loom)drawWeaver(b,t,c.canvas.width===480);
+   else if(b.loom)drawWeaver(b,t,c.canvas.width===480,quiet.matches?0:s.intro);
    else royalScene(s,b,t,ghost);
    return
   }
@@ -837,6 +832,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   clear();last=acc=0
  }
  function startFilm(now){
+  if(state.boss.loom)loadRoyalArt(true,state.form);
   playBattle(state);
   clear();frames=[];cursor=recorded=0;acc=0;
   const strip=!state.boss.loom&&sheets['film'+state.form];
