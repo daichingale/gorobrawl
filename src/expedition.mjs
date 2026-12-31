@@ -123,7 +123,7 @@ export function createExpeditionKernel(E){
   for(const p of m.players){
    p.tint=p.team?'#ff8994':p.i?'#83dfff':'#aaffeb';
    if(p.team===1&&!pair){
-    p.f=horde?{...p.f,size:.60,weight:.28,power:p.f.power*.54,reach:p.f.reach*.78}:
+    p.f=horde?{...p.f,size:.60,weight:.28,speed:p.f.speed*(hard?.83:.68),acc:p.f.acc*.8,power:p.f.power*(hard?.5:.4),reach:p.f.reach*.78}:
       {...p.f,size:2.1,weight:2.15,power:p.f.power*1.25,reach:p.f.reach*1.38};
     p.storyBody=p.f
    }
@@ -210,7 +210,17 @@ export function createExpeditionKernel(E){
   if(s.duel){
    const m=s.duel,[p,q]=m.players;
    if(m.rule){
+    const before=p.damage;
     E.step(m,[cleanInput(inputs[p.id])]);
+    if(m.horde&&p.damage>before){
+     const chained=m.frame-(m.lastWound??-999)<90;
+     m.lastWound=m.frame;
+     m.hordeRest=m.frame+(s.hard?25:50);
+     if(chained){
+      m.hordeRest+=s.hard?15:32;
+      p.inv=Math.max(p.inv,s.hard?22:42)
+     }
+    }
     const enemies=m.players.filter(v=>v.team===1);
     for(const v of enemies)if(v.storyBody&&v.f!==v.storyBody){
      v.f=v.storyBody;
