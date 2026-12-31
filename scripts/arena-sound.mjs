@@ -69,7 +69,12 @@ function soundTest(){
    ['starfall','STARFALL','ドラムンベース','✦'],
    ['skyline','BAYLINE GROOVE','ファンキーハウス','◈'],
    ['gridlock','GRIDLOCK','シンセウェーブ','⬡'],
-   ['prism','PRISM SHIFT','フューチャーベース','◇']
+   ['prism','PRISM SHIFT','フューチャーベース','◇'],
+   ['slipstream','SLIPSTREAM','ブラスフュージョン','➤'],
+   ['underice','氷の下の星空','アンビエント・ブレイクス','❄'],
+   ['wildwood','月夜の大追跡','パーカッションファンク','☽'],
+   ['ratchet','RATCHET RUSH','インダストリアルD＆B','⚙'],
+   ['cloudwake','雲を追い越せ','ケルティックロック','♬']
   ].map(([mix,title,style,icon])=>{
    const menu=musicOdds.menu.includes(mix);
    const stages=STAGES.filter((s,i)=>musicOdds.pool(i).includes(mix)).map(s=>s.name);

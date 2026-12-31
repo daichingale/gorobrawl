@@ -4,14 +4,23 @@ function makeMusicOdds(base){
  const key='brawl.musicOdds.1.'+(globalThis.location?.pathname||'');
  const menu=['versus','vanguard','ignition','overdrive','starfall'];
  const urban=['skyline','gridlock','prism'];
+ // Append to the original stage order so existing per-stage sliders stay aligned.
+ const extra={
+  '湾岸スカイライン':'slipstream',
+  'FROST CAUSEWAY':'underice','霜の大峡谷':'underice',
+  'MOON SANCTUM':'wildwood',
+  'IRON DUNES':'ratchet',
+  '星渡りの城塞':'cloudwake'
+ };
  const url=name=>base+name+'.mp3';
  // One ordered list drives both the preview sliders and the actual in-match draw.
  function pool(scene){
   if(scene==='menu')return menu;
   const stage=STAGES[scene]||STAGES[0],score=stage.score;
-  if(urban.includes(score))return [score,...urban.filter(k=>k!==score)];
   const bank=STAGE_MUSIC_BANK[stage.base??scene]||STAGE_MUSIC_BANK[0];
-  return score?[...bank,score]:bank
+  const original=urban.includes(score)?[score,...urban.filter(k=>k!==score)]:score?[...bank,score]:bank;
+  const bonus=extra[stage.name];
+  return bonus?[...original,bonus]:original
  }
  function track(scene,bank,index){
   const name=pool(scene)[index];
@@ -32,7 +41,10 @@ function makeMusicOdds(base){
     if(values[0]&&!values.slice(1).some(Boolean))return [values[0],0,0,0,0];
     if(values.slice(1).some(Boolean))return [values[0],5,5,5,5]
    }
-   if(scene!=='menu'&&values.length===3&&list.length===4)return [...values,0]
+   if(scene!=='menu'&&values.length>=3&&values.length<list.length){
+    const fill=values.every(v=>v===values[0])?values[0]:0;
+    return values.concat(Array(list.length-values.length).fill(fill))
+   }
   }
   return list.map((k,i)=>i===0&&urban.includes(k)?10:5)
  }
