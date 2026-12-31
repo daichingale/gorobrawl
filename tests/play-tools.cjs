@@ -29,6 +29,7 @@ const {chromium}=require('playwright'), path=require('path'), {pathToFileURL}=re
   const quick=!$('quickReady').hidden;$('quickReady').click();
   return [custom,training,called,quick,sent.filter(t=>['start','zone','queue'].includes(t))]
  });
+ assert.deepEqual(await p.evaluate(()=>{roomState.members[0].wins=3;roomState.members.at(-1).duels=[['first',1,2]];renderRoom();mode='online';scene='game';onlineSeat=-1;match.over=false;window.ringGallery.update(match,true);$('focusWatch').click();return [$('rivalBanner').textContent,$('standings').rows[1].cells[1].textContent,$('focusWatch').textContent.slice(0,2)]}),['宿敵　first　1勝 2敗','⚔ first','P2']);
  assert.deepEqual(actual,[6,true,true,true,['start']]);assert.deepEqual(errors,[]);console.log('PASS',file,actual);await p.close()
  }
  }finally{await browser.close()}

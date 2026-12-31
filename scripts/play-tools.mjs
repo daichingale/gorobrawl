@@ -1,3 +1,4 @@
+import {withGallery} from './gallery.mjs';
 function installPlayTools(){
  if(!document.querySelector || !$('padDesigner')?.querySelector)return;
  const dialog=$('padDesigner'),key='brawl.pad.v1',names=['guard','jump','grab','special','attack','heavy'];
@@ -95,5 +96,5 @@ function renderRoom(){if(!roomState)return;renderQuickReady();
  `);
  patch("textContent='個人練習室 / '+match.stage.name","textContent=benchIndex()>=0?'対戦待ち '+(benchIndex()+1)+'番目 ・ 練習中':'個人練習室 / '+match.stage.name");
  patch('<section id="game"',`<dialog id="padDesigner" aria-label="横画面のボタン配置"><header>横画面 <button id="pad0">2本指</button><button id="pad1">3本指</button><button id="pad2">4本指</button><button id="padClose">閉じる</button></header><div id="padField"></div><p id="padHint"></p><footer><label id="padLabel" for="padScale"></label><input id="padScale" type="range" min="70" max="140" step="5"><button id="padReset">標準に戻す</button><button id="padSave" class="primary">保存</button></footer></dialog><section id="game"`);
- return h.replace('</script>',()=>';('+installPlayTools.toString()+')();</script>')
+ return withGallery(h.replace('</script>',()=>';('+installPlayTools.toString()+')();</script>'))
 }
