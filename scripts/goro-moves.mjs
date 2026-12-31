@@ -1,7 +1,7 @@
 import {practiceList} from './practice-moves.mjs';
 // Each line follows the move guide: jab string | ground | air | heavy | grab, pummel, forward/back/up/down throws.
 // Underscores are spaces inside English names.
-const book={
+export const book={
  'アウレリア':'一針 二針 糸払い 銀針 天縫|縫い目 針山 裾縫い 早縫い|綾輪 刺繍 返し針 繭昇 切糸|紅蓮の鋏 天蓋の綾 織り返し|糸絡み 糸締め 結び目 裏返し 紡錘 地縫い',
  'アウレリア・白鶴':'一羽 二羽 羽払い 朝風|風薙ぎ 風上 水鏡 早瀬|羽衣 風渡り 返り羽 上弦 滝落とし|白羽一閃 渡り月 水飛沫|鉤爪 啄み 送り風 返し風 空送り 沼落とし',
  'アウレリア・六翼':'光点 星雲 日輪|翼刃 星昇 影踏み 日没|黒点 光冠 月影 星座 落日|暁の門 天の柱 地平の輪|引力 脈動 放射 反転 天球 星屑落とし',
@@ -241,7 +241,24 @@ function guideRows(i,book,notes=[],list){
   }
   const t=role==='grappler';
   row(grab[1],'つかみ中に弱',{dmg:(t?2.4:1.8)*p.f.power});
-  ['前','後','上','下'].forEach((d,j)=>row(grab[j+2],d+'投げ',{start:9,dmg:t?[13,13,9.5,10][j]:(j===3?7:9)*p.f.power,angle:(t?[-.37,-.24,-1.5,-1.17]:[-.42,-.42,-1.48,-1.09])[j]}));
+  ['forward','back','up','down'].forEach((dir,j)=>{
+   const a=groundThrow(p,dir);
+   const tips={
+    send:'斜めに投げて距離を取り、着地を狙う。',sweep:'低く飛ばす。崖を背負わせて復帰を狙おう。',
+    pitch:'前方へ速く飛ばす。崖際ほど有利。',cannon:'崖を正面にして狙う撃墜投げ。外へ低く飛ばす。',
+    loft:'斜め上に放り、着地先を追いかける。',toss:'斜めに飛ばして間合いを取る。',wheel:'背中側の崖に向けて大きく放り出す。',
+    reverse:'崖を背負ってつかめば高％で撃墜を狙える。',suplex:'低％から強く飛ばす。背中側の崖が近ければ撃墜のチャンス。',
+    echo:'低％では短く、高％で急激に伸びる撃墜投げ。崖を背負えば早くから狙える。',
+    orbit:'頭上を回して背後に飛ばす。高％なら斜め上へ撃墜できる。',
+    high:'高く打ち上げて着地を待つ。',column:'真上に飛ばす撃墜投げ。高い足場で狙おう。',star:'高％で上方向に強く伸びる。中央でも撃墜を狙える。',
+    chase:'隙が短い。投げたらすぐジャンプして空上で追う。',fan:'斜め上へ浮かせ、空前で着地を狙う。',
+    bounce:'地面で跳ねた相手に空中攻撃を狙う。',crush:'大ダメージの叩きつけ。崖の外ならそのまま下に落とす。',
+    bury:'短く浮かせて着地に攻撃を重ねる。',trip:'足元を払い、低い軌道で崖へ追い出す。',float:'斜め上に浮かせる。前に跳んで追撃を狙おう。'
+   };
+   const tip=a.link?'コンボ始動。低〜中％で下投げ → 上弱（↑＋弱）。高％では遠くへ飛ぶ。':tips[a.art];
+   const bonus=a.note?'音符が1つ増える。横必殺で使おう。':a.drain?'自分のダメージを7％回復。':a.mine?'鉱晶を1つ採掘する。':a.windUp?'歯車が1回巻き上がる。':'';
+   row(grab[j+2],a.label,a,tip+bonus+' 投げた後の隙は'+a.lag+'F。')
+  });
   if(role==='dual')row('拘束突き','B人形・つかみ',move(p.twin,'grab','side',1));
  }
  return rows

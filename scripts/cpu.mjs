@@ -57,6 +57,9 @@ function fightCPU(m,p,o,lv){
   if(p.attack.ride&&edge<95)b.x=-dir;
   return b
  }
+ if(p.throwAnim?.link&&p.landing<=1&&lv>=3&&!p.dodge&&p.throwAnim.target===o.i&&o.stun&&d<50&&dy>-74){
+  b.x=0;return act('attack',0,-1)
+ }
  if(p.landing||p.dodge)return b;
  if(!p.ground&&p.jumpCut>0&&p.vy<0&&dy<0)b.jump=true;
  const tick=(p.ground?[0,79,54,21,1]:[0,36,22,9,1])[lv];
@@ -193,6 +196,14 @@ function cpu(m,p,o,level){
  if(p.hold){
   if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<[0,30,17,8,6][level])return b;
   const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
+  if(level>=3&&m.s.arena!==false){
+   const outward=sign(p.x-mid)||p.face,side=outward===p.face?'forward':'back';
+   const throwAt=(x,y)=>({...b,grab:true,pulses:['grab'],x,y});
+   if(v.damage<44&&groundThrow(p,'down').link)return throwAt(0,1);
+   if(v.damage>=76&&groundThrow(p,side).finisherThrow&&Math.abs(p.x-mid)>pl.w*.21)return throwAt(outward,0);
+   if(v.damage>=104&&groundThrow(p,'up').finisherThrow)return throwAt(0,-1);
+   if(v.damage>=96&&side==='back'&&groundThrow(p,'back').finisherThrow)return throwAt(outward,0)
+  }
   const combo=v.damage<48&&level>=3&&Math.abs(p.x-mid)<pl.w*.32;
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
