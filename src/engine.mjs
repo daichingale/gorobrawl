@@ -2285,6 +2285,37 @@ function startGrab(m,p,o,a,point){
  p.attack=null;p.vx=p.vy=0;p.face=a.face;o.heldBy=p.i;o.attack=null;o.launch=null;o.guard=false;o.guardAge=0;o.stun=0;o.dodge=0;o.vx=o.vy=0;o.ledge=null;o.jumpCut=0;o.buffer={};
  p.powerGroundStreak=0;p.powerGroundFrame=-999;gainPower(m,p,26);m.freeze=Math.max(m.freeze,3);burst(m,point.x,point.y,'#fff0a5',8);tone(180,.08,'triangle',.035);notify(m,a.finish?.label||'GRAB!');return true
 }
+const THROW_BOOK=[[["sweep","追風"],["send","裏切"],["fan","朧昇"],["spring","土蜘蛛"]],[["pitch","門出"],["loft","帰り火"],["high","空砲"],["trip","焼き印"]],[["cannon","追放刑"],["wheel","反逆裁判"],["column","攻城投石"],["crush","磔刑"]],[["send","Launch"],["loft","Rollback"],["chase","Upload"],["bounce","Shutdown"]],[["cannon","山嵐"],["suplex","裏投げ"],["column","千秋楽"],["palm","奈落送り"]],[["loft","星流し"],["orbit","逆行公転"],["star","銀河旅行"],["float","重い願い"]],[["send","欠片飛ばし"],["toss","反射光"],["chase","結晶塔"],["sweepUp","砕石"]],[["pitch","イジェクト"],["send","リバース"],["column","リフトオフ"],["bounce","メルトダウン"]],[["loft","返却口"],["wheel","巻き戻し"],["star","空飛ぶ本棚"],["float","重版出来"]],[["sweep","フリング"],["toss","スイッチ"],["chase","アップドラフト"],["spring","アイスブレイク"]],[["send","道しるべ"],["wheel","彼岸返し"],["fan","魂送り"],["float","消灯"]],[["loft","出航"],["send","回航"],["high","雲渡し"],["float","沈没"]],[["sweep","旅立ち"],["loft","返し縫い"],["chase","巣送り"],["spring","玉結び"]],[["loft","Coda"],["echo","Da Capo"],["fan","Glissando"],["sweepUp","Fermata"]],[["pitch","巴投"],["wheel","背負投"],["high","飛燕投"],["palm","大外刈"]],[["loft","順風"],["toss","逆風"],["chase","風船"],["float","着陸"]],[["send","ぽーい"],["reverse","おうち帰る？"],["fan","たかいたかい"],["trip","ふせっ"]],[["pitch","放血"],["toss","血の逆流"],["column","供物"],["bury","埋葬"]],[["send","花道"],["loft","奈落返し"],["chase","吊り上げ"],["palm","糸切り"]],[["pitch","火葬"],["wheel","火返し"],["column","昇煙"],["sweepUp","灰化"]],[["toss","追放の儀"],["reverse","歴史改変"],["high","神への献上"],["bounce","石棺"]],[["pitch","十六夜"],["reverse","宵戻し"],["fan","月見櫓"],["bury","月の墓"]],[["cannon","拒絶"],["toss","逆襲"],["high","発狂"],["crush","深淵帰還"]],[["send","宣告"],["wheel","約束違反"],["star","昇華"],["bury","破門"]],[["pitch","出荷"],["send","積み戻し"],["column","巻上機"],["crush","埋め戻し"]],[["sweep","これ落とすね"],["loft","寝返り"],["fan","ひらひらだ"],["spring","おひざ借りるね"]],[["loft","テイクオフ"],["toss","プレイバック"],["star","ハイトーン"],["float","ミュート"]],[["cannon","放虎"],["suplex","虎返投"],["high","放天牙"],["palm","獲物伏せ"]],[["cannon","いってらっしゃい"],["wheel","くるりん"],["star","お空だぞ"],["crush","お昼寝しよう"]],[["send","おすそわけ"],["toss","好き嫌い"],["fan","乾杯"],["bounce","ごちそうさま"]],[["loft","またあした"],["reverse","そっちで寝て"],["high","雲の上へ"],["bury","おやすみなさい"]],[["sweep","吹き流し"],["send","風向反転"],["chase","吹き上げ"],["sweepUp","凪落とし"]],[["send","お届けもの"],["loft","忘れもの"],["chase","ぽんぽーん"],["spring","巣にしまう"]],[["pitch","Release"],["wheel","Rewind"],["high","Lift"],["trip","Press"]],[["sweep","返品"],["toss","横流し"],["fan","吊り上げ"],["trip","売約済み"]],[["toss","Exile"],["orbit","Treason"],["column","Rapture"],["bury","Damnation"]],[["pitch","追放"],["reverse","帰城"],["star","天秤"],["bounce","伏礼"]],[["cannon","牙送り"],["suplex","尾返し"],["high","突き上げ"],["crush","噛み伏せ"]],[["cannon","星送り"],["wheel","反転"],["star","放逐"],["bury","地葬"]],[["loft","結び目"],["orbit","裏返し"],["chase","紡錘"],["sweepUp","地縫い"]],[["sweep","送り風"],["wheel","返し風"],["star","空送り"],["spring","沼落とし"]],[["pitch","放射"],["orbit","反転"],["column","天球"],["float","星屑落とし"]],[["cannon","獲物飛ばし"],["reverse","縄張り返し"],["column","角投げ"],["crush","噛み伏せ"]],[["pitch","シュート"],["wheel","リロード"],["column","ロケット"],["bounce","スタンプ"]],[["sweep","発車"],["pitch","切り返し"],["fan","観覧車"],["trip","脱輪"]]],THROW_STYLES={"send":[9,5.7,0.068,-33,"arc",14,34,9],"sweep":[8,6.8,0.056,-15,"sweep",12,39,6],"pitch":[11,5.3,0.083,-26,"drive",17,42,13],"cannon":[13,4.4,0.083,-21,"drive",20,44,16],"loft":[8,6.4,0.063,-54,"arc",11,27,19],"toss":[10,5,0.083,-38,"arc",16,32,13],"wheel":[11,5.5,0.081,-40,"arc",16,34,16],"reverse":[12,4.2,0.104,-32,"arc",19,37,19],"echo":[10,1.5,0.154,-36,"arc",20,43,24],"orbit":[10,3.1,0.132,-43,"arc",18,37,31],"suplex":[14,5.4,0.084,-27,"drive",18,41,7],"high":[9,7.5,0.072,-84,"lift",14,10,34],"column":[11,6.6,0.102,-87,"lift",19,5,39],"star":[12,5.1,0.12,-89,"lift",21,2,42],"chase":[7,5.4,0.035,-81,"scoop",7,11,25],"fan":[8,6.6,0.051,-68,"scoop",10,21,29],"spring":[6,3.6,0.026,-85,"scoop",6,16,3],"sweepUp":[7,3.2,0.03,-80,"pop",7,17,3],"palm":[8,3.4,0.027,-88,"scoop",8,13,4],"bounce":[10,7.6,0.044,78,"bounce",12,22,4],"crush":[14,10,0.074,72,"bounce",19,26,5],"bury":[12,4.7,0.043,-61,"pop",13,24,3],"trip":[8,6.3,0.055,-12,"sweep",10,33,4],"float":[7,6.8,0.035,-66,"scoop",9,20,5]};
+function groundThrow(p,dir){
+ const type=p.form==='beast'?42:p.f.role==='relay'&&p.relay?42+p.relay:p.type;
+ const index=['forward','back','up','down'].indexOf(dir);
+ const [art,artName]=THROW_BOOK[type][index];
+ const [dmg,k,growth,degrees,flight,lag,dx,dy]=THROW_STYLES[art];
+ const link=['spring','sweepUp','palm'].includes(art);
+ const finisher=['echo','orbit','suplex','reverse','star','column','cannon'].includes(art);
+ return {kind:'throw',dir,face:dir==='back'?-p.face:p.face,art,artName,link,finisherThrow:finisher,
+  note:p.f.role==='resonance'&&dir==='up',drain:p.f.role==='blood'&&dir==='back',
+  mine:p.f.role==='harvest'&&dir==='down',windUp:p.f.role==='automaton'&&dir==='back',
+  start:9,dmg,k,growth,angle:degrees*Math.PI/180,flight,lag,dx,dy,label:['前投げ','後投げ','上投げ','下投げ'][index]}
+}
+function groundThrowStep(m,p,v,h){
+ const a=groundThrow(p,h.throwDir),u=++h.throwT/a.start;
+ const back=a.dir==='back',down=a.dir==='down';
+ const arc=Math.sin(Math.PI*u);
+ v.x=p.x+p.face*(back?(36+a.dx)*.5*Math.cos(Math.PI*u)+(36-a.dx)*.5:36+(a.dx-36)*u);
+ v.y=p.y-4-(a.dy-4)*u-arc*(back?(a.art==='echo'||a.art==='orbit'?64:36):down?(a.flight==='bounce'?56:23):a.dir==='up'?5:13);
+ if(u<1)return;
+ releaseGrab(m,p);
+ p.throwAnim={dir:a.dir,t:Math.min(12,a.lag),link:a.link,target:v.i};
+ p.landing=a.lag;v.inv=0;
+ if(!applyHit(m,p,v,a,{x:v.x,y:v.y-28}))return;
+ if(a.mine)p.ore=Math.min(8,p.ore+1);
+ if(a.windUp)p.wind=Math.min(3,(p.wind||0)+1);
+ notify(m,a.artName);
+ if(a.finisherThrow&&v.launch?.power>=15){
+  burst(m,v.x,v.y-30,p.f.color,16);m.freeze=Math.max(m.freeze,7)
+ }else if(a.link)burst(m,v.x,p.y-3,p.f.color,8)
+}
 function throwGrab(m,p,h){
  let v=m.players[h.target],d=h.throwDir,face=p.face*(d==='back'?-1:1);
  let a={kind:'throw',dir:d,face,dmg:(d==='down'?7:9)*p.f.power,k:d==='up'?10:d==='down'?6.5:11,growth:d==='down'?.05:.1,angle:d==='up'?-1.48:d==='down'?-1.09:-.42,label:({up:'上投げ',down:'下投げ',forward:'前投げ',back:'後投げ'})[d]};
@@ -2297,6 +2328,7 @@ function updateGrabs(m,inputs){
   h.age++;p.vx=p.vy=0;v.x=p.x+p.face*36;v.y=p.y-4;v.face=-p.face;v.vx=v.vy=0;v.ground=false;v.groundOn=null;
   if((h.reeling||h.wire&&!h.finish&&h.age<=6)&&reelGrab(p,v,h,input))continue;
   if(h.finish){autoThrow(m,p,v,h);continue}
+  if(h.phase==='throw'&&!p.legacyArena){groundThrowStep(m,p,v,h);continue}
   if(h.phase==='throw'){if(++h.throwT>=9)throwGrab(m,p,h);else if(h.throwDir==='up')v.y-=h.throwT*2;else if(h.throwDir==='back')v.x=p.x+p.face*(36-h.throwT*7);else if(h.throwDir==='down')v.y=p.y-4+Math.min(5,h.throwT);continue}
   h.time--;if(h.pummel>0)h.pummel--;
   let mash=actions.filter(k=>v.buffer[k]).length,dir=direction(vi.x,vi.y);if(dir!=='neutral'&&dir!==h.vDir)mash++;h.vDir=dir;h.time-=Math.min(5,mash*2);v.buffer={};
@@ -2326,7 +2358,12 @@ function launchVector(att,def,a){
  if(a.chainLink&&!(a.upFinish&&chainLast(a))||a.stopper){let v=a.stopper?{vx:a.face*1.6,vy:-1.05}:chainVelocity(att,def,a),last=a.chainLink&&chainLast(a);return {profile:'scoop',power:Math.hypot(v.vx,v.vy),...v,angle:Math.atan2(v.vy,v.vx),sliding:false,drag:.97,airDrag:1,gravity:.65,bounce:false,bounced:false,stun:a.stopper?11:last?17:12}}
 
  let profile=a.flight||'arc',f=FLIGHT[profile],percent=def.damage;
- let power=(a.k+a.dmg*.10+percent*(a.growth??.1))/(def.f.weight*(def.f.role==='phase'&&def.phase==='anchor'?1.12:1));power=clamp(power,0,49);
+ let power=(a.k+a.dmg*.10+percent*(a.growth??.1))/(def.f.weight*(def.f.role==='phase'&&def.phase==='anchor'?1.12:1));if(a.kind==='throw'&&a.art){
+  // Soften weight extremes without overriding directional influence.
+  if(a.link)power+=Math.max(0,percent-52)*.145/def.f.weight;
+  power*=Math.sqrt(def.f.weight);
+ }
+ power=clamp(power,0,49);
  let angle=lerp(a.angle,a.angleHigh??a.angle,clamp((percent-15)/125,0,1)),face=a.face;
  // Low/mid-percent aerial starters float close enough for pursuit. The original
  // curve returns above ~90%, and a clean power-fighter meteor is unaffected.
@@ -2447,6 +2484,10 @@ function applyHit(m,att,def,a,point){
  if(def.f.role==='limitblade')def.limit=clamp((def.limit||0)+a.dmg*(def.legacyArena?.9:.65),0,100);
  if(att.f.role==='phase'&&att.phase!=='anchor')att.energy=clamp(att.energy+a.dmg*1.2,0,100);if(def.f.role==='phase'&&def.phase!=='anchor')def.energy=clamp(def.energy+a.dmg*.6,0,100);if(att.f.role==='morph'&&att.form==='base')att.energy=clamp(att.energy+a.dmg*1.3,0,100);if(def.f.role==='morph'&&def.form==='base')def.energy=clamp(def.energy+a.dmg*.7,0,100);let L=launchVector(att,def,a);
  if(a.linkFrames&&L.comboLift>0){L.airDrag=lerp(L.airDrag,.98,L.comboLift);L.gravity=lerp(L.gravity,a.hoverLink?1.1:.64,L.comboLift)}
+ if(a.kind==='throw'&&a.link){
+  const window=clamp((74-def.damage)/24,0,1);
+  L.stun=Math.round(lerp(Math.min(13,L.stun),a.lag+15,window))
+ }
  if(a.escape)L.stun=Math.min(10,L.stun);
  if(a.juggleWindow)L.stun=clamp(a.end-a.start+5,18,25);
  if(boost){L.vx*=1.18;L.vy*=1.18;L.power*=1.18}
@@ -2535,6 +2576,9 @@ function fightCPU(m,p,o,lv){
   }
   if(p.attack.ride&&edge<95)b.x=-dir;
   return b
+ }
+ if(p.throwAnim?.link&&p.landing<=1&&lv>=3&&!p.dodge&&p.throwAnim.target===o.i&&o.stun&&d<50&&dy>-74){
+  b.x=0;return act('attack',0,-1)
  }
  if(p.landing||p.dodge)return b;
  if(!p.ground&&p.jumpCut>0&&p.vy<0&&dy<0)b.jump=true;
@@ -2672,6 +2716,14 @@ function cpu(m,p,o,level){
  if(p.hold){
   if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<[0,30,17,8,6][level])return b;
   const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
+  if(level>=3&&m.s.arena!==false){
+   const outward=sign(p.x-mid)||p.face,side=outward===p.face?'forward':'back';
+   const throwAt=(x,y)=>({...b,grab:true,pulses:['grab'],x,y});
+   if(v.damage<44&&groundThrow(p,'down').link)return throwAt(0,1);
+   if(v.damage>=76&&groundThrow(p,side).finisherThrow&&Math.abs(p.x-mid)>pl.w*.21)return throwAt(outward,0);
+   if(v.damage>=104&&groundThrow(p,'up').finisherThrow)return throwAt(0,-1);
+   if(v.damage>=96&&side==='back'&&groundThrow(p,'back').finisherThrow)return throwAt(outward,0)
+  }
   const combo=v.damage<48&&level>=3&&Math.abs(p.x-mid)<pl.w*.32;
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}

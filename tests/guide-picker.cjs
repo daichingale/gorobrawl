@@ -183,3 +183,33 @@ console.log('PASS royal hit zones at ground and head height, independent of rend
  }
  console.log('PASS 12 grapple guides, simulated touch grabs, throw flicks and effects in',process.argv[2])
 }
+
+{
+ const {ctx}=require('./arena-harness.cjs');
+ const E=run('({FIGHTERS,groundThrow,guideRows,goroArts,newMatch,step,blank,arenaFX})');
+ for(const [type,f] of E.FIGHTERS.entries()){
+  const list=[];E.guideRows(type,E.goroArts,[],list);
+  const forms=f.role==='morph'?2:f.role==='relay'?3:1;
+  for(let form=0;form<forms;form++)for(const dir of ['forward','back','up','down']){
+   const p={type,f,face:1,form:f.role==='morph'&&form?'beast':'base',relay:f.role==='relay'?form:0};
+   const a=E.groundThrow(p,dir);
+   const row=list.filter(r=>r.input===a.label)[form];
+   assert.equal(row?.title,a.artName,[type,form,dir]);
+   assert.equal(+row.damage,a.dmg);
+   assert(row.tip.includes(a.lag+'F')&&!row.tip.includes('undefined'));
+   if(a.link)assert(row.tip.includes('下投げ → 上弱'));
+   if(a.art==='echo')assert(row.tip.includes('撃墜'))
+  }
+ }
+ for(const [p1,x,y] of [[13,-1,0],[0,0,1],[24,0,1],[28,0,-1]]){
+  const m=E.newMatch({mode:'online',stage:3,p1,p2:1,arena:true,stocks:3,seed:7});
+  const [p,o]=m.players,pl=m.stage.platforms[0];m.count=0;
+  for(const q of [p,o])Object.assign(q,{x:370+q.i*39,y:pl.y,ground:true,groundOn:pl,inv:0});
+  for(let i=0;i<55&&!o.damage;i++){
+   E.step(m,[{...E.blank(),grab:!i,...(p.hold?.age>=7?{x,y}:{})},E.blank()]);
+   E.arenaFX(ctx,p,m)
+  }
+  assert(o.damage>0)
+ }
+ console.log('PASS throw names, tips, damage and windup effects in',process.argv[2])
+}
