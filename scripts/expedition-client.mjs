@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel){
  const n=id=>document.getElementById(id),show=(id,v)=>n(id).hidden=!v, set=(id,v)=>n(id).textContent=v;
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -63,7 +63,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
   art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
- function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
+ function refresh(){heroArt();let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  let menuSong=null;
  function playMenu(){
   if(typeof Audio!=='function'||muted||!musicEnabled||document.hidden)return;
@@ -956,41 +956,40 @@ export function setupExpedition(K,online,renderKing,renderRival){
   if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　同じ相手にもう一度挑めます。');return}
   results(s)
  }}
+ n('expReplay').onclick=()=>{
+  if(kind!=='story'||n('expReplay').hidden||finale)return;
+  ending({kind:'story',players:[{fighter:Number(hero.value)}]},()=>{waiting=false;playMenu()})
+ };
  let finale=null;
  function closeFinale(complete=false){
   if(!finale)return;
-  const {audio,done,timer}=finale;
+  const {audio,done,timer,reel}=finale;
+  reel?.remove();
   finale=null;clearInterval(timer);audio.pause();audio.removeAttribute('src');
-  n('expFinale').close();
+  n('expFinale').close();n('expFinale').classList.remove('cinema');
   if(complete)done()
  }
  function ending(s,done){
   if(finale)return;
   stopResultMusic();stopSong();clear();waiting=true;
   const raid=s.kind==='raid',lead=s.players[0],lore=arenaLore[K.names[lead.fighter]];
+  const id=lead.fighter,name=brawlDisplayName(FIGHTERS[id]);
   const roll=raid?[
-   [0,4,'最後の残響','王骸が崩れ落ちた。遠く、ひとつだけ鐘が鳴った。'],
-   [9,6,'灯をつなぐ者たち','谷の向こうで、窓にひとつ、またひとつと灯がともる。'],
-   [19,7,'第七鐘の帰還','今度の鐘は、出陣の合図ではない。帰ってきた仲間を迎える音だ。']
-  ]:[
-   [0,0,'小さな灯',lore?.[3]||'まだ暗い門の下で、ひとつの約束をした。'],
-   [18,1,'風の道','草を分ける風に、あの日、背中を押してくれた声が混じった。'],
-   [39,2,'旅の道連れ','橋のたもとに、誰かが結んだ道しるべ。隣に自分の布も結んだ。'],
-   [58,3,'海の向こう','沖に出て初めて、夜にも幾つもの青があると知った。'],
-   [79,4,'火の城','炎に包まれた城で、捨てられた小さな靴を拾った。'],
-   [99,5,'薄氷','凍った湖の底で、水の流れる音がした。春はもう動き出していた。'],
-   [118,6,'花の降る里','名を呼ぶ声がする。桜の向こうに、懐かしい灯が見えた。'],
-   [139,7,brawlDisplayName(FIGHTERS[lead.fighter])+'の帰還',lore?.[5]||'閉ざされていた王都の門に、朝の光が差し込んだ。']
-  ];
+   [0,4,null,'最後の残響','王骸が崩れ落ちた。遠く、ひとつだけ鐘が鳴った。'],
+   [9,6,null,'灯をつなぐ者たち','谷の向こうで、窓にひとつ、またひとつと灯がともる。'],
+   [19,7,null,'第七鐘の帰還','今度の鐘は、出陣の合図ではない。帰ってきた仲間を迎える音だ。']
+  ]:storyReel(name,K.foes[id][1],lore,memories[id]);
   const dlg=n('expFinale'),cast=n('finalCast'),audio=new Audio(raid?'./victory/companions.mp3':'./victory/dawn.mp3');
   const duration=raid?32:168;let index=-1,elapsed=0,lastTick=performance.now(),paused=false,blocked=false;
   const volume=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
   audio.volume=volume;audio.muted=muted||!musicEnabled||!volume;
+  dlg.classList.toggle('cinema',!raid);
+  const reel=raid?null:mountReel(n('finalPage'),roll,id,quiet);
   cast.replaceChildren();
-  for(const [i,p] of s.players.entries()){
+  for(const [i,p] of (raid?s.players:[]).entries()){
    const item=document.createElement('figure'),art=document.createElement('canvas'),caption=document.createElement('figcaption');
    art.width=130;art.height=120;item.append(art,caption);cast.append(item);
-   caption.textContent=raid?p.label||K.names[p.fighter]:brawlDisplayName(FIGHTERS[p.fighter]);
+   caption.textContent=p.label||K.names[p.fighter];
    lobbyAvatarPaint(art,p.fighter,i<s.players.length/2?1:-1,true,s.outfits?.[p.id]);
   }
   set('finalTitle',raid?'第七鐘の帰還':'八つの景色、ひとつの朝');
@@ -1000,12 +999,14 @@ export function setupExpedition(K,online,renderKing,renderRival){
    while(next+1<roll.length&&elapsed>=roll[next+1][0])next++;
    if(index!==next){
     index=next;
-    const [,tile,title,line]=roll[index];
-    n('finalScene').style.backgroundPosition=(tile%2*100)+'% '+Math.floor(tile/2)*100/3+'%';
-    set('finalChapter',(raid?'RAID':'EPILOGUE')+'　/　0'+(index+1)+'　─　0'+roll.length);
+    const [,tile,chapter,title,line]=roll[index];
+    const tileIndex=raid?tile:Math.min(7,Math.floor(index*8/roll.length));
+    n('finalScene').style.backgroundPosition=(tileIndex%2*100)+'% '+Math.floor(tileIndex/2)*100/3+'%';
+    set('finalChapter',raid?'RAID　/　0'+(index+1)+'　─　0'+roll.length:chapter);
     set('finalHeading',title);set('finalLine',line);
-    if(!quiet.matches)n('finalPage').animate?.([{opacity:0},{opacity:1}],{duration:750})
+    if(raid&&!quiet.matches)n('finalPage').animate?.([{opacity:0},{opacity:1}],{duration:750})
    }
+   reel?.paint(index,elapsed);
    seek.value=elapsed;
    set('finalTime',Math.floor(elapsed/60)+':'+String(Math.floor(elapsed%60)).padStart(2,'0'))
   }
@@ -1031,7 +1032,7 @@ export function setupExpedition(K,online,renderKing,renderRival){
   seek.oninput=()=>{elapsed=+seek.value;if(!blocked)audio.currentTime=elapsed;paint()};
   n('finalSkip').onclick=()=>closeFinale(true);
   dlg.oncancel=e=>{e.preventDefault();closeFinale(true)};
-  finale={audio,done,timer:setInterval(tick,100)};
+  finale={audio,done,reel,timer:setInterval(tick,raid||quiet.matches?100:40)};
   dlg.showModal();paint();play()
  }
  function afterWin(s){
