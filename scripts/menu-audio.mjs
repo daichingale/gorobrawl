@@ -19,7 +19,7 @@ function installMenuAudio(base){
  music.loop=true;
  function sync(){
   const level=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
-  const track=scene==='lobby'?'versus':scene==='menu'?(!$('arenaTitle').hidden?'march':!$('menu').hidden?'versus':''):'';
+  const track=scene==='lobby'?'versus':scene==='menu'?(!$('arenaTitle').hidden?'anthem':!$('menu').hidden?'versus':''):'';
   const allowed=track&&!away&&!document.hidden&&!muted&&musicEnabled&&level&&!test.open&&!$('listenTheme')?.dataset.active;
   if(!allowed||current!==track)music.pause();
   if(!allowed)return;
@@ -71,7 +71,7 @@ function installMenuAudio(base){
  window.addEventListener('pageshow',()=>{away=false;sync()})
 }
 export function menuAudio(html){
- const base=html.match(/url:'([^']*victory\/)march\.mp3'/)?.[1];
+ const base=html.match(/url:'([^']*victory\/)anthem\.mp3'/)?.[1];
  if(!base)throw Error('Missing title track');
  return html.replace('!preview&&(muted||!musicEnabled)','muted||(!preview&&!musicEnabled)')
  .replace('</head>',`<style>

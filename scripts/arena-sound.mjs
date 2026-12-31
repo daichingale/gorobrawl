@@ -33,8 +33,9 @@ function soundTest(){
   {title:'月下の聖堂',by:'巡礼の支度',category:'menu',icon:'☽',url:'./victory/haven.mp3'},
   {title:'八つの景色、ひとつの朝',by:'ストーリー · 終幕組曲',category:'ending',icon:'☀',url:'./victory/dawn.mp3'},
   {title:'第七鐘の帰還',by:'レイド · 討伐の余韻',category:'ending',icon:'♜',url:'./victory/companions.mp3'},
-  {title:'黒き暁の行進',by:'タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
-  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',url:'./victory/versus.mp3'}
+  {title:'黒き暁の行進',by:'旧タイトル',category:'menu',icon:'♛',url:'./victory/march.mp3'},
+  {title:'火花を散らせ',by:'対戦・オンライン',category:'menu',icon:'⚔',url:'./victory/versus.mp3'},
+  {title:'暁を裂く刃',by:'タイトル',category:'menu',icon:'♛',url:'./victory/anthem.mp3'}
  );
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
