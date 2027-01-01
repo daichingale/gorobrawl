@@ -1,6 +1,6 @@
 // The two 4x8 sheets for each enemy are registered at (160,313).
 // Poses are sampled from room time, never incremented by a browser animation loop.
-export function createRaidMotion(K,quiet,invalidate){
+export function createRaidMotion(K,quiet,invalidate,rig,fx){
  const clamp=x=>Math.min(1,Math.max(0,x));
  const pick=(q,frames)=>frames[Math.min(frames.length-1,Math.floor(clamp(q)*frames.length))];
  const span=(q,i,j)=>i+Math.round(clamp(q)*(j-i));
@@ -12,11 +12,23 @@ export function createRaidMotion(K,quiet,invalidate){
   form=s.form;images=[];
   if(typeof Image!=='function')return;
   const art=K.raidBosses[form].art;
-  for(const suffix of ['-poses','-magic']){
-   const img=new Image();
-   images.push(img);img.decoding='async';img.crossOrigin='anonymous';
-   img.onload=()=>{if(images.includes(img))invalidate()};
-   img.src='/eldias/raid/'+art+suffix+'.webp'
+  const current=images;
+  // Only load the old frame sheets on failure or for reduced motion.
+  if(rig&&!quiet.matches){
+   const img=new Image();current.rig=img;img.decoding='async';img.crossOrigin='anonymous';
+   img.onload=()=>{if(current===images)invalidate()};
+   img.onerror=()=>{if(current===images){current.rig=null;fallback()}};
+   img.src='/eldias/raid/'+(form===3?'noxia':art+'-rig')+'.webp';
+   return
+  }
+  fallback();
+  function fallback(){
+   for(const suffix of ['-poses','-magic']){
+    const img=new Image();
+    images.push(img);img.decoding='async';img.crossOrigin='anonymous';
+    img.onload=()=>{if(images.includes(img))invalidate()};
+    img.src='/eldias/raid/'+art+suffix+'.webp'
+   }
   }
  }
  function pose(i,b,t,hard,fall){
@@ -118,11 +130,16 @@ export function createRaidMotion(K,quiet,invalidate){
   const {form:i,b,images:prior}=old;
   c.save();c.globalAlpha=1-clamp((age-22)/14);
   c.translate(b.x,388);c.scale(-b.face,1);
-  stamp(c,prior,pose(i,b,0,false,age*1.25),sizes[i],stills[i]);
+  if(prior.rig?.naturalWidth)rig.paint(c,prior.rig,i,b,s.frame+age,age*1.25,fx);
+  else stamp(c,prior,pose(i,b,0,false,age*1.25),sizes[i],stills[i]);
   c.restore();return true
  }
- function draw(c,s,b,size,still,death){
+ function draw(c,s,b,size,still,death,sub=0){
   const i=s.form,fall=s.tower?.tick??death;
+  if(images.rig?.naturalWidth){
+   const t=quiet.matches?0:s.frame+sub;
+   rig.paint(c,images.rig,i,b,t,fall,quiet.matches?null:fx,sub);return true
+  }
   const idx=pose(i,b,s.frame,s.hard,fall);
   return stamp(c,images,idx,size,still)
  }

@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups,createBarrage,mountRaidEnding,paintFusion,createRaidMotion){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups,createBarrage,mountRaidEnding,paintFusion,createRaidMotion,createRaidRig){
  const n=id=>document.getElementById(id),show=(id,v)=>setHudHidden(n(id),!v),set=(id,v)=>setText(n(id),String(v));
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -438,7 +438,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   for(let i=0;i<N;i++){c.rotate(tau/N);path('M-5 '+(-r)+' l5 -13 5 13 -5 9Z',ink,col);c.fillStyle=col;c.fillRect(-.6,-r*.86,1.2,6)}
   c.restore()
  }
- const raidMotion=createRaidMotion(K,quiet,invalidateFrame);
+ const raidMotion=createRaidMotion(K,quiet,invalidateFrame,createRaidRig(K),arcana);
+ let subFrame=0,drawAt=0;
  let deathStart=null,deathFrame=null;
  function releaseMotion(){raidMotion.release();deathStart=deathFrame=null}
  const raidImages=[];
@@ -458,7 +459,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function paintRaidBoss(s,b,col,t,ghost){
   const img=raidImages[s.form];
   const a=b.attack,size=raidSize[s.form],wind=a?.t?1-a.t/a.total:0;
-  c.save();c.translate(b.x,b.y);
+  const offset=subFrame&&a?K.raidTravel(s.form,b,a,subFrame):null;
+  c.save();c.translate(offset?.x??b.x,offset?.y??b.y);
   // The two halves of the god must stay on the same side of the screen.
   c.scale(s.summit?1:-b.face,1);
   if(deathFrame!=null)c.globalAlpha=Math.min(1,(58-deathFrame)/22);
@@ -484,7 +486,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     glow(0,-size*.48,94+70*wind,col+'66')
    }
   }
-  if(!raidMotion.draw(c,s,b,size,img,deathFrame)){c.restore();return false}
+  if(!raidMotion.draw(c,s,b,size,img,deathFrame,subFrame)){c.restore();return false}
   if(!ghost){
    c.globalCompositeOperation='lighter';
    if(s.summit&&wind)glow(0,-size*.54,22+wind*30,'#67faff77');
@@ -586,7 +588,11 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     c.globalAlpha=1
    }
    c.lineCap='round';
-   for(const [width,shade] of [[60,col+'60'],[33,col],[11,bone]]){
+   if(key==='cleave'&&a.raidForm===0){
+    const [x,y]=points.at(-1);
+    glow(x,y,60,col+'ac');
+    if(!quiet.matches)arcana.stamp(c,16,x,y,116,116,K.raidAxe(a.age).angle,.84,-b.face)
+   }else for(const [width,shade] of [[60,col+'60'],[33,col],[11,bone]]){
     c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
     c.lineWidth=width;c.strokeStyle=shade;c.stroke()
    }
@@ -801,7 +807,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
  }
  function clash(b,t,col){
-  if(!b.stock&&(state.kind!=='story'||b.poise||b.stagger)){
+  if(!b.stock&&(b.poise||b.stagger)){
    const x=Math.max(76,Math.min(884,b.x)),y=state.kind==='raid'?Math.max(58,b.y-raidSize[state.form]-10):b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-(b.style==='knight'&&state.kind==='story'?174:b.r*2.38+18));
    const ratio=b.stagger?b.stagger/(b.staggerTime||(state.hard?64:94)):b.poise/b.limit;
    c.fillStyle='#090c1edb';c.fillRect(x-58,y-4,116,8);
@@ -1352,7 +1358,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(telegraph&&!royal&&!raidArt&&!a.shots)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
   if(b.fracture)barrage.cleaveSky(c,{},b.fracture);
-  if(a?.shots)barrage.front(c,a,t);
+  if(a?.shots)barrage.front(c,a,t+subFrame);
   else if(raidArt)raidStrike(b,a,col,t);
   else if(b.loom&&a?.age)loomStrike(b,a,t);
   else if(royal)eldias.front(c,b,t);
@@ -1620,8 +1626,14 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     if(jumpTap){controls.jump=true;jumpTap=false}
     send({type:'input',input:controls})
    }
-   if(painted===state)return
+   // The raid room sends two simulation steps per packet. Draw the intervening
+   // pose once without predicting contact, changing inputs or replaying impact.
+   if(painted===state){
+    if(subFrame||now-drawAt<12||quiet.matches||state.intro||state.freeze||state.tower||state.status!=='running')return;
+    subFrame=1
+   }else{drawAt=now;subFrame=0}
   }
+  if(kind!=='raid')subFrame=0;
   renderExpedition();
   painted=state
  }

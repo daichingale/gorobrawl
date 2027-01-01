@@ -62,3 +62,76 @@ motion.release();
 for(const sheet of images)sheet.onload();
 assert.equal(invalidations,8);
 console.log('PASS all 256 raid cels reachable, lazy loading, fallback, atlas dimensions')
+
+// Exercise the actual serialized renderer, including the missing frames between
+// room ticks. Record socket transforms instead of comparing lossy pixel output.
+import {createRaidRig} from '../scripts/raid-rig.mjs';
+const rig=Function('return ('+createRaidRig.toString()+')')()(K);
+const full=Function('Image','return ('+createRaidMotion.toString()+')')(Image)(K,quiet,()=>{},rig);
+const finite=(...args)=>assert(args.every(Number.isFinite));
+const stack=[],parts=[];
+let rotation=0;
+const pen={
+ save(){stack.push(rotation)},restore(){assert(stack.length);rotation=stack.pop()},
+ scale:finite,translate:finite,arc:finite,beginPath(){},stroke(){},moveTo:finite,lineTo:finite,
+ rotate(v){finite(v);rotation+=v},
+ drawImage(img,x,y,w,h,...args){
+  finite(x,y,w,h,...args);assert(x>=0&&y>=0&&x+w<=1254&&y+h<=1254);
+  parts.push([x,y,rotation])
+ }
+};
+let count=0;
+for(const [form,def] of K.raidBosses.entries()){
+ const b={x:600,y:388,phase:1,face:-1},s={form,boss:b,frame:90};
+ const n=images.length;
+ full.warm(s);
+ assert.equal(images.length,n+1);
+ const sheet=images.at(-1);
+ const file=readFileSync(new URL('../assets'+sheet.url,import.meta.url));
+ assert.equal(file.readUIntLE(24,3)+1,1254);
+ assert.equal(file.readUIntLE(27,3)+1,1254);
+ sheet.naturalWidth=1254;sheet.onload();
+ for(const type of def.moves){
+  count++;
+  const art=K.raidArts[type],total=art?.[2]??K.raidPatterns[type].start;
+  const a=b.attack={type,raidForm:form,from:b.x,startY:b.y,x:240,age:0,t:total,total,dir:b.face,
+   len:art?.[3],lanes:[240,560],pattern:!art,refuge:type===def.moves.at(-1)?390:0,
+   zone:['furnace','chain'].includes(type)?'spread':['veil','lastLight'].includes(type)?'stack':null};
+  K.hydrateRaid(a);
+  for(const frame of [1,total-2,total+1,total+Math.floor(a.len*.55),total+a.len-1]){
+   a.age=Math.max(0,frame-total);a.t=Math.max(0,total-frame);s.frame=frame+100;
+   const before=JSON.stringify(b);
+   const sample=sub=>{
+    parts.length=0;
+    assert(full.draw(pen,s,b,300,null,null,sub));
+    assert.equal(stack.length,0);
+    assert.equal(JSON.stringify(b),before);
+    const pos=K.raidTravel(form,b,a,sub);
+    finite(pos.x,pos.y);
+    return parts.slice()
+   };
+   const now=sample(0),half=sample(1);
+   assert.notDeepEqual(now,half,type);
+   if(form===3){
+    const wings=now.filter(([x,y])=>y===0&&(x===0||x===845));
+    const forearms=now.filter(([,y])=>y===889||y===891);
+    assert.equal(wings.length,4);assert.equal(forearms.length,8);
+    assert.equal(new Set(forearms.map(p=>p[2])).size,8)
+   }
+   if(a.age){
+    const expected=K.sampleRoyal(b,a,a.age+1),pos=K.raidTravel(form,b,a,1);
+    assert.equal(expected.x,pos.x);assert.equal(expected.y,pos.y);
+    if(type==='cleave'&&form===0){
+     const axe=K.raidAxe(a.age+1);
+     const [x,y]=expected.points.at(-1);
+     assert(Math.abs(x-(pos.x-axe.grip-135*Math.cos(axe.angle)))<1e-6);
+     assert(Math.abs(y-(pos.y+axe.y-135*Math.sin(axe.angle)))<1e-6)
+    }
+   }
+  }
+ }
+}
+assert.equal(count,70);
+images.at(-1).onerror();
+assert(images.at(-1).url.endsWith('chimera-magic.webp'));
+console.log('PASS 70 move entries, intermediate joint poses, 8 arms and 4 wings, hit arcs and fallback')
