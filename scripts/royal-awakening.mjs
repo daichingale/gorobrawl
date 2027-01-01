@@ -167,7 +167,7 @@ export function edictControls(){
   const form=p?.f?.regalia||FIGHTERS[p?.fighter]?.regalia;
   let slot=slots[index];
   if(!form||p.dead||p.down||!p.lives||!(p.drawCharge>0)){
-   if(slot){slot.root.hidden=true;slot.pending=0}
+   if(slot&&!slot.root.hidden){slot.root.hidden=true;slot.pending=0}
    return
   }
   if(!slot){
@@ -189,7 +189,7 @@ export function edictControls(){
    portrait?.addEventListener?.('change',dock);dock()
   }
   const {root,buttons}=slot;
-  root.hidden=false;
+  if(root.hidden)root.hidden=false;
   const blade=form===1?p.blade||0:0;
   if(slot.form!==form||slot.blade!==blade){
    slot.blade=blade;slot.form=form;slot.pending=0;

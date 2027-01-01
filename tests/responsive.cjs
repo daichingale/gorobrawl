@@ -40,7 +40,7 @@ assert(await evaluate(`(()=>{
  return ok&&panel.hidden
 })()`));
 await evaluate("document.querySelector('.finish-rules').click();true");
-for(const [w,h,columns] of [[393,852,7],[844,390,15],[1280,900,15]]){
+for(const [w,h,columns] of [[393,852,7],[844,390,17],[1280,900,17]]){
  await size(w,h);await delay(80);
  assert.deepEqual(await evaluate(`(()=>{
   const tiles=Array.from($('roster').children);
@@ -49,7 +49,7 @@ for(const [w,h,columns] of [[393,852,7],[844,390,15],[1280,900,15]]){
   }));
   return [tiles.length,tiles.filter(b=>b.offsetTop===tiles[0].offsetTop).length,
    document.documentElement.scrollWidth<=innerWidth,sizes.size,tiles.at(-1).matches('.random-slot'),$('startupError').hidden]
- })()`),[43,columns,true,1,true,true]);
+ })()`),[51,columns,true,1,true,true]);
  if(h===390)assert(await evaluate("document.querySelector('.board-tabs #quickStart')&&$('roster').getBoundingClientRect().bottom<=innerHeight"));
 }
 await size(393,852);
@@ -68,7 +68,7 @@ assert.deepEqual(await evaluate(`(()=>{
  const sizes=new Set(portraits.map(c=>[c.offsetWidth,c.offsetHeight].join('x')));
  for(const t of $('roster').children)t.classList.remove('locked');
  return [[...rows.values()],portraits.length,sizes.size]
-})()`),[[7,7,6,6,6,6],37,1]);
+})()`),[[7,7,7,7,6,6,6],45,1]);
 assert.deepEqual(await evaluate(`(()=>{
  muted=true;
  const calls=[],original=window.selectionCue;
@@ -127,7 +127,7 @@ assert.deepEqual(await evaluate(`(()=>{
   return [ok,cpu,waiting,both,separate,$('opponent').value,calls.slice(0,5)]
  }finally{window.selectionCue=original}
 })()`),[true,true,true,true,true,'-1',['pick','ready','pick','pick','ready']]);
-console.log('PASS 37 visible fighters, unselected P1, cue order, random CPU and separate local picks');
+console.log('PASS 45 visible fighters, unselected P1, cue order, random CPU and separate local picks');
 assert.deepEqual(await evaluate(`(()=>{
  const tap=q=>document.querySelector(q).click(),roll=()=>tap('#roster .random-slot');
  const both=()=>[settings.p1,settings.p2].every((v,i)=>unlockedFighter(v)&&match.players[i].type===v);
@@ -163,7 +163,7 @@ assert.deepEqual(await evaluate(`(()=>{
  const result=[match.s.p1,match.s.p2,match.players[1].lives,match.left,match.s.gimmicks];
  endToMenu();return result
 })()`),[1,4,4,420*60,false]);
-console.log('PASS 42 fighters plus a random tile, independent CPU targeting, live/frozen stage and timed four-stock duel');
+console.log('PASS 50 fighters plus a random tile, independent CPU targeting, live/frozen stage and timed four-stock duel');
 assert.deepEqual(await evaluate(`(()=>{
  const tap=q=>document.querySelector(q).click();
  for(const tab of [1,2]){
@@ -345,7 +345,7 @@ assert.deepEqual(classified.sort(),allTitles.sort());
 assert.deepEqual(await genreTitles('house'),['OVERDRIVE','BAYLINE GROOVE','TIDAL SIGNAL','SWITCHBACK','SIDE STREET','SUNSTREAK','SPIN UP','SAMBA FOGO']);
 assert.deepEqual(await genreTitles('wave'),['GRIDLOCK','AFTERGLOW','BLACKOUT RUN','BLUE HOUR']);
 assert.deepEqual(await genreTitles('electro','リザルト'),['LOW ORBIT','VOLT STEP','SPARKLINE']);
-assert.deepEqual((await genreTitles('electro')).slice(-14),['RUSH LIGHT','TURNKEY','AIRBURST','FURNACE','花吹雪','SHOCK RAIL','GLACIER','夜を裂く鐘','HYPERDRIVE','極光の彼方','紫炎のフーガ','REDLINE','ICEFALL','ORBITALS']);
+assert.deepEqual((await genreTitles('electro')).slice(-18),['RUSH LIGHT','TURNKEY','AIRBURST','FURNACE','花吹雪','SHOCK RAIL','GLACIER','夜を裂く鐘','HYPERDRIVE','極光の彼方','紫炎のフーガ','REDLINE','ICEFALL','ORBITALS','星を断つ月','星を断つ月・暴走','終鐘の深淵','終鐘の深淵・暴走']);
 assert.deepEqual(await genreTitles('chip'),['RED SHIFT','BITSTORM','OVERCLOCK','GLITCH RIOT']);
 assert.deepEqual(await genreTitles('house','ディープハウス'),['TIDAL SIGNAL']);
 assert.equal(await evaluate("$('stList').textContent.includes('ハウス')"),false);

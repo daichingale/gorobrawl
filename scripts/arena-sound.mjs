@@ -174,14 +174,33 @@ function soundTest(){
  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
  const fav=new Set(Array.isArray(prefs.fav)?prefs.fav:[]),bands=[0,1,2].map(i=>$('stBand'+i));
  let id=tracks[prefs.id]?Number(prefs.id):0,player,ctx,gain,analyser,filters=[],data,frame,group='all',order=null,repeat=0,shuffle=false,resume=false,serial=0;
- function save(){try{localStorage.setItem(storage,JSON.stringify({fav:[...fav],id,vol:$('stVol').value,eq:bands.map(b=>b.value)}))}catch{}}
+ // Audio changes are immediate. Persist a slider gesture once on release,
+ // with a trailing save for embedded browsers that omit the change event.
+ function deferredWrite(write){
+  let timer=null;
+  function cancel(){if(timer!==null)clearTimeout(timer);timer=null}
+  function now(){cancel();write()}
+  function queue(){cancel();timer=setTimeout(now,300)}
+  function flush(){if(timer!==null)now()}
+  return {now,queue,flush}
+ }
+ const settings=deferredWrite(()=>{
+  try{localStorage.setItem(storage,JSON.stringify({fav:[...fav],id,vol:$('stVol').value,eq:bands.map(b=>b.value)}))}catch{}
+ });
+ const odds=deferredWrite(()=>{
+  if(!musicOdds.persist())setText($('stSaveNote'),'この端末に保存できません。今回のみ反映されます。')
+ });
+ const save=settings.now;
+ function flush(){settings.flush();odds.flush()}
+ function adjust(){levels();settings.queue()}
+ window.addEventListener('pagehide',flush);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  function levels(){
   const vol=+$('stVol').value/100;
   const level=typeof battleFx==='undefined'?vol:vol*battleFx.trim(tracks[id].url.split('/').pop().split('.')[0]);
-  $('stPercent').textContent=Math.round(vol*100)+'%';
-  bands.forEach((b,i)=>{$('stDb'+i).textContent=(+b.value>0?'+':'')+b.value+' dB';filters[i]?.gain.setTargetAtTime(+b.value,ctx.currentTime,.02)});
+  setText($('stPercent'),Math.round(vol*100)+'%');
+  bands.forEach((b,i)=>{setText($('stDb'+i),(+b.value>0?'+':'')+b.value+' dB');filters[i]?.gain.setTargetAtTime(+b.value,ctx.currentTime,.02)});
   if(gain)gain.gain.setTargetAtTime(level,ctx.currentTime,.02);else if(player)player.volume=Math.min(1,level);
-  save()
  }
  let fallback=false,recovery,quietSince=0,bookmark=null;
  // Some hosts serve the whole MP3 without byte ranges. A local blob lets
@@ -402,7 +421,7 @@ function soundTest(){
   $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[t.fighter][1]+'")':'none');
   dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
   if(!play){locate();return}
-  prepare();levels();clearBreak();player.src=t.url;
+  prepare();levels();save();clearBreak();player.src=t.url;
   if(bookmark?.id===id&&bookmark.time>0)player.currentTime=bookmark.time;
   bookmark=null;progress();playTrack()
  }
@@ -427,11 +446,11 @@ function soundTest(){
    const total=weights.reduce((a,b)=>a+b,0);
    outputs.forEach((out,i)=>{
     const pct=(100*weights[i]/total).toFixed(1).replace(/\.0$/,'')+'%';
-    out.textContent=pct;out.previousElementSibling.setAttribute('aria-valuetext',pct)
+    if(out.textContent!==pct){out.textContent=pct;out.previousElementSibling.setAttribute('aria-valuetext',pct)}
    });
-   $('stSaveNote').textContent=save&&!musicOdds.set(key,weights)?'この端末に保存できません。今回のみ反映されます。':
-    menu?'次にメニューやルームに入るときに反映します。':
-    key==='result'?'勝利ジングルの後に流れる曲を選べます。':'次の対戦から反映します。0%の曲は流れません。'
+   setText($('stSaveNote'),menu?'次にメニューやルームに入るときに反映します。':
+    key==='result'?'勝利ジングルの後に流れる曲を選べます。':'次の対戦から反映します。0%の曲は流れません。');
+   if(save){musicOdds.stageWeights(key,weights);odds.queue()}
   }
   choices.forEach((t,i)=>{
    const row=document.createElement('div'),btn=document.createElement('button'),name=document.createElement('label');
@@ -445,6 +464,7 @@ function soundTest(){
     if(muted)$('stSaveNote').textContent='音声をONにすると試聴できます。'
    };
    slider.type='range';slider.min='0';slider.max='20';slider.value=weights[i];
+   slider.onchange=odds.flush;
    slider.oninput=()=>{
     weights[i]=+slider.value;
     if(!weights.some(Boolean)){weights[i]=1;slider.value=1}
@@ -466,7 +486,7 @@ function soundTest(){
  sceneSelect.onchange=()=>{player?.pause();renderWeights()};
  $('stEqual').onclick=()=>{
   const key=sceneSelect.value;
-  musicOdds.set(key,musicOdds.weights(key).fill(5));renderWeights()
+  musicOdds.stageWeights(key,musicOdds.weights(key).fill(5));renderWeights();odds.now()
  };
  let activeSession=false;
  function open(){
@@ -486,7 +506,7 @@ function soundTest(){
  dialog.onclose=()=>{if(!dialog.open)finish()};
  function finish(){
   if(!activeSession)return;
-  activeSession=false;
+  activeSession=false;flush();
   editBalance(false);
   if(typeof battleFx!=='undefined')battleFx.stop();
   if(player)bookmark=player.ended||player.error?null:{id,time:player.currentTime,duration:player.duration};
@@ -523,9 +543,9 @@ function soundTest(){
  genre.onchange=filter;
  recent.onclick=()=>{recentOnly=!recentOnly;filter()};
  $('stClear').onclick=()=>{recentOnly=false;group='all';genre.value='';$('stSearch').value='';filter()};
- bands.forEach((b,i)=>{b.value=prefs.eq?.[i]??0;b.oninput=levels});
- $('stVol').value=prefs.vol??70;$('stVol').oninput=levels;
- for(const b of dialog.querySelectorAll('[data-eq]'))b.onclick=()=>{b.dataset.eq.split(',').forEach((v,i)=>bands[i].value=v);levels()};
+ bands.forEach((b,i)=>{b.value=prefs.eq?.[i]??0;b.oninput=adjust;b.onchange=flush});
+ $('stVol').value=prefs.vol??70;$('stVol').oninput=adjust;$('stVol').onchange=flush;
+ for(const b of dialog.querySelectorAll('[data-eq]'))b.onclick=()=>{b.dataset.eq.split(',').forEach((v,i)=>bands[i].value=v);levels();save()};
  levels()
 }
 export function addSoundTest(h){

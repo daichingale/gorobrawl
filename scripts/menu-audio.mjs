@@ -96,17 +96,18 @@ function makeMusicOdds(base){
   }
   return list.map((k,i)=>i===0&&urban.includes(k)?10:5)
  }
- function set(scene,values){
-  saved[scene]=values.slice();
+ function stageWeights(scene,values){saved[scene]=values.slice()}
+ function persist(){
   try{localStorage.setItem(key,JSON.stringify(saved));return true}catch{return false}
  }
+ function set(scene,values){stageWeights(scene,values);return persist()}
  function pick(scene,roll=Math.random()){
   const values=weights(scene),total=values.reduce((a,b)=>a+b,0);
   let target=(Number.isFinite(roll)?Math.min(.999999999999,Math.max(0,roll)):0)*total;
   for(let i=0;i<values.length;i++)if((target-=values[i])<0)return i;
   return 0
  }
- return {menu,additions,weights,set,pick,pool,track,url}
+ return {menu,additions,weights,set,stageWeights,persist,pick,pool,track,url}
 }
 
 // Run in the game's lexical scope so all editions use the same master mute.

@@ -45,7 +45,6 @@ export function nessClient(html,fighters){
  .replaceAll('gorobrawl.playerName','tokuoma.brawl.nickname')
  .replaceAll('gorobrawl.','tokuoma.brawl.arena.')
  .replaceAll('https://tokuoma-draft-migration.trombonedaidai.workers.dev','https://nessmado.pages.dev');
- patch("img.src='./'+name+'.webp'", "img.src='/brawl/media/arena/'+name+'.webp'");
  // A same-origin list, always open and immediately reusable between sends.
  h=h.replace(/<a id="(?:dictionaryConnect|gameDictionaryConnect)"[^>]*>.*?<\/a>/g,'')
  .replaceAll('身内語録を送る','ネス窓語録').replaceAll('<details class="quote-picker"','<details open class="quote-picker"');

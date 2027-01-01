@@ -10,13 +10,20 @@ const newToken=()=>crypto.randomUUID().replaceAll('-','');
 export class RaidRoom{
  constructor(ctx,env){this.env=env;this.ctx=ctx;this.members=new Map();this.held=new Map();this.meta=null;this.host=null;this.state=null;this.timer=null;this.ticks=0;this.raidScale=0;ctx.blockConcurrencyWhile(async()=>{this.meta=await ctx.storage.get('meta')||null;if(this.meta?.party){this.party=new PartyRoom(ctx,this.meta.code,this.meta.ness);return}for(const ws of ctx.getWebSockets()){const a=ws.deserializeAttachment();if(a?.id)this.members.set(ws,{...a,token:a.token||newToken(),ws,input:K.blank(),last:0,tokens:90,rate:Date.now()})}this.host=[...this.members.values()].find(p=>p.host)?.id||this.members.values().next().value?.id||null;const saved=await ctx.storage.get('pausedRaid');if(saved?.state?.pairs&&saved.until>Date.now()&&!this.members.size){this.state=saved.state;this.raidScale=saved.raidScale;this.held=new Map(saved.held);this.prune()}})}
  running(){return this.state?.status==='running'}
- send(p,m){try{if(p.ws.readyState===1&&(p.ws.bufferedAmount||0)<160000)p.ws.send(JSON.stringify(m))}catch{}}
+ send(p,m){try{if(p.ws.readyState===1&&(p.ws.bufferedAmount||0)<160000)p.ws.send(typeof m==='function'?m():JSON.stringify(m))}catch{}}
  roster(){return this.meta.goro||this.meta.ness?roomRoster(this.members.values(),this.meta.ness):undefined}
  announce(){
   const roster=this.roster();
   if(roster&&!this.running())for(const p of this.members.values())if(!roster.includes(p.fighter)){p.fighter=0;p.ready=false}
   const room={roster,code:this.meta.code,host:this.host,hard:!!this.meta.hard,bossHp:this.running()?this.state.boss.maxHp:K.raidHealth(this.members.size,this.meta.hard),running:this.running(),reserved:this.held.size,members:[...this.members.values()].map(({id,label,fighter,ready})=>({id,label,fighter,ready:!!ready}))};for(const p of this.members.values()){p.ws.serializeAttachment({account:p.account,allowed:p.allowed,crowns:p.crowns,id:p.id,label:p.label,fighter:p.fighter,outfit:p.outfit,ready:!!p.ready,token:p.token,host:p.id===this.host});this.send(p,{type:'room',room})}}
- snapshot(target=null){if(!this.state)return;for(const p of target?[target]:this.members.values())this.send(p,{type:'snapshot',state:K.snapshot(this.state)})}
+ snapshot(target=null){
+  if(!this.state)return;
+  // This public state is identical for every seat. Encode on the first
+  // writable socket only. Never reuse a payload across ticks or for private replies.
+  let payload;
+  const encode=()=>payload??=JSON.stringify({type:'snapshot',state:K.snapshot(this.state)});
+  for(const p of target?[target]:this.members.values())this.send(p,encode)
+ }
  prune(now=Date.now()){let changed=false;for(const [token,v] of this.held){if(v.until>now)continue;this.held.delete(token);if(this.state)delete this.state.pairs[v.id];if(this.state)this.state.players=this.state.players.filter(p=>p.id!==v.id);changed=true}if(!this.members.size&&!this.held.size){this.state=null;this.stop()}return changed}
  resumePlayer(p){const a=this.state?.players.find(v=>v.id===p.id);if(!a)return;delete a.disconnected;if(this.state.tower&&a.lives>0)K.towerSpawn(this.state,a);a.down=a.lives<=0;a.inv=Math.max(a.inv,45);a.prev=K.blank()}
  addPlayer(p){this.state.outfits??={};this.state.outfits[p.id]=p.outfit||0;const a=(this.meta.ness?K:Goro).join(this.state,p,this.state.players.length);if(this.state.tower){a.twin=null;K.towerSpawn(this.state,a);return}const b=this.state.boss;a.x=b.x>480?140:820;a.face=b.x>a.x?1:-1;a.inv=90;this.state.pairs[p.id].players[1].f={...this.state.pairs[p.id].players[1].f,size:b.r/33,weight:2};

@@ -1,12 +1,18 @@
 
 export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups){
- const n=id=>document.getElementById(id),show=(id,v)=>n(id).hidden=!v, set=(id,v)=>n(id).textContent=v;
+ const n=id=>document.getElementById(id),show=(id,v)=>setHudHidden(n(id),!v),set=(id,v)=>setText(n(id),String(v));
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
  const recentKey='brawlarena.raid.recent',validCode=v=>/^[A-F0-9]{12}$/.test(v||'');
  function recent(){try{const v=JSON.parse(localStorage.getItem(recentKey)||'null');return validCode(v?.code)?v:null}catch{return null}}
  function refreshRecent(){const v=recent();show('expRecent',!!v&&online&&location.protocol!=='file:');set('expRecent',v?'前回のレイドに戻る · '+v.code:'前回のレイドに戻る')}
- function remember(code,resume){if(!validCode(code))return;try{localStorage.setItem(recentKey,JSON.stringify({code,resume:/^[0-9a-f]{32}$/.test(resume||'')?resume:recent()?.code===code?recent()?.resume:null}))}catch{}refreshRecent()}
+ function remember(code,resume){
+  if(!validCode(code))return;
+  const old=recent(),token=/^[0-9a-f]{32}$/.test(resume||'')?resume:old?.code===code?old.resume:null;
+  if(old?.code===code&&old.resume===token)return;
+  try{localStorage.setItem(recentKey,JSON.stringify({code,resume:token}))}catch{}
+  refreshRecent()
+ }
  let resumeToken=null,joiningCode=null,rejoined=false;
  function closeInvite(){const d=n('expInviteDialog');if(d.open)d.close();clear()}
  function openInvite(){if(!room)return;set('expQrStatus','');const u=location.origin+'/arena/?raid='+room.code;n('expQrURL').value=u;try{const qr=GoroQR.create(u,{errorCorrectionLevel:'M'}),can=n('expQR'),size=qr.modules.size,scale=5;can.width=can.height=(size+8)*scale;const ctx=can.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,can.width,can.height);ctx.fillStyle='#111';for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(qr.modules.get(y,x))ctx.fillRect((x+4)*scale,(y+4)*scale,scale,scale)}catch{set('expQrStatus','QRコードを表示できません。URLをコピーしてください。')}show('expQrRunning',scene==='expedition-game');clear();n('expInviteDialog').showModal()}
@@ -72,7 +78,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const book=mountBook(groups,hero,K,memories);
  function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;stopBattleMusic(true)}
- function setup(){closeFinale();if(film)endFilm();stopSong();clear();frames=[];show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){invalidateFrame();closeFinale();if(film)endFilm();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
  function chooseMode(k){
   if(kind==='story')storyDifficulty=hard.value;
@@ -83,7 +89,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);if(k==='raid')loadRaidArt();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
- function leave(){stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
+ function leave(){releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   if(s.boss.loom)loadRoyalArt(true,s.form);
   if(s.kind==='raid')loadRaidArt();
@@ -114,6 +120,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const quiet=typeof matchMedia==='undefined'?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
  const eldias=createEldias(K,quiet),aurelia=createAurelia();
  const fmt=v=>v.toLocaleString('ja-JP');
+ function releaseShots(){
+  // Reset backing stores at the end of their lifetime, even if a browser
+  // retains the detached canvas objects until a later collection.
+  for(const cell of frames)cell.image.width=0;
+  frames.length=cursor=recorded=replay=0
+ }
  function capture(s,now){
   if(quiet.matches||now-recorded<31||s.intro||s.duel?.count)return;
   if(!s.boss.stock&&s.form<2)return;
@@ -184,7 +196,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  let checkpoint=3;
  function solo(ch,retry=false){
-  frames=[];cursor=replay=recorded=0;waiting=false;chapter=ch;
+  releaseShots();waiting=false;chapter=ch;
   const id=Number(hero.value)||0;
   const player={id:'solo',fighter:id,label:K.names[id]},difficulty=hard.value;
   const save=retry&&road[ch].type==='king'&&state?.royalSave;
@@ -295,11 +307,26 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const back=()=>{if(kind==='raid')send({type:'return'});setup()};
   if(kind==='raid'&&state?.status==='won')ending(state,back);else back()
  };
+ function updateMembers({members,host}){
+  const list=n('expMembers');
+  members.forEach((p,i)=>{
+   const row=list.children[i]||list.appendChild(document.createElement('li'));
+   const style=p.ready?'raid-ready':'';
+   if(row.className!==style)row.className=style;
+   setText(row,(p.id===host?'部屋主 · ':'')+p.label+' / '+K.names[p.fighter]+(p.ready?'　◆ 準備完了':'　待機中'))
+  });
+  while(list.children.length>members.length)list.lastElementChild.remove()
+ }
  function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;const query=(create?'create=1':'code='+encodeURIComponent(code))+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/arena/raid?'+query)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
  if(m.type==='welcome'){myId=m.id;resumeToken=m.resume;rejoined=m.rejoined===true;if(rejoined&&K.validFighter(m.fighter))hero.value=String(m.fighter);else send({type:'fighter',fighter:Number(hero.value)||0});if(create)send({type:'rules',hard:hard.value==='hard'})}
  if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　'+(room.running?'ボス':'第1戦')+' HP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
- n('expMembers').textContent='';for(const p of room.members){let li=document.createElement('li');li.textContent=(p.id===room.host?'部屋主 · ':'')+p.label+' / '+K.names[p.fighter];li.textContent+=p.ready?'　◆ 準備完了':'　待機中';if(p.ready)li.className='raid-ready';n('expMembers').appendChild(li)}n('expInvite').value=location.origin+'/arena/?raid='+room.code;
- for(const id of ['expLine','expQrLine'])setLineInvite(id,n('expInvite').value,room.code,'レイド');const me=room.members.find(p=>p.id===myId);
+ updateMembers(room);
+ const url=location.origin+'/arena/?raid='+room.code;
+ if(n('expInvite').value!==url){
+  n('expInvite').value=url;
+  for(const id of ['expLine','expQrLine'])setLineInvite(id,url,room.code,'レイド')
+ }
+ const me=room.members.find(p=>p.id===myId);
  n('expRaidStart').disabled=room.running||!me;
  set('expRaidStart',(me?.ready?'準備を取り消す':'討伐開始')+'　'+room.members.filter(p=>p.ready).length+' / '+room.members.length);
  hero.disabled=room.running;heroArt();hard.disabled=room.host!==myId||room.running;hard.value=room.hard?'hard':'normal';if(!room.running&&scene==='expedition-game'&&state?.status==='running')setup()}
@@ -379,7 +406,16 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(gameplay(e)&&e.cancelable&&(e.target?.closest?.('#expTouch,#expCanvas')||e.touches?.length>1))e.preventDefault()
  },{capture:true,passive:false});
  function input(){if(n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return crowns.take(2,i)}
- const skies=['eternal-night','gathering-hall'].map(name=>{if(typeof Image==='undefined')return null;const img=new Image();img.src='./'+name+'.webp';return img});
+ const skies=[];
+ function fallbackSky(i){
+  if(typeof Image==='undefined')return;
+  if(!skies[i]){
+   const img=skies[i]=new Image();
+   img.onload=invalidateFrame;
+   img.src=i?'./gathering-hall.webp':'./eternal-night.webp'
+  }
+  return skies[i]
+ }
  const tau=Math.PI*2,ink='#0a0c1b',bone='#fff1cb';
  function path(d,fill,stroke,w=1){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}}
  function orb(x,y,r,col,stroke,w=1){c.beginPath();c.arc(x,y,r,0,tau);if(col){c.fillStyle=col;c.fill()}if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke()}}
@@ -395,7 +431,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   K.raidBosses.forEach(({art},i)=>{
    if(raidImages[i])return;
    const img=raidImages[i]=new Image();
-   img.decoding='async';
+   img.decoding='async';img.onload=invalidateFrame;
    img.onerror=()=>{raidImages[i]=null};
    img.src='/eldias/raid/'+art+'.webp';
    const tile=n('raidFace'+i);
@@ -631,10 +667,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
  }
  function scenery(s,col,t){
-  const img=skies[s.kind==='raid'||s.chapter?0:1];
   c.fillStyle='#151830';c.fillRect(0,0,960,540);
   const id=s.kind==='raid'?K.raidBosses[s.form].realm:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
-  const painted=realm(c,id,t);
+  const painted=realm(c,id,t),img=painted?null:fallbackSky(s.kind==='raid'||s.chapter?0:1);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
   const g=c.createLinearGradient(0,245,0,540);g.addColorStop(0,'#11193300');g.addColorStop(.55,col+'21');g.addColorStop(1,'#05091a');c.fillStyle=g;c.fillRect(0,245,960,295);
@@ -1112,13 +1147,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  // A separate, wall-clock scene. The simulation, its clock and the replay buffer stay idle.
  let film=null;
  function endFilm(){
-  film=null;n('expGame').dataset.cinema='';show('expSkip',false);
+  invalidateFrame();film=null;n('expGame').dataset.cinema='';show('expSkip',false);
   clear();last=acc=0
  }
  function startFilm(now){
   if(state.boss.loom)loadRoyalArt(true,state.form);
   playBattle(state);
-  clear();frames=[];cursor=recorded=0;acc=0;
+  clear();releaseShots();acc=0;
   const strip=!state.boss.loom&&sheets['film'+state.form];
   const ready=!quiet.matches&&strip?.complete&&strip.naturalWidth;
   film={start:now,duration:quiet.matches?2200:state.boss.loom?4750:ready?8200:5900,strip:ready?strip:null};
@@ -1358,7 +1393,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  if(kind==='story'&&!finished){
    if(s.status==='running')capture(s,performance.now());
    if(s.status==='won'&&finishShot(performance.now()))return;
-   if(s.status!=='running')frames=[]
+   if(s.status!=='running')releaseShots()
   }
  if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won&&kind==='story')victoryTheme(s.players[0].fighter,false,'./victory/clear.mp3');else if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
    set('expReturn',won?'終幕を見る':'部屋へ戻る');set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'塔の頂上にたどり着き、第七の鐘を取り戻した。':s.tower?'鐘楼が崩れ落ちた。再び頂上へ。':'第'+(s.form+1)+'戦　'+s.boss.name+'　残りHP '+Math.ceil(s.boss.hp));
@@ -1490,10 +1525,42 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    ending(s,()=>preview(7,'end',lore?.[5]||'永夜が明け、街に朝が戻った。'))
   }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
+ // Authoritative raid snapshots are immutable between messages. Keep input
+ // and music clocks independent of drawing, including on 120 Hz displays.
+ let painted=null;
+ function invalidateFrame(){painted=null}
+ canvas.addEventListener('contextrestored',invalidateFrame);
+ pageFrames.wake.add(invalidateFrame);
  function loop(now){
   const running=scene==='expedition-game'&&state&&!waiting;
   crowns.show(2,running&&!film&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
-  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;const controls=input();if(jumpTap){controls.jump=true;jumpTap=false}send({type:'input',input:controls})}renderExpedition()}}
+  if(!running)return;
+  if(now-checkMusic>2000){checkMusic=now;resumeSong()}
+  if(film){movie(now);return}
+  const d=last?Math.min(100,now-last):0;
+  last=now;
+  if(kind==='story'){
+   acc+=d;
+   // Story mutates in place. Draw the first frame and every simulation step.
+   // Finish shots use wall time, so keep drawing them between steps.
+   if(acc<1000/60&&painted===state&&state.status==='running')return;
+   while(acc>=1000/60){
+    const previous=state.form;
+    K.step(state,{solo:input()},cpu);
+    if(state.form!==previous){startFilm(now);movie(now);return}
+    acc-=1000/60
+   }
+  }else{
+   if(!finished&&state.status==='running'&&now-sent>33){
+    sent=now;const controls=input();
+    if(jumpTap){controls.jump=true;jumpTap=false}
+    send({type:'input',input:controls})
+   }
+   if(painted===state)return
+  }
+  renderExpedition();
+  painted=state
+ }
  pageFrames.add((now,reset)=>{
   if(reset){acc=0;last=now;checkMusic=0}
   loop(now)
