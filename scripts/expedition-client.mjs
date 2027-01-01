@@ -62,11 +62,20 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '子供が迷った道には、かつて星が輝いていた。今夜、星図の上を金の針が走り、あの子が書いた星の名を消していく。',
   '少女の記憶から悲しみを抜いたら、母の顔まで消えてしまった。夜の城に預けた赤い糸を、今度はこの手で縫い戻しに行く。',
   '凍った湖を離れた仲間に、春が来たら迎えにくると約束した。王が空を閉ざすなら、この翼で道を開く。',
-  '星の落ちる一瞬を永遠に引き延ばしたのは私だ。明日の空を子供たちに返すため、永夜の王との契約を解きに行く。'
+  '星の落ちる一瞬を永遠に引き延ばしたのは私だ。明日の空を子供たちに返すため、永夜の王との契約を解きに行く。',
+  '決勝の朝、蒼嵐は槍の穂先で石畳を叩いた。足の下から、三度、小さな返事があった。赤い騎士と目が合う。次の一突きで、二人の決闘は始まる。',
+  '地下牢の子供たちに、空の色を何度も聞かれた。ヴァルガは大剣に火を溜める。三つ目の火が灯ったら、あの青い騎士が跳ぶ手筈だ。',
+  '明日死ぬ者の足音が聞こえる。今朝は一人分。リュシアンは白い残像を辻に残し、黒い羽の友より先に、予言者の待つ道へ踏み込んだ。',
+  '名簿の最後に、まだ生きている友の名があった。鴉葬は黒羽を墨に浸した。自分の名を書き終えるより先に、対岸で弔鐘が鳴った。',
+  '三人の姿を確かめ、レオナは四人目を待った。「お前だよ」と笑った声が、今は吹雪の向こうにある。今夜も帰り道の目印に、緋色の旗を立てる。',
+  '雪を踏む音が一つ多い。グレンは歩みを緩め、隊の最後尾で盾を構えた。三度、鋼を叩く音がした。四度目はこちらの番だ。',
+  'まだ矢を射ていないのに、崖の向こうで合図の光が揺れた。シルヴァは矢羽から鏡を外し、霧の切れ間に弓を向けた。',
+  '矢羽を照らすと、霧の中に帰り道が二つ浮かんだ。ミレイアは雷を星環に閉じ込め、耳を澄ました。かすかに、友が弦を調える音がする。'
  ];
+ function prologue(id){return prologues[id]||arenaLore[K.foes[id][0]]?.[1]||K.foes[id][2]}
  n('expHeroInfo').onclick=()=>{
   openArenaFighter(hero.value);
-  if(kind==='story')set('arenaLoreText',prologues[Number(hero.value)||0])
+  if(kind==='story')set('arenaLoreText',prologue(Number(hero.value)||0))
  };
  function heroArt(){
   const id=Number(hero.value)||0,art=n('expHeroArt');
@@ -76,7 +85,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
  const book=mountBook(groups,hero,K,memories);
- function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
+ function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologue(id));let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;n('expGame').dataset.cinema='';stopBattleMusic(true)}
  function setup(){releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
