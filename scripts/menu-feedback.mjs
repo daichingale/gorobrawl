@@ -138,8 +138,12 @@ export function menuFeedback(){
  }
  const ink={confirm:'#ffe3a0',cancel:'#a4c9dc',travel:'#f3cd86',tick:'#e9dbb6'};
  const glints=new WeakMap();
+ const touchBoard=window.matchMedia?.('(pointer:coarse),(hover:none)');
  function shine(b,kind){
-  if(reduced?.matches||!b.animate)return;
+  if(reduced?.matches||!b.animate||b.closest('#overlay:not(.show)'))return;
+  // The picker already paints a pressed outline and a persistent selection.
+  // Animated inset shadows on successive tiles overlap and repaint the grid.
+  if((activating===b||touchBoard?.matches)&&b.closest('#roster,#arenaOnlinePickerGrid,.duel-side .choice-trigger,.board-tabs [aria-pressed]'))return;
   const color=ink[kind];
   glints.get(b)?.cancel();
   const flash=b.animate([
@@ -353,6 +357,14 @@ const feedbackStyle=`
   transform-origin:right
  }
  #menu:is(.returning,.from-rules) #roster::after{animation-direction:reverse}
+}
+@media(pointer:coarse),(hover:none){
+ /* Keep the entrance from the title, but don't sweep over fresh input
+    while restoring a saved matchup or switching back from the rules. */
+ #menu:is(.returning,.from-rules) #roster::after,
+ #menu.returning .board-tabs::after{content:none;animation:none}
+ #menu.returning .menu-top h2{animation:none}
+ #menu #roster button:active,#arenaOnlinePickerGrid button:active{filter:none}
 }
 .dismiss-rim{
  position:fixed;top:50%;left:50%;z-index:190;box-sizing:border-box;pointer-events:none;
