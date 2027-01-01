@@ -412,7 +412,7 @@ function arenaStart(m,p,a){
  if(a.remoteBomb){const b=m.bolts.find(b=>b.p===p.i&&b.a.remoteBomb);if(b){b.life=1;a.projectile=false;a.end=16}}
 }
 function arenaTick(m,p,input){
- const a=p.attack,o=m.players[1-p.i];
+ const a=p.attack;
  if(p.ground)p.wingKick=p.warpUsed=p.rideUsed=false;
  if(!a||p.stun)return;
  if(a.shadowOrigin&&a.t>a.start&&a.t<a.start+8)p.vx=a.face*9;
@@ -458,21 +458,23 @@ function arenaTick(m,p,input){
    dmg:finish?9:4,k:finish?8:2.6,growth:finish?.10:.012,angle:finish?(high?-1.43:low?1.28:-.29):-.2,
    flight:finish?(high?'lift':low?'spike':'drive'):'arc',r:finish?48:41};p.vx=a.face*6;
  }
- const dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy);
- if(a.pull&&a.t>=3&&a.t<a.start&&!o.guard&&eligible(o)&&!o.ledge&&!o.hold&&o.heldBy===null&&dx*a.face>32&&dist<a.pull){
-  o.vx=-a.face*Math.min(7,(Math.abs(dx)-32)*.18);if(!o.ground)o.vy=clamp(-dy*.1,-4,4)
- }
- if(a.seek&&a.t===3)a.lock=eligible(o)&&dx*a.face>=0&&dist<=220;
- if(a.seek&&a.t>=4&&a.t<17){
-  if(a.lock&&dist>18){p.vx=dx/dist*13;p.vy=dy/dist*13;if(p.vy<0)p.ground=false}
-  else p.vx=a.face*3
- }
- if(a.warp&&a.t===6&&!m.course){
-  burst(m,p.x,p.y-24,p.f.color,12);
-  const cross=dx*a.face>0&&dx*a.face<124&&Math.abs(dy)<65;
-  const pl=!a.air&&p.groundOn,goal=cross?o.x+34*a.face:p.x+114*a.face;
-  p.x=pl?clamp(goal,pl.x+1,pl.x+pl.w-1):clamp(goal,10,courseWidth(m)-10);
-  if(cross&&(p.x-o.x)*a.face>0){a.face*=-1;p.face=a.face}p.inv=Math.max(p.inv,4);p.vx=0;burst(m,p.x,p.y-24,p.f.color,12)
+ if(a.pull||a.seek||a.warp){
+  const o=m.players[1-p.i],dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy);
+  if(a.pull&&a.t>=3&&a.t<a.start&&!o.guard&&eligible(o)&&!o.ledge&&!o.hold&&o.heldBy===null&&dx*a.face>32&&dist<a.pull){
+   o.vx=-a.face*Math.min(7,(Math.abs(dx)-32)*.18);if(!o.ground)o.vy=clamp(-dy*.1,-4,4)
+  }
+  if(a.seek&&a.t===3)a.lock=eligible(o)&&dx*a.face>=0&&dist<=220;
+  if(a.seek&&a.t>=4&&a.t<17){
+   if(a.lock&&dist>18){p.vx=dx/dist*13;p.vy=dy/dist*13;if(p.vy<0)p.ground=false}
+   else p.vx=a.face*3
+  }
+  if(a.warp&&a.t===6&&!m.course){
+   burst(m,p.x,p.y-24,p.f.color,12);
+   const cross=dx*a.face>0&&dx*a.face<124&&Math.abs(dy)<65;
+   const pl=!a.air&&p.groundOn,goal=cross?o.x+34*a.face:p.x+114*a.face;
+   p.x=pl?clamp(goal,pl.x+1,pl.x+pl.w-1):clamp(goal,10,courseWidth(m)-10);
+   if(cross&&(p.x-o.x)*a.face>0){a.face*=-1;p.face=a.face}p.inv=Math.max(p.inv,4);p.vx=0;burst(m,p.x,p.y-24,p.f.color,12)
+  }
  }
  if((a.spin||a.chord||a.vortex)&&a.t===a.start+a.active-(a.spin?7:5)){a.finalSpin=true;a.dmg=8;a.k=8.5;a.growth=.105;a.angle=-.52}
 }

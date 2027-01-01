@@ -19,8 +19,17 @@ function rivals(m,p,onlyEnemy=false){
 }
 function closest(m,p,point=p){
  if(!m.rule)return m.players[1-p.i];
- const d=o=>(o.x-point.x)**2+(o.y-25-point.y)**2;
- return rivals(m,p,point===p).sort((a,b)=>d(a)-d(b))[0]||m.players.find(o=>o.team!==m.players[p.i].team)
+ const owner=m.players[p.i],includeAllies=point!==p&&m.friendly;
+ // Strict comparison keeps the first seat on ties, including mirror matches.
+ let best,nearest=Infinity,fallback;
+ for(const o of m.players){
+  if(o.team!==owner.team)fallback??=o;
+  else if(!includeAllies||o===owner)continue;
+  if(o.dead||o.lives<=0)continue;
+  const d=(o.x-point.x)**2+(o.y-25-point.y)**2;
+  if(d<nearest){best=o;nearest=d}
+ }
+ return best||fallback
 }
 function exchangeTarget(m,p){
  if(m.course||m.s.arena===false||p.swapLock)return null;
@@ -56,8 +65,12 @@ function partyScore(m){
    if(q.y>floor){q.y=floor;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
    if(q.x<base.x+10||q.x>base.x+base.w-10){q.x=clamp(q.x,base.x+10,base.x+base.w-10);q.vx*=-1}
    if(++q.age>10){
-    const d=p=>Math.hypot(p.x-q.x,p.y-24-q.y);
-    const p=m.players.filter(p=>!p.dead&&d(p)<33).sort((a,b)=>d(a)-d(b))[0];
+    let p,nearest=33;
+    for(const player of m.players){
+     if(player.dead)continue;
+     const d=Math.hypot(player.x-q.x,player.y-24-q.y);
+     if(d<nearest){p=player;nearest=d}
+    }
     if(p){p.score++;burst(m,q.x,q.y,'#ffdb70',6);return false}
    }
    return q.age<600
@@ -71,12 +84,21 @@ function partyScore(m){
 }
 function partyEnd(m){
  const timed=m.rule==='coins'||m.rule==='throne';
+ // Resolve standings only at timeout or once a single side remains.
+ // A fighter waiting to respawn still counts while they have stocks.
+ if(m.left>0){
+  if(timed)return;
+  let first;
+  for(const p of m.players)if(p.lives>0){
+   if(first&&first.team!==p.team)return;
+   first=p
+  }
+ }
  const sides=[...new Set(m.players.map(p=>p.team))].map(id=>{
   const ps=m.players.filter(p=>p.team===id);
   const sum=fn=>ps.reduce((s,p)=>s+fn(p),0);
   return {id,value:timed?ps[0].score:sum(p=>p.lives),damage:timed?0:sum(p=>p.lives?p.damage:0)}
  }).sort((a,b)=>b.value-a.value||a.damage-b.damage);
- if(m.left>0&&(timed||sides[1].value>0))return;
  const [a,b]=sides;m.over=true;m.winner=a.value===b.value&&a.damage===b.damage?-1:a.id;
  m.reason=m.winner<0?'引き分け':(m.rule==='team'?['蒼組','紅組'][a.id]:'P'+(a.id+1)+' '+m.players[a.id].label)+' の勝利'
 }
@@ -115,8 +137,13 @@ function partyBot(m,p){
  if(p.dead)return blank();
  if(m.horde&&p.team===1)return hordeInput(m,p);
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
- const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
- if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
+ if(!p.ground||p.hold||p.attack||input.pulses)return input;
+ let target=m.rule==='throne'?m.zone:undefined,nearest=Infinity;
+ if(m.rule==='coins')for(const coin of m.coins){
+  const d=Math.abs(p.x-coin.x);
+  if(d<nearest){nearest=d;target=coin.x}
+ }
+ if(target&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
   input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false
  }
  return input
@@ -179,7 +206,12 @@ export function partyEngine(source){
  hook("a.kind==='grab'&&(grabs.length===2||","a.kind==='grab'&&((m.rule?grabs.includes(hit):grabs.length===2)||");
  h=h.replaceAll('m.players[1-p.i]','closest(m,p)');
  hook('function newMatch(s){',defs+'\nfunction newMatch(s){');
- hook('if(p.aura>0&&p.aura%24===0&&eligible(o)', 'for(const o of rivals(m,p))if(p.aura>0&&p.aura%24===0&&eligible(o)');
+ // Multiplayer contact loops already select their own targets. Only a
+ // split companion needs the nearest opponent before gathering contacts.
+ hook('if(p.dead||p.lives<=0)continue;let o=closest(m,p);','if(p.dead||p.lives<=0)continue;');
+ hook('let q=p.companion,a=o.attack;', 'const o=closest(m,p),q=p.companion,a=o.attack;');
+ hook('a.t>=a.start+a.active)continue;let o=closest(m,p);','a.t>=a.start+a.active)continue;');
+ hook('if(p.aura>0&&p.aura%24===0&&eligible(o)', 'if(p.aura>0&&p.aura%24===0)for(const o of rivals(m,p))if(eligible(o)');
  hook('if(arenaIntercept(m,b,o,h))continue;', 'if(m.rule?rivals(m,p).some(q=>arenaIntercept(m,b,q,{...h,x:clamp(q.x,Math.min(prev,b.x),Math.max(prev,b.x))})):arenaIntercept(m,b,o,h))continue;');
  if(h.includes('function arenaFX(')){
   hook('function arenaFX(c,p,m){',`function arenaFX(c,p,m){

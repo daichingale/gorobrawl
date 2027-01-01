@@ -227,8 +227,17 @@ function rivals(m,p,onlyEnemy=false){
 }
 function closest(m,p,point=p){
  if(!m.rule)return m.players[1-p.i];
- const d=o=>(o.x-point.x)**2+(o.y-25-point.y)**2;
- return rivals(m,p,point===p).sort((a,b)=>d(a)-d(b))[0]||m.players.find(o=>o.team!==m.players[p.i].team)
+ const owner=m.players[p.i],includeAllies=point!==p&&m.friendly;
+ // Strict comparison keeps the first seat on ties, including mirror matches.
+ let best,nearest=Infinity,fallback;
+ for(const o of m.players){
+  if(o.team!==owner.team)fallback??=o;
+  else if(!includeAllies||o===owner)continue;
+  if(o.dead||o.lives<=0)continue;
+  const d=(o.x-point.x)**2+(o.y-25-point.y)**2;
+  if(d<nearest){best=o;nearest=d}
+ }
+ return best||fallback
 }
 function exchangeTarget(m,p){
  if(m.course||m.s.arena===false||p.swapLock)return null;
@@ -264,8 +273,12 @@ function partyScore(m){
    if(q.y>floor){q.y=floor;q.vy=Math.abs(q.vy)>2?-q.vy*.4:0}
    if(q.x<base.x+10||q.x>base.x+base.w-10){q.x=clamp(q.x,base.x+10,base.x+base.w-10);q.vx*=-1}
    if(++q.age>10){
-    const d=p=>Math.hypot(p.x-q.x,p.y-24-q.y);
-    const p=m.players.filter(p=>!p.dead&&d(p)<33).sort((a,b)=>d(a)-d(b))[0];
+    let p,nearest=33;
+    for(const player of m.players){
+     if(player.dead)continue;
+     const d=Math.hypot(player.x-q.x,player.y-24-q.y);
+     if(d<nearest){p=player;nearest=d}
+    }
     if(p){p.score++;burst(m,q.x,q.y,'#ffdb70',6);return false}
    }
    return q.age<600
@@ -279,12 +292,21 @@ function partyScore(m){
 }
 function partyEnd(m){
  const timed=m.rule==='coins'||m.rule==='throne';
+ // Resolve standings only at timeout or once a single side remains.
+ // A fighter waiting to respawn still counts while they have stocks.
+ if(m.left>0){
+  if(timed)return;
+  let first;
+  for(const p of m.players)if(p.lives>0){
+   if(first&&first.team!==p.team)return;
+   first=p
+  }
+ }
  const sides=[...new Set(m.players.map(p=>p.team))].map(id=>{
   const ps=m.players.filter(p=>p.team===id);
   const sum=fn=>ps.reduce((s,p)=>s+fn(p),0);
   return {id,value:timed?ps[0].score:sum(p=>p.lives),damage:timed?0:sum(p=>p.lives?p.damage:0)}
  }).sort((a,b)=>b.value-a.value||a.damage-b.damage);
- if(m.left>0&&(timed||sides[1].value>0))return;
  const [a,b]=sides;m.over=true;m.winner=a.value===b.value&&a.damage===b.damage?-1:a.id;
  m.reason=m.winner<0?'引き分け':(m.rule==='team'?['蒼組','紅組'][a.id]:'P'+(a.id+1)+' '+m.players[a.id].label)+' の勝利'
 }
@@ -323,8 +345,13 @@ function partyBot(m,p){
  if(p.dead)return blank();
  if(m.horde&&p.team===1)return hordeInput(m,p);
  const o=closest(m,p),input=cpu(m,p,o,p.level??2);
- const target=m.rule==='throne'?m.zone:m.coins.slice().sort((a,b)=>Math.abs(p.x-a.x)-Math.abs(p.x-b.x))[0]?.x;
- if(target&&p.ground&&!p.hold&&!p.attack&&!input.pulses&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
+ if(!p.ground||p.hold||p.attack||input.pulses)return input;
+ let target=m.rule==='throne'?m.zone:undefined,nearest=Infinity;
+ if(m.rule==='coins')for(const coin of m.coins){
+  const d=Math.abs(p.x-coin.x);
+  if(d<nearest){nearest=d;target=coin.x}
+ }
+ if(target&&Math.abs(p.x-target)>15&&Math.abs(o.x-p.x)>58){
   input.x=Math.sign(target-p.x);input.y=0;input.guard=input.special=false
  }
  return input
@@ -1504,7 +1531,7 @@ function royalImpact(m,p,o,a){
 }
 function arenaTick(m,p,input){
  if(p.f.regalia)royalTick(m,p,input);
- const a=p.attack,o=closest(m,p);
+ const a=p.attack;
  if(p.ground)p.wingKick=p.warpUsed=p.rideUsed=false;
  if(!a||p.stun)return;
  if(a.shadowOrigin&&a.t>a.start&&a.t<a.start+8)p.vx=a.face*9;
@@ -1550,21 +1577,23 @@ function arenaTick(m,p,input){
    dmg:finish?9:4,k:finish?8:2.6,growth:finish?.10:.012,angle:finish?(high?-1.43:low?1.28:-.29):-.2,
    flight:finish?(high?'lift':low?'spike':'drive'):'arc',r:finish?48:41};p.vx=a.face*6;
  }
- const dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy);
- if(a.pull&&a.t>=3&&a.t<a.start&&!o.guard&&eligible(o)&&!o.ledge&&!o.hold&&o.heldBy===null&&dx*a.face>32&&dist<a.pull){
-  o.vx=-a.face*Math.min(7,(Math.abs(dx)-32)*.18);if(!o.ground)o.vy=clamp(-dy*.1,-4,4)
- }
- if(a.seek&&a.t===3)a.lock=eligible(o)&&dx*a.face>=0&&dist<=220;
- if(a.seek&&a.t>=4&&a.t<17){
-  if(a.lock&&dist>18){p.vx=dx/dist*13;p.vy=dy/dist*13;if(p.vy<0)p.ground=false}
-  else p.vx=a.face*3
- }
- if(a.warp&&a.t===6&&!m.course){
-  burst(m,p.x,p.y-24,p.f.color,12);
-  const cross=dx*a.face>0&&dx*a.face<124&&Math.abs(dy)<65;
-  const pl=!a.air&&p.groundOn,goal=cross?o.x+34*a.face:p.x+114*a.face;
-  p.x=pl?clamp(goal,pl.x+1,pl.x+pl.w-1):clamp(goal,10,courseWidth(m)-10);
-  if(cross&&(p.x-o.x)*a.face>0){a.face*=-1;p.face=a.face}p.inv=Math.max(p.inv,4);p.vx=0;burst(m,p.x,p.y-24,p.f.color,12)
+ if(a.pull||a.seek||a.warp){
+  const o=closest(m,p),dx=o.x-p.x,dy=o.y-p.y,dist=Math.hypot(dx,dy);
+  if(a.pull&&a.t>=3&&a.t<a.start&&!o.guard&&eligible(o)&&!o.ledge&&!o.hold&&o.heldBy===null&&dx*a.face>32&&dist<a.pull){
+   o.vx=-a.face*Math.min(7,(Math.abs(dx)-32)*.18);if(!o.ground)o.vy=clamp(-dy*.1,-4,4)
+  }
+  if(a.seek&&a.t===3)a.lock=eligible(o)&&dx*a.face>=0&&dist<=220;
+  if(a.seek&&a.t>=4&&a.t<17){
+   if(a.lock&&dist>18){p.vx=dx/dist*13;p.vy=dy/dist*13;if(p.vy<0)p.ground=false}
+   else p.vx=a.face*3
+  }
+  if(a.warp&&a.t===6&&!m.course){
+   burst(m,p.x,p.y-24,p.f.color,12);
+   const cross=dx*a.face>0&&dx*a.face<124&&Math.abs(dy)<65;
+   const pl=!a.air&&p.groundOn,goal=cross?o.x+34*a.face:p.x+114*a.face;
+   p.x=pl?clamp(goal,pl.x+1,pl.x+pl.w-1):clamp(goal,10,courseWidth(m)-10);
+   if(cross&&(p.x-o.x)*a.face>0){a.face*=-1;p.face=a.face}p.inv=Math.max(p.inv,4);p.vx=0;burst(m,p.x,p.y-24,p.f.color,12)
+  }
  }
  if((a.spin||a.chord||a.vortex)&&a.t===a.start+a.active-(a.spin?7:5)){a.finalSpin=true;a.dmg=8;a.k=8.5;a.growth=.105;a.angle=-.52}
 }
@@ -2909,12 +2938,27 @@ function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;
  }
  blockSides(m,p,coursePrevX,coursePrevY);collideCourseWalls(m,p,coursePrevX,coursePrevY);
  p.ground=false;p.groundOn=null;
- if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough||pl.disabled||(!p.legacyArena&&p.f.role==='glider'&&p.glide&&y>.32&&pl!==mainPlatform(m)))continue;if(prevY<=(wasGround&&standingOn===pl?pl.y:(pl.previousY??pl.y))+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
-   p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
-   burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
-   if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});break;
+ if(p.vy>=0){
+  // Find the highest surface crossed this step. Equal heights keep stage
+  // order, as in a stable sort. Never reorder the shared platform list.
+  let landing=null;
+  for(const pl of m.stage.platforms){
+   if(pl===p.dropThrough||pl.disabled||(!p.legacyArena&&p.f.role==='glider'&&p.glide&&y>.32&&pl!==mainPlatform(m)))continue;
+   if(landing&&pl.y>=landing.y)continue;
+   const top=wasGround&&standingOn===pl?pl.y:(pl.previousY??pl.y);
+   if(prevY<=top+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8)landing=pl
   }
-  p.y=pl.y;p.vy=0;p.hover=0;p.arc=null;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:p.legacyArena?5:3;p.attack=null}p.ground=true;p.groundOn=pl;p.airGrabUsed=false;p.absorbLiftUsed=false;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;break}}}
+  const pl=landing;
+  if(pl){
+   if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
+    p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
+    burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
+    if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});
+   }else{
+    p.y=pl.y;p.vy=0;p.hover=0;p.arc=null;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:p.legacyArena?5:3;p.attack=null}p.ground=true;p.groundOn=pl;p.airGrabUsed=false;p.absorbLiftUsed=false;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;
+   }
+  }
+ }
  if(!wasGround&&p.ground&&p.attack?.hip&&!p.attack.landed){
   Object.assign(p.attack,{landed:true,radial:true,dropSlam:false,start:0,t:0,active:5,end:25,r:72,angle:-1.05,flight:'lift',dmg:12,k:9,...(p.f.regalia===3?{r:98,dmg:16,k:10.5,growth:.112,royalEnd:true}:{}),hit:new Set()});burst(m,p.x,p.y,'#ffc480',25)
  }
@@ -3000,17 +3044,17 @@ function tickTraps(m,hits){
 function combat(m){
  const hits=[];
  for(const p of m.players){
-  if(p.dead||p.lives<=0)continue;let o=closest(m,p);
+  if(p.dead||p.lives<=0)continue;
   arenaEcho(m,p,hits);
   if(p.i===0&&p.aura>0&&p.aura%24===0)hitCourseTargets(m,{x:p.x,y:p.y-29,r:37},p.x,p.y-29);
-  for(const o of rivals(m,p))if(p.aura>0&&p.aura%24===0&&eligible(o)&&touches({x:p.x,y:p.y-29,r:37},o))hits.push({p,o,a:{kind:'special',remote:true,dir:'neutral',face:sign(o.x-p.x),dmg:2.5,k:3.1,growth:.025,angle:-.55,label:'羽環結界'},h:{x:p.x,y:p.y-29,r:37}});
+  if(p.aura>0&&p.aura%24===0)for(const o of rivals(m,p))if(eligible(o)&&touches({x:p.x,y:p.y-29,r:37},o))hits.push({p,o,a:{kind:'special',remote:true,dir:'neutral',face:sign(o.x-p.x),dmg:2.5,k:3.1,growth:.025,angle:-.55,label:'羽環結界'},h:{x:p.x,y:p.y-29,r:37}});
   if(p.f.role==='duet'&&p.companion.split&&!p.companion.cool){
-   let q=p.companion,a=o.attack;
+   const o=closest(m,p),q=p.companion,a=o.attack;
    if(a?.r&&a.kind!=='grab'&&a.t>=a.start&&a.t<a.start+a.active&&!a.companionHit){let h=hitbox(o,a);if(Math.hypot(h.x-q.x,h.y-q.y)<h.r+12){a.companionHit=true;q.hp-=a.dmg;if(q.hp<=0){q.cool=210;q.split=false;notify(m,'灯霊休止')}}}
    let own=p.attack;if(own?.kind==='attack'&&own.t>=own.start+2&&own.t<own.start+own.active+2&&!own.echoed&&eligible(o)&&touches({x:q.x,y:q.y,r:24},o)){own.echoed=true;hits.push({p,o,a:{kind:'special',remote:true,dir:'neutral',face:sign(o.x-q.x),dmg:3.1,k:2.8,growth:.025,angle:-.85,label:'灯霊追撃'},h:{x:q.x,y:q.y,r:24}})}
   }
  }
- for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){let a=p.attack;if(p.dead||p.heldBy!==null||p.hold||!a||a.t<a.start||a.t>=a.start+a.active)continue;let o=closest(m,p);
+ for(const p of m.players.flatMap(p=>p.twin?[p,p.twin]:[p])){let a=p.attack;if(p.dead||p.heldBy!==null||p.hold||!a||a.t<a.start||a.t>=a.start+a.active)continue;
   if(a.action&&!a.spawned){a.spawned=true;executeAction(m,p,a)}
   if(a.projectile&&!a.spawned){a.spawned=true;if(a.throwItem)p.item=false;let q=a.fromCompanion&&p.companion&&!p.companion.cool?p.companion:null;m.bolts.push({x:q?q.x+a.face*12:p.x+a.face*27,y:q?q.y:p.y-24,vx:(a.boltSpeed||8.7)*a.face,vy:a.boltVy||0,gravity:a.boltGravity||0,style:a.boltStyle||'',r:a.boltRadius||9,homing:a.homing||0,life:a.boltLife||85,p:p.i,a:{...a,kind:'special',remote:true}});tone(480,.09,'sine',.04)}
   if(a.royalFan&&a.spawned&&!a.divided){
