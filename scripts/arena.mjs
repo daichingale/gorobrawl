@@ -236,11 +236,11 @@ export function makeArena(original,{online=true,goro=false}={}){
  </style>`);
  // Touch scrolling must not make a second fighter look selected or activate a card.
  replace("b.onclick=()=>pickArenaFighter(i);","b.onclick=e=>arenaRosterTap(i,e);");
- replace("function pickArenaFighter(i){choose(i);openArenaFighter(i)}",`function bindRosterInput(grid,scroller){
-  let pointer=null,touch=null;
+ replace("function pickArenaFighter(i){choose(i);openArenaFighter(i)}",`function bindRosterInput(grid){
+  let pointer=null;
   const passive={passive:true};
   const moved=(start,point)=>Math.hypot(point.clientX-start.x,point.clientY-start.y)>10;
-  const cancel=()=>{grid.dataset.cancelled='true';touch=null};
+  const cancel=()=>{grid.dataset.cancelled='true'};
   function track(e){
    if(pointer?.id===e.pointerId&&moved(pointer,e))cancel()
   }
@@ -252,34 +252,8 @@ export function makeArena(original,{online=true,goro=false}={}){
   grid.addEventListener('pointermove',track,passive);
   grid.addEventListener('pointerup',e=>{track(e);pointer=null},passive);
   grid.addEventListener('pointercancel',e=>{if(pointer?.id===e.pointerId){pointer=null;cancel()}},passive);
-  // A fresh tap during scroll deceleration may have no compatibility click.
-  // Track actual content displacement as well as the finger's entire path.
-  grid.addEventListener('touchstart',e=>{
-   if(e.touches.length!==1){cancel();return}
-   const t=e.touches[0],button=e.target.closest('button');
-   grid.dataset.cancelled='false';
-   touch={id:t.identifier,x:t.clientX,y:t.clientY,button,top:grid.getBoundingClientRect().top}
-  },passive);
-  scroller?.addEventListener('scroll',()=>{
-   if(touch&&Math.abs(grid.getBoundingClientRect().top-touch.top)>5)cancel()
-  },passive);
-  grid.addEventListener('touchmove',e=>{
-   if(touch&&(e.touches.length!==1||moved(touch,e.touches[0])))cancel()
-  },passive);
-  grid.addEventListener('touchcancel',cancel,passive);
-  grid.addEventListener('touchend',e=>{
-   const start=touch;touch=null;
-   if(!start||!e.isTrusted||e.defaultPrevented)return;
-   const t=e.changedTouches[0],b=start.button;
-   if(!t||t.identifier!==start.id||e.touches.length||moved(start,t)||!b||b.disabled||
-      Math.abs(grid.getBoundingClientRect().top-start.top)>5||
-      document.elementFromPoint(t.clientX,t.clientY)?.closest('button')!==b){cancel();return}
-   if(!e.cancelable)return;
-   e.preventDefault();
-   b.click()
-  },{passive:false})
  }
- bindRosterInput($('roster'),document);
+ bindRosterInput($('roster'));
  function arenaRosterTap(i,e){if(e?.detail!==0&&$('roster').dataset.cancelled==='true')return;pickArenaFighter(i)}
  function pickArenaFighter(i){choose(i);openArenaFighter(i)}`);
  replace('</style>',`

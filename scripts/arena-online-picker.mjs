@@ -139,7 +139,7 @@ function selectArenaOnlineFighter(i,e){
 }
 function setupArenaOnlinePicker(){
  const grid=$('arenaOnlinePickerGrid'),d=$('arenaOnlinePicker');
- bindRosterInput(grid,d);
+ bindRosterInput(grid);
  for(const id of ['onlineFighter','practiceFighter'])$(id+'Pick').onclick=()=>openArenaOnlinePicker(id);
  $('arenaOnlinePickerClose').onclick=closeArenaOnlinePicker;
  for(const opt of $('botLevel').options||[]){
