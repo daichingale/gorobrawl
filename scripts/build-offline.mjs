@@ -17,6 +17,7 @@ html=html.replace("'/arena/victory/'+String(id).padStart(2,'0')+'.mp3'","OFFLINE
  .replaceAll('/arena/victory/journey.webp',embed('assets/victory/journey.webp'))
  .replaceAll("'/arena/victory/epilogue/'+id+'.webp'","OFFLINE_ENDINGS[id]")
  .replaceAll(/'\/arena\/victory\/epilogue\/(world|loom)\.webp'/g,(_,key)=>'OFFLINE_ENDINGS.'+key);
+html=html.replaceAll('/eldias/roster-36-v1.webp',embed('assets/eldias/roster-36-v1.webp'));
 html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eight.webp'));
 html=html.replaceAll('/eldias/royal-six.webp',embed('assets/eldias/royal-six.webp'));
 html=html.replaceAll('/eldias/barrage.webp',embed('assets/eldias/barrage.webp'));

@@ -60,7 +60,10 @@ const root=process.env.BRAWL_PUBLIC||'public';
    const restored=()=>page.waitForFunction(id=>{
     const tile=document.querySelector('#roster [data-slot="'+id+'"]');
     const side=document.querySelector('.duel-side .choice-trigger');
-    return tile.querySelector('span').textContent&&hasPortraitPixels(tile.querySelector('canvas'))&&
+    const art=tile.classList.contains('illustrated')?
+     tile.readyAtlas?.naturalWidth&&getComputedStyle(tile,'::before').backgroundImage!=='none':
+     hasPortraitPixels(tile.querySelector('canvas'));
+    return tile.querySelector('span').textContent&&art&&
      hasPortraitPixels(side.querySelector('canvas'))&&getComputedStyle(side,'::before').backgroundImage.includes('svg')
    },id);
    await restored();
