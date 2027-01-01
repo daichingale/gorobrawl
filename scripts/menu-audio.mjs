@@ -122,7 +122,7 @@ function installMenuAudio(createDirector){
  function session(type){
   try{
    if(!navigator.audioSession||!('type' in navigator.audioSession))return false;
-   navigator.audioSession.type=type;
+   if(navigator.audioSession.type!==type)navigator.audioSession.type=type;
    return navigator.audioSession.type===type
   }catch{return false}
  }
@@ -130,6 +130,10 @@ function installMenuAudio(createDirector){
  syncMenuAudio=sync;
  function sync(){
   const level=typeof gameUI==='undefined' ? .65 : gameUI.prefs.Bgm/100;
+  if(musicEnabled){
+   const label=muted?'BGM 消音':!level?'BGM 0%':'BGM ON';
+   if(bgm.textContent!==label)bgm.textContent=label
+  }
   const next=scene==='expedition-menu'&&!$('expFinale')?.open?'story':scene==='lobby'?'lobby':scene==='menu'?(!$('arenaTitle').hidden?'title':!$('menu').hidden?'menu':''):'';
   // Resuming a hidden tab, a sound test or a muted menu must not reroll.
   if(next!==screen){
@@ -152,7 +156,10 @@ function installMenuAudio(createDirector){
   toggle.textContent=muted?'音 OFF':mode==='auto'?'音 自動':'音 ON';
   toggle.setAttribute('aria-label','音声切替・現在'+toggle.textContent);
   if(muted){stopResultMusic();stopBattleMusic(false)}
-  else if(!initial){unlockSound();syncBattleMusic(true)}
+  else if(!initial){
+   if(mode==='on'&&choice)musicDirector.leave(true);
+   unlockSound();syncBattleMusic(true)
+  }
   if(test.open)test.dispatchEvent(new Event('outputchange'));
   sync()
  }
@@ -171,6 +178,15 @@ function installMenuAudio(createDirector){
  controls(document.querySelector('#onlineLobby .online-top'),'afterend');
  controls(test.querySelector('.stHead'),'afterend');
  toggle.onclick=()=>apply(muted?'on':'off');
+ const bgm=$('bgm'),changeMusic=bgm.onclick;
+ function restoreOutput(){
+  session(mode==='on'?'playback':'ambient');
+  if(!muted&&sound&&sound.state!=='running')unlockSound()
+ }
+ bgm.onclick=()=>{
+  if(!musicEnabled&&!document.hidden&&!muted)restoreOutput();
+  changeMusic();sync()
+ };
  apply(mode,true);
  const observer=new MutationObserver(sync);
  for(const node of [$('arenaTitle'),$('menu'),$('onlineLobby'),$('game'),$('expedition'),$('expSetup'),$('expFinale'),test,$('listenTheme')]){
@@ -179,9 +195,19 @@ function installMenuAudio(createDirector){
  document.addEventListener('click',sync);
  document.addEventListener('keydown',sync);
  document.addEventListener('input',()=>queueMicrotask(sync));
- document.addEventListener('visibilitychange',sync);
- window.addEventListener('pagehide',()=>{away=true;sync()});
- window.addEventListener('pageshow',()=>{away=false;sync()})
+ function recover(){
+  if(document.hidden)return;
+  away=false;restoreOutput();
+  if(scene==='game'||scene==='expedition-game')syncBattleMusic(true);
+  sync()
+ }
+ pageFrames.wake.add(recover);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()});
+ window.addEventListener('pagehide',()=>{away=true;sync();stopBattleMusic(false)});
+ window.addEventListener('focus',()=>{if(!away&&!document.hidden&&sound&&sound.state!=='running')recover()});
+ try{navigator.audioSession?.addEventListener?.('statechange',()=>{
+  if(!away&&navigator.audioSession.state==='active'&&sound&&!muted)recover()
+ })}catch{}
 }
 export function menuAudio(html){
  const base=html.match(/url:'([^']*victory\/)anthem\.mp3'/)?.[1];

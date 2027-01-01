@@ -129,7 +129,9 @@ export function createMusicDirector(){
   queueMicrotask(()=>{if(live===deck)syncMenuAudio()})
  }
  function play(key,level){
-  if(pending?.key===key){pending.level=level;return}
+  if(pending?.key===key&&!pending.interrupted()){pending.level=level;return}
+  // Decoded loops deliberately keep their media element paused.
+  if(live?.key===key&&live.interrupted?.())leave(true);
   cancel();
   if(live?.key===key){
    live.route?.();live.volume(level);return
@@ -140,6 +142,7 @@ export function createMusicDirector(){
   resume=null;
   let bus,delay,node,controller,origin;
   const deck=pending={key,audio,level,
+   interrupted:()=>!node&&!controller&&audio.paused,
    position:()=>node?ctx.currentTime-origin:audio.currentTime-(delay?.delayTime.value||0),
    volume(v){this.level=v;if(bus)bus.gain.value=v;else audio.volume=v},
    stop(){
@@ -197,7 +200,7 @@ export function createMusicDirector(){
   }
   if(/^https?:/.test(url))audio.crossOrigin='anonymous';
   audio.loop=true;audio.volume=live?0:level;audio.src=url;
-  if(offset)audio.onloadedmetadata=()=>{audio.currentTime=offset};
+  if(offset)audio.onloadedmetadata=()=>{audio.currentTime=audio.duration?offset%audio.duration:offset};
   route();audio.onplaying=ready;audio.onerror=failed;
   // Bound the lifetime of an old result on a stalled connection.
   if(live?.result)deadline=setTimeout(()=>{if(pending===deck&&live?.result){retire(live,(sound?.currentTime||0)+.05);live=null}},1800);

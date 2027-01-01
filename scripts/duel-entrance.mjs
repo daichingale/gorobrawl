@@ -43,6 +43,19 @@ function install(pcm,total){
  const buffers={},names=['impact','three','two','one','go'];
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let last=-1,playing=null,art=[];
+ const seals=new Map();
+ pageFrames.wake.add(()=>{art=[];seals.clear()});
+ function drawSeal(c,id,w){
+  if(!SEALS[id]||typeof Image==='undefined')return;
+  if(!seals.has(id)){
+   const img=new Image();img.src=SEALS[id][1];seals.set(id,img)
+  }
+  const img=seals.get(id);
+  if(!img.naturalWidth)return;
+  const size=Math.min(456,w*1.1);
+  c.save();c.globalAlpha*=.29;
+  c.drawImage(img,-size/2,218-size/2,size,size);c.restore()
+ }
  function stop(){
   if(!playing)return;
   const {gain,source}=playing;playing=null;
@@ -152,6 +165,7 @@ function install(pcm,total){
    const wash=c.createLinearGradient(-side*w/2,0,side*w/2,265);
    wash.addColorStop(0,blue?'#0c2546e0':'#512131e0');wash.addColorStop(1,blue?'#29548955':'#9a3d4b55');
    c.fillStyle=wash;c.fillRect(-w,0,w*2,436);
+   drawSeal(c,p.type,w);
    if(!quiet&&particles)trails(c,side,w,age,blue);
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);

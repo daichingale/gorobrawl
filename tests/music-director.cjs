@@ -66,5 +66,12 @@ const expire=()=>{for(const fn of [...timers.keys()])fn()};
   assert(Math.abs(delays.at(-1).value-(60/bpm-.11-.025))<.001,key);
   mix.leave(true)
  }
+ mix.play('anthem',.4);
+ const stalled=media.at(-1);stalled.pause();mix.play('anthem',.4);
+ assert.notEqual(media.at(-1),stalled);
+ const interrupted=media.at(-1);interrupted.onplaying();interrupted.currentTime=3.25;interrupted.pause();
+ mix.play('anthem',.4);
+ const retry=media.at(-1);assert.notEqual(retry,interrupted);
+ retry.onloadedmetadata();assert.equal(retry.currentTime,3.25);retry.onplaying();mix.leave(true);
  console.log('PASS music timing, delayed media, rapid navigation, five tempo exits, compressed reuse and immediate silence')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1383,6 +1383,66 @@ function step(m,inputs){
  m.particles=m.particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;return --p.life>0});if(m.course)advanceAthletic(m);
 }
 const keymaps=[{x:['KeyA','KeyD'],y:['KeyW','KeyS'],jump:'KeyF',attack:'KeyG',heavy:'KeyH',special:'KeyT',guard:'KeyY',grab:'KeyR'},{x:['ArrowLeft','ArrowRight'],y:['ArrowUp','ArrowDown'],jump:'KeyJ',attack:'KeyK',heavy:'KeyL',special:'KeyU',guard:'KeyI',grab:'KeyO'}];
+// Keep one frame request for both game modes. A restored page may have
+// lost the old request, even though JS still holds its id.
+const pageFrames=(()=>{
+ const frames=[],wake=new Set();
+ let id=null,epoch=0,asleep=false,stamp=0,check=0,first=true;
+ function draw(now){
+  stamp=Date.now();
+  const reset=first;first=false;
+  for(const frame of frames)frame(now,reset)
+ }
+ function schedule(){
+  const ticket=epoch;
+  function render(now){
+   if(ticket!==epoch||asleep)return;
+   if(check){clearTimeout(check);check=0}
+   try{draw(now)}
+   finally{if(ticket===epoch)id=requestAnimationFrame(render)}
+  }
+  id=requestAnimationFrame(render)
+ }
+ function stop(){
+  asleep=true;epoch++;
+  if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
+  if(check)clearTimeout(check);
+  check=0;id=null
+ }
+ function restore(){
+  if(document.hidden)return;
+  stop();asleep=false;first=true;stamp=Date.now();schedule();
+  // If JS is awake before the compositor, bridge the gap at 30 fps.
+  // The first native frame cancels the timer. Never advance a hidden tab.
+  let ticket=epoch,retry=0;
+  check=setTimeout(function fallback(){
+   if(ticket!==epoch||asleep||document.hidden)return;
+   if(retry++%30===0){
+    cancelAnimationFrame(id);
+    ticket=++epoch;schedule()
+   }
+   check=setTimeout(fallback,33);
+   draw(performance.now())
+  },300);
+  for(const fn of wake){
+   try{fn()}catch(e){console.error(e)}
+  }
+ }
+ function stale(){
+  if(!document.hidden&&(asleep||Date.now()-stamp>750))restore()
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():restore());
+ document.addEventListener('freeze',stop);
+ document.addEventListener('resume',restore);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('pageshow',e=>{if(asleep||e.persisted)restore()});
+ window.addEventListener('focus',stale);
+ for(const type of ['pointerdown','keydown'])window.addEventListener(type,stale,{capture:true,passive:true});
+ return {wake,add(frame){
+  frames.push(frame);
+  if(frames.length===1){stamp=Date.now();schedule()}
+ }}
+})();
 // Tokuoma embed theme (client-side visuals only; never mutate engine/protocol fighter IDs).
 const TOKUOMA_EMBED_ORIGINS=new Set(['https://tokuoma-draft-migration.trombonedaidai.workers.dev']);
 let tokuomaAliases=Object.create(null),tokuomaThemePeer=null,tokuomaCueTimer=null;
@@ -2235,7 +2295,10 @@ $('switchRecoverySide').onclick=()=>{
 };
 function safeBegin(reuse){try{if(!c)throw new Error('Canvasが使用できません');begin(reuse)}catch(e){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦を開始できませんでした：'+(e?.message||String(e));console.error(e)}}
 $('start').onclick=()=>safeBegin(false);$('rematch').onclick=()=>mode==='online'?returnOnline():safeBegin(true);$('pause').onclick=togglePause;$('resume').onclick=togglePause;$('back').onclick=()=>mode==='online'||roomPractice?returnOnline():endToMenu();$('exit').onclick=()=>mode==='online'||roomPractice?returnOnline():endToMenu();$('manual').onclick=()=>{$('help').classList.toggle('show');if(!paused&&!match.over&&$('help').classList.contains('show'))togglePause()};
-let c=$('battle').getContext('2d');function loop(now){try{let elapsed=Math.min(.08,(now-last)/1000||0);last=now;if(scene==='game'&&match){if(mode==='online'){onlineTick(now);paintMatchFrame();return}if(!paused&&!match.over){acc+=elapsed;for(let i=0;acc>=dt&&i<5;i++,acc-=dt){let p=match.players;step(match,[inputFor(0),mode==='athletic'?blank():mode==='local'?inputFor(1):challengeId!==null?challengeCpu(match,p[1],p[0]):cpu(match,p[1],p[0],settings.level)]);updateRecoveryDrill();tapQueue.clear();touchDirs={};keyQueue.clear()}if(match.over)showOverlay(true);trackLocalProgress()}paintMatchFrame()}}catch(e){if(scene==='game'){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦中のエラー：'+(e?.message||String(e));console.error(e)}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
+let c=$('battle').getContext('2d');function loop(now){try{let elapsed=Math.min(.08,(now-last)/1000||0);last=now;if(scene==='game'&&match){if(mode==='online'){onlineTick(now);paintMatchFrame();return}if(!paused&&!match.over){acc+=elapsed;for(let i=0;acc>=dt&&i<5;i++,acc-=dt){let p=match.players;step(match,[inputFor(0),mode==='athletic'?blank():mode==='local'?inputFor(1):challengeId!==null?challengeCpu(match,p[1],p[0]):cpu(match,p[1],p[0],settings.level)]);updateRecoveryDrill();tapQueue.clear();touchDirs={};keyQueue.clear()}if(match.over)showOverlay(true);trackLocalProgress()}paintMatchFrame()}}catch(e){if(scene==='game'){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦中のエラー：'+(e?.message||String(e));console.error(e)}}}pageFrames.add((now,reset)=>{
+ if(reset){acc=0;last=now;resultFramePainted=false}
+ loop(now)
+});
 // Dedicated server is optional. Offline file remains fully functional.
 let roomPractice=false,readyKey='',watchPending=false,lastRoomCode='';
 try{let code=localStorage.getItem('gorobrawl.lastRoom');if(/^[A-Z0-9]{6,12}$/.test(code||''))lastRoomCode=code}catch{}

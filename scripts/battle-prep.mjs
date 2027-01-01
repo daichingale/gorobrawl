@@ -63,7 +63,11 @@ export function battlePrep(el){
   let k=0;
   for(let row=0;row<rows;row++){
    const count=base+(row<extra?1:0);
-   for(let col=0;col<count;col++)tiles[k++].style.setProperty('--row-size',count)
+   for(let col=0;col<count;col++){
+    const style=tiles[k++].style;
+    style.setProperty('--row-size',count);
+    style.setProperty('--label-width',Math.floor(width/count)-3+'px')
+   }
   }
  }
  // Repacking changes the grid's own height. Run outside the resize
@@ -93,11 +97,17 @@ export function battlePrep(el){
  const fighterIds=['opponent','botFighter','seekFighter'];
  const stageIds=['stage','onlineStage','ptStage'];
  const counters=['stocks','onlineStocks','ptStocks','localSeconds','onlineSeconds','ptTime'];
+ function mark(button,id){
+  if(SEALS[id])insignia(button,id);
+  else button.style.removeProperty('--seal')
+ }
  function portrait(id,slot=0,outfit=wardrobe.get(id,slot)){
   const f=FIGHTERS[id];
   if(!f)return el('i','mystery','?');
   const cv=el('canvas','prep-art');cv.width=130;cv.height=120;
-  cv.setAttribute('aria-hidden','true');lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit);
+  cv.setAttribute('aria-hidden','true');
+  const redraw=()=>lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit);
+  cv.addEventListener('contextrestored',redraw);redraw();
   return cv
  }
  function sky(i){
@@ -175,6 +185,7 @@ export function battlePrep(el){
   const key=[i,mode,outfit,s.dataset.waiting,blocked,blocked&&$('localDraw')?.value,!!s.selectedOptions[0]?.disabled].join('/');
   if(trigger.dataset.art===key)return;
   trigger.dataset.art=key;
+  if(slot)mark(trigger,blocked||s.selectedOptions[0]?.disabled?-1:i);
   if(slot&&i===-1&&!blocked){
    const waiting=s.dataset.waiting==='true';
    trigger.replaceChildren(el('i','slot-symbol',waiting?'+':'?'),el('strong','',waiting?(mode==='cpu'?'CPU':'P2')+'を選ぶ':'おまかせ'));
@@ -503,6 +514,7 @@ export function battlePrep(el){
    if(lead.disabled!==automatic)lead.disabled=automatic;
    if(lead.dataset.art!==leadKey){
     lead.dataset.art=leadKey;
+    mark(lead,empty||rolling||automatic?-1:selected);
     if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
     else lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
      el('strong','',automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f)),el('small','',automatic?'':f.type)))
@@ -519,6 +531,43 @@ export function battlePrep(el){
    if($('colorOther'))setText($('colorOther'),'カラー');
    syncBoard();digest();if(changed)silent=false
   }
+  // A restored canvas can be empty even when its selection key is unchanged.
+  // Reuse the buttons (focus, handlers and selection) and rebuild only the art.
+  function restoreCard(card){
+   const online=card.dataset.fighter!=null,id=Number(online?card.dataset.fighter:card.dataset.slot);
+   const f=FIGHTERS[id];
+   if(!f||card.disabled||card.dataset.locked==='true')return;
+   fighterLabel(card.querySelector(online?'strong':'span'),brawlDisplayName(f),true);
+   const cv=card.querySelector('canvas');
+   if(!cv)return;
+   if(online)return lobbyAvatarPaint(cv,id,1,true);
+   const ctx=cv.getContext('2d');
+   if(!ctx||ctx.isContextLost?.())return;
+   ctx.clearRect(0,0,cv.width,cv.height);
+   arenaPortrait(ctx,id,cv.width,cv.height)
+  }
+  for(const board of [grid,picker])board.addEventListener('contextrestored',e=>{
+   const card=e.target.closest('.fighter,.arena-picker-card');
+   if(card)restoreCard(card)
+  },true);
+  let stale=false;
+  function restoreGrid(){
+   if(!stale||$('menu').hidden)return;
+   stale=false;
+   grid.querySelectorAll('.fighter').forEach(restoreCard);
+   pack(grid);
+   for(const slot of slots)delete slot.dataset.art;
+   lastStage=null;local()
+  }
+  new MutationObserver(restoreGrid).observe($('menu'),{attributes:true,attributeFilter:['hidden']});
+  pageFrames.wake.add(()=>{
+   stale=true;restoreGrid();
+   if($('arenaOnlinePicker').open){
+    picker.querySelectorAll('.arena-picker-card').forEach(restoreCard);pack(picker)
+   }
+   if(raf)cancelAnimationFrame(raf);
+   raf=0;resume()
+  });
   window.refreshDuel=local;
   $('outfitDialog')?.addEventListener('outfitchange',local);
   new MutationObserver(local).observe(opp,{attributes:true,attributeFilter:['disabled']});
@@ -755,7 +804,7 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #menu .match-layout #roster .fighter canvas,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card :is(canvas,img){
  width:var(--portrait-width,100%);height:auto;aspect-ratio:1.15;max-height:78px;object-fit:contain;scale:1.12;transform-origin:center 85%;background:none;z-index:1}
 #menu .match-layout #roster .fighter small,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card small{display:none}
-#menu .match-layout #roster .fighter span,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card strong{position:relative;z-index:1;min-height:15px;line-height:1.2;padding:1px 0 2px;white-space:nowrap;color:#f6edda;overflow:hidden;font-size:clamp(8px,calc(94cqi / var(--name-units,6)),11px);text-overflow:ellipsis;display:block}
+#menu .match-layout #roster .fighter span,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card strong{position:relative;z-index:1;min-height:15px;line-height:1.2;padding:1px 0 2px;white-space:nowrap;color:#f6edda;overflow:hidden;font-size:clamp(8px,calc(var(--label-width,51px) * .97 / var(--name-units,6)),11px);flex:none;text-overflow:ellipsis;display:block}
 #menu .match-layout #roster :is(.fighter,.random-slot)[data-pick=""]{box-shadow:none}
 #menu .match-layout #roster :is(.fighter,.random-slot)[data-pick=""]:after{display:none}
 #menu .match-layout #roster :is(.fighter,.random-slot):not([data-pick=""]){--accent:#ffae8f;box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
@@ -764,6 +813,12 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #menu .match-layout #roster :is(.fighter,.random-slot):not([data-pick=""]):after{content:attr(data-pick);position:absolute;top:0;left:0;right:auto;color:#10161b;background:var(--accent);font:900 10px/1.4 system-ui;padding:0 3px;z-index:2;text-shadow:none}
 #menu .duel-side .choice-trigger[aria-pressed=true]{border-color:var(--hue);box-shadow:inset 0 -2px var(--hue)}
 #menu .duel-side .choice-trigger:after{display:none}
+#menu .duel-side .choice-trigger{isolation:isolate}
+#menu .duel-side .choice-trigger:before{
+ content:'';position:absolute;pointer-events:none;z-index:-1;left:29%;top:50%;
+ height:124%;aspect-ratio:1;transform:translate(-50%,-50%);
+ background:var(--seal,none) center/contain no-repeat;opacity:.31}
+#menu .duel-side .choice-trigger strong{text-wrap:balance;word-break:keep-all;text-shadow:0 1px 3px #090e17}
 #menu .match-layout .duel-side .choice-trigger{min-height:76px;flex-direction:row;padding:2px 5px;gap:2px}
 #menu .duel-side .choice-trigger :is(.duel-copy,span){width:auto;flex:1;min-width:0;overflow-wrap:anywhere}
 #menu .match-layout #battleOptions1 .prep-art,#menu .match-layout .mystery{width:44%;height:72px;line-height:70px;object-position:center bottom}
