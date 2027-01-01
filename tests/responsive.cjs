@@ -164,6 +164,31 @@ assert.deepEqual(await evaluate(`(()=>{
  endToMenu();return result
 })()`),[1,4,4,420*60,false]);
 console.log('PASS 42 fighters plus a random tile, independent CPU targeting, live/frozen stage and timed four-stock duel');
+assert.deepEqual(await evaluate(`(()=>{
+ const tap=q=>document.querySelector(q).click();
+ for(const tab of [1,2]){
+  tap('.board-tabs button:nth-child('+tab+')');tap('#roster .random-slot')
+ }
+ $('start').click();
+ const first=match;
+ first.over=true;first.players[1].lives=0;first.winner=0;
+ $('back').click();$('arenaTitleHome').click();$('arenaTitleBattle').click();
+ // Simulate the native stock field losing its selected option on return.
+ $('stocks').selectedIndex=-1;$('start').click();
+ const ok=()=>match!==first&&settings.p1Random&&settings.cpuRandom&&match.players.every(p=>p.f&&p.lives===4&&!p.dead);
+ const restored=ok()&&$('stocks').value==='4'&&match.count===270;
+ const marks=[];
+ for(let n=270;n>0;n--){
+  if(n<=180&&n%60===0||n===270){draw(match,c,true);marks.push(match.frame)}
+  step(match,[blank(),blank()])
+ }
+ draw(match,c,true);
+ const ready=ok()&&match.count===0&&match.left===420*60;
+ $('rematch').click();
+ const again=ok()&&match.count===270;
+ endToMenu();return [restored,marks,ready,again]
+})()`),[true,[0,0,0,0],true,true]);
+console.log('PASS Random duel survives exit, title, cleared stock selection and rematch, with a frozen opening clock');
 await evaluate(`(()=>{
  muted=true;setArenaTitle(false);onlineSeat=0;roomState={seats:[]};
  const m=newMatch({mode:'online',arena:true,p1:37,p2:38,stage:0,stocks:3,gimmicks:false,seed:123});
@@ -211,7 +236,7 @@ await evaluate(`(()=>{
  document.body.classList.remove('playing','online-playing');openOnline();onlineId='p0';onlineSeat=0;
  const seats=[18,35,37,38].map((fighter,seat)=>({id:'p'+seat,seat,fighter,avatar:fighter,label:'参加者'+seat,zone:'ring',bot:seat===3}));
  roomState={hostId:onlineId,code:'ABCDEFAABBCC',draw:'fixed',stage:-1,seconds:300,stocks:3,multi:true,rotation:'loser',members:seats,seats,queue:[],sides:[0,1,0,1]};
- window.sentBot=[];roomSocket={readyState:1,send(s){const data=JSON.parse(s);if(data.type==='bot')sentBot.push(data);if(data.type==='rules'){Object.assign(roomState,data);renderRoom()}}};
+ window.sentSeats=[];window.sentBot=[];roomSocket={readyState:1,send(s){const data=JSON.parse(s);if(data.type==='seat')sentSeats.push(data);if(data.type==='bot')sentBot.push(data);if(data.type==='rules'){Object.assign(roomState,data);renderRoom()}}};
  renderRoom();$('hostTools').open=true
 })()`);
 await delay(80);
@@ -257,11 +282,15 @@ await delay(80);
 assert(await evaluate(`(()=>{
  const g=$('arenaOnlinePickerGrid'),b=g.querySelector('.random-slot');
  if(!b?.offsetWidth||!$('arenaOnlinePicker').open)return false;
- const allowed=[...g.querySelectorAll('.arena-picker-card:enabled')].map(c=>c.dataset.fighter);
  b.click();
- return !$('arenaOnlinePicker').open&&allowed.includes($('onlineFighter').value)
+ if($('arenaOnlinePicker').open||!sentSeats.at(-1)?.random||$('onlineFighterName').textContent!=='おまかせ')return false;
+ Object.assign(roomState.seats[0],sentSeats.at(-1));renderRoom();
+ if($('seatFighter0').textContent!=='おまかせ'||$('ringAvatar0').dataset.avatar!=='random')return false;
+ openArenaOnlinePicker('onlineFighter');
+ g.querySelector('[data-fighter="2"]').click();
+ return !sentSeats.at(-1).random&&sentSeats.at(-1).fighter===2
 })()`));
-console.log('PASS Online random pick resolves to a valid room fighter');
+console.log('PASS Online random stays a question mark until launch and can switch back to a fixed fighter');
 await evaluate("$('seat3').click();true");
 for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  await size(w,h);await delay(100);

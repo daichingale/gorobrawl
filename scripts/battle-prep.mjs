@@ -1,4 +1,4 @@
-import {stocks,durations} from '../src/match-rules.mjs';
+import {stocks,durations,openingFrames} from '../src/match-rules.mjs';
 
 // Applied to all shipped editions after their individual roster and lobby hooks.
 export function prepMarkup(html){
@@ -8,20 +8,35 @@ export function prepMarkup(html){
  .replace(/(<select id="(stocks|onlineStocks|ptStocks|onlineSeconds|ptTime)"[^>]*>).*?<\/select>/g,
   (_,tag,id)=>tag+(id==='ptTime'?time(3):id==='onlineSeconds'?time(5):lives)+'</select>'+
   (id==='stocks'?'<label for="localSeconds">制限時間</label><select id="localSeconds">'+time(5)+'</select>':''))
- .replaceAll("stocks:+$('stocks').value,level:", "stocks:+$('stocks').value,seconds:+$('localSeconds').value||300,level:")
+ .replaceAll("stocks:+$('stocks').value,level:", "stocks:window.duelStocks?.()||+$('stocks').value||3,seconds:+$('localSeconds').value||300,level:")
  .replace('return;pickArenaFighter(i)}','return;if(window.pickDuelSlot)return window.pickDuelSlot(i);pickArenaFighter(i)}')
  .replace("mode==='training'?'∞':'●'.repeat(Math.max(0,p.lives))","mode==='training'?'∞':match.s.stocks>5?'● × '+p.lives:'●'.repeat(Math.max(0,p.lives))")
  .replace("course:+$('athleticCourse').value}};", `course:+$('athleticCourse').value};
   if((mode==='cpu'||mode==='local')&&!$('opponent').disabled){
-   if(window.duelLeadRandom?.())settings.p1Random=true;
+   // The pick board owns the choices. Preview selects can still point to
+   // a fighter from a previous match, practice session or challenge.
+   const choices=window.duelChoices?.();
+   if(choices){
+    if(choices.includes(null))throw Error('ファイターを選んでください');
+    [settings.p1,settings.p2]=choices
+   }
+   if(settings.p1===-1)settings.p1Random=true;
    if(settings.p2===-1)settings[mode==='cpu'?'cpuRandom':'p2Random']=true
   }
  }
+ if(!${JSON.stringify(stocks)}.includes(settings.stocks))settings.stocks=window.duelStocks?.()||3;
  if(settings.p1Random||settings.cpuRandom||settings.p2Random){
   const pool=FIGHTERS.map((_,i)=>i).filter(unlockedFighter);
+  if(!pool.length)throw Error('抽選できるファイターがいません');
   const roll=()=>pool[Math.floor(Math.random()*pool.length)];
   if(settings.p1Random)settings.p1=roll();
   if(settings.cpuRandom||settings.p2Random)settings.p2=roll()
+ }`)
+ .replace(/match=mode==='athletic'\?newAthleticMatch\(settings\):(?:drawMode\.create|newMatch)\(settings\);/,create=>create+`
+ if(mode==='cpu'||mode==='local'){
+  if(match?.players?.length!==2||match.players.some(p=>!p?.f||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.lives)||p.lives<1||p.dead))
+   throw Error('ファイターを配置できませんでした。もう一度選択してください');
+  if(!match.draft)match.count=${openingFrames}
  }`)
  .replace('selected=i;refreshArenaPreview(i);',"selected=i;refreshArenaPreview(i);window.refreshDuel?.();")
  .replace('</head>',()=>'<style>'+prepStyle+'</style></head>')
@@ -266,13 +281,14 @@ export function battlePrep(el){
   // Repack before centering the selected CPU, even on the first open.
   new MutationObserver(()=>{
    if(!$('arenaOnlinePicker').open)return;
-   // In rooms publish a real, eligible fighter through the normal selection
-   // handler. A local random sentinel must never go over the wire.
    if($('arenaOnlinePicker').dataset.target==='onlineFighter'&&!picker.querySelector('.random-slot')){
-    const roll=randomSlot();
+    const roll=randomSlot(),select=$('onlineFighter');
+    roll.setAttribute('aria-pressed',String(select.dataset.random==='yes'));
     roll.onclick=e=>{
-     const options=picker.querySelectorAll('.arena-picker-card:enabled');
-     if(options.length)selectArenaOnlineFighter(+options[Math.floor(Math.random()*options.length)].dataset.fighter,e)
+     if(select.disabled||e.detail!==0&&picker.dataset.cancelled==='true')return;
+     select.dataset.random='yes';
+     window.selectionCue?.('pick');closeArenaOnlinePicker();
+     select.onchange(false);$('onlineFighterPick').focus?.()
     };
     picker.append(roll)
    }
@@ -331,6 +347,19 @@ export function battlePrep(el){
    duelMode=saved?.mode==='local'?'local':'cpu';
   }
   window.duelLeadRandom=()=>confirmed===-1;
+  window.duelChoices=()=>[confirmed,rivals[mode]];
+  // A cleared native select reads as '' and converts to zero. Keep the
+  // player's last normal rule separate from forced draft/squad stocks.
+  let lastStocks=3;
+  window.duelStocks=()=>{
+   const field=$('stocks'),value=+field.value;
+   if(field.selectedIndex>=0&&Number.isInteger(value)&&value>0){
+    if(!field.disabled)lastStocks=value;
+    return value
+   }
+   field.value=String(lastStocks);
+   return lastStocks
+  };
   const vacant=el('option','','おまかせ');vacant.value='-1';opp.append(vacant);
   const start=$('start'),quick=$('quickStart'),booted=!start.disabled;
   const compact=matchMedia('(orientation:landscape) and (max-height:550px)');
@@ -427,7 +456,7 @@ export function battlePrep(el){
    const i=+$('stage').value,stage=i<0?localPool.read()[0]??0:i;
    if(stage!==lastStage){map.replaceChildren(terrain(stage).box);lastStage=stage}
    map.classList.toggle('random-map',i<0);
-   summary.textContent=(mode==='training'?'練習':$('stocks').value+'機・'+(+$('localSeconds').value/60)+'分');
+   summary.textContent=(mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分');
    switcher.title=(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent;
    switcher.setAttribute('aria-label',caption.textContent+' '+switcher.title)
   }
@@ -683,7 +712,7 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 @media(hover:hover){
  #menu .match-layout #roster :is(.fighter,.random-slot):enabled:hover,#arenaOnlinePicker #arenaOnlinePickerGrid :is(.arena-picker-card,.random-slot):hover{background:#fff1cd17}
 }
-#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card[aria-pressed=true]{background:#ffdf9e19;box-shadow:inset 0 0 0 2px #ffe1a3}
+#arenaOnlinePicker #arenaOnlinePickerGrid :is(.arena-picker-card,.random-slot)[aria-pressed=true]{background:#ffdf9e19;box-shadow:inset 0 0 0 2px #ffe1a3}
 #menu .match-layout #roster .fighter canvas,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card :is(canvas,img){
  width:var(--portrait-width,100%);height:auto;aspect-ratio:1.15;max-height:78px;object-fit:contain;scale:1.12;transform-origin:center 85%;background:none;z-index:1}
 #menu .match-layout #roster .fighter small,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card small{display:none}

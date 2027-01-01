@@ -17,7 +17,7 @@ export function applyArenaOnlinePicker(html){
  replace("$('onlineFighter').disabled=r.running&&onlineSeat>=0;","$('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();");
  replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};","$('onlineFighter').onchange=(showDetail=true)=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();if(showDetail!==false)openArenaFighter($('onlineFighter').value)};");
  replace('function closeArenaFighter(){','function closeArenaFighter(){closeArenaOnlinePicker();');
- replace('</script></body></html>', '\n'+[editableBot,botOption,paintBotDraft,syncArenaOnlinePicker].join('\n')+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
+ replace('</script></body></html>', '\n'+[editableBot,botOption,paintBotDraft,paintMystery,syncArenaOnlinePicker].join('\n')+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
  replace('</style>',`\n${pickerCSS}\n</style>`);
  return h;
 }
@@ -36,14 +36,32 @@ function paintBotDraft(){
  for(const button of $('cpuStrength').children)button.setAttribute('aria-pressed',String(+button.value===level));
  $('cpuRandom').setAttribute('aria-pressed',String(fighter===-1));
  $('cpuSelection').textContent=fighter===-1?'ランダム':brawlDisplayName(FIGHTERS[fighter]);
- $('cpuApply').disabled=!current||current.fighter===fighter&&current.level===level;
+ $('cpuApply').disabled=!current||(current.random?-1:current.fighter)===fighter&&current.level===level;
  for(const card of $('arenaOnlinePickerGrid').children)card.setAttribute('aria-pressed',String(+card.dataset.fighter===fighter))
+}
+function paintMystery(canvas){
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ const w=canvas.width,h=canvas.height;
+ ctx.save();ctx.clearRect(0,0,w,h);ctx.fillStyle='#ffdc96';
+ ctx.font='italic bold '+Math.round(h*.78)+'px Georgia,serif';
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',w*.47,h*.55);ctx.restore()
 }
 function syncArenaOnlinePicker(){
  for(const id of ['onlineFighter','practiceFighter']){
   const select=$(id),button=$(id+'Pick'),i=arenaFighterId(select.value)??0,f=FIGHTERS[i],art=$(id+'Art');
   if(!f||!button||!art)continue;
   button.disabled=!!select.disabled;
+  if(id==='onlineFighter'){
+   const random=select.dataset.random==='yes';
+   $('arenaOnlineFighterInfo').disabled=random;
+   if($('colorRoom'))$('colorRoom').disabled=random||!!roomState?.running;
+   if(random){
+    if(art.dataset.fighter!=='random'){art.dataset.fighter='random';paintMystery(art)}
+    $(id+'Name').textContent='おまかせ';$(id+'Type').textContent='対戦直前に抽選';
+    button.setAttribute('aria-label','おまかせ・対戦直前に抽選');
+    continue
+   }
+  }
   if(art.dataset.fighter!==String(i)){
    art.dataset.fighter=String(i);lobbyAvatarPaint(art,i,1,true);
    $(id+'Name').textContent=brawlDisplayName(f);$(id+'Type').textContent=f.type;
@@ -62,8 +80,8 @@ function openArenaOnlinePicker(target,seat){
  const editing=target==='botFighter',bot=editing&&editableBot(seat);
  if($(target).disabled||editing&&!bot)return;
  closeArenaFighter();
- const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=editing?bot.fighter:arenaFighterId(select.value);
- d.botDraft=editing?{seat,botId:bot.id,fighter:bot.fighter,level:bot.level}:null;
+ const d=$('arenaOnlinePicker'),grid=$('arenaOnlinePickerGrid'),select=$(target),selected=editing?(bot.random?-1:bot.fighter):select.dataset.random==='yes'?-1:arenaFighterId(select.value);
+ d.botDraft=editing?{seat,botId:bot.id,fighter:selected,level:bot.level}:null;
  d.dataset.target=target;grid.textContent='';$('arenaOnlinePickerTitle').textContent=editing?'P'+(seat+1)+'　CPU設定':target==='expHero'?'ファイターを選ぶ':target==='onlineFighter'?'対戦ファイターを選ぶ':'練習相手を選ぶ';
  // One reusable drawing surface. Scrolling cards keep decoded images, not live canvas layers.
  const portraits=openArenaOnlinePicker.portraits??=new Map();
@@ -111,6 +129,7 @@ function selectArenaOnlineFighter(i,e){
   d.botDraft.fighter=i;paintBotDraft();return
  }
  const select=$(target);if(select.disabled||select.options?.[i]?.disabled)return;
+ if(target==='onlineFighter')select.dataset.random='no';
  select.value=String(i);closeArenaOnlinePicker();
  // Reuse the existing change path, omitting the extra details popup.
  if(typeof select.onchange==='function')select.onchange(false);

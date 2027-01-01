@@ -1,4 +1,4 @@
-import {stocks as stockCounts,durations} from './match-rules.mjs';
+import {stocks as stockCounts,durations,openingFrames} from './match-rules.mjs';
 import {roomRoster,storyMask} from './room-roster.mjs';
 import {arenaText} from './arena-names.mjs';
 import {newMatch,step,blank,FIGHTERS,STAGES} from './engine.mjs';
@@ -87,7 +87,7 @@ class PartyRoom{
    if(this.rules.party==='team'&&!seats.some(p=>p.team!==seats[0].team)){
     this.send(ws,JSON.stringify({type:'error',message:'蒼組と紅組に分かれてください'}));return
    }
-   this.match=newMatch({...this.rules,seats});
+   this.match=newMatch({...this.rules,seats});this.match.count=openingFrames;
    this.match.s.outfits=[...this.people.values()].map(v=>({[v.type]:v.outfit||0}));
    if(this.ness)this.match.ness=true;this.slots=new Map();
    for(const [peer,x] of this.people){x.input=blank();this.slots.set(peer,this.slots.size)}
