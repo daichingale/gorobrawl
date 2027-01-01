@@ -2056,7 +2056,7 @@ function applyProfile(data){if(!data||!Array.isArray(data.achievements)||!Array.
 function renderProfile(){
  $('profileGuest').hidden=!!profileData;$('profileMember').hidden=!profileData;
  $('profileGuestProgress').hidden=!!profileData;
- $('profileKey').hidden=true;$('profileKey').textContent='';
+ hideTransferKey();
  const target=profileData?$('profileChallenges'):$('guestChallenges');target.textContent='';
  for(let a of HIDDEN_FIGHTERS){let card=makeProfileNode('article',null,'challenge-row'),done=unlockedFighter(a.id),ready=challengeReady(a,challengeStats());card.appendChild(makeProfileNode('b',done?brawlDisplayName(FIGHTERS[a.id])+' 解放済み':'？？？'));card.appendChild(makeProfileNode('small',done?'プレイ可能':challengeConditionText(a)));if(!done){let b=makeProfileNode('button',ready?'挑戦する':'挑戦条件未達');b.disabled=!ready||scene==='game'||!!roomState;if(ready&&roomState)b.textContent='ルーム退出後に挑戦';b.onclick=()=>startChallenge(a.id);card.appendChild(b)}target.appendChild(card)}
  if(!profileData)return;
@@ -2069,7 +2069,27 @@ function renderProfile(){
  for(let a of p.achievements){if(group!==a.group){group=a.group;list.appendChild(makeProfileNode('h4',group))}let card=makeProfileNode('article',null,'achievement-row'+(a.unlocked?' earned':''));let title=makeProfileNode('b',(a.unlocked?'✓ ':'🔒 ')+a.title);card.appendChild(title);if(a.lore)card.appendChild(makeProfileNode('p',a.lore,'achievement-lore'));card.appendChild(makeProfileNode('small',a.desc+' · '+Math.min(a.progress,a.target)+'/'+a.target));let meter=makeProfileNode('progress');meter.value=Math.min(a.progress,a.target);meter.max=a.target;meter.setAttribute('aria-label',a.desc);card.appendChild(meter);list.appendChild(card)}
 }
 function openProfile(){if(scene==='game')return;profileOpener=document.activeElement;$('profileDialog').hidden=false;renderProfile();$('profileClose').focus?.();if(profileKey&&!profileData)profileLoad();else {flushPractice();flushAthletic()}}
-function closeProfile(){$('profileDialog').hidden=true;$('profileKey').textContent='';$('profileKey').hidden=true;profileOpener?.focus?.()}
+let keyTimer=null;
+function hideTransferKey(){
+ if(keyTimer!==null)clearTimeout(keyTimer);
+ keyTimer=null;
+ const key=$('profileKey');
+ if(key.textContent)key.textContent='';
+ if(!key.hidden)key.hidden=true;
+ const toggle=$('profileShowKey');
+ if(toggle.getAttribute?.('aria-expanded')!=='false'){
+  toggle.setAttribute('aria-expanded','false');toggle.textContent='引き継ぎキーを表示'
+ }
+}
+function showTransferKey(){
+ if(!profileKey||document.hidden||$('profileDialog').hidden||$('profileShowKey').closest?.('[hidden]'))return;
+ hideTransferKey();
+ const key=$('profileKey');key.textContent=profileKey;key.hidden=false;
+ $('profileShowKey').textContent='引き継ぎキーを隠す';
+ $('profileShowKey').setAttribute('aria-expanded','true');
+ keyTimer=setTimeout(hideTransferKey,30000)
+}
+function closeProfile(){$('profileDialog').hidden=true;hideTransferKey();$('profileLoginKey').value='';profileOpener?.focus?.()}
 async function profileLoad(){if(!profileKey||profileBusy)return;try{profileBusy=true;let key=profileKey,p=await profileApi('get');if(key!==profileKey)return;applyProfile(p);roomSend({type:'account',key:profileKey});flushPractice();flushAthletic()}catch(e){profileStatus(e.message)}finally{profileBusy=false}}
 function profileQueue(action,v={}){let key=profileKey;const job=profileChain.catch(()=>{}).then(async()=>{let p=await profileApi(action,v,key);if(key===profileKey)applyProfile(p);return p});profileChain=job;return job}
 function randomEvent(){return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():null}
@@ -2096,10 +2116,13 @@ function startChallenge(id){const a=HIDDEN_FIGHTERS.find(x=>x.id===id);if(!a||un
 function bindProfiles(){restorePractice();restoreAthletic();window.addEventListener('online',()=>{if(profileData){flushPractice();flushAthletic()}else if(profileKey)profileLoad()});
  $('profileButton').onclick=openProfile;$('lobbyProfileButton').onclick=openProfile;$('homeLoginButton').onclick=openProfile;$('profileClose').onclick=closeProfile;
  $('profileDialog').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeProfile()}else if(e.key==='Tab'){let nodes=[...$('profileDialog').querySelectorAll('button:not([disabled]),input,select')].filter(n=>n.offsetParent!==null);if(!nodes.length)return;let first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
- $('profileCreate').onclick=async()=>{if(profileBusy)return;profileBusy=true;try{let p=await profileApi('create',{name:$('profileCreateName').value},'');storeProfileKey(p.key);applyProfile(p);roomSend({type:'account',key:profileKey});profileStatus('作成しました。引き継ぎキーを保存してください。');$('profileKey').hidden=false;$('profileKey').textContent=profileKey}catch(e){profileStatus(e.message)}finally{profileBusy=false}};
+ $('profileCreate').onclick=async()=>{if(profileBusy)return;profileBusy=true;try{let p=await profileApi('create',{name:$('profileCreateName').value},'');storeProfileKey(p.key);applyProfile(p);roomSend({type:'account',key:profileKey});profileStatus('作成しました。引き継ぎキーを保存してください。');showTransferKey()}catch(e){profileStatus(e.message)}finally{profileBusy=false}};
  $('profileLogin').onclick=async()=>{if(profileBusy)return;let key=$('profileLoginKey').value.trim().toLowerCase();profileBusy=true;try{let p=await profileApi('get',{},key);storeProfileKey(key);$('profileLoginKey').value='';applyProfile(p);roomSend({type:'account',key});flushPractice();flushAthletic();profileStatus('ログインしました')}catch(e){profileStatus(e.message)}finally{profileBusy=false}};
  $('profileSaveTitle').onclick=()=>profileQueue('title',{title:$('profileTitleSelect').value}).then(()=>{roomSend({type:'account',key:profileKey});profileStatus('称号を装備しました')}).catch(e=>profileStatus(e.message));
- $('profileShowKey').onclick=()=>{let p=$('profileKey');p.hidden=!p.hidden;p.textContent=p.hidden?'':profileKey};
+ $('profileShowKey').onclick=()=>$('profileKey').hidden?showTransferKey():hideTransferKey();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hideTransferKey()});
+ window.addEventListener('pagehide',hideTransferKey);
+ window.addEventListener('blur',hideTransferKey);
  $('profileLogout').onclick=async()=>{if(profileBusy)return;await flushPractice();await flushAthletic();if(practicePending||practiceEvent||athleticPending.length){profileStatus('練習記録を保存できていません。接続後にログアウトしてください。');return}profileData=null;storeProfileKey('');roomSend({type:'account',key:null});$('profileButton').textContent='プロフィール';profileRefreshLocks();renderProfile();profileStatus('ログアウトしました')};
  profileRefreshLocks();if(profileKey)profileLoad()
 }
