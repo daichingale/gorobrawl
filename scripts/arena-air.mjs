@@ -3,6 +3,14 @@
 function airProfile(p){
  if(p.phase==='anchor'||p.form==='beast')return [1,1,0];
  switch(p.f.role){
+  case 'azure':return [.82,.92,16];
+  case 'cinder':return [1,1,0];
+  case 'veilblade':return [.69,.74,26];
+  case 'corvid':return [.54,.60,27];
+  case 'pennant':return [.8,.83,36];
+  case 'bulwark':return [.95,1,0];
+  case 'yew':return [.76,.78,11];
+  case 'orbis':return [.61,.67,13];
   case 'power':case 'grappler':case 'bear':return [1,1,0];
   case 'tiger':case 'flameform':case 'martial':return [.93,.94,0];
   case 'phase':return [.54,.59,43];
@@ -20,7 +28,7 @@ function airProfile(p){
 }
 function startArc(p,fromGround,axis){
  const bend=airProfile(p)[2];
- if(!bend){p.arc=null;return}
+ if(!bend||p.f.banner&&Math.abs(axis)<=.21){p.arc=null;return}
  const side=Math.abs(axis)>.21?sign(axis):p.face;
  const weave=['wing','parrot','phase','demon'].includes(p.f.role);
  const dir=weave&&!fromGround&&Math.abs(axis)<=.21?-side:side;

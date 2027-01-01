@@ -114,6 +114,10 @@ export function createArcana(){
    // The active area is centred 22px above the seed's ground position.
    return stamp(c,id,b.x,b.y-22,62,62,spin,.76)
   }
+  if(f?.role==='bulwark'&&b.style==='ray'){
+   const size=3.5*b.r;
+   return stamp(c,26,b.x,b.y,size,size,0,.97,b.vx<0||Math.abs(b.heading)>64?-1:1)
+  }
   const id=projectile(b,f?.role);
   if(id==null)return false;
   const r=b.r||9,ornate=sparks(),t=ornate?frame:0;
