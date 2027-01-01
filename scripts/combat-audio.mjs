@@ -3,11 +3,25 @@ import {createHash} from 'node:crypto';
 
 const clips=JSON.parse(fs.readFileSync(new URL('./combat-cues.json',import.meta.url)));
 const mp3=fs.readFileSync(new URL('../public/audio/combat.mp3',import.meta.url));
-const revision=createHash('sha256').update(mp3).digest('hex').slice(0,12);
+const revision=createHash('sha256').update(mp3).update(fs.readFileSync(new URL('../public/audio/efforts.mp3',import.meta.url))).digest('hex').slice(0,12);
 
 // The browser observes the rendered match, including remote snapshots. Never
 // emit sound from a simulated CPU match, a replay portrait or the room worker.
 function createMixer(url,cues){
+ // Never fall back to the dialogue at the old combat.mp3 offsets.
+ const effort=/^(?:m[hnl]|f[hl])\d+$/;
+ let efforts,fetching,retry=0;
+ function warmEfforts(){
+  if(efforts||fetching||Date.now()<retry)return fetching;
+  fetching=fetch(url.replace('combat.mp3','efforts.mp3')).then(r=>{
+   if(!r.ok)throw Error('efforts');return r.arrayBuffer()
+  }).then(bytes=>new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail)))
+   .then(buffer=>{
+    if(buffer.duration<cues.fl5[0]+cues.fl5[1])throw Error('short efforts');
+    efforts=buffer
+   }).catch(()=>{retry=Date.now()+4000}).finally(()=>{fetching=null});
+  return fetching
+ }
  let crane,extra,birdRetry=0;
  function warmBird(){
   if(crane||extra||Date.now()<birdRetry)return extra;
@@ -89,7 +103,7 @@ function createMixer(url,cues){
  }
  function warm(){
   if(!sound?.decodeAudioData||muted||typeof fetch!=='function')return;
-  warmBird();
+  warmBird();warmEfforts();
   if(data||loading||Date.now()<attempt)return loading;
   attempt=Date.now()+4000;
   loading=fetch(url).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()})
@@ -119,8 +133,10 @@ function createMixer(url,cues){
   if(!vol||active.size>=10||(!preview&&!actor&&(active.size>=8||t-(recent.get(key)??-1)<.065)))return false;
   if(actor&&!preview&&key!=='king6'&&t<voiceEnd&&!(actor==='king'&&lastActor!=='king'))return false;
   if(key.startsWith('crane')&&!crane)key=key==='crane0'?'beast0':'beast2';
+  const buffer=effort.test(key)?efforts:key.startsWith('crane')?crane:data;
+  if(!buffer)return false;
   const [start,length]=cues[key],source=sound.createBufferSource(),amp=sound.createGain();
-  source.buffer=key.startsWith('crane')?crane:data;source.playbackRate.value=rate;
+  source.buffer=buffer;source.playbackRate.value=rate;
   const deep=actor==='abyssPlayer'||actor==='king'&&royal?.form===2;
   const layers=deep?[[.76,.027,.44],[.54,.068,.3]]:
    actor==='seraph'?[[1.17,.026,.36],[.79,.068,.39]]:null;
@@ -162,8 +178,8 @@ function createMixer(url,cues){
   }
   return true
  }
- const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast'.split(' ');
- const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31]);
+ const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast - - - fh - fh mn ml mh beast fl ml fh fl'.split(' ');
+ const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31,42,43,44,45,46,47]);
  function cry(id,x,damage,big){
   if(id===36||id===38){
    const actor=id===38?'abyssPlayer':'kingPlayer';
@@ -174,13 +190,24 @@ function createMixer(url,cues){
    play(damage?'beast1':big?next(['beast2','beast4']):next(['beast0','beast3']),x,.96,.89,'lion');return
   }
   if(id===40){play(big&&!damage?'crane1':'crane0',x,.95,damage?.85:1,'crane');return}
-  if(id===39||id===41){
-   play(damage?(big?'fh4':'fh3'):big?'fh2':next(['fh1','fh0'],'aurelia'),x,.92,1,id===41?'seraph':'weaver');return
-  }
   const bank=voices[id]||'mn';
   if(bank==='mech'){play(damage?'mech3':'mech4',x,.66);return}
-  const i=bank==='beast'?(damage?1:big?2:0):damage?(big?4:3):big?2:next([0,1]);
-  play(bank+i,x,.92,bank==='beast'?.82+(id%4)*.07:1+(id%5-2)*.023,bank)
+  if(bank==='beast'){
+   play('beast'+(damage?1:big?next([2,0,4],'beast'):0),x,.92,.82+(id%4)*.07,bank);return
+  }
+  // Advance only on audible hits. A repeated snapshot, muted voice or another
+  // fighter's active shout must not consume a take from this voice's cycle.
+  const actor=id===41?'seraph':id===39?'weaver':bank;
+  const scope=actor+(damage?':hurt':big?':heavy':':short');
+  const cycle=damage?[3,4]:big?[2,1,5,0]:[0,1];
+  const n=rotation.get(scope)||0;
+  let j=n;
+  if(cycle[j]===rotation.get('heard:'+bank))j=(j+1)%cycle.length;
+  const i=cycle[j];
+  const rate=id>=42?[.98,.93,1.04,1,.97,1.06,1,1.08][id-42]:1+(id%5-2)*.023;
+  if(play(bank+i,x,damage?.66:.78,rate,actor)){
+   rotation.set(scope,(j+1)%cycle.length);rotation.set('heard:'+bank,i)
+  }
  }
  function fighter(p,key,id){
   const x=p.x,a=p.attack,old=previous.get(key),strike=a&&a.t>=Math.max(0,(a.start||0)-(a.projectile?0:2));
@@ -212,6 +239,9 @@ function createMixer(url,cues){
   if(id===36)name=a.projectile?'steel4':big?'cleave':'steel1';
   if(id===37)name=a.projectile?'boom0':a.radial?'boom1':'claw';
   if(id===38&&skill)name=a.mound?'break':a.dropSlam?'boom2':'punch';
+  if(id===45)name=a.projectile?'steel4':'claw';
+  if(id===48&&a.projectile)name='steel0';
+  if(id===49)name=a.ward?'parry':big?'boom2':'steel4';
   if(a.kind==='grab')name='fist1';
   if(['trap','set','build','mirror'].includes(a.action))name='mech0';
   if(a.beam)name='canon';
@@ -315,8 +345,10 @@ function createMixer(url,cues){
   if(!data)return '音源を読み込めませんでした。';
   const [raw,voice]=next(list,'preview').split('@');
   if(raw.startsWith('crane'))await warmBird();
+  if(effort.test(raw))await warmEfforts();
   if(token!==sequence||!test.open)return '';
-  const key=raw,actor=voice||(/^(king|mh|mn|ml|fh|beast|roar|crane)/.test(key)?'preview':'');
+  if(effort.test(raw)&&!efforts)return '音源を読み込めませんでした。';
+  const key=raw,actor=voice||(effort.test(key)||/^(king|beast|roar|crane)/.test(key)?'preview':'');
   return play(key,480,key==='king0'||key==='king7'?1.18:key==='king6'?1.23:1,1,actor,true)?'':(actor?'ボイス':'効果音')+'の音量を確認してください。'
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});

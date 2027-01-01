@@ -197,6 +197,7 @@ export function battlePrep(el){
   const unknown=blocked||s.selectedOptions[0]?.disabled;
   const name=blocked?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):unknown?'？？？':f?brawlDisplayName(f):'ランダム';
   caption.replaceChildren(el('strong','',name),el('small','',unknown?'':f?.type||'対戦ごとに抽選'));
+  if(!unknown&&FIGHTERS[i]?.banner)drawTravellerPlayer.warm(FIGHTERS[i].banner);
   trigger.replaceChildren(portrait(unknown?-1:i,slot,outfit),caption);
   trigger.setAttribute('aria-label',s.getAttribute('aria-label')+'　'+name)
  }
@@ -522,6 +523,7 @@ export function battlePrep(el){
    if(lead.disabled!==automatic)lead.disabled=automatic;
    if(lead.dataset.art!==leadKey){
     lead.dataset.art=leadKey;
+    if(!empty&&!rolling&&!automatic&&f?.banner)drawTravellerPlayer.warm(f.banner);
     mark(lead,empty||rolling||automatic?-1:selected);
     if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
     else lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
