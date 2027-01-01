@@ -296,6 +296,15 @@ function createMixer(url,cues){
    if(type==='comet'&&crossed(37))play('steel4',a.x,.7,1.3);
    if((type==='storm'||type==='zenith')&&crossed(type==='storm'?28:52))play('boom2',a.x,.9,.89)
   }
+  if(a.shots){
+   // Many parallel lanes share a single cue. Keep hit-stop frames silent.
+   const cue=a.shots.find(s=>crossed(s.start));
+   if(cue){
+    const sound=['boom0','steel4','boom2','steel3',null,'steel1','mech4','break','fist5','boom1'][cue.kind];
+    play(sound,cue.sx,.83,cue.kind===2?.75:1+cue.wave*.04)
+   }
+   return
+  }
   if(type==='claw'&&(crossed(11)||crossed(22)))play('claw',x,.76,a.age>=22?.83:1.13);
   if(type==='dive'&&crossed(.73*a.len))play('fist5',x,1.1,.87);
   if(type==='void'&&crossed(.78*a.len))play('boom2',a.x,1.12,.92);

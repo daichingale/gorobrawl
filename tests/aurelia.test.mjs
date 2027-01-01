@@ -38,12 +38,12 @@ for(const [k,form] of bank.forms.entries()){
  const s=K.make([{id:'a',fighter:36}],'story',1);
  for(let i=0;i<k;i++){s.intro=s.freeze=s.boss.hp=0;K.step(s)}
  const used=new Set(),moves=new Set();
- for(let ticks=0;ticks<820;ticks++){
+ for(let ticks=0;ticks<1800;ticks++){
   s.players[0].inv=999;
   const b=s.boss;
   const cel=bank.boss(k,b,s.intro);
   assert(form[cel]);used.add(cel);
-  if(b.attack)moves.add(b.attack.type);
+  if(b.attack&&!b.attack.shots)moves.add(b.attack.type);
   assert.equal(bank.boss(k,{...b,face:-b.face},s.intro),cel);
   K.step(s)
  }

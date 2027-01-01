@@ -364,6 +364,7 @@ export function createExpeditionKernel(E){
  const techniques=Object.fromEntries(Object.entries(arts).map(([key,[name,start,len,damage,power,angle,fx]])=>
   [key,{name,start,len,damage,power,angle,fx}]));
  function royalPath(a,d,t){
+  if(a.shots)return barragePath(a,t);
   const u=t/a.len,x=a.from,at=a.x,sin=Math.sin,pi=Math.PI;
   const front=(offset,h,r)=>[x+d*offset,388-h,r];
   switch(a.type){
@@ -399,6 +400,148 @@ export function createExpeditionKernel(E){
    default:return []
   }
  }
+ // The order here is the stable repertoire index for the 50 story routes.
+ // Wind-up, damage per wave, launch, angle, role and any final-wave bonus.
+ const volleys=[
+  ['天墜・赤き月','着弾円の外へ',80,19,13,-1.04,'launch'],
+  ['流星群・七つ火','隕石の間へ',60,7,5,-.85,'multi'],
+  ['双星の葬列','左右を避けてから移動',67,12,7,-.8,'crush'],
+  ['砕星の余震','着弾後に跳べ',71,8,6,-.85,'multi',11],
+  ['天槍の回廊','中段の隙間へ跳べ',65,6,5,-.48,'multi'],
+  ['挟撃・白銀の翼','地上で待ち、下段を跳べ',68,9,7,-.45,'multi'],
+  ['斜陽の雨','斜線の間へ',62,10,7,-.75,'crush'],
+  ['王旗の一穿','低い槍を跳べ',66,16,15,-.34,'launch'],
+  ['城塞砲・黒鉄','砲口を見て跳べ',74,18,15,-.37,'launch'],
+  ['舷側三連砲','下段・上段・下段',57,6,4,-.42,'multi',11],
+  ['跳弾・海蛇','弧の下をくぐれ',63,14,8,-.72,'crush'],
+  ['迫撃・火薬庫','赤い着弾円から離れろ',68,11,7,-1.1,'crush'],
+  ['断頭輪・往還','戻る刃も跳べ',58,8,6,-.66,'multi',10],
+  ['連鋸・地走り','二枚の間へ降りろ',64,10,6,-.42,'crush'],
+  ['狼牙の断層','牙の列を跳び越せ',59,7,6,-1.16,'multi',10],
+  ['獣王の墓標','中央の大牙を避けろ',71,17,14,-1.47,'launch'],
+  ['夜鐘・四重奏','刻印を離れろ',64,4,3,-1.16,'multi',12],
+  ['黒蝕の坩堝','中央へ逃げ込め',69,12,6,-.7,'crush'],
+  ['終焉の双輪','中央を離れろ',70,16,13,-1.26,'launch'],
+  ['虚空の脈動','三つの印の外へ',58,5,4,-.8,'multi',11],
+  ['緋剣・縫い止め','三連の突きを跳べ',55,4,3,-.4,'multi',12],
+  ['鏡剣の天蓋','剣の落ちない列へ',67,13,8,-.95,'crush'],
+  ['氷晶・扇舞','扇の隙間を抜けろ',61,9,6,-.64,'multi'],
+  ['白夜の彗星','斜めの軌道から離れろ',73,18,14,-.63,'launch'],
+  ['終幕・天蓋崩落','光の柱へ',94,20,13,-1.14,'launch'],
+  ['終幕・千槍葬','光の帯へ跳べ',89,17,12,-.57,'launch'],
+  ['終幕・蝕の大聖堂','光の柱へ',98,15,9,-1.13,'crush']
+ ].map(([name,hint,start,damage,power,angle,role,finish])=>({name,hint,start,damage,power,angle,role,finish}));
+ const rivals=[
+  [4,20,7],[0,11,3],[8,15,13],[21,22,23],[13,5,18],
+  [18,16,2],[14,15,20],[3,17,0],[6,20,21],[7,4,22],
+  [1,19,3],[5,21,12],[16,8,14],[19,16,18],[20,13,15],
+  [9,10,8],[12,0,15],[17,8,16],[20,5,19],[3,13,7],
+  [23,18,12],[11,8,0],[15,14,7],[21,4,20],[22,2,15],
+  [20,12,5],[16,4,6],[14,13,9],[2,15,22],[19,10,1],
+  [13,14,15],[12,6,23],[14,20,10],[10,12,9],[8,14,7],
+  [0,3,11],[5,21,7],[9,13,20],[18,2,16],[12,20,21],
+  [6,4,22],[16,10,17],[7,5,8],[11,9,13],[21,23,19],
+  [19,6,16],[4,22,2],[15,2,10],[22,7,5],[1,0,23]
+ ];
+ const crowns=[
+  [[4,8,21,7],[14,3,10,15],[0,18,5,11]],
+  [[20,6,12,13],[22,9,1,23],[16,17,19,2]]
+ ];
+ function repertoire(b,form){
+  return b.stock?rivals[b.variant]:crowns[+b.loom]?.[form]
+ }
+ // Lock aim when the tell starts. The renderer, impact sounds and collision
+ // sampler all refer to this one finite set of shots, in simulation ticks.
+ function barrage(id,x,d,from,cast,t){
+  const shots=[];
+  function add(kind,wave,delay,span,sx,sy,ex,ey,r,arc=0,bounces=0){
+   shots.push({kind,wave,start:1+delay,end:delay+span,sx,sy,ex,ey,r,arc,bounces})
+  }
+  const times=(n,fn)=>{for(let i=0;i<n;i++)fn(i)};
+  const across=(kind,wave,delay,span,dir,y,r,arc=0,bounces=0)=>
+   add(kind,wave,delay,span,480-dir*406,y,480+dir*406,y,r,arc,bounces);
+  const fall=(kind,wave,delay,at,r,dx=0,span=32)=>add(kind,wave,delay,span,at-dx,-r,at,376,r);
+  const burst=(wave,delay,at,r,kind=9,span=10)=>add(kind,wave,delay,span,at,363,at,363,r);
+  const rock=(wave,delay,at,r,dx,span)=>{
+   fall(0,wave,delay,at,r,dx,span);burst(wave,delay+span,at,r*1.55)
+  };
+  const side=i=>i%2?-d:d;
+  // The sanctuary never spawns off the stage or directly on the target.
+  const safe=x<400||x>560?480:x<480?300:660;
+  switch(id){
+   case 0:rock(0,0,x,68,d*142,47);break;
+   case 1:times(7,i=>rock(i%3,i%3*14,150+110*i,21,78*d,30));break;
+   case 2:for(const k of [-1,1])rock(0,0,x+k*102,37,-k*125,38);rock(1,33,x,35,0,32);break;
+   case 3:
+    rock(0,0,x,42,0,34);
+    for(const k of [-1,1])add(1,1,42,31,x,364,x+k*520,364,24);
+    break;
+   case 4:times(3,i=>{for(const y of [96,148,201,378])across(3,i,i*8,39,d,y,13)});break;
+   case 5:times(2,i=>{for(const k of [-1,1])for(const y of i?[353,198]:[151,225,279])across(3,i,i*35,48,k,y,15)});break;
+   case 6:times(6,i=>fall(3,0,3*i,130+i*140,17,d*240,39));break;
+   case 7:for(const y of [165,352])across(3,0,0,33,d,y,31);break;
+   case 8:across(2,0,0,36,d,347,38);break;
+   case 9:times(3,i=>across(2,i,i*31,44,d,i===1?235:359,i===2?28:20));break;
+   case 10:across(2,0,0,86,d,364,27,139,3);break;
+   case 11:times(3,i=>{
+    const at=x+(i-1)*148;
+    add(2,i,i*18,44,480-side(i)*400,304,at,366,21,218);
+    burst(i,i*18+44,at,54)
+   });break;
+   case 12:times(2,i=>across(6,i,i*48,48,side(i),355,31));break;
+   case 13:times(2,i=>across(6,i,i*38,57,d,357,29));break;
+   case 14:times(9,i=>add(8,Math.floor(i/3),i*6,20,480+d*(i-4)*77,405,480+d*(i-4)*77,405,25,101,1));break;
+   case 15:for(const k of [0,1,-1])add(8,0,0,26,x+k*76,406,x+k*76,406,k?32:51,k?87:185,1);break;
+   case 16:times(4,i=>burst(i,i*15,x,46+i*9,7,9));break;
+   case 17:for(const k of [-1,1])add(7,0,0,50,480+k*397,351,480+k*110,351,49);break;
+   case 18:for(const k of [-1,1])add(7,0,0,44,x+k*212,129,x,354,38);burst(0,44,x,85,7,13);break;
+   case 19:times(3,i=>burst(i,i*17,x+(i-1)*116,60,7,12));break;
+   case 20:times(3,i=>across(5,i,i*11,40,d,357-(i%2)*19,19));break;
+   case 21:times(6,i=>fall(5,0,4*Math.min(i,5-i),130+i*140,21));break;
+   case 22:times(2,i=>times(5,j=>add(1,i,i*29,46,480-side(i)*405,348,480+side(i)*405,370-j*92,16)));break;
+   case 23:add(1,0,0,42,x-d*346,8,x,361,47);burst(0,42,x,74,7);break;
+   case 24:times(11,i=>{
+    const at=30+i*90;
+    if(Math.abs(at-safe)>90)rock(0,(i%3)*4,at,43,0,30)
+   });break;
+   case 25:times(2,i=>times(7,j=>{
+    const y=[28,73,118,162,206,367,407][j];
+    across(3,0,5*i,38,side(i),y,18)
+   }));break;
+   case 26:times(11,i=>{
+    const at=30+i*90;
+    if(Math.abs(at-safe)>90)times(5,j=>add(7,0,3*j+7,18,at,44+80*j,at,44+80*j,51))
+   });break
+  }
+  const len=Math.max(...shots.map(s=>s.end)),last=Math.max(...shots.map(s=>s.wave));
+  return {type:'volley'+id,volley:id,refuge:id>=24?safe:0,shots,cast,last,t,total:t,len,age:0,from,x,hit:[],points:[]}
+ }
+ function position(s,t){
+  let f=Math.max(0,Math.min(1,(t-s.start)/(s.end-s.start)));
+  if(s.kind===0||s.kind===5&&s.sy<0)f*=f;
+  const arc=s.arc*(s.bounces?Math.abs(Math.sin(Math.PI*s.bounces*f)):4*f*(1-f));
+  const r=s.sx===s.ex&&s.sy===s.ey?s.r*Math.min(1,.55+f*1.8):s.r;
+  return [s.sx+(s.ex-s.sx)*f,s.sy+(s.ey-s.sy)*f-arc,r]
+ }
+ function barragePath(a,t){
+  const points=[];
+  for(let i=0;i<a.shots.length;i++){
+   const s=a.shots[i];
+   if(t>=s.start&&t<=s.end)points.push([...position(s,t),i])
+  }
+  return points
+ }
+ // The distant silhouette is cosmetic during entry and return. Only the
+ // central portion of this once-per-battle attack reject hits.
+ function distanceCast(a){
+  if(!a?.refuge)return 0;
+  return Math.max(0,Math.min(1,(20-a.t)/16,(a.len-a.age)/9))
+ }
+ function lift(a){
+  if(!a?.height)return 388;
+  const u=Math.min(1,(a.total-a.t)/30,(a.len-a.age)/16);
+  return 388-u*u*(3-2*u)*(a.height+5*Math.sin(a.age*.14))
+ }
  function prepare(s,b,target){
   const patterns={
    rush:['rush','pounce','slash','rush'],fire:['wave','fall','dive','wheel'],rain:['fall','wheel','rush','fall'],
@@ -407,7 +550,29 @@ export function createExpeditionKernel(E){
   };
   if(s.kind==='raid')return planRaid(s,b,target);
   const order=patterns[b.style];
-  const index=b.serial++,gap=Math.abs(target.x-b.x);
+  const serial=b.serial++,gap=Math.abs(target.x-b.x);
+  const pool=s.encounter==='gate'?null:repertoire(b,s.form);
+  const index=pool?Math.floor(serial/2):serial;
+  if(pool&&serial%2){
+   const far=!b.finaleUsed&&s.frame>=720&&serial>=3&&
+    (b.stock?b.lives===1:s.form===2&&b.hp<=b.maxHp*.55);
+   const id=far?(b.stock?24+b.variant%3:b.loom?26:24):pool[index%pool.length],move=volleys[id];
+   if(far)b.finaleUsed=true;
+   const x=Math.max(231,Math.min(729,target.x)),d=target.x>=b.x?1:-1;
+   const lead=move.start+(s.easy?30:s.hard?-10:0)-3*(b.phase-1);
+   const high=id<4||[6,11,14,15,16,18,19,21,23].includes(id);
+   const cast=b.stock?(high?'fall':'wave'):b.loom?loomArts[s.form][index%3]:
+    [['lance','rise'],['ember','howl'],['palm','void']][s.form][+high];
+   b.face=d;b.attack=barrage(id,x,d,b.x,cast,lead);b.attack.target=target.id;
+   if(!far){
+    // Ranged and quick fighters glide up frequently, heavies only on
+    // their last cast. Their actual hurtbox follows the same vertical path.
+    const air=b.stock?(b.style==='slam'?index%3===2:index%3===1||b.style==='rain'&&index%3===0):
+     index%2===0;
+    if(air)b.attack.height=b.stock?76+b.variant%4*8:84+12*s.form
+   }
+   return
+  }
   let type=b.loom?loomArts[s.form][(index+(b.variant-36))%loomArts[s.form].length]:order[(index+(b.stock?b.variant%order.length:0))%order.length];
   if(type==='slash'&&gap>185)type='rush';
   if(type==='rush'&&gap<98&&b.style!=='abyss')type=b.style==='beast'?'pounce':'slash';
@@ -429,6 +594,7 @@ export function createExpeditionKernel(E){
   b.face=dir;b.attack={type,t,total:t,len,age:0,from:b.x,x,hit:[],points:[],lanes,target:target.id}
  }
  function motion(b,a){
+  if(a.shots){b.y=lift(a);return barragePath(a,a.age)}
   if(raidArts[a.type])return raidPath(b,a);
   const u=a.age/a.len,d=b.face,from=a.from,ease=u*u*(3-2*u);
   if(techniques[a.type]){
@@ -605,36 +771,45 @@ export function createExpeditionKernel(E){
   const rival=s.pairs[s.players[0].id].players[1];
   const free=!b.stagger&&(!b.stock||(!rival.stun&&!rival.dead&&rival.heldBy===null));
   if(!free)b.attack=null;
+  const recovering=b.recover>0;
+  if(recovering)b.recover--;
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
-  if(a){if(a.t>0){a.t--;if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{
+  if(a){if(a.t>0){a.t--;if(a.height)b.y=lift(a);else if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{
     if(s.kind==='story'&&(!b.stock||s.encounter==='rival')){
      const duration=a.type==='slash'?18:12;
-     b.follow={type:a.type,left:duration,duration}
+     b.follow={type:a.cast||a.type,left:duration,duration}
     }
     b.attack=null;b.cd=s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
-    if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13}}
-  else if(target&&free&&!b.stock){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
+    if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13;
+    if(a.refuge){b.recover=78;b.cd=79}
+   }}
+  else if(target&&free&&!b.stock&&!recovering){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
    const stride=b.serial===0?.014:b.style==='beast'?.038:.023;
-   b.x+=Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
+   const speed=s.kind==='raid'||!b.serial?1:(s.easy?.84:s.hard?1.12:1)*
+    (b.style==='beast'?1.2:b.style==='abyss'?.9:1)*(1+.1*(b.phase-1));
+   b.x+=speed*Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
    b.y=388-(b.serial>0&&b.style==='abyss'?15+14*Math.sin(s.frame*.065):0);const edge=s.kind==='raid'?126:234;b.x=Math.max(edge,Math.min(960-edge,b.x))}
   b.effects=[];
   for(const p of s.players){
    if(p.down)continue;
    const m=s.pairs[p.id],q=m.players[1],bot=blank(),was=q.damage;
    if(!b.stock){
-    Object.assign(q,{x:b.x,y:b.y,damage:0,vx:0,vy:0,stun:0,launch:null,inv:0,dead:0,ground:false,heldBy:null});
+    Object.assign(q,{x:b.x,y:b.y,damage:0,vx:0,vy:0,stun:0,launch:null,inv:distanceCast(a)===1?2:0,dead:0,ground:false,heldBy:null});
     q.royalBody=s.kind==='raid'?'abyss':b.style;
     q.hpBoss=true;q.grabImmune=2;p.hold=null
    }else if(free){
-    if(a&&a.age&&['dive','rush','pounce'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
+    if(distanceCast(a)===1)q.inv=Math.max(q.inv,2);
+    if(a?.height||a&&a.age&&['dive','rush','pounce'].includes(a.type)){Object.assign(q,{x:b.x,y:b.y,vx:0,vy:0,ground:false,groundOn:null})}
     else if(!a){
      if(!q.ground&&(q.x<218||q.x>742)){bot.x=q.x<480?1:-1;bot.jump=q.vy>1&&q.y>320&&q.jumps>0;if(!q.jumps&&q.y>404){bot.special=true;bot.y=-1}}
-     else if(target&&q.ground){
+     else if(target&&q.ground&&!recovering){
       const gap=Math.abs(q.x-target.x),dir=Math.sign(target.x-q.x);
       const range={rush:72,fire:175,rain:220,slam:96}[b.style]||120;
       const move=gap>range+20?dir:gap<range-35?-dir:0;
-      if((move>0&&q.x<704)||(move<0&&q.x>256))bot.x=move*(b.style==='rush'?.94:.62)
+      const speed=b.style==='rush'?.94:b.style==='slam'?.52:.69;
+      if((move>0&&q.x<704)||(move<0&&q.x>256))bot.x=move*(s.encounter==='gate'?.62:
+       Math.min(1,speed*(s.easy?.82:s.hard?1.12:1)*(b.phase>1?1.08:1)))
      }
     }
    }
@@ -656,7 +831,7 @@ export function createExpeditionKernel(E){
     }
     q.x=b.x;q.y=b.y;q.vx=q.vy=0
    }else{
-    if(q.damage>was){b.flash=7;b.attack=null;b.cd=s.easy?32:14}q.f={...q.f,size:b.r/33,weight:1.13};
+    if(q.damage>was){b.flash=7;b.attack=null;b.cd=Math.max(b.recover||0,s.easy?32:14)}q.f={...q.f,size:b.r/33,weight:1.13};
     Object.assign(b,{x:q.x,y:q.y,damage:q.damage,lives:q.lives,dead:q.dead,inv:q.inv,stun:q.stun});
     if(!a)b.face=q.face
    }
@@ -664,22 +839,33 @@ export function createExpeditionKernel(E){
    if(b.attack&&a.age&&!q.dead&&(!b.stock||!q.stun)){
     for(const victim of p.twin?[p,p.twin]:[p]){
      const key=p.id+(victim.secondary?':B':'');
-     if(victim.dead||a.hit.includes(key))continue;
-     const pt=a.points.find(([x,y,r])=>Math.hypot(victim.x-x,victim.y-27-y)<r+18);
+     if(victim.dead||(!a.shots&&a.hit.includes(key)))continue;
+     // A volley can hit once per wave. Overlapping shafts and the splash
+     // of a meteor are the same hit. A twin has a separate contact window.
+     const volley=volleys[a.volley];
+     if(volley&&a.age-(a.lastHit?.[key]??-20)<8)continue;
+     const pt=a.points.find(([x,y,r,i])=>Math.hypot(victim.x-x,victim.y-27-y)<r+18&&
+      (!volley||!a.hit.includes(key+'#'+a.shots[i].wave)));
      if(!pt)continue;
-     const dir=['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
+     const shot=a.shots?.[pt[3]],finisher=volley?.finish&&shot.wave===a.last;
+     const dir=shot?Math.sign(shot.ex-shot.sx)||Math.sign(victim.x-pt[0])||b.face:
+      ['rush','slash'].includes(a.type)?b.face:Math.sign(victim.x-b.x)||b.face;
      const move=raidArts[a.type];
-     const art=move?{name:move[0],damage:move[4],power:move[5],angle:move[6]}:techniques[a.type];
-     const damage=art?art.damage*(s.hard?1.5:1):(s.hard?22:14)+b.phase*2;
-     const power=art?.power??(a.type==='dive'?9:7);
+     const art=move?{name:move[0],damage:move[4],power:move[5],angle:move[6]}:volley||techniques[a.type];
+     const damage=art?art.damage*(s.hard?1.5:1)*(volley&&!s.easy?1+.06*(b.phase-1):1):(s.hard?22:14)+b.phase*2;
+     const power=finisher?volley.finish:art?.power??(a.type==='dive'?9:7);
      const before=victim.stats.parries;
-     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name},{x:victim.x,y:victim.y-27})){
+     if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,
+      dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,
+      angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name,
+      crush:volley?.role==='crush',remote:!!shot,stopper:!!volley?.finish&&!finisher},{x:victim.x,y:victim.y-27})){
       if(b.loom&&victim.stats.parries>before){
        b.stagger=b.staggerTime=s.hard?39:55;b.attack=null;b.y=388;b.cd=26;
        b.cut=true;b.poise=0;victim.royalCharge=180;
        if(m.bossBook)m.bossBook.breaks++
       }else if(q.parryLock===60){b.attack=null;b.cd=20;if(!b.stock){b.stagger=60;if(s.kind==='story')b.staggerTime=60}}
-      a.hit.push(key);m.freeze=Math.max(m.freeze,7);
+      if(shot)(a.lastHit??={})[key]=a.age;
+      a.hit.push(shot?key+'#'+shot.wave:key);m.freeze=Math.max(m.freeze,volley?.role==='multi'&&!finisher?3:7);
       b.impact={x:victim.x,y:victim.y-28,dir,life:12}
      }
     }
@@ -782,5 +968,5 @@ export function createExpeditionKernel(E){
   }
   return result
  }
- return {lastEnemy,techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidBosses,raidArts,raidHealth,towerSpawn,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {distanceCast,volleys,repertoire,barrage,position,lastEnemy,techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidBosses,raidArts,raidHealth,towerSpawn,validFighter,blank,cleanInput,make,join,step,snapshot}
 }

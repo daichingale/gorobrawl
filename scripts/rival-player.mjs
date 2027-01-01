@@ -41,8 +41,8 @@ export function createRivalPlayer(){
   const [period,delay,reach,,accent]=cues[b.variant];
   const a=b.attack;
   if(b.stun||b.flash)return [b.stun>4||b.flash?4:2,0,0];
-  const type=a?.type||b.follow?.type,rush=b.style==='rush',rain=b.style==='rain';
-  const first=rush?type==='rush':rain?type==='fall'||type==='torrent':
+  const type=a?.cast||a?.type||b.follow?.type,rush=b.style==='rush',rain=b.style==='rain';
+  const first=a?.cast?a.cast==='fall':rush?type==='rush':rain?type==='fall'||type==='torrent':
    type==='dive'||type==='fall'||type==='torrent'||b.style==='slam'&&type==='wave';
   const row=first?12:18,leap=type==='dive'||type==='pounce',charge=type==='rush',arc=type==='slash';
   if(!a){

@@ -82,7 +82,7 @@ export function createAurelia(){
    if(b.stagger<=15)return sample(k,'rise',1-b.stagger/15);
    return sample(k,'down',(elapsed-11)/16)
   }
-  if(a)return sample(k,a.type,a.age ? .4+.45*(a.age-1)/a.len : .4*(1-(a.t+1)/(a.total+1)));
+  if(a)return sample(k,a.cast||a.type,a.age ? .4+.45*(a.age-1)/a.len : .4*(1-(a.t+1)/(a.total+1)));
   if(b.follow)return sample(k,b.follow.type,1-.15*b.follow.left/b.follow.duration);
   if(b.flash>2)return 24;
   if(b.gaitWeight>.32)return sample(k,'run',(b.walk%78)/78);
