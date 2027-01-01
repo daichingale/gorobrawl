@@ -154,6 +154,7 @@ function install(pcm,total){
   c.fillStyle=gold(c,-size*.71,size*.74);c.fillText(label,0,0)
  }
  function portrait(p,i,face){
+  if(p.f.banner&&typeof drawTravellerPlayer!=='undefined')drawTravellerPlayer.warm(p.f.banner);
   const key=p.type+':'+p.outfit+':'+face;
   if(art[i]?.key===key)return art[i].canvas;
   const canvas=art[i]?.canvas||document.createElement('canvas');

@@ -8,12 +8,14 @@ function node(){
  return {gain:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),playbackRate:param(),
   connect(to){return to},disconnect(){},start(t,offset,len){
    const key=Object.keys(cues).find(k=>cues[k][0]===offset&&cues[k][1]===len);
-   assert(key);if(key.startsWith('king'))assert([1,.76,.54].includes(this.playbackRate.value));starts.push(key)
+   assert(key);
+   assert.equal(this.buffer.effort,/^(m[hnl]|f[hl])\d+$/.test(key),'Wrong audio file for '+key);
+   if(key.startsWith('king'))assert([1,.76,.54].includes(this.playbackRate.value));starts.push(key)
   },stop(){}}
 }
 const device={currentTime:1,state:'running',destination:node(),createGain:node,createMediaElementSource:node,
- createBufferSource:node,createDynamicsCompressor:node,decodeAudioData(_,ok){ok({duration:cues.claw[0]+cues.claw[1]+.1})}};
-context.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)});
+ createBufferSource:node,createDynamicsCompressor:node,decodeAudioData(bytes,ok){ok({effort:bytes.effort,duration:cues.claw[0]+cues.claw[1]+.1})}};
+context.fetch=async url=>({ok:true,arrayBuffer:async()=>({effort:url.includes('efforts.mp3')})});
 context.device=device;
 const run=code=>vm.runInContext(code,context);
 (async()=>{
@@ -29,9 +31,18 @@ const run=code=>vm.runInContext(code,context);
  assert.equal(starts.length,1);assert(starts[0].startsWith('hurt'));
  run('gameUI.prefs.Se=0;gameUI.prefs.Voice=85');
  fx.reset();starts.length=0;
- for(const [id,call,layers=1] of [[36,'king2'],[37,'beast2'],[38,'king2',3],[36,'kingB1'],[39,'fh2'],[40,'crane1'],[41,'fh2',3]]){
+ for(const [id,call,layers=1] of [[36,'king2'],[37,'beast2'],[38,'king2',3],[36,'kingB1'],[39,'fh2'],[40,'crane1'],[41,'fh1',3]]){
   p.type=id;p.attack=null;fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);
   assert.deepEqual(starts,Array(layers).fill(call));fx.reset();starts.length=0
+ }
+ for(const [id,bank] of [[42,'mn'],[43,'ml'],[44,'mh'],[45,'beast'],[46,'fl'],[47,'ml'],[48,'fh'],[49,'fl']]){
+  const heard=[];
+  for(let j=0;j<4;j++){
+   device.currentTime+=3;p.type=id;p.attack=null;fx.frame(m);p.attack={kind:'heavy',t:7,start:9};fx.frame(m);fx.frame(m);
+   assert.equal(starts.length,1);assert(starts[0].startsWith(bank));
+   assert.notEqual(heard.at(-1),starts[0]);heard.push(starts.pop());fx.reset()
+  }
+  assert.equal(new Set(heard).size,id===45?3:4)
  }
  p.type=0;p.attack=null;
  IDs.soundTest.open=true;await fx.preview(['king0','king7']);
