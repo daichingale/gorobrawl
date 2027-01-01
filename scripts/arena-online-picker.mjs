@@ -138,11 +138,8 @@ function selectArenaOnlineFighter(i,e){
  syncArenaOnlinePicker();$(target+'Pick').focus?.();
 }
 function setupArenaOnlinePicker(){
- const grid=$('arenaOnlinePickerGrid'),d=$('arenaOnlinePicker');let gesture=null;
- const move=e=>{if(gesture&&gesture.id===e.pointerId&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>10)grid.dataset.cancelled='true'};
- grid.addEventListener('pointerdown',e=>{grid.dataset.cancelled='false';gesture=e.pointerType==='touch'||e.pointerType==='pen'?{id:e.pointerId,x:e.clientX,y:e.clientY}:null},{passive:true});
- grid.addEventListener('pointermove',move,{passive:true});grid.addEventListener('pointerup',move,{passive:true});
- grid.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)grid.dataset.cancelled='true'},{passive:true});
+ const grid=$('arenaOnlinePickerGrid'),d=$('arenaOnlinePicker');
+ bindRosterInput(grid,d);
  for(const id of ['onlineFighter','practiceFighter'])$(id+'Pick').onclick=()=>openArenaOnlinePicker(id);
  $('arenaOnlinePickerClose').onclick=closeArenaOnlinePicker;
  for(const opt of $('botLevel').options||[]){

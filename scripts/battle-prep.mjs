@@ -688,6 +688,13 @@ const prepStyle=`
 .duel-side .choice-trigger span{width:100%}
 .choice-trigger strong,#choicePanel .choice-item strong{display:block;color:#fff2d4;font-size:clamp(14px,4vw,17px);white-space:normal;line-height:1.35}
 .choice-trigger small,#choicePanel .choice-item small{font:500 11px/1.4 system-ui;color:#e1d8c5;display:block;white-space:normal}
+/* Keep the controls below the portraits anchored when P1 is toggled. */
+@media (pointer:coarse) and (orientation:portrait){
+ #menu .match-layout #battleOptions1 .duel-side .choice-trigger{min-height:78px}
+ #menu .match-layout #battleOptions1 .duel-side:first-child .side-actions[hidden]{
+  display:flex!important;visibility:hidden;pointer-events:none}
+ #menu .match-layout #roster,#arenaOnlinePickerGrid{overflow-anchor:none}
+}
 #menu .side-actions{display:flex;gap:4px;margin-top:4px}
 #menu #battleOptions1 .side-actions :is(button,#colorOther){flex:1;width:auto;min-width:0;min-height:44px;scroll-margin-bottom:82px;font:600 13px/1.3 system-ui;color:#eddbb8;padding:3px;margin:0;background:#121b25;border:1px solid #746246}
 #menu #battleOptions1 label,#menu #battleOptions2 label:not(.stage-pool label),#hostTools .rule-field label,#hostTools .hazards label{
