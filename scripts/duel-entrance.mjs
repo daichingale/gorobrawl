@@ -119,6 +119,18 @@ function install(pcm,total){
    c.fillStyle='#fff3d3';c.font='bold '+(duel?46:34)+'px Georgia,serif';
    c.fillText(brawlDisplayName(p.f),x,514,w-26)
   }
+  if(m.s.cupRound){
+   const final=m.s.cupRound==='決勝',t=quiet?1:1-(1-unit(age/18))**3;
+   c.save();c.translate(W/2,0);c.globalAlpha=t;
+   const ribbon=c.createLinearGradient(-310,0,310,0);
+   ribbon.addColorStop(0,'#070b1200');ribbon.addColorStop(.32,'#070b12ef');
+   ribbon.addColorStop(.68,'#070b12ef');ribbon.addColorStop(1,'#070b1200');
+   c.fillStyle=ribbon;c.fillRect(-310,3,620,86);
+   c.fillStyle=final?'#ffcf68':'#ddc391';
+   for(const side of [-1,1])c.fillRect(side*125,46,side*118*t,3);
+   c.font='900 '+(final?65:50)+'px serif';c.shadowColor='#ee9229';c.shadowBlur=final?20:6;
+   c.fillStyle=gold(c,15,58);c.fillText(m.s.cupRound,0,65-22*(1-t));c.restore()
+  }
   if(duel){
    c.translate(W/2,255);const k=quiet?1:1+.6*(1-unit(age/14))**3;
    c.scale(k,k);lettering(c,'VS',105)

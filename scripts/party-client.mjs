@@ -144,6 +144,47 @@ function setupParty(){
   const original=$(id).onclick;$(id).onclick=()=>playing?(id==='rematch'&&!ws?$('ptStart').onclick():back()):original()
  }
  const bar=document.createElement('div');bar.id='partyHud';$('arena').appendChild(bar);
+ // On a tall screen use the space below the stage. Keep the overlay on
+ // wide screens where the touch controls flank the canvas.
+ function placeHud(){
+  const arena=$('arena');
+  if(innerHeight>innerWidth){
+   if(bar.parentNode===arena)arena.after(bar)
+  }else if(bar.parentNode!==arena)arena.appendChild(bar)
+ }
+ if(typeof innerHeight==='number'){placeHud();window.addEventListener?.('resize',placeHud)}
+ function updateHud(m,local){
+  const time=Math.ceil(m.left/60),clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+  if(bar.dataset.clock!==clock)bar.dataset.clock=clock;
+  if(bar.dataset.count!==String(m.players.length)){
+   bar.dataset.count=m.players.length;bar.style.setProperty('--seats',m.players.length)
+  }
+  const intro=m.count>180&&!m.over;
+  if(bar.hidden!==intro)bar.hidden=intro;
+  let status='';
+  for(const p of m.players){
+   const cell=bar.children[p.i],self=p===local;
+   if(!cell.firstChild)cell.innerHTML='<span></span><small></small><strong></strong><b></b><i></i>';
+   const [tag,stock,damage,name,power]=cell.children;
+   const team=m.rule==='team',out=(team||m.rule==='stock')&&p.lives<=0;
+   const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':out?'':p.lives>3?'●×'+p.lives:'●'.repeat(p.lives);
+   const number=Math.round(p.damage),level=Math.floor(p.powerMeter||0);
+   const id=(team?(p.team?'紅':'蒼'):'')+'P'+(p.i+1);
+   setText(tag,(self?'▼':'')+id);setText(stock,pts);setText(damage,out?'脱落':number+'%');
+   setText(name,brawlDisplayName(p.f));
+   if(team){
+    if(cell.dataset.side!==String(p.team))cell.dataset.side=p.team
+   }else if(cell.dataset.tint!==p.tint){cell.dataset.tint=p.tint;cell.style.borderTopColor=p.tint}
+   cell.classList.toggle('mine',self);cell.classList.toggle('out',out);
+   damage.classList.toggle('danger',number>=100&&!out);
+   if(power.style.width!==level+'%')power.style.width=level+'%';
+   if(self&&!out){
+    const extra=arenaMeter(p)?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
+    status=id+'　強 '+level+'%　'+(extra||'')
+   }
+  }
+  if(bar.dataset.status!==status)bar.dataset.status=status
+ }
  window.partyFrame=(now,elapsed)=>{
   syncBattleMusic();
   if(mode==='online')onlineTick(now);else if(!match.over&&!paused){
@@ -164,17 +205,7 @@ function setupParty(){
   }
   for(const q of m.coins){circle(c,q.x,q.y,10,'#e89c26','#fff2a4',2);circle(c,q.x,q.y,6,'#ffda52','#aa5c16',1);line(c,q.x,q.y-4,q.x,q.y+4,'#855516',2)}
   c.restore();
-  const time=Math.ceil(m.left/60);bar.dataset.clock=Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
-  for(const p of m.players){
-   const cell=bar.children[p.i],self=p===local;
-   const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':p.lives>5?'●×'+p.lives:'●'.repeat(p.lives)||'脱落';
-   const meter=self?arenaMeter(p):null;
-   const extra=meter?.[0]??({command:Math.floor(p.energy)+'MP',limitblade:'月 '+Math.floor(p.limit)+'%',relic:'遺物 '+p.relic,harvest:'鉱晶 '+p.ore,charge:'溜 '+Math.floor(p.energy)+'%',chain:'上B '+(2-p.recoveryUses)})[p.f.role];
-   if(m.rule==='team'){
-    if(cell.dataset.side!==String(p.team))cell.dataset.side=p.team
-   }else cell.style.color=p.tint;
-   cell.textContent=(self?'▼':'')+(m.rule==='team'?(p.team?'紅':'蒼'):'')+'P'+(p.i+1)+' '+Math.round(p.damage)+'% '+pts+(self?'\n強 '+Math.floor(p.powerMeter)+'% '+(extra||''):'')
-  }
+  updateHud(m,local);
   if(mode!=='online'&&m.over&&!$('overlay').classList.contains('show')){
    if(m.rule==='stock'||m.rule==='team'){
     showOverlay(true);$('rematch').hidden=!!ws;$('back').textContent='対戦準備へ';return
@@ -217,7 +248,34 @@ const styles=`
 #ptSeats div{display:flex;align-items:center;overflow-wrap:anywhere;font-size:13px}
 #ptSeats canvas{width:42px}#ptGrid canvas{width:100%}#ptGrid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ebcb84}
 #partyDialog [hidden],#partyHud,.partyGame>.hud{display:none!important}
-body.playing #game.partyGame #partyHud{display:flex!important;pointer-events:none;position:absolute;top:2px;left:2px;right:2px;justify-content:center;gap:2px;z-index:3;font-size:clamp(9px,1.65vw,14px);font-weight:750;line-height:1.4}
-#partyHud div,#partyHud:before{background:#080f1bd9;white-space:pre-line;border-top:2px solid currentColor;padding:2px 5px;min-width:0}
-#partyHud:before{content:attr(data-clock);color:#fff}
+body.playing #game.partyGame #partyHud:not([hidden]){
+ display:grid!important;grid-template-columns:repeat(var(--seats,4),minmax(0,1fr));gap:3px;
+ pointer-events:none;position:relative;margin:5px 0 0;color:#fff;font:750 clamp(10px,2.8vw,14px)/1.2 system-ui;
+ font-variant-numeric:tabular-nums;text-align:center;text-shadow:0 1px 3px #000
+}
+#partyHud div{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;padding:4px 4px 6px;min-width:0;border-top:3px solid;overflow:hidden}
+#partyHud div.mine{outline:1.5px solid #fff0bd;outline-offset:-2px}
+#partyHud div.out{filter:saturate(.4);opacity:.78}
+#partyHud small{text-align:right;font-size:.92em;white-space:nowrap}
+#partyHud strong,#partyHud b{grid-column:1/-1;white-space:nowrap}
+#partyHud b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#partyHud strong{font:bold clamp(22px,6.9vw,38px)/1.1 Arial,sans-serif;letter-spacing:-.04em}
+#partyHud strong.danger{color:#ffcc93}
+#partyHud .out strong{font-size:1.4em}
+#partyHud i{position:absolute;left:0;bottom:0;height:4px;background:#ffe296}
+#game #partyHud:before{content:attr(data-clock);font:bold 18px Georgia;color:#ffe8b9}
+#partyHud:after{content:attr(data-status);grid-column:2/-1;grid-row:1;align-self:center;text-align:left;font-size:1.1em;padding-left:6px}
+#game.partyGame #ringPing{top:3px}
+@media (orientation:landscape),(aspect-ratio:1/1){
+ body.playing #game.partyGame #partyHud:not([hidden]){
+  position:absolute;top:3px;left:4px;right:4px;z-index:3;margin:0;
+  grid-template-columns:auto repeat(var(--seats,4),minmax(0,1fr));font-size:clamp(10px,2.8vh,15px)
+ }
+ #partyHud div{padding:2px 5px 4px}
+ #partyHud strong{font-size:clamp(19px,min(6vh,4.4vw),38px)}
+ #game #partyHud:before{display:grid;align-items:center;padding:0 5px;font-size:1.45em}
+ #partyHud:after{grid-row:2;grid-column:1/-1;justify-self:center;text-align:center;background:#060e18cc;padding:2px 6px;border-radius:3px}
+ #partyHud[data-status=""]:after,#partyHud b{display:none}
+ #game.partyGame #ringPing{top:auto;bottom:2px}
+}
 `;

@@ -2,6 +2,24 @@ import {prepMarkup,battlePrep} from './battle-prep.mjs';
 // The engine owns the original controls, including live room state and tournament entries.
 function choices(){
  if(typeof HTMLSelectElement==='undefined'||!document.body?.querySelectorAll)return;
+ // A quick second tap after dismissing a modal may hit the newly exposed
+ // menu. Only guard that spot, and only while the original layer is gone.
+ let lastTap=null,touch=false;
+ function guardTap(e){
+  if(!e.isTrusted)return;
+  if(e.type==='pointerdown')touch=e.pointerType==='touch';
+  if(!touch&&e.pointerType!=='touch')return;
+  if(e.type==='click'&&!e.detail)return;
+  const layer=e.target.closest?.('dialog,#overlay.show');
+  const now=performance.now();
+  if(lastTap&&now-lastTap.time<300&&lastTap.layer!==layer&&
+     !lastTap.layer.matches('dialog[open],#overlay.show')&&
+     Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<34){
+   e.preventDefault();e.stopImmediatePropagation();return
+  }
+  if(e.type==='click')lastTap=layer?{layer,time:now,x:e.clientX,y:e.clientY}:null
+ }
+ for(const type of ['pointerdown','click'])window.addEventListener(type,guardTap,{capture:true,passive:false});
  const direct=new Set(['expHard','cupSize','difficulty','botLevel','ptSize','ringMode','ringFriendly','ptGimmicks','stageGimmicks','onlineGimmicks']);
  const names={ptRule:'対戦ルール',opponent:'対戦相手',lobbyAvatar:'アバター',botFighter:'CPUファイター',practicePick:'練習相手',profileTitleSelect:'称号',trainDamage:'相手の％',trainSelfDamage:'自分の％',onlineDraw:'選出ルール',localDraw:'選出ルール'};
  const el=(tag,cls,txt='')=>{const a=document.createElement(tag);a.className=cls;a.textContent=txt;if(tag==='button')a.type='button';return a};
