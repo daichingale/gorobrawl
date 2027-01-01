@@ -197,7 +197,6 @@ export function battlePrep(el){
   const unknown=blocked||s.selectedOptions[0]?.disabled;
   const name=blocked?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):unknown?'？？？':f?brawlDisplayName(f):'ランダム';
   caption.replaceChildren(el('strong','',name),el('small','',unknown?'':f?.type||'対戦ごとに抽選'));
-  if(!unknown&&FIGHTERS[i]?.banner)drawTravellerPlayer.warm(FIGHTERS[i].banner);
   trigger.replaceChildren(portrait(unknown?-1:i,slot,outfit),caption);
   trigger.setAttribute('aria-label',s.getAttribute('aria-label')+'　'+name)
  }
@@ -534,7 +533,6 @@ export function battlePrep(el){
    if(lead.disabled!==automatic)lead.disabled=automatic;
    if(lead.dataset.art!==leadKey){
     lead.dataset.art=leadKey;
-    if(!empty&&!rolling&&!automatic&&f?.banner)drawTravellerPlayer.warm(f.banner);
     mark(lead,empty||rolling||automatic?-1:selected);
     if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
     else lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
@@ -786,6 +784,14 @@ body #menu .menu-top h2{font-size:19px}
 body #menu .match-layout .section:has(#roster){gap:6px;margin:0;min-width:0}
 #menu .match-layout [hidden]{display:none!important}
 body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!important}
+/* Retain the card layout while editing. Collapse the box, including its
+   borders, and exclude the hidden buttons from focus and hit testing. */
+@supports (content-visibility:hidden){
+ body #menu .match-layout.editing #roster{
+  display:flex!important;content-visibility:hidden;visibility:hidden;
+  height:0;min-height:0;border:0;pointer-events:none
+ }
+}
 #menu .board-tabs{display:flex;align-items:stretch;gap:5px;margin-top:8px;scroll-margin-top:6px}
 #menu .board-tabs button{min-width:0;flex:1;min-height:44px;font:600 13px/1.25 system-ui;padding:5px;color:#f8e5be;border:1px solid #846d46;background:#131d27}
 #menu .board-tabs button:first-child[aria-pressed=true]{border-color:#98dbff;background:linear-gradient(115deg,#214463,#15202f);color:#bce6ff;box-shadow:inset 0 -2px #88cef4}
