@@ -45,8 +45,46 @@ for(const [w,h,columns] of [[393,852,7],[844,390,14],[1280,900,14]]){
  assert.deepEqual(await evaluate(`(()=>{
   const tiles=Array.from($('roster').children);
   return [tiles.length,tiles.filter(b=>b.offsetTop===tiles[0].offsetTop).length,document.documentElement.scrollWidth<=innerWidth]
- })()`),[42,columns,true])
+ })()`),[42,columns,true]);
+ if(h===390)assert(await evaluate("document.querySelector('.board-tabs #quickStart')&&$('roster').getBoundingClientRect().bottom<=innerHeight"));
 }
+await size(393,852);
+assert.deepEqual(await evaluate(`(()=>{
+ const tiles=[...$('roster').children];
+ for(const i of [2,9,22,31,35])tiles[i].classList.add('locked');
+ return [$('start').disabled,$('quickStart').disabled,$('opponent').value,tiles.some(t=>t.dataset.pick)]
+})()`),[true,true,'-1',false]);
+await delay(100);
+assert.deepEqual(await evaluate(`(()=>{
+ const rows=new Map();
+ for(const t of $('roster').children){
+  if(t.offsetWidth)rows.set(t.offsetTop,(rows.get(t.offsetTop)||0)+1);
+ }
+ for(const t of $('roster').children)t.classList.remove('locked');
+ return [...rows.values()]
+})()`),[7,6,6,6,6,6]);
+assert.deepEqual(await evaluate(`(()=>{
+ muted=true;
+ const calls=[],original=window.selectionCue;
+ window.selectionCue=k=>calls.push(k);
+ try{
+  const tap=q=>document.querySelector(q).click();
+  tap('#roster [data-slot="0"]');tap('#roster [data-slot="1"]');
+  const ok=!$('start').disabled&&!$('quickStart').disabled;
+  $('start').click();
+  const cpu=scene==='game'&&settings.cpuRandom&&unlockedFighter(match.players[1].type);
+  endToMenu();tap('[data-mode="local"]');
+  const waiting=$('start').disabled&&$('opponent').value==='-1';
+  tap('.board-tabs button:nth-child(2)');tap('#roster [data-slot="3"]');
+  const both=!$('start').disabled&&$('opponent').value==='3';
+  tap('[data-mode="cpu"]');
+  const separate=$('opponent').value==='-1';
+  tap('.board-tabs button:nth-child(2)');tap('#roster [data-slot="4"]');tap('.shuffle-foe');
+  tap('.board-tabs button:first-child');
+  return [ok,cpu,waiting,both,separate,$('opponent').value,calls.slice(0,5)]
+ }finally{window.selectionCue=original}
+})()`),[true,true,true,true,true,'-1',['pick','ready','pick','pick','ready']]);
+console.log('PASS 37 visible fighters, unselected P1, cue order, random CPU and separate local picks');
 assert(await evaluate(`(()=>{
  const tap=q=>document.querySelector(q).click();
  tap('#roster [data-slot="1"]');tap('.board-tabs button:nth-child(2)');tap('#roster [data-slot="4"]');
