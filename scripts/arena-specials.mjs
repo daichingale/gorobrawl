@@ -52,15 +52,9 @@ function pickMove(p,a,input){
   if(a.choice===1)Object.assign(a,{label:'遺月・銀槍',boltStyle:'ray',boltSpeed:16,boltRadius:6,boltLife:42,dmg:11,k:7.8})
  }
 }
-// One-based IDs match the six touch keys. Commands enter the normal action
-// buffer, so recovery limits, hitstun, blocking and attack startup still apply.
-function flameShortcut(p,id){
- if(!Number.isInteger(id)||id<1||id>6||p.dead||!p.lives)return;
- const command=FLAME_KEYS[id-1],kind=id>4?'attack':'special';
- if(kind==='attack'&&!p.ground&&(p.attack||p.stun||p.dodge||p.landing||p.ledge||p.heldBy!=null||p.hold))return;
- delete p.buffer.attack;delete p.buffer.special;
- p.buffer[kind]={command,commandFace:p.face,ttl:kind==='attack'&&!p.ground?1:BUFFER,x:0,y:0};
- p.cmdHistory=[]
+function dragonGate(a){
+ return Object.assign(a,{dragon:true,label:'双焔陣・龍門',boltStyle:'ember',blast:64,
+  boltSpeed:10,boltRadius:23,dmg:36,k:17.2,growth:.17})
 }
 function flameArt(a,command){
  // Damage, base launch, scaling. Keep single-hit and persistent field timings.
@@ -216,6 +210,7 @@ function rideStep(m,p,input){
  }
 }
 function statusTick(m,p){
+ if(p.dragonTime>0&&!--p.dragonTime){p.fireMarks=0;p.sealCycle++}
  if(p.flameHit&&--p.flameHit.t<=0)delete p.flameHit;
  if(p.dead)return;
  if(p.riposte)p.riposte--;
@@ -235,7 +230,21 @@ function statusTick(m,p){
  }else if(p.blastFX)p.blastFX--
 }
 function inflict(m,att,def,a){
- if(a.homura)att.flameHit={id:a.homura,t:14,x:def.x,y:def.y-31,f:a.face};
+ if(a.homura){
+  att.flameHit={id:a.homura,dragon:a.dragon,t:14,x:def.x,y:def.y-31,f:a.face};
+  // Lingering fields cannot earn another mark after expiry or respawn.
+  if(!a.reflected&&!a.dragon&&att.f.role==='flameform'&&!att.dead&&att.lives>0&&
+    !att.dragonTime&&a.sealCycle===(att.sealCycle||0)&&a.dmg>0){
+   const bit=1<<(a.homura-1);
+   if(!(att.fireMarks&bit)){
+    att.fireMarks|=bit;
+    if(FLAME_KEYS.filter((_,i)=>att.fireMarks&(1<<i)).length===3){
+     att.sealCycle=a.sealCycle;att.dragonTime=480;
+     notify(m,'三つの火印・覚醒');burst(m,att.x,att.y-28,'#ffb542',18)
+    }
+   }
+  }
+ }
  if(att.f.role==='martial'&&a.kind==='attack')att.linkWindow=15;
  if(att.fuse>0&&a.dmg>0&&a.label!=='時限爆破'){
   if(++att.defuse>=3){att.fuse=0;notify(m,'爆弾解除！');burst(m,att.x,att.y-25,'#7fffc8',14)}
@@ -366,7 +375,7 @@ Object.assign(tips,{
  martial:tips.martial+' 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。',
  glider:tips.glider+' 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。',
  blood:tips.blood+' 横必殺を当てると7％回復。',
- flameform:'秘伝は画面の技名をタップで即入力。向きに合わせた方向入力でも発動。下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・焔昇拳・灼熱晶弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。',
+ flameform:'同じストックで異なる秘伝3種を命中させると8秒間覚醒。ガード・反射は対象外。覚醒中の双焔陣は一度だけ龍門に変化。斜めは省略可。下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・焔昇拳・灼熱晶弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。',
  limitblade:'攻撃を当てる、攻撃を受ける、下必殺で臨界を蓄積。満タン中は移動・ジャンプ・与ダメージが1.2倍。下必殺で全消費し、周囲を吹き飛ばす「月蝕」を放つ。',
  relic:'遺物は6個。使い切ると10秒後に全回復。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
  harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場を作る。相手の横移動を阻むブロックは4秒間残る。',
@@ -422,6 +431,15 @@ function arenaMove(p,a,command){
  return tactics(p,a,d,set)
 }
 function arenaStart(m,p,a){
+ // Spend only on move startup, never on input buffering or preview.
+ if(a.homura){
+  a.sealCycle=p.sealCycle||0;
+  if(a.homura===3&&p.dragonTime>0){
+   dragonGate(a);
+   p.dragonTime=p.fireMarks=0;p.sealCycle=a.sealCycle+1;
+   notify(m,a.label)
+  }
+ }
  if(a.ride&&['wind','kite'].includes(a.ride)&&!p.ground){
   if(p.rideUsed){a.ride=null;a.r=0;a.end=12}else p.rideUsed=true
  }
@@ -630,7 +648,7 @@ export function specials(source){
  let h=source;
  function hook(from,to){if(!h.includes(from))throw Error('special hook '+from);h=h.replace(from,()=>to)}
  motion(hook,h.includes('function avatar('));
- const library="const FLAME_KEYS=['orb','ember','double','rise','electric','heel'];\n"+[flameShortcut,flameArt,defenseWindow,autoThrow,grabArt,pickMove,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
+ const library="const FLAME_KEYS=['orb','ember','double','rise','electric','heel'];\n"+[dragonGate,flameArt,defenseWindow,autoThrow,grabArt,pickMove,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
  hook('function move(p,kind,dir,face,command){',library+'\nfunction move(p,kind,dir,face,command){');
  hook(" if(kind==='attack'&&air){"," if(kind==='attack'&&air&&(p.legacyArena||role!=='flameform'||!command)){");
  hook(' return a\n}\nfunction hitbox(p,a){',` if(!p.legacyArena&&role==='flameform'&&command)flameArt(a,command);
@@ -648,7 +666,7 @@ function hitbox(p,a){
  hook("case 'shadow':if(!p.shadowLock){", "case 'shadow':if(!p.shadowLock){if(!p.legacyArena){a.shadowOrigin={x:p.x,y:p.y};burst(m,p.x,p.y-24,'#ca99ff',10)}");
  hook("def.attack=null;gainPower(m,def,16);notify(m,'COUNTER!');", "def.attack=null;if(!def.legacyArena){def.inv=Math.max(def.inv,9);burst(m,def.x,def.y-25,'#ffdc7c',22)}gainPower(m,def,16);notify(m,'COUNTER!');");
  hook("dmg:Math.min(15,5+a.dmg*.7),k:7,growth:.09", "dmg:def.legacyArena?Math.min(15,5+a.dmg*.7):Math.min(23,7+a.dmg),k:def.legacyArena?7:9.2,growth:def.legacyArena?.09:.115");
- hook('function respawn(m,p){','function respawn(m,p){delete p.flameHit;p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
+ hook('function respawn(m,p){','function respawn(m,p){delete p.flameHit;if(p.f.role==="flameform"){p.fireMarks=p.dragonTime=0;p.sealCycle=(p.sealCycle||0)+1}p.cmdHistory=[];p.cmdLast=5;p.warpEdge=0;p.sailLeft=120;p.sailHold=p.windLift=0;p.riposte=p.linkWindow=0;p.wall=p.beam=p.trace=null;p.nuts=p.nutLife=0;p.wingKick=p.rideUsed=false;p.shock=p.fuse=p.burn=p.blastFX=0;p.notes=p.wind=p.revenge=0;p.echo=null;p.warpUsed=false;');
  hook('function updatePlayer(m,p,input){','function updatePlayer(m,p,input){p.legacyArena=m.s.arena===false;');
  hook('    const special=p.attack;', '    const special=p.attack;if(!p.legacyArena)arenaStart(m,p,special);');
  hook(' if(!p.guard)p.guardAge=0;', ' if(!p.legacyArena)arenaTick(m,p,input);\n if(!p.guard)p.guardAge=0;');
@@ -708,8 +726,6 @@ function hitbox(p,a){
  hook("p.relay=(p.relay+1)%3;", "p.relay=a.choice??((p.relay+1)%3);");
  hook("p.cmdFrame-v.t<=29","p.cmdFrame-v.t<=(p.legacyArena?29:p.f.role==='flameform'?78:52)");
  hook("  if(!p.cmdHistory.length)p.cmdFace=p.face;", "  if(!p.legacyArena&&p.cmdHistory.length&&p.cmdFrame-p.cmdHistory.at(-1).t>(p.f.role==='flameform'?32:24))p.cmdHistory=[];\n  if(!p.cmdHistory.length)p.cmdFace=p.face;");
- hook(' p.observed={...input};',` if(!p.legacyArena&&p.f.role==='flameform'&&input.homura)flameShortcut(p,input.homura);
- p.observed={...input};`);
  hook('   if(age<=5){q.command=', '   if(!p.legacyArena)motionCode(p,k,q);else if(age<=5){q.command=');
  hook('function launchVector(att,def,a){',`function launchVector(att,def,a){
  if(((a.spin||a.chord||a.vortex||a.cyclone)&&!a.finalSpin)||a.series&&a.series<3){

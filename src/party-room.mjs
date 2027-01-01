@@ -11,7 +11,6 @@ function clean(i,twin=true){
   if(Array.isArray(i?.pulses)&&i.pulses.includes(k))out.pulses.push(k);
   const d=i?.dirs?.[k];if(d)out.dirs[k]={x:axis(d.x),y:axis(d.y)}
  }
- if(twin&&Number.isInteger(i?.homura)&&i.homura>=1&&i.homura<=6)out.homura=i.homura;
  if(twin&&i?.twin)out.twin=clean(i.twin,false);
  return out
 }
@@ -62,7 +61,6 @@ class PartyRoom{
    if(data.type==='input'){
     const next=clean(data.input);
     if(p.pending)for(const k of keys)if(p.input[k]&&!next[k]){next.pulses.push(k);next.dirs[k]=p.input.dirs[k]||{x:p.input.x,y:p.input.y}}
-    if(p.pending&&p.input.homura&&!next.homura)next.homura=p.input.homura;
     p.input=next;p.pending=true;p.last=now
    }
    return
@@ -103,7 +101,7 @@ class PartyRoom{
    if(Date.now()-p.last<350)inputs[this.slots.get(ws)]=p.input;p.pending=false
   }
   step(m,inputs);
-  for(const v of inputs){v.pulses=[];delete v.homura;if(v.twin)v.twin.pulses=[]}
+  for(const v of inputs){v.pulses=[];if(v.twin)v.twin.pulses=[]}
   step(m,inputs);
   if(m.over||m.frame%3!==1){
    const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:this.people.values().next().value?.allowed?m.lastEvent:arenaText(m.lastEvent),players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},

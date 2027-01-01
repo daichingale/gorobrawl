@@ -110,7 +110,7 @@ function guideRows(i,book,notes=[],list){
   if(a.area)tip='自分を中心に前後を巻き込む。'+tip;
   if(a.edge)tip=(a.edge==='tip'?'金の弧の先端を当てると威力が32％増す。':'密着して根元で当てると威力が25％増す。')+tip;
   if(a.kind==='attack'&&!a.air&&a.dir==='up')tip+='相手が10〜54％なら2回まで浮かせやすい。続けて当てると横に逃げるので空中技へ。';
-  if(a.homura)tip='「'+a.label.split('・')[1]+'」をタップ。スティックで出すときは左向きで左右反転。'+tip;
+  if(a.homura)tip=(a.dragon?'火印が3つ揃ってから8秒以内に入力。広範囲に一撃。空振りでも覚醒終了。':'斜めは省略可。左向きでは左右反転。異なる秘伝3種を当てると8秒間覚醒。')+tip;
   if(tip)explain(tip);
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
@@ -236,11 +236,14 @@ function guideRows(i,book,notes=[],list){
     row('疾風三連・'+title,'三段目・'+input+'＋必殺',{start:4,end:33,dmg:9,angle,flight});
   }
   if(role==='martial'||role==='flameform'){
-   heading(role==='flameform'?'コマンド技 ／ 技名をタップ、または右向きで下記の入力':'コマンド技 ／ 右向き');
+   heading(role==='flameform'?'秘伝 ／ 右向き・斜め省略可':'コマンド技 ／ 右向き');
    special('neutral',{},'↓↘→＋必殺','orb');
    special('neutral',{},'←↙↓↘→＋必殺','ember');
    special('up',{},'→↓↘＋必殺','rise');
-   if(role==='flameform')special('neutral',{},'↓↘→↓↘→＋必殺','double');
+   if(role==='flameform'){
+    special('neutral',{},'↓→↓→＋必殺','double');
+    row('双焔陣・龍門','覚醒中 ↓→↓→＋必殺',dragonGate(move(p,'special','neutral',1,'double')))
+   }
    for(const cmd of role==='martial'?['electric']:['electric','heel']){
     const a=move(p,'attack','side',1,cmd);
     row(a.label,cmd==='electric'?'→↓↘＋弱':'↓↙←＋弱',a)
