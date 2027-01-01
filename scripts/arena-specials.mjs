@@ -727,6 +727,6 @@ function hitbox(p,a){
  if(b.style==='arrow'){c.save();c.translate(b.x,b.y);c.rotate(Math.atan2(b.vy,b.vx));line(c,-26,0,5,0,'#ead3a3',3);path(c,[[10,0],[1,-5],[1,5]],'#ceefff');line(c,-22,-4,-17,0,col,3);line(c,-22,4,-17,0,col,3);c.restore();continue}
  if(b.a.wingReturn){c.save();c.translate(b.x,b.y);c.rotate(b.life*.47);path(c,[[-18,-9],[0,-2],[18,-9],[13,0],[0,8],[-13,0]],'#c2effc',col,2);c.restore();continue}
  if(b.style==='field'){for(let j=0;j<4;j++)`);
- hook("node=$('r'+i);setHudHidden(node,",`node=$('r'+i);const meter=arenaMeter(p);if(meter){setHudHidden(node,false);setText($('rt'+i),meter[0]);$('rb'+i).style.setProperty('--meter',meter[1]+'%');continue}setHudHidden(node,`);
+ hook("node=$('r'+i);setHudHidden(node,",`node=$('r'+i);const meter=arenaMeter(p);if(meter){setHudHidden(node,false);setText($('rt'+i),meter[0]);setHudMeter($('rb'+i),'--meter',meter[1]+'%');continue}setHudHidden(node,`);
  return h
 }
