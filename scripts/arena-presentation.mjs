@@ -48,28 +48,41 @@ function travellerAtlas(f){
 }
 // The grid shares one decoded image. It stays visible even if WebKit
 // discards canvas backing stores. Keep a drawn fallback for a failed atlas.
-function rosterPortrait(card,cv,id){
+function rosterPortrait(card,cv,id,visible=false){
  const f=FIGHTERS[id];
- if((f.banner||f.regalia)&&typeof Image==='function'&&card.style?.setProperty){
-  const {img,cols,x,y,flip}=travellerAtlas(f);
+ const base=id>=0&&id<36;
+ if((base||f.banner||f.regalia)&&typeof Image==='function'&&card.style?.setProperty){
+  // The initial 36 portraits share the same unmasked art in all editions.
+  // No 2D context is needed for a tile unless its image is unavailable.
+  const {img,cols,x,y,flip}=base?
+   {img:travellerPortrait.base??=new Image(),cols:6,x:id%6,y:Math.floor(id/6),flip:1}:travellerAtlas(f);
+  if(base&&!img.src)img.src='/eldias/roster-36-v1.webp';
   if(!img.complete&&img.addEventListener){
-   if(card.pendingAtlas===img)return;
-   card.pendingAtlas=img;
-   const finish=()=>{
-    img.removeEventListener('load',finish);img.removeEventListener('error',finish);
-    card.pendingAtlas=null;rosterPortrait(card,cv,id)
-   };
-   img.addEventListener('load',finish);img.addEventListener('error',finish);
-   return
+   if(card.pendingAtlas!==img){
+    card.pendingAtlas=img;
+    const finish=()=>{
+     img.removeEventListener('load',finish);img.removeEventListener('error',finish);
+     if(card.pendingAtlas!==img)return;
+     card.pendingAtlas=null;rosterPortrait(card,cv,id)
+    };
+    img.addEventListener('load',finish);img.addEventListener('error',finish)
+   }
+   // If the user already opened the board on a slow connection, show
+   // the normal drawing while this sheet is still in flight.
+   if(!visible)return
   }
   if(img.naturalWidth){
+   if(card.readyAtlas===img&&card.classList.contains('illustrated'))return;
+   card.readyAtlas=img;
    card.style.setProperty('--sheet','url("'+img.src+'")');
    card.style.setProperty('--sheet-width',cols*100+'%');
-   card.style.setProperty('--crop',(x*100/(cols-1))+'% '+y*100+'%');
+   card.style.setProperty('--crop',(x*100/(cols-1))+'% '+(base?y*20:y*100)+'%');
    card.style.setProperty('--flip',String(flip));
+   if(base)card.classList.add('base-portrait');
    card.classList.add('illustrated');
    return
   }
+  card.readyAtlas=null;card.classList.remove('illustrated')
  }
  const ctx=cv.getContext('2d');
  if(!ctx||ctx.isContextLost?.())return;

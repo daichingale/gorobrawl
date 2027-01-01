@@ -51,11 +51,16 @@ export function battlePrep(el){
  const control=id=>document.querySelector('[data-control="'+id+'"]');
  const group=(cls,...children)=>{const g=el('div',cls);g.append(...children.filter(Boolean));return g};
  // Balance full rows without changing DOM order or the permanent fighter IDs.
- function pack(container){
+ const packed=new WeakMap();
+ function pack(container,force=false){
+  if(force)packed.delete(container);
   const tiles=Array.from(container.children).filter(t=>!t.hidden&&(!t.classList.contains('locked')||t.classList.contains('traveller'))&&!(t.classList.contains('arena-picker-card')&&t.disabled));
   const n=tiles.length,width=container.clientWidth;if(!n||!width)return;
   const maximum=innerWidth<360?6:innerWidth<560?7:n>36?Math.max(14,Math.ceil(n/3)):12;
   const rows=Math.ceil(n/Math.min(maximum,Math.max(1,Math.floor(width/38))));
+  const key=[n,width,rows].join('/');
+  if(packed.get(container)===key)return;
+  packed.set(container,key);
   const base=Math.floor(n/rows),extra=n%rows;
   // Only the gutters may grow on shorter rows. Keep every portrait at
   // the size of the narrowest cell and leave space for its divider.
@@ -91,7 +96,7 @@ export function battlePrep(el){
   // insertion, unlocking or a change to the picker's available fighters.
   const attrs=container.id==='roster'?['data-locked','hidden']:['disabled','hidden'];
   new MutationObserver(records=>{
-   if(records.some(r=>r.target===container||r.type==='attributes'&&r.target.parentNode===container))pack(container)
+   if(records.some(r=>r.target===container||r.type==='attributes'&&r.target.parentNode===container))pack(container,true)
   }).observe(container,{childList:true,subtree:true,attributes:true,attributeFilter:attrs})
  }
  const fighterIds=['opponent','botFighter','seekFighter'];
@@ -101,17 +106,35 @@ export function battlePrep(el){
   if(SEALS[id])insignia(button,id);
   else button.style.removeProperty('--seal')
  }
- function portrait(id,slot=0,outfit=wardrobe.get(id,slot)){
+ // Two persistent slots. Choice list thumbnails have their own lifetime.
+ const slotArt=[];
+ function portrait(id,slot=0,outfit=wardrobe.get(id,slot),persistent=false){
   const f=FIGHTERS[id];
   if(!f)return el('i','mystery','?');
-  const cv=el('canvas','prep-art');cv.width=130;cv.height=120;
-  cv.setAttribute('aria-hidden','true');
-  const redraw=()=>{
-   if((f.banner||f.regalia)&&!outfit&&travellerPortrait(cv.getContext('2d'),f,130,120,slot?-1:1,redraw))return;
+  let cv=persistent&&slotArt[slot];
+  if(!cv){
+   cv=el('canvas','prep-art');cv.width=130;cv.height=120;
+   cv.setAttribute('aria-hidden','true');
+   cv.addEventListener('contextrestored',()=>cv.redraw());
+   if(persistent)slotArt[slot]=cv
+  }
+  cv.portraitId=id;cv.outfit=outfit;
+  const redraw=cv.redraw=()=>{
+   // A slow sheet from an earlier pick may finish after a new selection.
+   if(cv.redraw!==redraw)return;
+   const ctx=cv.getContext('2d');
+   if(!ctx||ctx.isContextLost?.())return;
+   if((f.banner||f.regalia)&&!outfit&&travellerPortrait(ctx,f,130,120,slot?-1:1,redraw))return;
    lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit)
   };
-  cv.addEventListener('contextrestored',redraw);redraw();
+  redraw();
   return cv
+ }
+ function showPortrait(button,art,caption,name,detail){
+  if(!caption.firstElementChild)caption.replaceChildren(el('strong',''),el('small',''));
+  setText(caption.firstElementChild,name);
+  setText(caption.lastElementChild,detail);
+  if(button.firstElementChild!==art||button.lastElementChild!==caption)button.replaceChildren(art,caption)
  }
  function sky(i){
   const s=el('span','arena-sky'),r=nightWorld.regions[i];
@@ -125,9 +148,10 @@ export function battlePrep(el){
   const stage=STAGES[i],box=sky(i),cv=el('canvas','');
   cv.width=560;cv.height=315;box.append(cv);
   const c=cv.getContext('2d'),k=cv.width/(stage.width||W);
-  c.scale(k,k);
   const m={s:{stage:i,gimmicks:true},stage:{...stage,platforms:stage.platforms.map(p=>({...p}))},players:[],traps:[]};
   function paint(frame,on){
+   if(!c||c.isContextLost?.())return;
+   c.setTransform(k,0,0,k,0,0);
    m.frame=frame;
    if(on)stageGimmickState(m);
    c.clearRect(0,0,cv.width/k,cv.height/k);
@@ -196,8 +220,7 @@ export function battlePrep(el){
   }
   const unknown=blocked||s.selectedOptions[0]?.disabled;
   const name=blocked?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):unknown?'？？？':f?brawlDisplayName(f):'ランダム';
-  caption.replaceChildren(el('strong','',name),el('small','',unknown?'':f?.type||'対戦ごとに抽選'));
-  trigger.replaceChildren(portrait(unknown?-1:i,slot,outfit),caption);
+  showPortrait(trigger,portrait(unknown?-1:i,slot,outfit,!!slot),caption,name,unknown?'':f?.type||'対戦ごとに抽選');
   trigger.setAttribute('aria-label',s.getAttribute('aria-label')+'　'+name)
  }
  function stepper(s,wrap,choose){
@@ -297,6 +320,7 @@ export function battlePrep(el){
   const gallery=$('modeGallery'),grid=$('roster'),board=grid.parentElement;
   const modes=$('modes'),actions=$('start').parentElement;
   const heading=group('board-tabs'),switcher=el('button','edit-match');
+  const leadCaption=group('duel-copy');
   const slots=[lead,control('opponent').querySelector('button')];
   const picker=$('arenaOnlinePickerGrid');
   const lucky=randomSlot();
@@ -506,10 +530,10 @@ export function battlePrep(el){
    }
    remember()
   };
-  let lastStage=null;
+  let lastStage=null,preview;
   function digest(){
    const i=+$('stage').value,stage=i<0?localPool.read()[0]??0:i;
-   if(stage!==lastStage){map.replaceChildren(terrain(stage).box);lastStage=stage}
+   if(stage!==lastStage){preview=terrain(stage);map.replaceChildren(preview.box);lastStage=stage}
    map.classList.toggle('random-map',i<0);
    setText(summary,mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分');
    attr(switcher,'title',(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent);
@@ -535,8 +559,8 @@ export function battlePrep(el){
     lead.dataset.art=leadKey;
     mark(lead,empty||rolling||automatic?-1:selected);
     if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
-    else lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
-     el('strong','',automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f)),el('small','',automatic?'':f.type)))
+    else showPortrait(lead,portrait(automatic?-1:selected,0,undefined,true),leadCaption,
+     automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f),automatic?'':f.type)
    }
    sync(opp);
    setText(right.firstElementChild,role());
@@ -555,39 +579,36 @@ export function battlePrep(el){
   function restoreCard(card){
    const online=card.dataset.fighter!=null,id=Number(online?card.dataset.fighter:card.dataset.slot);
    const f=FIGHTERS[id];
-   if(!f||card.disabled||card.dataset.locked==='true'&&(online||!f.banner))return;
-   fighterLabel(card.querySelector(online?'strong':'span'),brawlDisplayName(f),true);
+   if(!f||online&&card.disabled||card.dataset.locked==='true'&&(online||!f.banner))return;
+   const label=card.querySelector(online?'strong':'span');
+   if(!label.textContent)fighterLabel(label,brawlDisplayName(f),true);
+   if(card.readyAtlas?.naturalWidth&&card.classList.contains('illustrated'))return;
    const cv=card.querySelector('canvas');
    if(!cv)return;
    if(online&&!f.regalia)return lobbyAvatarPaint(cv,id,1,true);
-   rosterPortrait(card,cv,id)
+   rosterPortrait(card,cv,id,true)
   }
   for(const board of [grid,picker])board.addEventListener('contextrestored',e=>{
    const card=e.target.closest('.fighter,.arena-picker-card');
    if(card)restoreCard(card)
   },true);
   // Retry once per visit or foreground restoration, never on every paint.
-  function retryAtlas(){
-   for(const key of ['image','royals']){
-    const img=travellerPortrait[key];
-    if(img?.complete&&!img.naturalWidth){
-     travellerPortrait[key]=null;
-     grid.querySelectorAll(key==='image'?'.traveller':'.royal-portrait').forEach(restoreCard)
-    }
-   }
-  }
-  let stale=false;
   function restoreGrid(){
-   if(!stale||$('menu').hidden)return;
-   stale=false;retryAtlas();
-   grid.querySelectorAll('.fighter').forEach(restoreCard);
-   pack(grid);
-   for(const slot of slots)delete slot.dataset.art;
-   lastStage=null;local()
+   if($('menu').hidden)return;
+   for(const key of ['base','image','royals']){
+    const img=travellerPortrait[key];
+    if(img?.complete&&!img.naturalWidth)travellerPortrait[key]=null
+   }
+   // Returning from a match doesn't fire pageshow or visibilitychange.
+   // A retained selection key doesn't mean its canvas survived the match.
+   local();
+   for(const slot of slots)slot.querySelector('.prep-art')?.redraw?.();
+   preview?.paint(0,false);
+   grid.querySelectorAll('.fighter').forEach(restoreCard)
   }
   new MutationObserver(restoreGrid).observe($('menu'),{attributes:true,attributeFilter:['hidden']});
   pageFrames.wake.add(()=>{
-   stale=true;restoreGrid();
+   restoreGrid();
    if($('arenaOnlinePicker').open){
     picker.querySelectorAll('.arena-picker-card').forEach(restoreCard);pack(picker)
    }
@@ -607,7 +628,6 @@ export function battlePrep(el){
    editing=false;autoFrom=null;target=0;local();remember()
   });
   $('arenaTitleBattle').addEventListener('click',()=>{
-   retryAtlas();
    if(owner!==storageKey())restore();
    silent=true;editing=false;
    if(mode!==duelMode)changeMode(duelMode);
@@ -839,6 +859,10 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
  aspect-ratio:1;transform:scaleX(var(--flip));opacity:1;z-index:1;pointer-events:none;
  background:var(--sheet) var(--crop)/var(--sheet-width) 200% no-repeat;
  mask-image:radial-gradient(circle,#000 42%,transparent 71%)}
+/* The placeholder provides the same layout on load and on error. */
+#menu .match-layout #roster .fighter.base-portrait.illustrated:before{
+ inset:0 0 15px;width:var(--portrait-width,100%);height:auto;aspect-ratio:156/126;
+ max-height:78px;background-size:600% 600%;mask-image:none;scale:1.12;transform-origin:center 85%}
 #menu .match-layout #roster .traveller.locked canvas{filter:none}
 #menu .match-layout #roster .traveller.locked:is(.fighter):after{
  content:'未解放';display:block;position:absolute;inset:0 auto auto 0;background:#101826e6;color:#f3dba3;
@@ -914,6 +938,7 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
  #menu .menu-actions{position:sticky;bottom:0;z-index:6;padding:5px;margin:5px 0}
 }
 @media(orientation:landscape) and (max-height:550px){
+ #menu .match-layout #roster .fighter.base-portrait.illustrated:before,
  #menu .match-layout #roster .fighter canvas{max-height:clamp(31px,10vh,54px)}
  #menu #roster .random-slot i{font-size:clamp(24px,8vh,40px)}
  body #menu .menu-actions{position:static}
@@ -957,6 +982,12 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
  background:linear-gradient(110deg,transparent 31%,#fff7cf99 50%,transparent 69%);
  animation:readyShine .56s ease-out both}
 @keyframes readyShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* Keep the selection highlight, without repainting a full scrolling
+   grid for ambient movement or translucent button transitions. */
+@media(pointer:coarse),(hover:none){
+ #menu .match-layout #roster:before,#arenaOnlinePicker #arenaOnlinePickerGrid:before{display:none;animation:none}
+ #menu .match-layout #roster .fighter,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card{contain:layout paint;transition:none}
+}
 @media(prefers-reduced-motion:reduce){
  #menu .match-layout #roster:before,#arenaOnlinePicker #arenaOnlinePickerGrid:before,#menu :is(#start,#quickStart).arm:after{animation:none;display:none}
 }
