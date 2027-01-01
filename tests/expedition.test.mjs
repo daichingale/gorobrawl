@@ -70,7 +70,7 @@ for(let form=0;form<4;form++){
  const st=raidAt(form),b=st.boss;
  assert.equal(b.name,K.raidBosses[form].name);
  const history=[];
- for(let serial=0;serial<40;serial++){
+ for(let serial=0;serial<68;serial++){
   b.cd=1;b.attack=null;b.hp=b.maxHp*(serial<10?1:serial<24?.6:.32);
   if(serial===24){K.step(st);assert.equal(b.roarAt,st.frame);assert.equal(b.phase,3);b.cd=1}
   K.step(st);
@@ -106,7 +106,7 @@ for(let form=0;form<4;form++){
  }
  assert(K.raidBosses[form].moves.every(id=>history.includes(id)))
 }
-assert.equal(seen.size,53);
+assert.equal(seen.size,60);
 for(const difficult of [false,true]){
  const run=raidAt(2,difficult);run.boss.hp=0;K.step(run);
  assert(run.tower);assert.equal(run.status,'running');
@@ -171,7 +171,7 @@ for(const difficult of [true,false]){
  assert(Math.abs(hp-b.hp-15*1.35)<.001);
  assert(!b.attack)
 }
-console.log('PASS raid target rotation, 53 telegraphs, two tower climbs, moving respawns, delayed hits, stagger and damage multiplier');
+console.log('PASS raid target rotation, 60 telegraphs, two tower climbs, moving respawns, delayed hits, stagger and damage multiplier');
 const groupRaid=K.make([{id:'three',fighter:11},{id:'two',fighter:18}],'raid');
 groupRaid.players[0].relay=2;
 const groupView=K.snapshot(groupRaid);

@@ -33,7 +33,7 @@ for(const count of [1,2,3,4]){
  const s={players:players.slice(0,count),summit:{winner:'id'+(count-1)},outfits:{id0:5}};
  const {roll,paint,remove}=mount(page,s,quiet);
  assert.ok(mounted);assert.equal(roll[0][0],0);
- assert.match(roll[0][4],/終焉の神獣/);
+ assert.match(roll[0][4],/聖魔双神/);
  assert.ok(roll[2][4].includes(FIGHTERS[count-1].name));
  assert.ok(roll.some(r=>r[3].includes('団長')));
  for(const [i,[t,tile,title]] of roll.entries()){
