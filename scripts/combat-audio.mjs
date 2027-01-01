@@ -8,13 +8,13 @@ const revision=createHash('sha256').update(mp3).digest('hex').slice(0,12);
 // The browser observes the rendered match, including remote snapshots. Never
 // emit sound from a simulated CPU match, a replay portrait or the room worker.
 function createMixer(url,cues){
- let crane,extra;
+ let crane,extra,birdRetry=0;
  function warmBird(){
-  if(crane||extra)return extra;
+  if(crane||extra||Date.now()<birdRetry)return extra;
   extra=fetch(url.replace('combat.mp3','white-crane.mp3')).then(r=>{
    if(!r.ok)throw Error('bird');return r.arrayBuffer()
   }).then(bytes=>new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail)))
-   .then(buffer=>{crane=buffer}).catch(()=>{}).finally(()=>{extra=null});
+   .then(buffer=>{crane=buffer}).catch(()=>{birdRetry=Date.now()+4000}).finally(()=>{extra=null});
   return extra
  }
  const active=new Set(),recent=new Map(),rotation=new Map();

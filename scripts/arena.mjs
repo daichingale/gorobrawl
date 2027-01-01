@@ -186,11 +186,19 @@ export function makeArena(original,{online=true,goro=false}={}){
  </style>`);
  // A single fighter detail dialog is shared by the roster and online selection.
  replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details>', '');
- replace('</main></div><div class="danmaku-layer"', `</main></div><dialog id="arenaFighterDialog" aria-labelledby="arenaFighterTitle" aria-describedby="fighterDetail"><div class="arena-fighter-sheet"><div class="arena-fighter-head"><canvas id="arenaFighterArt" width="130" height="120" aria-hidden="true"></canvas><div><h2 id="arenaFighterTitle"></h2><p id="arenaFighterType"></p><span id="arenaFighterJumps"></span></div><button id="arenaFighterClose" type="button" aria-label="キャラ詳細を閉じる" autofocus>×</button></div><div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details><button id="arenaFighterDone" class="primary" type="button">閉じる</button></div></dialog><div class="danmaku-layer"`);
+ replace('</main></div><div class="danmaku-layer"', `</main></div><dialog id="arenaFighterDialog" aria-labelledby="arenaFighterTitle" aria-describedby="fighterDetail"><div class="arena-fighter-sheet"><div class="arena-fighter-head"><canvas id="arenaFighterArt" width="130" height="120" aria-hidden="true"></canvas><div><h2 id="arenaFighterTitle"></h2><p id="arenaFighterType"></p><span id="arenaFighterJumps"></span></div><button id="arenaFighterClose" type="button" aria-label="キャラ詳細を閉じる" autofocus>×</button></div><details id="moveGuide" class="move-guide"><summary>技データを見る</summary><div id="moveTable"></div></details><div id="fighterDetail" class="fighter-detail"></div><button id="arenaFighterDone" class="primary" type="button">閉じる</button></div></dialog><div class="danmaku-layer"`);
  replace('<select id="onlineFighter"></select>', '<div class="arena-fighter-select"><select id="onlineFighter"></select><button id="arenaOnlineFighterInfo" type="button" aria-label="対戦ファイターの詳細">詳細</button></div>');
  replace('<select id="practiceFighter"></select>', '<div class="arena-fighter-select"><select id="practiceFighter"></select><button id="arenaPracticeFighterInfo" type="button" aria-label="練習相手の詳細">詳細</button></div>');
  replace("function choose(i){",`function closeArenaFighter(){const d=$('arenaFighterDialog');if(d.open)d.close()}
- function openArenaFighter(value){const i=arenaFighterId(value);if(i===null||scene==='game')return;const f=FIGHTERS[i],d=$('arenaFighterDialog');$('arenaFighterTitle').textContent=brawlDisplayName(f);$('arenaFighterType').textContent=f.type+(ARENA_EQUIPMENT[f.role]?' / '+ARENA_EQUIPMENT[f.role]:'');$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;renderMoveGuide(i);lobbyAvatarPaint($('arenaFighterArt'),i,1,true);if(!d.open)d.showModal();d.scrollTop=0}
+ function openArenaFighter(value){const i=arenaFighterId(value);if(i===null||scene==='game')return;const f=FIGHTERS[i],d=$('arenaFighterDialog');$('arenaFighterTitle').textContent=brawlDisplayName(f);$('arenaFighterType').textContent=f.type+(ARENA_EQUIPMENT[f.role]?' / '+ARENA_EQUIPMENT[f.role]:'');$('arenaFighterJumps').textContent='空中ジャンプ '+f.airJumps+'回';$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;const guide=$('moveGuide');
+ // The table can contain hundreds of cells and starts collapsed.
+ if(typeof HTMLDetailsElement==='undefined')renderMoveGuide(i);
+ else guide.ontoggle=()=>{
+  if(!guide.open)return;
+  renderMoveGuide(i);
+  guide.scrollIntoView({block:'start'})
+ };
+ lobbyAvatarPaint($('arenaFighterArt'),i,1,true);if(!d.open)d.showModal();d.scrollTop=0}
  function pickArenaFighter(i){choose(i);openArenaFighter(i)}
  $('arenaFighterClose').onclick=$('arenaFighterDone').onclick=closeArenaFighter;
  $('arenaFighterDialog').addEventListener('click',e=>{const d=$('arenaFighterDialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeArenaFighter()});
@@ -204,7 +212,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  replace('</style>',`
  #arenaFighterDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(450px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 32px);max-height:min(85dvh,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));padding:0;border:1px solid #526179;border-radius:16px;background:#161e2d;color:#f3f6fb;box-shadow:0 16px 65px #0009;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
  #arenaFighterDialog:not([open]){display:none}
- #arenaFighterDialog::backdrop{background:#060a13b8;backdrop-filter:blur(3px)}
+ #arenaFighterDialog::backdrop{background:#060a13da}
  body:has(#arenaFighterDialog[open]){overflow:hidden}
  .arena-fighter-sheet{padding:18px;display:grid;gap:14px;min-width:0}
  .arena-fighter-head{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0}
@@ -215,7 +223,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  #arenaFighterClose{align-self:start;min-width:40px;min-height:40px;padding:4px;font-size:21px;line-height:1}
  #arenaFighterDialog .fighter-detail{min-height:0;margin:0;padding:6px 0 6px 12px;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
  #arenaFighterDialog .move-guide{margin:0;min-width:0}
- #arenaFighterDialog .move-guide summary{font-size:14px;min-height:38px;padding:9px 0}
+ #arenaFighterDialog .move-guide summary{font-size:14px;min-height:44px;padding:11px 12px;cursor:pointer;background:linear-gradient(100deg,#4c3d27,#171e28);border:1px solid #937849;border-radius:3px}
  #arenaFighterDialog #moveTable{overflow-x:auto;max-width:100%}
  #arenaFighterDialog .move-guide table{min-width:300px}
  #arenaFighterDone{min-height:46px;width:100%;font-size:15px}
@@ -243,7 +251,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  @media (hover:none),(pointer:coarse){#roster .fighter:not(.active):hover,#roster .fighter:not(.active):active{border-color:#3b465c;box-shadow:none}}
  </style>`);
  // Readable fictional lore fragments; real fighter mechanics remain separate.
- replace('<div id="fighterDetail" class="fighter-detail"></div><details id="moveGuide"', '<div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreQuote"></p><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section><details id="moveGuide"');
+ replace('<div id="fighterDetail" class="fighter-detail"></div>', '<div id="fighterDetail" class="fighter-detail"></div><section id="arenaLore" aria-label="キャラクターの伝承"><h3 id="arenaLoreTitle"></h3><p id="arenaLoreQuote"></p><p id="arenaLoreText"></p><p id="arenaLoreSource"></p></section>');
  replace("function openArenaFighter(value){","const arenaLore="+JSON.stringify(goro?goroLore():lore)+";\nfunction openArenaFighter(value){");
  replace("$('fighterDetail').textContent=f.desc;$('moveGuide').open=false;","$('fighterDetail').textContent=f.desc;const record=arenaLore[brawlDisplayName(f)];$('arenaLore').hidden=!record;if(record){$('arenaLoreTitle').textContent=record[0];$('arenaLoreText').textContent=record[1];$('arenaLoreQuote').textContent=record[3];$('arenaLoreSource').textContent='— '+record[2]}$('moveGuide').open=false;");
  replace('</style>',`

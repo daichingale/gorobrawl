@@ -12,7 +12,7 @@ export function applyArenaOnlinePicker(html){
   <div id="cpuStrength" role="group" aria-label="CPUの強さ"></div>
   <div class="cpu-choice"><strong id="cpuSelection"></strong><button type="button" id="cpuRandom">ランダム</button><button type="button" id="cpuApply">変更する</button></div>
  </div></dialog><div class="danmaku-layer"`);
- replace("function arenaRememberFighter(){try{","function arenaRememberFighter(){syncArenaOnlinePicker();try{");
+ replace("function arenaRememberFighter(){try{","function arenaRememberFighter(){if(scene!=='menu'||!window.refreshDuel)syncArenaOnlinePicker();try{");
  replace("function syncArenaAvatar(send=true){","function syncArenaAvatar(send=true){syncArenaOnlinePicker();");
  replace("$('onlineFighter').disabled=r.running&&onlineSeat>=0;","$('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();");
  replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};","$('onlineFighter').onchange=(showDetail=true)=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();if(showDetail!==false)openArenaFighter($('onlineFighter').value)};");
@@ -50,13 +50,15 @@ function syncArenaOnlinePicker(){
  for(const id of ['onlineFighter','practiceFighter']){
   const select=$(id),button=$(id+'Pick'),i=arenaFighterId(select.value)??0,f=FIGHTERS[i],art=$(id+'Art');
   if(!f||!button||!art)continue;
-  button.disabled=!!select.disabled;
+  if(button.disabled!==!!select.disabled)button.disabled=!!select.disabled;
   if(id==='onlineFighter'){
    const random=select.dataset.random==='yes';
-   $('arenaOnlineFighterInfo').disabled=random;
-   if($('colorRoom'))$('colorRoom').disabled=random||!!roomState?.running;
+   const info=$('arenaOnlineFighterInfo'),color=$('colorRoom'),locked=random||!!roomState?.running;
+   if(info.disabled!==random)info.disabled=random;
+   if(color&&color.disabled!==locked)color.disabled=locked;
    if(random){
-    if(art.dataset.fighter!=='random'){art.dataset.fighter='random';paintMystery(art)}
+    if(art.dataset.fighter==='random')continue;
+    art.dataset.fighter='random';paintMystery(art);
     $(id+'Name').textContent='おまかせ';$(id+'Type').textContent='対戦直前に抽選';
     button.setAttribute('aria-label','おまかせ・対戦直前に抽選');
     continue
@@ -197,7 +199,7 @@ const pickerCSS=`
  #cpuSelection{font-size:12px}
 }
 #arenaOnlinePicker:not([open]){display:none}
-#arenaOnlinePicker::backdrop{background:#05080dc0;backdrop-filter:blur(3px)}
+#arenaOnlinePicker::backdrop{background:#05080dd9}
 body:has(#arenaOnlinePicker[open]){overflow:hidden}
 .arena-picker-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:#252b2d;border-bottom:1px solid #706044}
 .arena-picker-head h2{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:22px;font-weight:600;color:#eedcc0;letter-spacing:.04em;margin:0}
