@@ -80,24 +80,24 @@ function install(pcm,total){
  function pending(m){return !!entry&&entry.match===m&&!m.over&&m.count===total}
  function prepare(m){
   if(!document.elementFromPoint||!['cpu','local'].includes(mode)||m.count!==total||m.draft||challengeId!==null)return false;
-  const gate=entry={match:m,painted:false,retried:false};
-  // A tab can lose the entire frame request. Never start the match on a
-  // timer. Re-arm rendering once and allow a clean retry on persistent loss.
+  const gate=entry={match:m,painted:false,retried:false,reason:'描画待ち'};
+  // The frame pump recovers independently. Never cancel a queued first
+  // paint here, especially while decoding art on a cold start.
   function check(){
    if(entry!==gate||scene!=='game'||!pending(match))return;
    if(!paused&&!document.hidden){
     if(gate.retried){
      $('exit').onclick();
      const error=$('startupError');
-     error.textContent='対戦画面を表示できませんでした。もう一度開始してください。';
+     error.textContent='対戦画面を表示できませんでした（'+gate.reason+'）。もう一度開始してください。';
      error.hidden=false;return
     }
-    gate.retried=true;gate.painted=false;
+    gate.retried=true;
     if(!c||c.isContextLost?.()){
      const field=$('battle');
      field.width=field.width;c=field.getContext('2d')
     }
-    pageFrames.restore(false)
+    if(!gate.painted)$('battle').scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
    }
    gate.timeout=setTimeout(check,1500)
   }
@@ -105,11 +105,14 @@ function install(pcm,total){
   return true
  }
  function visible(){
+  entry.reason='描画領域';
   if(!c)c=$('battle').getContext('2d');
   if(!c)return false;
   const canvas=c.canvas;
+  entry.reason='画面切替';
   if(document.hidden||!$('menu').hidden||$('overlay').classList.contains('show')||
      $('arena').classList.contains('finishing')||c.isContextLost?.())return false;
+  entry.reason='表示位置';
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height||canvas.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)return false;
   const x=r.left+r.width/2,y=r.top+r.height/2;
@@ -120,13 +123,21 @@ function install(pcm,total){
    canvas.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
    return false
   }
-  const front=document.elementFromPoint(x,y);
-  return front===canvas||!!front?.closest('#game .touch,#game .hud')
+  entry.reason='画面の重なり';
+  function exposed(px,py){
+   const front=document.elementFromPoint(px,py);
+   return front===canvas||!!front?.closest('#game .touch,#game .hud')
+  }
+  if(exposed(x,y))return true;
+  // A small control or effect can intercept the exact midpoint. Require
+  // the surrounding field to be visible, still rejecting a covering view.
+  const dx=r.width/4,dy=r.height/4;
+  return exposed(x-dx,y-dy)&&exposed(x+dx,y-dy)&&exposed(x-dx,y+dy)&&exposed(x+dx,y+dy)
  }
  function hold(m,native){
   // Timer ticks can retry rendering, but must not play a local fight blind.
   if(!native&&!m.over&&(mode==='cpu'||mode==='local')){
-   acc=0;if(entry)entry.painted=false;return true
+   acc=0;return true
   }
   if(!entry)return false;
   if(!pending(m)){clearEntry();return false}
@@ -135,7 +146,7 @@ function install(pcm,total){
   if(!entry.painted){
    // Paint the first VS frame only after the previous view has gone away.
    c.reset?.();draw(m,c,true);
-   entry.painted=true;
+   entry.painted=true;entry.reason='次の描画待ち';
    return true
   }
   // The opener survived a browser paint opportunity. Start the audio and

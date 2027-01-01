@@ -1405,70 +1405,107 @@ const pageFrames=(()=>{
  // Menus and dialogs own their animations. Only keep the simulation pump
  // running while a match is on screen. Older hosts keep continuous frames.
  const watch=typeof MutationObserver==='function'&&document.body;
- let parked=false,heartbeat=0;
- function disarm(){
+ let parked=false,heartbeat=0,check=0;
+ let id=null,spare=null,epoch=0,asleep=false,stamp=0,first=true;
+ let layoutObserver=null;
+ function playing(){return scene==='game'||scene==='expedition-game'}
+ function clearRecovery(){
+  if(check)clearTimeout(check);
+  check=0;
+  if(layoutObserver){layoutObserver.disconnect();layoutObserver=null}
+ }
+ function cancelRequests(){
+  if(typeof cancelAnimationFrame==='function'){
+   if(id!=null)cancelAnimationFrame(id);
+   if(spare!=null)cancelAnimationFrame(spare)
+  }
+  id=spare=null
+ }
+ function stop(){
+  epoch++;asleep=true;
+  cancelRequests();clearRecovery();
   if(heartbeat)clearTimeout(heartbeat);
   heartbeat=0
  }
- // A WebView can drop a single request even after the first VS frame.
- // Keep one low frequency check only while playing, never one timer per frame.
+ function park(){
+  if(!watch||playing())return false;
+  stop();parked=true;asleep=false;return true
+ }
+ function draw(now,native=true){
+  const reset=first;first=false;
+  try{for(const frame of frames)frame(now,reset,native)}
+  finally{stamp=Date.now()}
+ }
+ // Leave the original request alive even when it arrives slowly. The first
+ // of the two requests wins and invalidates the other before drawing.
+ function schedule(backup=false){
+  const ticket=epoch;
+  function render(now){
+   if(ticket!==epoch||asleep||document.hidden)return;
+   const raced=spare!=null;
+   if(raced){cancelRequests();epoch++}
+   if(layoutObserver)first=true;
+   if(check)clearRecovery();
+   const turn=epoch;
+   try{draw(now)}
+   finally{
+    if(turn===epoch&&!park()){
+     if(raced)schedule();else id=requestAnimationFrame(render);
+     if(watch&&!heartbeat)heartbeat=setTimeout(monitor,250)
+    }
+   }
+  }
+  if(backup)spare=requestAnimationFrame(render);
+  else id=requestAnimationFrame(render)
+ }
+ // Some foreground WebViews still deliver layout updates when rAF stops.
+ // Re-observe the actual field from a separate task. A timer alone can
+ // never advance a local fight, nor can a zero-sized or hidden canvas.
+ function layoutTick(ticket){
+  if(!layoutObserver){
+   const listener=layoutObserver=new ResizeObserver(entries=>{
+    if(listener!==layoutObserver)return;
+    listener.disconnect();
+    if(ticket!==epoch||asleep||document.hidden||park())return;
+    const rect=entries[0]?.contentRect;
+    if(!rect?.width||!rect.height)return;
+    draw(performance.now());
+    if(ticket===epoch)park()
+   });
+   first=true
+  }
+  layoutObserver.observe($('battle'))
+ }
+ function recover(){
+  const ticket=epoch,started=Date.now();
+  let retry=0;
+  function fallback(){
+   if(ticket!==epoch||asleep||document.hidden||park())return;
+   if(retry++%24===0){
+    if(spare!=null)cancelAnimationFrame(spare);
+    schedule(true)
+   }
+   check=setTimeout(fallback,33);
+   if(scene==='game'&&!paused&&(mode==='cpu'||mode==='local')){
+    // Leave the gameplay clock untouched between real display updates.
+    if(typeof ResizeObserver==='function'&&Date.now()-started>=800)layoutTick(ticket);
+    return
+   }
+   draw(performance.now(),false);
+   if(ticket===epoch)park()
+  }
+  fallback()
+ }
  function monitor(){
   heartbeat=0;
   if(asleep||document.hidden||park())return;
-  if(Date.now()-stamp>=240){
-   restore(false);
-   return
-  }
+  if(Date.now()-stamp>=240){recover();return}
   heartbeat=setTimeout(monitor,250)
- }
- function playing(){return scene==='game'||scene==='expedition-game'}
- function park(){
-  if(!watch||playing())return false;
-  parked=true;disarm();
-  if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
-  id=null;
-  if(check)clearTimeout(check);
-  check=0;return true
- }
- let id=null,epoch=0,asleep=false,stamp=0,check=0,first=true;
- function draw(now,native=true){
-  stamp=Date.now();
-  const reset=first;first=false;
-  for(const frame of frames)frame(now,reset,native)
- }
- function schedule(){
-  const ticket=epoch;
-  function render(now){
-   if(ticket!==epoch||asleep)return;
-   if(check){clearTimeout(check);check=0}
-   if(watch&&!heartbeat&&playing())heartbeat=setTimeout(monitor,250);
-   try{draw(now)}
-   finally{if(ticket===epoch&&!park())id=requestAnimationFrame(render)}
-  }
-  id=requestAnimationFrame(render)
- }
- function stop(){
-  asleep=true;epoch++;disarm();
-  if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
-  if(check)clearTimeout(check);
-  check=0;id=null
  }
  function restore(notify=true){
   if(document.hidden)return;
   stop();parked=false;asleep=false;first=true;stamp=Date.now();schedule();
-  // If JS is awake before the compositor, bridge the gap at 30 fps.
-  // The first native frame cancels the timer. Never advance a hidden tab.
-  let ticket=epoch,retry=0;
-  check=setTimeout(function fallback(){
-   if(ticket!==epoch||asleep||document.hidden)return;
-   if(retry++%8===0){
-    cancelAnimationFrame(id);
-    ticket=++epoch;schedule()
-   }
-   check=setTimeout(fallback,33);
-   draw(performance.now(),false);
-   if(ticket===epoch&&park())epoch++
-  },250);
+  heartbeat=setTimeout(monitor,250);
   if(notify)for(const fn of wake){
    try{fn()}catch(e){console.error(e)}
   }
