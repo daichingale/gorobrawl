@@ -19,7 +19,7 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  function refresh(){
   // Arena availability is independent of recorded clears.
   const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
-   base.every(i=>wins[i].easy||wins[i].normal||wins[i].hard)];
+   base.every(i=>fighters[i].banner||wins[i].easy||wins[i].normal||wins[i].hard)];
   // The three paths are independent, on any difficulty, including older saves.
   for(const i of extra){
    const form=fighters[i].regalia;
@@ -45,10 +45,12 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
   try{localStorage.setItem(prefix+i+'.'+d,'1')}catch{}
   refresh()
  }
+ // Bonus fighters follow the six permanent story slots. Keep numeric order
+ // when all are open, and append earned forms without moving existing cards.
  function register(write){writers.push(write);each(write)}
- function each(write){for(const i of [...base,...shown])write(fighters[i],i)}
+ function each(write){for(const i of allOpen?fighters.keys():[...base,...shown])write(fighters[i],i)}
  function visible(i){return base.includes(i)||shown.includes(i)}
- function slot(i){return i<base.length?i:base.length+shown.indexOf(i)}
+ function slot(i){return allOpen?i:base.includes(i)?base.indexOf(i):base.length+shown.indexOf(i)}
  function option(select,i){return select.options?.[slot(i)]}
  function random(){return allOpen?Math.floor(Math.random()*fighters.length):base[Math.floor(Math.random()*base.length)]}
  return {register,each,clear,visible,slot,option,random,scan,

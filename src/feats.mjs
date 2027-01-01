@@ -95,7 +95,10 @@ const epithets=[
  ['王都の裏道を知る鼠','窮鼠、竜を噛む'],
  ['真鍮の人形師','終刻機関、再起動'],
  ['悪戯の小鬼','魔宴の幕引き'],
- ['奈落の落胤','獄門開扉']
+ ['奈落の落胤','獄門開扉'],
+ ...Array(6).fill(null), // The six sovereign forms have separate rewards.
+ ['決勝の青旗','蒼天に風穴'],['赤銅の挑戦者','大剣で開錠'],['明日を聴く者','静寂の剣客'],['渡し舟の船頭','最後の一羽'],
+ ['四人目の旗手','旗印は此処に'],['最後尾の狼','門前払い'],['森の調弦師','一矢千里'],['雷環の案内人','極星の引力']
 ];
 function signature(f){
  if(['rush','wing','relay','glider','cat','parrot','weasel','mouse'].includes(f.role))return '空中通常攻撃';
@@ -104,7 +107,6 @@ function signature(f){
  return '必殺技';
 }
 export function featCatalog(fighters){
- fighters=fighters.filter(f=>!f.regalia);
  const rows=[];
  function add(id,title,group,desc,lore,fighter){
   rows.push({id:'feat-'+id,stat:'feat:'+id,target:1,title,group,desc:(['crowd','double','hat','duel'].includes(id)?'ルーム乱闘':'CPU戦・ルーム戦・対応ボス戦')+'・'+desc,lore,fighter});
@@ -117,7 +119,7 @@ export function featCatalog(fighters){
   const duel=['behind','two','three','gap','first','mirror','margin'].includes(key);
   add(key,title,duel?'一騎打ち':'名場面',(duel?'1対1で':'')+desc,'あの試合を見た者たちは、今も「'+title+'」の名で語り継ぐ。');
  }
- fighters.forEach((f,i)=>add('hero-'+i,epithets[i][1],'固有の決め技',f.name+'の'+signature(f)+'で撃墜して勝利',f.name+'の紋章が最後の一撃とともに光った。',i));
+ fighters.forEach((f,i)=>!f.regalia&&add('hero-'+i,epithets[i][1],'固有の決め技',f.name+'の'+signature(f)+'で撃墜して勝利',f.name+'の紋章が最後の一撃とともに光った。',i));
  return rows;
 }
 const records=new WeakMap();
@@ -281,7 +283,6 @@ const modeRules={
 };
 const modeLabels={cpu:'CPU戦',story:'ストーリー',raid:'レイド'};
 export function modeCatalog(fighters){
- fighters=fighters.filter(f=>!f.regalia);
  const rows=[];
  for(const [mode,group] of Object.entries(modeLabels)){
   const add=(key,title,desc,lore,fighter)=>{
@@ -290,7 +291,7 @@ export function modeCatalog(fighters){
   };
   for(const [key,title,desc] of modeRules[mode])add(key,title,desc,'「'+title+'」の名は、'+({cpu:'稽古場の壁',story:'旅人の手記',raid:'遠征隊の旗'}[mode])+'に刻まれた。');
  }
- fighters.forEach(({name},i)=>rows.push({
+ fighters.forEach(({name,regalia},i)=>!regalia&&rows.push({
   id:'fighter-'+i+'-1',stat:'fighter:'+i,target:1,group:'ファイター',fighter:i,
   title:epithets[i][0],desc:name+'で次のいずれかを達成。対人戦で勝利／CPU「強い」以上に勝利／永夜の王を撃破／レイドで王骸にダメージを与えて勝利',
   lore:'「'+epithets[i][0]+'」と呼ばれた夜、'+name+'の伝承が始まった。',
@@ -301,7 +302,7 @@ export function modeCatalog(fighters){
 export function modeAwards(mode,x){
  const keys=new Set(x.keys);
  for(const [id,, ,test] of modeRules[mode])if(test(x))keys.add(mode+'-'+id);
- if(x.fighter<36&&x.win&&(mode==='raid'||(mode==='story'?x.king:x.level>=3)))keys.add(mode+'-hero-'+x.fighter);
+ if(epithets[x.fighter]&&x.win&&(mode==='raid'||(mode==='story'?x.king:x.level>=3)))keys.add(mode+'-hero-'+x.fighter);
  return [...keys];
 }
 export function cpuAwards(m){
@@ -328,7 +329,7 @@ export function bossAwards(s,p){
  }else if(win&&r.final&&r.finish){
   end=r.finish.kind;
   for(const k of r.finish.keys)if(Object.hasOwn(moves,k)){keys.add(k);keys.add('end-'+k)}
-  if(r.finish.hero&&p.fighter<36)keys.add('hero-'+p.fighter);
+  if(r.finish.hero&&epithets[p.fighter])keys.add('hero-'+p.fighter);
  }
  return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard,fighter:p.fighter,
   lives:p.lives,damage:p.damage,combo:Math.max(r.combo,p.stats.maxCombo),parries:r.parries+p.stats.parries,
@@ -385,7 +386,8 @@ export function recruitTitles(fighters,hidden){
   parrot:'虹羽の密約',tiger:'虎穴の客人',bear:'冬の終わりを告ぐ者',
   anteater:'長い舌に巻かれて',sloth:'千年待ちの友',weasel:'疾風と肩を並べて',
   mouse:'小さな王の共犯者',automaton:'止まった時を巻く者',goblin:'悪だくみは二人から',
-  demon:'魔界との不可侵条約'
+  demon:'魔界との不可侵条約',azure:'銀翼の立会人',cinder:'破城の共犯者',veilblade:'仮面の道連れ',
+  corvid:'名簿にない旅人',pennant:'緋旗の下に',bulwark:'盾を預かる者',yew:'鏡森の道標',orbis:'星環を灯す者'
  };
  return hidden.map(({id})=>{
   const f=fighters[id];

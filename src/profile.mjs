@@ -2,7 +2,7 @@ import {formerRecruits,recruitTitles,featCatalog,modeCatalog,alternateTitles} fr
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
 import {FIGHTERS as allFighters,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
-const FIGHTERS=allFighters.filter(f=>!f.regalia);
+const FIGHTERS=allFighters;
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 export const newLoginKey=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 export async function accountId(key){return typeof key==='string'&&/^[a-f0-9]{64}$/i.test(key)?hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key.toLowerCase()))):null}
@@ -40,7 +40,7 @@ const catalog=[
  ...tiers('対人戦ガード','block','blocks',[10,30,100,250],['堅守','盾の使い手','鉄壁','揺るがぬ城']),
  ...tiers('対人戦最大連続ヒット','combo','combo',[2,4,6,10,15],['連撃の芽','連鎖の技師','旋律の拳','空を編む者','終わらぬ舞']),
  ...tiers('隠しキャラ解放','unlock','unlockCount',[1,2,3,5,10],['秘密への扉','異相の収集家','影を統べる者','全ての契約者','十影の王']),
- ...FIGHTERS.flatMap((f,i)=>[1,5].map(n=>({id:'fighter-'+i+'-'+n,title:f.name+(n===1?'の使い手':'の継承者'),desc:f.name+'で対人戦 '+n+'勝',group:'ファイター',target:n,stat:'fighter:'+i}))),
+ ...FIGHTERS.flatMap((f,i)=>f.regalia?[]:[1,5].map(n=>({id:'fighter-'+i+'-'+n,title:f.name+(n===1?'の使い手':'の継承者'),desc:f.name+'で対人戦 '+n+'勝',group:'ファイター',target:n,stat:'fighter:'+i}))),
  ...STAGES.map((s,i)=>({id:'stage-'+i,title:s.name+'の守護者',desc:s.name+'で対人戦3勝',group:'ステージ',target:3,stat:'stage:'+i}))
 ];
 for(const a of catalog){const family=a.id.split('-')[0],pool=lore[family];const tier=pool?catalog.filter(b=>b.group===a.group).indexOf(a):0;a.lore=pool?pool[tier%pool.length]:family==='fighter'?(a.target===1?FIGHTERS[+a.id.split('-')[1]].name+'の刃には、まだ語られぬ記憶が宿る。':FIGHTERS[+a.id.split('-')[1]].name+'の名を受け継ぐ者は、その記憶よりも深い傷を負う。'):['城壁に残された紋章は、屋根を踏む者を見ていた。','灰の庭には、焼け落ちぬ誓いがある。','月は聖域の守護者だけに、真夜中の道を示した。','鉄の砂漠で足跡を残すこと、それは小さな奇跡だ。','凍った橋には、帰らぬ旅人の息が眠る。','紫の霧は、守護者の名も秘めている。','崖に刻んだ爪痕は、灰の底から帰った証。','双塔の間に、主なき鐘が鳴り響く。','星の橋を渡るたび、城の影が遠ざかる。','凍てつく両岸に、ひとつの足音がこだまする。','三層の回廊を抜け、祈りは尖塔に届いた。','太陽が欠けたその瞬間、歓声が石の円環を揺らした。','散りゆく桜を受けた刃に、ひとひらの月が宿る。','橋が裂けた夜、止まった終電の窓から、屋上に立つ影が見えた。','砕けた光の輪の下で、来ない列車を待つように軌道が灯る。'][+a.id.split('-')[1]]}
@@ -64,7 +64,7 @@ catalog.push(
  ...milestones('通算撃墜の記録','abyss','totalKo',[5,15,35,75,125,175,350,750,1000,1500,2000,3000],
  '場外案内人 空席の仕掛人 帰路を断つ者 流星の猟犬 崖際の処刑人 黄泉路の船頭 落星の執行者 奈落の招き手 千星葬送 黒天の彗星 星喰らい 天幕を裂く者',
  '天文台の帳簿には、星の消えた夜が#度記された。'),
- ...FIGHTERS.flatMap((f,i)=>[15,30,50].map((n,j)=>({
+ ...FIGHTERS.flatMap((f,i)=>f.regalia?[]:[15,30,50].map((n,j)=>({
   id:'fighter-'+i+'-'+n,stat:'fighter:'+i,target:n,group:'ファイター熟練度',
   title:f.name+['の相棒','の代行者','の化身'][j],desc:f.name+'で対人戦 '+n+'勝',
   lore:[f.name+'と歩いた道には、二人分の足跡が並ぶ。',f.name+'の構えを見ずとも、次の一手がわかる。','鏡の中で、'+f.name+'がこちらと同時に笑った。'][j]

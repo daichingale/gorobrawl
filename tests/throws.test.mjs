@@ -32,7 +32,7 @@ for(const [id,form] of types){
  sets.add(JSON.stringify(row))
 }
 assert.equal(sets.size,types.length);
-console.log('PASS unique four-throw sets for 42 fighters and three alternate forms, mirrored');
+console.log('PASS unique four-throw sets for 50 fighters and three alternate forms, mirrored');
 
 const starters=[0,4,6,9,12,13,14,18,19,25,27,31,32,39,40];
 for(const id of starters)for(const side of [-1,1])for(const percent of [0,20,40]){

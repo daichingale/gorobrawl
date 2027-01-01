@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {newMatch,step,blank,applyHit} from '../src/engine.mjs';
 import {seals,crestArt} from '../scripts/arena-crests.mjs';
-assert.equal(new Set(seals.map((s,i)=>crestArt(i)[1])).size,42);
-assert.equal(new Set(seals.map(s=>s[0])).size,42);
+assert.equal(new Set(seals.map((s,i)=>crestArt(i)[1])).size,50);
+assert.equal(new Set(seals.map(s=>s[0])).size,50);
 const init=(id,y=1)=>{
  const m=newMatch({mode:'online',arena:true,p1:id,p2:0,stage:3,stocks:3});m.count=0;
  const [p,o]=m.players;p.inv=o.inv=0;p.x=350;o.x=391;
@@ -29,4 +29,4 @@ for(const id of [25,16]){
  assert.equal(p.inv,0);assert.ok(p.x>o.x);assert.equal(o.damage,0)
 }
 const revenge=init(17,0).p.attack;assert.equal(revenge.active,26);assert.equal(revenge.end-revenge.start-revenge.active,36);
-console.log('PASS 36 distinct seals, last active counter frame, 36F recovery, shadow dodge and revenge')
+console.log('PASS 50 distinct seals, last active counter frame, 36F recovery, shadow dodge and revenge')

@@ -40,6 +40,7 @@ export function goroSource(source){
    [105,140,66,23],[125,160,74,27]
   ];
   milestones.forEach(([ko,comments,likes,athletic],i)=>extra.push({id:25+i,level:1,ko,comments,likes,athletic}));
+  [3,7,12,17,23,29,37,46].forEach((ko,i)=>extra.push({id:42+i,level:1,ko,comments:ko*2,likes:ko,athletic:i*2+2}));
   return 'const HIDDEN_FIGHTERS='+base+'.concat('+JSON.stringify(extra)+').filter(a=>a.id>=16).sort((a,b)=>a.ko-b.ko);\n'
  });
 }

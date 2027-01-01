@@ -42,7 +42,7 @@ function outfitSystem(){
  const key='gorobrawl.fighter.colors.v1',saved=['',''];
  try{
   const data=JSON.parse(localStorage.getItem(key));
-  for(let i=0;i<2;i++)if(typeof data?.[i]==='string'&&/^[0-7]{36,42}$/.test(data[i]))saved[i]=data[i]
+  for(let i=0;i<2;i++)if(typeof data?.[i]==='string'&&/^[0-7]{36,50}$/.test(data[i]))saved[i]=data[i]
  }catch{}
  const get=(id,slot=0)=>Number(saved[slot]?.[id])||0;
  function assign(m){
@@ -84,7 +84,7 @@ function outfitSystem(){
    if(b.getAttribute('aria-pressed')!==active)b.setAttribute('aria-pressed',active);
    b.onclick=()=>{
     if(get(id,slot)===index){dlg.close();return}
-    const a=saved[slot].padEnd(42,'0').split('');a[id]=String(index);saved[slot]=a.join('');
+    const a=saved[slot].padEnd(FIGHTERS.length,'0').split('');a[id]=String(index);saved[slot]=a.join('');
     try{localStorage.setItem(key,JSON.stringify(saved))}catch{}
     dlg.close();
     if(!slot){

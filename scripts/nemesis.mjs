@@ -20,7 +20,15 @@ export function nemesisArt(){
  ['ebd7a3','524432','serpent','snake','fork'],['ffe09a','57402e','gear','cage','key'],
  ['96df54','285343','sack','goblin','club'],['ff6348','571831','demon','oni','trident'],
  ['ddf4ff','283147','tower','helm','great'],['ffaa45','522518','chain','wolf','hook'],['e2d5ff','382957','lunar','veil','moon'],
- ['ffa799','53132e','masks','mask','scythe'],['8abecb','1d2544','wing','beak','spear'],['ffce83','453060','gear','hood','key']
+ ['ffa799','53132e','masks','mask','scythe'],['8abecb','1d2544','wing','beak','spear'],['ffce83','453060','gear','hood','key'],
+ ["91cfff","202e67","tower","helm","spear"],
+ ["ff7447","631421","chain","oni","great"],
+ ["faf6dd","244848","masks","mask","rapier"],
+ ["ffd985","38274c","wing","beak","quill"],
+ ["ff7561","4c294a","sail","helm","halberd"],
+ ["cedced","394466","hound","wolf","mace"],
+ ["c3ef86","204a3b","shard","hood","fork"],
+ ["71eaff","26367c","lunar","veil","lantern"]
  ];
  return function draw(c,b,t,gate){
   const [tint,dye,body,head,arm]=gate?['f4cd80','293c5e','gate','keep','halberd']:designs[b.variant];

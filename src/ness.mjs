@@ -9,12 +9,14 @@ export const nessNames = {
  relic:'遺月葬剣', limitblade:'月鋼臨界', threshold:'瀕死羅王', oath:'一撃誓刃',
  harvest:'晶鉱錬師', cat:'宵闇鈴猫', parrot:'雷鏡鸚王', tiger:'裂天白虎',
  bear:'巌鎧巨熊', anteater:'穿地舌槍', sloth:'眠森幽鬼', weasel:'辻風鎌鼬',
- mouse:'紫電鼠', automaton:'逆刻機兵', goblin:'爆刻小鬼', demon:'獄焔魔童'
+ mouse:'紫電鼠', automaton:'逆刻機兵', goblin:'爆刻小鬼', demon:'獄焔魔童',
+ azure:'銀翼蒼槍',cinder:'紅角獄剣',veilblade:'白面巡剣',corvid:'金嘴葬鴉',
+ pennant:'緋旗戦姫',bulwark:'灰狼盾将',yew:'翠森弓姫',orbis:'星環雷導'
 };
 export const legacyIds=[0,1,2,3,4,5,6,7,8,9,13,14,15,16,17];
 // Each fighter has one route. Keep the nine original thresholds.
 export const recruits=Object.entries({
- rounds:[[8,1],[14,2],[6,3],[16,4],[11,6],[18,8],[21,11],[24,15],[27,20],[30,26],[33,33]],
+ rounds:[[8,1],[14,2],[6,3],[16,4],[11,6],[18,8],[21,11],[24,15],[27,20],[30,26],[33,33],[42,5],[43,7],[44,9],[45,13],[46,17],[47,19],[48,23],[49,29]],
  quotes:[[7,1],[15,2],[17,4],[10,7],[19,11],[22,16],[25,22],[28,29],[31,37],[34,46]],
  totalKo:[[9,1],[13,3],[12,6],[20,10],[23,15],[26,21],[29,28],[32,36],[35,45]]
 }).flatMap(([event,items])=>items.map(([id,target])=>({id,event,target,level:1}))).sort((a,b)=>a.id-b.id);

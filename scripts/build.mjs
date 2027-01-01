@@ -79,7 +79,7 @@ fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/are
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
  .replace('function victoryTheme(', 'const storyChallengerTheme="'+challengerTheme+'";const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
 const icons=['favicon.ico','favicon-32.png','favicon-192.png','apple-touch-icon.png'];
-const shareDescription='ブラウザですぐ遊べる、総勢36人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。';
+const shareDescription='ブラウザですぐ遊べる、総勢50人の対戦アクション。最大4人で乱闘する？ それとも仲間とレイドボスに挑む？ ひとりで遊べるストーリーモードも収録。';
 const shareTitle='GORO BRAWL — 暁の継承者';
 const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
 const shareArt='goro-brawl-dawn.jpg';

@@ -1,5 +1,6 @@
 // Stable fighter indices are shared by match snapshots and the roster.
 function victorySource(id){
+ if(id>=42)id=[9,17,12,16,4,2,15,8][id-42];
  return './victory/'+String(id).padStart(2,'0')+'.mp3'
 }
 // Keep the sound test and the random draw in sync. Each file is a 16-bar loop.

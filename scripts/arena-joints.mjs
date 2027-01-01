@@ -6,9 +6,9 @@ export function sampleRig(p,frame,pose){
  const q={x:22,y:-30,angle:0,weight:0,lean:0,lift:0,step:0,kick:0,tuck:0,trail:0,
   run:air||a||p.stun?0:speed,phase:stride,roll:pose?.roll||0};
  const boxer=['martial','grappler','flameform','tiger','bear','resonance'].includes(r);
- const thrust=['chain','morph','trap','dual','rush'].includes(r);
- const axe=['power','harvest','limitblade','blood'].includes(r);
- const cast=['command','duet','phase','ranged','charge','oath'].includes(r);
+ const thrust=['chain','morph','trap','dual','rush','azure','pennant','veilblade'].includes(r);
+ const axe=['power','harvest','limitblade','blood','cinder','bulwark'].includes(r);
+ const cast=['command','duet','phase','ranged','charge','oath','yew','orbis'].includes(r);
  const light=p.f.style==='swift',heavy=p.f.style==='heavy';
  const aim=(x,y,angle,weight=1)=>Object.assign(q,{x,y,angle,weight});
  if(air)q.tuck=.42+.46*smooth((2-(p.vy||0))/10);

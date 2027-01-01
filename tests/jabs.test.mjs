@@ -27,7 +27,7 @@ for(let id=0;id<FIGHTERS.length;id++){
  assert.notEqual(moves[0][2],moves.at(-1)[2]);
  if(id===12||id===14)assert.equal(moves.map(m=>m[1]).join(''),id===12?'突突昇':'拳拳蹴');
 }
-assert.deepEqual(counts,{2:11,3:16,4:6,5:8,6:1});assert.equal(auto.length,19);
+assert.deepEqual(counts,{2:14,3:20,4:7,5:8,6:1});assert.equal(auto.length,22);
 for(const id of [4,13,14,19,27,28]){
  init(id,30);run(1,low);
  for(let t=0;t<45&&p.attack;t++){
@@ -58,7 +58,7 @@ for(const id of [21,25,32]){
 }
 init(21);run(8,{x:.65,y:.8});assert(p.x>400&&p.crouch===4);run(1);assert(!p.crouch);
 init(32);run(8,{x:.65,y:.8});assert.equal(p.x,400);run(1,low);assert.equal(p.attack.dir,'down');assert(!p.crouch);
-console.log('PASS 42 strings, hold and release, kicks, thrusts and crouch dodges')
+console.log('PASS 50 strings, hold and release, kicks, thrusts and crouch dodges')
 init(0);run(1,weak);run(30);assert.equal(p.stats.hits,1);
 init(14);run(1,weak);run(30,weak);assert.equal(p.stats.hits,1);
 init(21);run(6,down);run(1,{jump:true});assert(!p.ground&&!p.crouch);

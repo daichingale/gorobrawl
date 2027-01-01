@@ -3,8 +3,8 @@ import {newMatch,applyHit,step,blank,FIGHTERS,STAGES} from '../src/engine.mjs';
 import {startFeats,earnedFeats,featCatalog} from '../src/feats.mjs';
 import {accountAction} from '../src/profile.mjs';
 const catalog=featCatalog(FIGHTERS);
-assert.equal(catalog.length,116);
-assert.equal(new Set(catalog.map(a=>a.title)).size,116);
+assert.equal(catalog.length,124);
+assert.equal(new Set(catalog.map(a=>a.title)).size,124);
 assert(catalog.every(a=>a.title&&a.desc&&a.lore));
 function duel(){
  const m=newMatch({mode:'online',arena:true,p1:0,p2:1,stage:3,stocks:3,seed:17});
@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,399+4*STAGES.length);
+assert.equal(initial.achievements.length,423+4*STAGES.length);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -53,11 +53,11 @@ const arenaRows=(await act('get',{arena:true})).achievements;
 assert(arenaRows.some(a=>a.id==='feat-hero-25'&&a.title!=='？？？の称号'));
 assert(!arenaRows.some(a=>a.stat==='unlockCount'||a.stat.startsWith('recruit:')));
 assert.equal(new Set(arenaRows.map(a=>a.id)).size,arenaRows.length);
-console.log('PASS 116 special titles, active launches, self-KO, defeat, comeback, masking, persistence and isolation');
+console.log('PASS 124 special titles, active launches, self-KO, defeat, comeback, masking, persistence and isolation');
 import {modeCatalog,cpuAwards,bossAwards} from '../src/feats.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const modes=modeCatalog(FIGHTERS);
-assert.equal(new Set(modes.map(a=>a.title)).size,96);
+assert.equal(new Set(modes.map(a=>a.title)).size,104);
 for(const label of ['CPU戦','ストーリー','レイド'])assert.equal(modes.filter(a=>a.group===label).length,20);
 const cpuMatch=duel();Object.assign(cpuMatch.s,{mode:'cpu',level:4});cpuMatch.players[1].lives=1;
 strike(cpuMatch);cpuMatch.players[1].x=1100;tick(cpuMatch);
@@ -80,7 +80,7 @@ const prize=bossAwards(raid,raid.players[0]);
 for(const k of ['raid-first','raid-finish','raid-duo','raid-hero-0'])assert(prize.includes(k),k);
 assert.deepEqual(bossAwards(raid,raid.players[1]),[]);
 assert(!JSON.stringify(K.snapshot(raid)).includes('bossBook'));
-console.log('PASS CPU, rival, co-op raid damage and last hit, 60 mode titles and 36 shared victories');
+console.log('PASS CPU, rival, co-op raid damage and last hit, 60 mode titles and 44 shared victories');
 const aliases=initial.achievements.filter(a=>a.id.startsWith('alias-'));
 assert.equal(aliases.length,48);
 assert.equal(new Set(aliases.map(a=>a.title)).size,48);
@@ -88,7 +88,7 @@ assert.equal((await act('title',{title:'alias-three'})).titleName,'終焉を覆�
 assert((await act('title',{title:'alias-raid-solo'})).error);
 console.log('PASS 48 alternate titles, prior unlocks, equipment and locked state');
 const pairs=[...catalog,...modes].filter(a=>a.fighter!=null);
-assert.equal(new Set(pairs.map(a=>a.title)).size,72);
+assert.equal(new Set(pairs.map(a=>a.title)).size,88);
 for(const [i,f] of FIGHTERS.entries()){
  const pair=pairs.filter(a=>a.fighter===i);
  if(f.regalia){assert.equal(pair.length,0);continue}
@@ -109,9 +109,9 @@ for(const mode of ['cpu','story','raid']){
  saved.title='feat-'+key;
  assert.equal((await act('get')).titleName,'朧夜の抜け忍');
 }
-console.log('PASS 36 unique pairs and legacy equipment migration');
+console.log('PASS 44 unique pairs and legacy equipment migration');
 const recruitment=p=>p.achievements.filter(a=>a.group==='参戦記念');
-assert.equal(recruitment(initial).length,20);
+assert.equal(recruitment(initial).length,28);
 assert(recruitment(initial).every(a=>!a.unlocked&&a.title==='？？？の称号'));
 assert((await act('title',{title:'recruit-25'})).error);
 saved.stats.athletic=1;
@@ -121,7 +121,7 @@ assert.equal((await act('title',{title:'recruit-25'})).titleName,'黒猫に選�
 saved.unlocked=recruitment(initial).map(a=>a.fighter);
 const retro=await act('get');
 assert(recruitment(retro).every(a=>a.title&&a.unlocked&&a.progress===1));
-assert.equal(new Set(recruitment(retro).map(a=>a.title)).size,20);
+assert.equal(new Set(recruitment(retro).map(a=>a.title)).size,28);
 assert(!recruitment(retro).some(a=>retro.achievements.some(b=>b.id!==a.id&&b.title===a.title)));
 assert(retro.achievements.filter(a=>a.stat==='unlockCount').every(a=>a.unlocked));
 saved.unlocked=[6,8,10,11,12,13,14,15];saved.title='recruit-6';
@@ -133,4 +133,4 @@ await act('unlock',{fighter:25});
 const migrated=await act('unlock',{fighter:26});
 assert(migrated.achievements.find(a=>a.id==='pact-8').unlocked);
 assert(!migrated.achievements.find(a=>a.id==='unlock-10').unlocked);
-console.log('PASS 20 challengers, legacy equipment, masking and milestones');
+console.log('PASS 28 challengers, legacy equipment, masking and milestones');
