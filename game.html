@@ -1387,6 +1387,19 @@ const keymaps=[{x:['KeyA','KeyD'],y:['KeyW','KeyS'],jump:'KeyF',attack:'KeyG',he
 // lost the old request, even though JS still holds its id.
 const pageFrames=(()=>{
  const frames=[],wake=new Set();
+ // Menus and dialogs own their animations. Only keep the simulation pump
+ // running while a match is on screen. Older hosts keep continuous frames.
+ const watch=typeof MutationObserver==='function'&&document.body;
+ let parked=false;
+ function playing(){return scene==='game'||scene==='expedition-game'}
+ function park(){
+  if(!watch||playing())return false;
+  parked=true;
+  if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
+  id=null;
+  if(check)clearTimeout(check);
+  check=0;return true
+ }
  let id=null,epoch=0,asleep=false,stamp=0,check=0,first=true;
  function draw(now,native=true){
   stamp=Date.now();
@@ -1399,7 +1412,7 @@ const pageFrames=(()=>{
    if(ticket!==epoch||asleep)return;
    if(check){clearTimeout(check);check=0}
    try{draw(now)}
-   finally{if(ticket===epoch)id=requestAnimationFrame(render)}
+   finally{if(ticket===epoch&&!park())id=requestAnimationFrame(render)}
   }
   id=requestAnimationFrame(render)
  }
@@ -1409,9 +1422,9 @@ const pageFrames=(()=>{
   if(check)clearTimeout(check);
   check=0;id=null
  }
- function restore(){
+ function restore(notify=true){
   if(document.hidden)return;
-  stop();asleep=false;first=true;stamp=Date.now();schedule();
+  stop();parked=false;asleep=false;first=true;stamp=Date.now();schedule();
   // If JS is awake before the compositor, bridge the gap at 30 fps.
   // The first native frame cancels the timer. Never advance a hidden tab.
   let ticket=epoch,retry=0;
@@ -1422,14 +1435,25 @@ const pageFrames=(()=>{
     ticket=++epoch;schedule()
    }
    check=setTimeout(fallback,33);
-   draw(performance.now(),false)
+   draw(performance.now(),false);
+   if(ticket===epoch&&park())epoch++
   },300);
-  for(const fn of wake){
+  if(notify)for(const fn of wake){
    try{fn()}catch(e){console.error(e)}
   }
  }
+ if(watch){
+  const observer=new MutationObserver(()=>{
+   if(parked&&!asleep&&playing())restore(false)
+  });
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+  for(const name of ['game','expGame']){
+   const el=document.getElementById(name);
+   if(el)observer.observe(el,{attributes:true,attributeFilter:['class','hidden']})
+  }
+ }
  function stale(){
-  if(!document.hidden&&(asleep||Date.now()-stamp>750))restore()
+  if(!document.hidden&&(asleep||!parked&&Date.now()-stamp>750))restore()
  }
  document.addEventListener('visibilitychange',()=>document.hidden?stop():restore());
  document.addEventListener('freeze',stop);

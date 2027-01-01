@@ -178,6 +178,8 @@ node tests/mobile-resume.cjs && node tests/duel-handoff.cjs && node tests/match-
 
 ### 機能を追加するときのメモリ管理
 
+[画面・対戦・通信・保存の処理回数と検証条件](docs/performance-review.md) を参照してください。
+
 - 設計時に、試合・画面ごとに保持するデータの上限と解放のタイミングを決めます。正常終了、中断、再戦、画面移動、保存失敗の各経路を確認します。
 - 保存が成功したら記録用の参照を外し、書き込み失敗時は再生用のデータを残します。再生中はプレイヤーが必要なデータを保持します。
 - `npm run test:replay-lifetime` はブラウザ不要です。実際のリプレイ処理に保存完了と失敗を通知し、保存後・中断後・次の試合で不要なデータを回収できるか確認します。`npm test` と `npm run test:editions` の冒頭で実行し、後者を呼ぶ `npm run test:reliability` でも動きます。
