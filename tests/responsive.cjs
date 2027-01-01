@@ -75,6 +75,43 @@ assert.deepEqual(await evaluate(`(()=>{
  window.selectionCue=k=>calls.push(k);
  try{
   const tap=q=>document.querySelector(q).click();
+  const title=()=>{$('arenaTitleHome').click();$('arenaTitleBattle').click()};
+  const hero=()=>tap('#roster [data-slot="0"]');
+  hero();title();
+  const selected=!$('start').disabled&&$('roster').firstElementChild.dataset.pick==='P1';
+  hero();title();
+  const cleared=$('start').disabled&&$('quickStart').disabled&&!$('roster').firstElementChild.dataset.pick;
+  tap('#roster .random-slot');title();tap('#roster .random-slot');
+  const noRoll=$('start').disabled&&!window.duelLeadRandom();
+  tap('[data-mode=local]');hero();hero();
+  const auto=$('start').disabled&&!$('roster').firstElementChild.dataset.pick;
+  hero();tap('.board-tabs button:nth-child(2)');hero();
+  const mirror=!$('start').disabled&&$('roster').firstElementChild.dataset.pick==='VS';
+  hero();title();
+  window.beforeDuelReload=true;
+  return [selected,cleared,noRoll,auto,mirror,$('start').textContent,calls.slice(0,6)]
+ }finally{window.selectionCue=original}
+})()`),[true,true,true,true,true,'P2を選ぶ',['pick','ready','release','pick','ready','release']]);
+await cmd('Page.reload');
+await wait(()=>evaluate("!window.beforeDuelReload&&document.readyState==='complete'&&!!window.pickDuelSlot"),10000);
+assert.deepEqual(await evaluate(`(()=>{
+ muted=true;$('arenaTitleBattle').click();
+ const state=[mode,$('roster').firstElementChild.dataset.pick,$('start').textContent,$('quickStart').disabled];
+ const tap=q=>document.querySelector(q).click();
+ tap('[data-mode=cpu]');tap('.board-tabs button:nth-child(2)');
+ tap('#roster [data-slot="3"]');tap('#roster [data-slot="3"]');
+ $('arenaTitleHome').click();$('arenaTitleBattle').click();
+ state.push($('start').textContent,$('start').disabled);
+ tap('#roster .random-slot');tap('.board-tabs button:first-child');tap('#roster [data-slot="0"]');
+ return state
+})()`),['local','P1','P2を選ぶ',true,'CPUを選ぶ',true]);
+console.log('PASS Deselect including random and mirror picks, release cue, title return and reload');
+assert.deepEqual(await evaluate(`(()=>{
+ muted=true;
+ const calls=[],original=window.selectionCue;
+ window.selectionCue=k=>calls.push(k);
+ try{
+  const tap=q=>document.querySelector(q).click();
   tap('#roster [data-slot="0"]');tap('#roster [data-slot="1"]');
   const ok=!$('start').disabled&&!$('quickStart').disabled;
   $('start').click();

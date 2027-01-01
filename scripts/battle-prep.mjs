@@ -150,7 +150,7 @@ export function battlePrep(el){
   trigger.dataset.art=key;
   if(slot&&i===-1&&!blocked){
    const waiting=s.dataset.waiting==='true';
-   trigger.replaceChildren(el('i','slot-symbol',waiting?'+':'?'),el('strong','',waiting?'P2を選ぶ':'おまかせ'));
+   trigger.replaceChildren(el('i','slot-symbol',waiting?'+':'?'),el('strong','',waiting?(mode==='cpu'?'CPU':'P2')+'を選ぶ':'おまかせ'));
    return
   }
   const unknown=blocked||s.selectedOptions[0]?.disabled;
@@ -305,6 +305,31 @@ export function battlePrep(el){
   let target=0,editing=false,confirmed=null,wasReady=false;
   // null is unconfirmed, -1 is a confirmed random choice, 0+ is a fighter ID.
   const rivals={cpu:-1,local:null,training:+opp.value};
+  // Persist explicit choices only. Other modes may change the preview or
+  // roll actual match IDs, neither of which should overwrite the pick board.
+  const storageKey=()=>GUEST_KEY+'.duel.v1.'+(profileData?'player.'+profileData.name:'guest');
+  let owner,duelMode='cpu',silent=false,autoFrom=null;
+  function remember(){
+   if(!standard()||owner!==storageKey())return;
+   duelMode=mode;
+   const state={mode,p1:confirmed,cpu:rivals.cpu,p2:rivals.local,target,autoFrom};
+   try{localStorage.setItem(owner,JSON.stringify(state))}catch{}
+  }
+  function restore(){
+   owner=storageKey();
+   let saved;
+   try{saved=JSON.parse(localStorage.getItem(owner))}catch{}
+   function valid(i,fallback=null){
+    if(i===null||i===-1)return i;
+    return Number.isInteger(i)&&FIGHTERS[i]&&unlockedFighter(i)?i:fallback
+   }
+   confirmed=valid(saved?.p1);
+   rivals.cpu=valid(saved?.cpu,-1);
+   rivals.local=valid(saved?.p2);
+   target=saved?.target===1?1:0;
+   autoFrom=saved?.autoFrom===1-target?saved.autoFrom:null;
+   duelMode=saved?.mode==='local'?'local':'cpu';
+  }
   window.duelLeadRandom=()=>confirmed===-1;
   const vacant=el('option','','おまかせ');vacant.value='-1';opp.append(vacant);
   const start=$('start'),quick=$('quickStart'),booted=!start.disabled;
@@ -315,10 +340,10 @@ export function battlePrep(el){
   compact.addEventListener('change',placeStart);placeStart();
   const standard=()=>['cpu','local'].includes(mode)&&!opp.disabled;
   function readiness(){
-   const needs=standard(),ready=needs&&confirmed!==null&&(mode==='cpu'||rivals.local!==null);
+   const needs=standard(),ready=needs&&confirmed!==null&&rivals[mode]!==null;
    start.disabled=quick.disabled=!booted||(needs&&!ready);
-   if(needs)start.textContent=ready?'対戦開始':confirmed===null?'P1を選ぶ':'P2を選ぶ';
-   if(ready&&!wasReady){
+   if(needs)start.textContent=ready?'対戦開始':confirmed===null?'P1を選ぶ':role()+'を選ぶ';
+   if(ready&&!wasReady&&!silent){
     window.selectionCue?.('ready');
     for(const b of [start,quick]){b.classList.remove('arm');void b.offsetWidth;b.classList.add('arm')}
    }
@@ -328,7 +353,7 @@ export function battlePrep(el){
   function clearRival(){
    if(mode!=='cpu'||opp.disabled||rivals.cpu===-1)return;
    window.selectionCue?.('pick');
-   opp.value='-1';opp.dispatchEvent(new Event('change',{bubbles:true}))
+   autoFrom=null;opp.value='-1';opp.dispatchEvent(new Event('change',{bubbles:true}));remember()
   }
   random.onclick=clearRival;
   const role=()=>mode==='local'?'P2':mode==='training'?'練習相手':'CPU';
@@ -363,7 +388,7 @@ export function battlePrep(el){
    readiness()
   }
   function focus(i){
-   target=i;editing=false;syncBoard();
+   autoFrom=null;target=i;editing=false;syncBoard();remember();
    if(heading.getBoundingClientRect().top<0||grid.getBoundingClientRect().bottom>innerHeight)heading.scrollIntoView({block:'start'})
   }
   for(const [i,b] of selectors.entries())b.onclick=slots[i].onclick=()=>focus(i);
@@ -373,17 +398,29 @@ export function battlePrep(el){
    if(i===-1&&!standard())return;
    if(i!==-1&&!unlockedFighter(i)){openProfile();return}
    if(opp.disabled&&mode!=='athletic')return;
+   const duel=standard();
+   // After auto-advance, a second tap on the same portrait still belongs to
+   // its original player. Explicit slot focus allows a deliberate mirror.
+   if(duel&&autoFrom!==null&&(autoFrom?rivals[mode]:confirmed)===i)target=autoFrom;
+   autoFrom=null;
    const leadPick=!target||mode==='athletic';
-   if(leadPick?confirmed!==i:rivals[mode]!==i)window.selectionCue?.('pick');
+   const current=leadPick?(duel?confirmed:selected):rivals[mode];
+   if(duel&&current===i){
+    if(leadPick)confirmed=null;
+    else rivals[mode]=null;
+    window.selectionCue?.('release');
+    local();remember();return
+   }
+   if(current!==i)window.selectionCue?.('pick');
    if(leadPick){
-    if(standard())confirmed=i;
+    if(duel)confirmed=i;
     if(i===-1)local();else choose(i);
-    if(mode==='local'&&rivals.local===null)target=1
+    if(duel&&rivals[mode]===null){autoFrom=0;target=1}
    }else{
     opp.value=String(i);opp.dispatchEvent(new Event('change',{bubbles:true}));
-    if(standard()&&confirmed===null)target=0
+    if(duel&&confirmed===null){autoFrom=1;target=0}
    }
-   syncBoard()
+   syncBoard();remember()
   };
   let lastStage=null;
   function digest(){
@@ -395,13 +432,18 @@ export function battlePrep(el){
    switcher.setAttribute('aria-label',caption.textContent+' '+switcher.title)
   }
   function local(){
+   const changed=owner!==storageKey();
+   if(changed){restore();silent=true}
+   if(confirmed!==null&&confirmed>=0&&!unlockedFighter(confirmed))confirmed=null;
+   if(standard()&&confirmed!==null&&confirmed>=0&&selected!==confirmed){
+    selected=confirmed;refreshArenaPreview(selected)
+   }
    const f=FIGHTERS[selected],automatic=opp.disabled&&mode!=='athletic';
-   if(confirmed!==null&&confirmed>=0&&(confirmed!==selected||!unlockedFighter(confirmed)))confirmed=null;
    if(rivals[mode]!=null&&rivals[mode]>=0&&!unlockedFighter(rivals[mode]))
     rivals[mode]=mode==='training'?0:mode==='cpu'?-1:null;
    if(mode in rivals&&+opp.value!==(rivals[mode]??-1))opp.value=String(rivals[mode]??-1);
    const empty=standard()&&confirmed===null,rolling=standard()&&confirmed===-1;
-   opp.dataset.waiting=String(mode==='local'&&rivals.local===null);
+   opp.dataset.waiting=String(standard()&&rivals[mode]===null);
    opp.dataset.noLead=String(empty||rolling);
    lead.disabled=automatic;
    lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
@@ -413,11 +455,11 @@ export function battlePrep(el){
    left.querySelector('.fighter-info').setAttribute('aria-label','P1の技・詳細');
    left.querySelector('.side-actions').hidden=automatic||empty||rolling;
    right.querySelector('.side-actions').hidden=automatic||+opp.value===-1;
-   random.hidden=automatic||mode!=='cpu'||rivals.cpu===-1;
+   random.hidden=automatic||mode!=='cpu'||rivals.cpu===-1||rivals.cpu===null;
    difficulty.hidden=mode==='local';row.hidden=mode==='training';
    if($('colorMain'))$('colorMain').textContent='カラー';
    if($('colorOther'))$('colorOther').textContent='カラー';
-   syncBoard();digest()
+   syncBoard();digest();if(changed)silent=false
   }
   window.refreshDuel=local;
   $('outfitDialog')?.addEventListener('close',local);
@@ -428,7 +470,15 @@ export function battlePrep(el){
    syncBoard()
   }).observe(grid,{childList:true});
   new MutationObserver(local).observe(top,{attributes:true,attributeFilter:['hidden']});
-  modes.addEventListener('click',()=>{editing=false;target=0;local()});
+  modes.addEventListener('click',()=>{
+   editing=false;autoFrom=null;target=0;local();remember()
+  });
+  $('arenaTitleBattle').addEventListener('click',()=>{
+   if(owner!==storageKey())restore();
+   silent=true;editing=false;
+   if(mode!==duelMode)changeMode(duelMode);
+   local();silent=false
+  });
   opp.addEventListener('change',()=>{if(mode in rivals)rivals[mode]=+opp.value;local()});
   new MutationObserver(local).observe(grid,{attributes:true,subtree:true,attributeFilter:['data-locked']});
   $('localDraw')?.addEventListener('change',local);
