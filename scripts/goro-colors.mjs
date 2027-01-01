@@ -78,7 +78,7 @@ function outfitSystem(){
    if(!b){
     b=document.createElement('button');
     const art=document.createElement('canvas'),text=document.createElement('span');
-    b.type='button';art.width=130;art.height=120;
+    b.type='button';art.width=130;art.height=120;art.swatch=true;
     text.textContent=(index+1)+'　'+name;b.append(art,text);grid.appendChild(b)
    }
    if(repaint)lobbyAvatarPaint(b.firstElementChild,id,1,true,index);
@@ -124,7 +124,17 @@ export function goroColors(h,renderOnly=false){
  const S=(d,col,st=edge,w=2.2)=>ink(c,d,dye(col),dye(st),w),E=(x,y,w,h,col,st=edge,th=2,r=0)=>oval(c,x,y,w,h,dye(col),dye(st),th,r),D=(x1,y1,x2,y2,col,w=1.6)=>line(c,x1,y1,x2,y2,dye(col),w);`)
  patch('const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));','const G=(y0,y1,...cols)=>{let g=c.createLinearGradient(0,y0,0,y1);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),dye(v)));')
  patch('function draw(m,c,steady=false){',drawPlayerTag.toString()+'\nfunction draw(m,c,steady=false){wardrobe.assign(m);')
- patch("function lobbyAvatarPaint(canvas,id,face=1,group=false){", "function lobbyAvatarPaint(canvas,id,face=1,group=false,outfit=wardrobe.get(id)){if(canvas)canvas.outfit=outfit;")
+ patch("function lobbyAvatarPaint(canvas,id,face=1,group=false){", `function lobbyAvatarPaint(canvas,id,face=1,group=false,outfit=wardrobe.get(id)){
+ if(canvas){
+  canvas.outfit=outfit;canvas.portraitId=id;
+  const f=FIGHTERS[id];
+  if(group&&f?.regalia&&!outfit&&!canvas.swatch){
+   const refresh=()=>{
+    if(canvas.portraitId===id&&!canvas.outfit&&canvas.dataset?.fighter!=='random')lobbyAvatarPaint(canvas,id,face,true,0)
+   };
+   if(travellerPortrait(canvas.getContext('2d'),f,canvas.width,canvas.height,face,refresh))return
+  }
+ }`)
  patch("const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};",`const f=h.f||(h.form==='beast'?NOVA_BEAST:h.relay?RELAY_FORMS[h.relay]:FIGHTERS[p.fighter]),fig={...h,f,i:0,secondary:h===p.twin,outfit:p.outfit};`);
  patch("for(const p of team){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])", "wardrobe.assign(s);for(const p of team){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])")
  patch("c.fillStyle=q.f.color;c.font='bold 13px system-ui';c.textAlign='center';c.fillText('B '+Math.round(q.damage)+'%',q.x,q.y-84);",`c.fillStyle=m.rule?p.tint:p.i?'#ff94a5':'#8dfcfc';c.font='bold 13px system-ui';c.textAlign='center';drawPlayerTag(c,m,p,'P'+(p.i+1)+' B '+Math.round(q.damage)+'%',q.x,q.y-94);`);

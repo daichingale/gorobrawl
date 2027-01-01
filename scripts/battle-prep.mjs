@@ -107,7 +107,7 @@ export function battlePrep(el){
   const cv=el('canvas','prep-art');cv.width=130;cv.height=120;
   cv.setAttribute('aria-hidden','true');
   const redraw=()=>{
-   if(f.banner&&!outfit&&travellerPortrait(cv.getContext('2d'),f,130,120,slot?-1:1,redraw))return;
+   if((f.banner||f.regalia)&&!outfit&&travellerPortrait(cv.getContext('2d'),f,130,120,slot?-1:1,redraw))return;
    lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit)
   };
   cv.addEventListener('contextrestored',redraw);redraw();
@@ -559,7 +559,7 @@ export function battlePrep(el){
    fighterLabel(card.querySelector(online?'strong':'span'),brawlDisplayName(f),true);
    const cv=card.querySelector('canvas');
    if(!cv)return;
-   if(online)return lobbyAvatarPaint(cv,id,1,true);
+   if(online&&!f.regalia)return lobbyAvatarPaint(cv,id,1,true);
    rosterPortrait(card,cv,id)
   }
   for(const board of [grid,picker])board.addEventListener('contextrestored',e=>{
@@ -568,10 +568,12 @@ export function battlePrep(el){
   },true);
   // Retry once per visit or foreground restoration, never on every paint.
   function retryAtlas(){
-   const img=travellerPortrait.image;
-   if(img?.complete&&!img.naturalWidth){
-    travellerPortrait.image=null;
-    grid.querySelectorAll('.traveller').forEach(restoreCard)
+   for(const key of ['image','royals']){
+    const img=travellerPortrait[key];
+    if(img?.complete&&!img.naturalWidth){
+     travellerPortrait[key]=null;
+     grid.querySelectorAll(key==='image'?'.traveller':'.royal-portrait').forEach(restoreCard)
+    }
    }
   }
   let stale=false;
@@ -829,11 +831,13 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
  background:transparent;box-shadow:none;border:0;border-right:1px solid #cddced42;border-bottom:1px solid #cddced42}
 #menu .match-layout #roster .fighter.locked:not(.traveller),#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:disabled{display:none}
 #menu .match-layout #roster .fighter:before,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:before{display:none}
-#menu .match-layout #roster .traveller.illustrated canvas{visibility:hidden}
-#menu .match-layout #roster .traveller.illustrated:before{
+#menu .match-layout #roster .fighter.illustrated canvas,
+#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card.illustrated canvas{visibility:hidden}
+#menu .match-layout #roster .fighter.illustrated:before,
+#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card.illustrated:before{
  content:'';display:block;position:absolute;inset:0 0 15px;margin:auto;height:calc(100% - 15px);width:auto;
  aspect-ratio:1;transform:scaleX(var(--flip));opacity:1;z-index:1;pointer-events:none;
- background:var(--sheet) var(--crop)/400% 200% no-repeat;
+ background:var(--sheet) var(--crop)/var(--sheet-width) 200% no-repeat;
  mask-image:radial-gradient(circle,#000 42%,transparent 71%)}
 #menu .match-layout #roster .traveller.locked canvas{filter:none}
 #menu .match-layout #roster .traveller.locked:is(.fighter):after{

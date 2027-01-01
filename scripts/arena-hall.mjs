@@ -14,6 +14,7 @@ export function polishHall(html){
  const portrait=b.querySelector('canvas');
  b.style?.setProperty?.('--hue',f.color);portrait.width=156;portrait.height=126;
  if(f.banner)b.classList.add('traveller');
+ if(f.regalia)b.classList.add('royal-portrait');
  rosterPortrait(b,portrait,i);let o=document.createElement('option');`);
  return html.replace('</style>',hallCSS+'\n</style>')
 }
