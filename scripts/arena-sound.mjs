@@ -9,6 +9,9 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <div class="stCover"><div id="stArt"></div><canvas width="560" height="80" id="stSpectrum"></canvas><span id="stIndex"></span></div>
  <div class="stCaption"><small id="stWho"></small><h3 id="stName"></h3></div>
  <div class="stSeek"><output id="stNow">0:00</output><input type="range" id="stSeek" aria-label="再生位置" min="0" max="1000" value="0"><output id="stEnd">–:––</output></div>
+ <div id="stBreaks" hidden>
+ <button type="button" id="stOdd">▶ 変拍子<small id="stMeters"></small></button>
+ <button type="button" id="stPoly">▶ ポリリズム<small id="stRatio"></small></button></div>
  <div class="stControls">
  <button id="stShuffle" aria-label="シャッフル" aria-pressed="false">⇄<small>ランダム</small></button>
  <button id="stPrev" aria-label="前の曲">|◀</button><button id="stPlay" aria-label="再生">▶</button><button id="stNext" aria-label="次の曲">▶|</button>
@@ -144,7 +147,7 @@ function soundTest(){
   ['nightbell','夜を裂く鐘','electro ゴシックエレクトロ','♜']
  ].map(mixedTrack));
  for(const entry of musicOdds.additions){
-  tracks.push({...mixedTrack(entry),recent:true,bpm:entry[4]})
+  tracks.push({...mixedTrack(entry),recent:!!entry[6],bpm:entry[4],breaks:entry[6]})
  }
  const genre=$('stGenre'),recent=$('stNew');
  let recentOnly=false;
@@ -155,7 +158,8 @@ function soundTest(){
  for(const t of tracks){
   const [family,...description]=t.style.split(' ');
   t.genre=family;t.style=description.join(' ');
-  t.search=normalize([t.title,...families[family],t.style,t.bpm?t.bpm+' BPM':''].join(' '))
+  const rhythm=t.breaks?['変拍子','ポリリズム',t.breaks.ratio,...t.breaks.meters.map(n=>n+'/8')]:[];
+  t.search=normalize([t.title,...rhythm,...families[family],t.style,t.bpm?t.bpm+' BPM':''].join(' '))
  }
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -172,6 +176,45 @@ function soundTest(){
   save()
  }
  let fallback=false,recovery,quietSince=0,bookmark=null;
+ // Some hosts serve the whole MP3 without byte ranges. A local blob lets
+ // the browser seek into those files even on a slow connection.
+ let breakURL,breakRequest;
+ function cancelSeek(){
+  if(!breakRequest)return;
+  breakRequest.abort();breakRequest=null;
+  $('stNotice').textContent=''
+ }
+ function clearBreak(){
+  cancelSeek();
+  if(breakURL)URL.revokeObjectURL(breakURL);
+  breakURL=null
+ }
+ async function seekBreak(time){
+  const a=player;
+  cancelSeek();
+  const ranges=a.seekable;
+  let ready=breakURL||a.src.startsWith('data:');
+  for(let i=0;i<ranges.length;i++)if(ranges.start(i)<=time&&time<=ranges.end(i))ready=true;
+  if(ready){
+   $('stNotice').textContent='';
+   a.currentTime=time;playTrack();return
+  }
+  const request=breakRequest=new AbortController();
+  $('stNotice').textContent='ブレイクを読み込み中…';
+  wake();
+  if(a!==player)return;
+  try{
+   const res=await fetch(a.src,{signal:request.signal});
+   if(!res.ok)throw Error();
+   const blob=await res.blob();
+   if(a!==player||request.signal.aborted)return;
+   breakURL=URL.createObjectURL(blob);
+   a.src=breakURL;a.currentTime=time;
+   $('stNotice').textContent='';playTrack()
+  }catch{
+   if(!request.signal.aborted&&a===player)$('stNotice').textContent='読み込めませんでした。もう一度お試しください。'
+  }finally{if(breakRequest===request)breakRequest=null}
+ }
  function media(){
   const a=new Audio();
   if(!fallback)a.crossOrigin='anonymous';
@@ -191,7 +234,7 @@ function soundTest(){
   return a
  }
  function disconnect(){
-  clearTimeout(recovery);cancelAnimationFrame(frame);
+  clearBreak();clearTimeout(recovery);cancelAnimationFrame(frame);
   const old=player;player=null;
   if(old){old.pause();old.removeAttribute('src');old.load()}
   const graph=ctx;ctx=null;gain=analyser=null;filters=[];
@@ -310,7 +353,7 @@ function soundTest(){
    const t=tracks[i],row=document.createElement('div'),b=document.createElement('button'),heart=document.createElement('button');
    row.dataset.current=String(id===i);b.innerHTML='<i></i><span></span><small></small>';
    if(t.win)insignia(b,t.fighter);else b.querySelector('i').textContent=t.icon||'♫';
-   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=(t.bpm?t.bpm+' BPM · ':'')+t.by;
+   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=(t.bpm?t.bpm+' BPM · ':'')+(t.breaks?t.style:t.by);
    b.onclick=()=>{bookmark=null;choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
    heart.onclick=()=>{if(fav.has(i))fav.delete(i);else fav.add(i);if(group==='fav')order=null;save();library()};
@@ -322,12 +365,17 @@ function soundTest(){
  function choose(i,play){
   id=i;const t=tracks[id];
   $('stWho').textContent=tags[category(t)]+'　'+t.by;$('stName').textContent=t.title;
+  $('stBreaks').hidden=!t.breaks;
+  if(t.breaks){
+   $('stMeters').textContent=t.breaks.meters.map(n=>n+'/8').join(' ');
+   $('stRatio').textContent=t.breaks.ratio
+  }
   $('stIndex').textContent=String(id+1).padStart(2,'0')+' / '+tracks.length;
   $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[t.fighter][1]+'")':'none');
   dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
   library();save();
   if(!play){locate();return}
-  prepare();levels();player.src=t.url;
+  prepare();levels();clearBreak();player.src=t.url;
   if(bookmark?.id===id&&bookmark.time>0)player.currentTime=bookmark.time;
   bookmark=null;progress();playTrack()
  }
@@ -380,7 +428,7 @@ function soundTest(){
   refresh(false);controls()
  }
  function editBalance(active){
-  balance.hidden=!active;
+  cancelSeek();balance.hidden=!active;
   $('stOdds').setAttribute('aria-expanded',String(active));
   $('stOdds').textContent=active?'曲一覧へ':'選曲バランス';
   $('stTitle').textContent=active?'選曲バランス':'サウンドテスト';
@@ -409,13 +457,24 @@ function soundTest(){
   if(resume&&scene==='game'){paused=false;acc=0;clearInput()}resume=false;syncBattleMusic(true)
  };
  $('stPlay').onclick=()=>{
+  cancelSeek();
   if(!player||player.paused){const ids=queue();if(!ids.length)return;if(!ids.includes(id)){choose(ids[0],true);return}}
   prepare();if(!player.paused){player.pause();return}
   if(!player.src||player.error||player.ended)choose(id,true);
   else{ $('stNotice').textContent='';playTrack() }
  };
  $('stPrev').onclick=()=>advance(-1);$('stNext').onclick=()=>advance(1);
- $('stSeek').oninput=()=>{if(player&&Number.isFinite(player.duration))player.currentTime=player.duration*$('stSeek').value/1000};
+ function auditionBreak(section){
+  const t=tracks[id];
+  if(!t.breaks)return;
+  // Leave a beat of the groove before the change.
+  const time=(4*t.breaks[section]-1)*60/t.bpm;
+  if(!player?.src||player.error){bookmark=null;choose(id,true)}
+  seekBreak(time)
+ }
+ $('stOdd').onclick=()=>auditionBreak('odd');
+ $('stPoly').onclick=()=>auditionBreak('poly');
+ $('stSeek').oninput=()=>{if(player&&Number.isFinite(player.duration)){cancelSeek();player.currentTime=player.duration*$('stSeek').value/1000}};
  $('stRepeat').onclick=()=>{repeat=(repeat+1)%3;$('stRepeat').setAttribute('aria-pressed',String(!!repeat));$('stRepeat').querySelector('small').textContent=['リピート','全曲','1曲'][repeat]};
  $('stShuffle').onclick=()=>{
   shuffle=!shuffle;order=null;
@@ -476,6 +535,9 @@ const skin=`
 #soundTest input[type=range]{flex:1;width:0;min-width:0;accent-color:#dfbe80;background:transparent;padding:0;border:0;height:28px}
 #soundTest output,.stVol label,#soundTest #stEQ label{font:12px system-ui;color:#c7c5bf;font-variant-numeric:tabular-nums}
 #soundTest #stEQ output{min-width:44px;text-align:right}
+#stBreaks:not([hidden]){display:grid;grid-template-columns:3fr 2fr;gap:6px;margin:3px 0 7px}
+#soundTest #stBreaks button{border:1px solid #b9995e77;border-radius:4px;font:600 12px system-ui;color:#ffda91;min-height:44px;padding:4px 2px}
+#stBreaks small{display:block;margin-top:2px;color:#e1ddd7;font:11px system-ui;letter-spacing:0}
 #soundTest .stControls button{font-size:17px}
 #soundTest .stControls small{display:block;font:10px system-ui;letter-spacing:0}
 #soundTest #stPlay{background:#e6c789;color:#111821;border-radius:50%;width:52px;height:52px;border:3px double #7a603a}

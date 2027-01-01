@@ -16,7 +16,26 @@ function makeMusicOdds(base){
   ['sunstreak','SUNSTREAK','house サンバハウス ラテン','☀',144,['湾岸スカイライン','MOON SANCTUM','IRON DUNES']],
   ['overclock','OVERCLOCK','chip チップチューン ドラムンベース','ϟ',175,['ネオン環状線','CITADEL ROOF','VIOLET VAULT']],
   ['tempest','嵐を駆ける','fusion ケルティックロック フィドル','✦',158,['霜の大峡谷','灰の断崖','月影の桜']],
-  ['thunderhead','THUNDERHEAD','fusion マーチング ドラムライン ブラス','⚡',170,['FROST CAUSEWAY','ネオン環状線','紫紺の大聖堂']]
+  ['thunderhead','THUNDERHEAD','fusion マーチング ドラムライン ブラス','⚡',170,['FROST CAUSEWAY','ネオン環状線','紫紺の大聖堂']],
+  // Break positions count full 4/4 bars from zero. Meter groups are in eighth notes.
+  ['hotstick','HOT STICK','fusion ブラスファンク マーチングスネア リムショット','♬',156,['menu'],{meters:[7,9,7,9],ratio:'3:4',odd:8,poly:24,snare:true}],
+  ['spinup','SPIN UP','house エレクトロハウス マーチングスネア リムショット','ϟ',160,['menu'],{meters:[5,5,7,5,5,5],ratio:'5:4',odd:16,poly:8,snare:true}],
+  ['crosswind','CROSSWIND','rock ギター ドラムンベース','➤',174,['CITADEL ROOF','星渡りの城塞','湾岸スカイライン'],{meters:[7,7,7,11],ratio:'4:3',odd:12,poly:28}],
+  ['redline','REDLINE','electro ハードスタイル','⚡',164,['ASHEN COURT','灰の断崖','ネオン環状線'],{meters:[5,5,5,5,5,7],ratio:'5:4',odd:16,poly:24}],
+  ['hayate','疾風一閃','world 和風ロック 三味線','◉',168,['MOON SANCTUM','月影の桜','灰の断崖'],{meters:[7,7,9,9],ratio:'3:2',odd:8,poly:20}],
+  ['switchyard','SWITCHYARD','fusion インダストリアル ジャズ','⚒',152,['IRON DUNES','鐘楼の門','ネオン環状線'],{meters:[11,11,5,5],ratio:'5:3',odd:16,poly:28}],
+  ['icefall','ICEFALL','electro リキッド ドラムンベース','❄',172,['FROST CAUSEWAY','霜の大峡谷','星渡りの城塞'],{meters:[9,7,9,7],ratio:'3:4',odd:12,poly:28}],
+  ['requiem','歯車の鎮魂歌','rock ゴシックメタル','♜',158,['VIOLET VAULT','紫紺の大聖堂','鐘楼の門'],{meters:[13,13,6],ratio:'5:4',odd:8,poly:24}],
+  ['siege','城壁を越えて','orchestra フィールドショー ブラス マーチングスネア リムショット','⚑',170,['CITADEL ROOF','星渡りの城塞','日蝕の闘技場'],{meters:[7,7,7,7,4],ratio:'4:3',odd:16,poly:28,snare:true}],
+  ['samba','SAMBA FOGO','house サンバ バトゥカーダ','☀',150,['湾岸スカイライン','IRON DUNES','日蝕の闘技場'],{meters:[5,7,5,7,8],ratio:'3:2',odd:12,poly:24}],
+  ['glitch','GLITCH RIOT','chip チップチューン ニューロファンク','ϟ',176,['ネオン環状線','VIOLET VAULT','CITADEL ROOF'],{meters:[7,5,11,9],ratio:'7:4',odd:16,poly:28}],
+  ['flare','FLARE UP','rock スカパンク トロンボーン マーチングスネア リムショット','♬',162,['ASHEN COURT','月影の桜','湾岸スカイライン'],{meters:[9,9,7,7],ratio:'3:4',odd:12,poly:24,snare:true}],
+  ['duel','真夜中の決闘','fusion ビッグバンド スウィング','♠',154,['鐘楼の門','IRON DUNES','紫紺の大聖堂'],{meters:[5,5,5,7,10],ratio:'5:4',odd:8,poly:24}],
+  ['eclipse','蝕の狼煙','rock シネマティック エレクトロ マーチングスネア リムショット','☾',166,['日蝕の闘技場','VIOLET VAULT','ASHEN COURT'],{meters:[11,7,7,7],ratio:'5:3',odd:16,poly:28,snare:true}],
+  ['flameline','紅の靴音','world フラメンコ ギター','♨',146,['日蝕の闘技場','灰の断崖','MOON SANCTUM'],{meters:[7,5,7,5,8],ratio:'3:2',odd:12,poly:24}],
+  ['orbitals','ORBITALS','electro サイケデリックトランス','✦',148,['霜の大峡谷','ネオン環状線','FROST CAUSEWAY'],{meters:[7,9,5,11],ratio:'7:4',odd:8,poly:24}],
+  ['toccata','追走のトッカータ','orchestra バロック 弦楽','♯',160,['紫紺の大聖堂','MOON SANCTUM','霜の大峡谷'],{meters:[5,5,11,11],ratio:'4:3',odd:16,poly:28}],
+  ['marimba','空色マリンバ','fusion カリビアン マリンバ','♫',156,['月影の桜','FROST CAUSEWAY','湾岸スカイライン'],{meters:[9,5,9,5,4],ratio:'5:4',odd:12,poly:28}]
  ];
  const bonus=new Map();
  for(const [key,,,,,scenes] of additions)for(const scene of scenes){
