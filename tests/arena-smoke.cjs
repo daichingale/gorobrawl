@@ -134,6 +134,15 @@ console.log('PASS ARENA: simultaneous independent sticks, directional B attack, 
 
 vm.runInContext("scene='menu';$('expStoryOpen').onclick()",context);
 assert.equal(IDs.expedition.hidden,false);assert.equal(IDs.expStorySetup.hidden,false);
+const introductions=new Set();
+for(const [id,f] of E.FIGHTERS.entries()){
+ if(!f.banner)continue;
+ IDs.expHero.value=String(id);IDs.expHero.onchange();
+ const intro=IDs.expRouteText.textContent;
+ assert.ok(intro?.length>20&&!intro.includes('undefined'),f.name);
+ introductions.add(intro)
+}
+assert.equal(introductions.size,8);
 IDs.expHero.value='18';IDs.expHero.onchange();assert.match(IDs.expRouteText.textContent,/姉の葉と妹の芽/);
 assert.doesNotMatch(IDs.expRouteText.textContent,/人形師|王座|オルド/);
 assert.match(IDs.expPromise.textContent,/ふたりで帰ろう/);
