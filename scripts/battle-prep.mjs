@@ -359,9 +359,19 @@ export function battlePrep(el){
   const layout=group('match-layout',board,top,configs);
   configs.id='matchRules';switcher.setAttribute('aria-controls',configs.id);
   modes.after(layout,$('athleticSetup'),actions);
+  // Reserve the mode cards at full size, but don't decode and scale their
+  // shared artwork while the first touch is landing on a restored roster.
+  const galleryObserver=gallery&&new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting))showGalleryArt()
+  },{rootMargin:'128px 0px'});
+  function showGalleryArt(){
+   galleryObserver.unobserve(gallery);
+   gallery.classList.remove('defer-art')
+  }
   if(gallery){
    const jump=el('button','other-modes','他のモード');
-   jump.onclick=()=>gallery.scrollIntoView({block:'center'});
+   jump.onclick=()=>{showGalleryArt();gallery.scrollIntoView({block:'center'})};
+   gallery.addEventListener('focusin',showGalleryArt);
    modes.previousElementSibling?.querySelector('h2')?.after(jump);
    queueMicrotask(()=>{const sound=document.querySelector('#menu .outputMode');if(sound)gallery.after(sound)})
   }
@@ -594,7 +604,16 @@ export function battlePrep(el){
   },true);
   // Retry once per visit or foreground restoration, never on every paint.
   function restoreGrid(){
-   if($('menu').hidden)return;
+   if($('menu').hidden){
+    // The match is still ready when we return, but it didn't just become
+    // ready. Don't restart both button sweeps on every display change.
+    for(const b of [start,quick])b.classList.remove('arm');
+    if(galleryObserver){
+     gallery.classList.add('defer-art');
+     galleryObserver.observe(gallery)
+    }
+    return
+   }
    for(const key of ['base','image','royals']){
     const img=travellerPortrait[key];
     if(img?.complete&&!img.naturalWidth)travellerPortrait[key]=null
@@ -985,6 +1004,7 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
 /* Keep the selection highlight, without repainting a full scrolling
    grid for ambient movement or translucent button transitions. */
 @media(pointer:coarse),(hover:none){
+ #menu #modeGallery.defer-art button:before{content:none}
  #menu .match-layout #roster:before,#arenaOnlinePicker #arenaOnlinePickerGrid:before{display:none;animation:none}
  #menu .match-layout #roster .fighter,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card{contain:layout paint;transition:none}
 }
