@@ -57,22 +57,34 @@ function raidAt(form,difficult=false){
  const st=K.make(group,'raid',0,difficult);
  for(let i=0;i<form;i++){
   st.intro=0;st.boss.hp=0;K.step(st);assert.equal(st.status,'running');
+  if(st.tower){
+   st.tower.scroll=st.tower.summit;
+   Object.assign(st.players[0],{x:480,y:206,vy:3,ground:false});
+   K.step(st);assert.equal(st.form,3)
+  }
  }
  st.intro=0;return st
 }
 const seen=new Set();
-for(let form=0;form<3;form++){
+for(let form=0;form<4;form++){
  const st=raidAt(form),b=st.boss;
  assert.equal(b.name,K.raidBosses[form].name);
  const history=[];
  for(let serial=0;serial<40;serial++){
-  b.cd=1;b.attack=null;b.hp=b.maxHp*(serial<10?1:.6);
+  b.cd=1;b.attack=null;b.hp=b.maxHp*(serial<10?1:serial<24?.6:.32);
+  if(serial===24){K.step(st);assert.equal(b.roarAt,st.frame);assert.equal(b.phase,3);b.cd=1}
   K.step(st);
   const attack=b.attack,type=attack.type;
   assert.equal(attack.target,group[serial%4].id);
   assert(!history.slice(-2).includes(type));history.push(type);
   assert(K.raidBosses[form].moves.includes(type));
   if(serial<10)assert.notEqual(type,K.raidBosses[form].moves[4]);
+  const packet=JSON.parse(JSON.stringify(K.snapshot(st))).boss.attack;
+  if(attack.pattern){
+   assert(!packet.shots&&!packet.points);K.hydrateRaid(packet);
+   assert.deepEqual(packet.shots,attack.shots);
+   if(serial===24)assert(attack.refuge);
+  }
   if(seen.has(type))continue;
   seen.add(type);
   const run=structuredClone(st),action=run.boss.attack;
@@ -83,22 +95,25 @@ for(let form=0;form<3;form++){
    const expected=K.sampleRoyal(run.boss,action,i);
    run.freeze=0;K.step(run);
    assert.deepEqual(action.points,expected.points);
+   if(action.pattern){
+    packet.age=i;K.hydrateRaid(packet);assert.deepEqual(packet.points,action.points);
+    if(action.refuge)assert(action.points.every(([x,y,r])=>Math.abs(x-action.refuge)>=r+83))
+   }
    assert(action.points.flat().every(Number.isFinite));active+=action.points.length;
    assert.equal(run.boss.x,expected.x);assert.equal(run.boss.y,expected.y)
   }
   assert(active>0)
  }
- b.hp=b.maxHp*.32;K.step(st);
- assert.equal(b.roarAt,st.frame);assert.equal(b.phase,3)
+ assert(K.raidBosses[form].moves.every(id=>history.includes(id)))
 }
-assert.equal(seen.size,15);
+assert.equal(seen.size,53);
 for(const difficult of [false,true]){
  const run=raidAt(2,difficult);run.boss.hp=0;K.step(run);
  assert(run.tower);assert.equal(run.status,'running');
  const hero=run.players[0],fallen=run.players[1];fallen.y=560;fallen.ground=false;
  K.step(run);assert.equal(fallen.lives,2);assert(fallen.dead);
  let target=1;
- for(let i=0;i<2500&&run.status==='running';i++){
+ for(let i=0;i<2500&&run.tower&&run.status==='running';i++){
   if(hero.ground)target=hero.stepId+1;
   const floor=run.tower.platforms.find(v=>v.i===target);
   const delta=floor?floor.x+floor.w/2-hero.x:0;
@@ -110,9 +125,37 @@ for(const difficult of [false,true]){
    assert(run.tower.platforms.some(pl=>pl.y===fallen.y&&fallen.x===pl.x+pl.w/2))
   }
  }
- assert.equal(run.status,'won');assert.equal(hero.lives,3);assert.equal(hero.stepId,20);
+ assert.equal(run.status,'running');assert.equal(run.form,3);assert.equal(run.summit.winner,hero.id);
+ assert.equal(run.intro,672);assert(run.players.every(p=>p.lives===3&&p.damage===0));
+ const time=run.remaining;
+ for(let i=0;i<672;i++)K.step(run,{r0:{attack:true,x:1}});
+ assert.equal(run.remaining,time);assert(!run.boss.attack);assert.equal(run.intro,0);
+ run.boss.hp=0;K.step(run);assert.equal(run.status,'won');assert(!run.tower);
+ assert.equal(hero.lives,3);assert.equal(hero.stepId,20);
  assert.equal(fallen.lives,0)
 }
+// Check real light/heavy contact, including a player disconnecting mid-cast.
+function detonate(zone,positions){
+ const st=raidAt(zone==='stack'?1:0),b=st.boss;
+ for(let i=0;i<20;i++){
+  b.cd=1;b.attack=null;K.step(st);
+  if(b.attack.zone===zone)break
+ }
+ const a=b.attack;assert.equal(a.zone,zone);a.t=0;
+ st.players.forEach((p,i)=>{
+  if(i>=positions.length){p.down=true;p.disconnected=true;return}
+  p.x=a.x+positions[i];p.inv=0
+ });
+ for(let i=0;i<12;i++){st.freeze=0;K.step(st)}
+ return st.players.slice(0,positions.length).map(p=>p.damage>0)
+}
+assert.deepEqual(detonate('spread',[0,35,197,340]),[true,true,false,false]);
+assert.deepEqual(detonate('stack',[0,20,120,305]),[false,false,true,true]);
+assert.deepEqual(detonate('stack',[0,188]),[true,true]);
+assert.deepEqual(detonate('stack',[0]),[false]);
+assert.deepEqual(detonate('spread',[130]),[false]);
+assert.deepEqual(detonate('spread',[0]),[true]);
+console.log('PASS raid separation, shared wards, solo transition and disconnected teammates');
 const stranded=raidAt(2);stranded.boss.hp=0;K.step(stranded);
 for(let i=0;i<1800&&stranded.status==='running';i++)K.step(stranded);
 assert.equal(stranded.status,'lost');assert(stranded.players.every(p=>p.lives===0));
@@ -128,7 +171,7 @@ for(const difficult of [true,false]){
  assert(Math.abs(hp-b.hp-15*1.35)<.001);
  assert(!b.attack)
 }
-console.log('PASS raid target rotation, 15 telegraphs, two tower climbs, moving respawns, delayed hits, stagger and damage multiplier');
+console.log('PASS raid target rotation, 53 telegraphs, two tower climbs, moving respawns, delayed hits, stagger and damage multiplier');
 const groupRaid=K.make([{id:'three',fighter:11},{id:'two',fighter:18}],'raid');
 groupRaid.players[0].relay=2;
 const groupView=K.snapshot(groupRaid);

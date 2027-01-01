@@ -1,4 +1,4 @@
-// Story ordnance. Keep the atlas out of menu and raid startup. Telegraphs and
+// Story and raid ordnance. Load the atlas only during battle. Telegraphs and
 // trails use the exact same shot schedule as the simulation (including arcs).
 export function createBarrage(K,quiet){
  const tau=2*Math.PI;
@@ -50,12 +50,57 @@ export function createBarrage(K,quiet){
   }
   c.restore()
  }
+ function zones(c,s,a){
+  const team=s.players.filter(p=>!p.down&&!p.dead&&!p.disconnected);
+  const stack=a.zone==='stack',solo=team.length<2;
+  c.save();c.textAlign='center';c.font='bold 16px sans-serif';c.lineWidth=4;
+  function ring(x,y,r,safe,label){
+   const col=safe?'#61ffcf':'#ff6753';
+   circle(c,x,y,r,col+'25');circle(c,x,y,r,col,3);
+   c.beginPath();c.arc(x,y,r-6,-tau/4,tau*(.75-a.t/a.total));
+   c.strokeStyle='#fff5bf';c.lineWidth=3;c.stroke();
+   c.strokeStyle='#07071c';c.lineWidth=4;c.strokeText(label,x,y-r-36);
+   c.fillStyle=col;c.fillText(label,x,y-r-36)
+  }
+  if(stack){
+   const count=team.filter(p=>Math.hypot(p.x-a.x,p.y-388)<95).length;
+   ring(a.x,388,95,true,solo?'月の加護':count>=2?'加護発動':'ここに2人以上')
+  }else if(solo)ring(a.x,357,62,false,'離れろ');
+  else for(const p of team){
+   const ok=a.protected?a.protected.includes(p.id):K.ward(s,a,p);
+   ring(p.x,p.y-30,62,ok,ok?'✓':'散開')
+  }
+  c.restore()
+ }
+ function lightning(c,x,t,live){
+  const tick=quiet.matches?0:Math.floor(t/3);
+  c.save();c.translate(x,0);
+  const g=c.createLinearGradient(-36,0,36,0);
+  g.addColorStop(0,'#2379ff00');g.addColorStop(.5,live?'#c9ffffeb':'#ff355952');g.addColorStop(1,'#2379ff00');
+  c.fillStyle=g;c.fillRect(-36,0,72,390);
+  if(live){
+   c.beginPath();c.moveTo(0,0);
+   for(let i=1;i<=22;i++)c.lineTo(Math.sin(i*9.2+tick*73+x)*(i===22?0:17),i*18);
+   for(const [col,w] of [['#5c70ff85',25],['#8dfaff',9],['#ffffff',4]]){
+    c.strokeStyle=col;c.lineWidth=w;c.stroke()
+   }
+  }else{
+   c.setLineDash([12,6]);c.strokeStyle='#ff937f';c.lineWidth=2;c.strokeRect(-36,0,72,390)
+  }
+  c.beginPath();c.ellipse(0,386,47,8,0,0,tau);c.strokeStyle=live?'#cfffff':'#ff896e';c.stroke();
+  c.restore()
+ }
  function behind(c,a,t){
+  if(a.zone)return;
   const clock=a.age-a.t;
   if(a.refuge)distance(c,a,t,K.distanceCast(a));
   c.save();c.lineCap='round';
   for(const s of a.shots){
    const wait=s.start-clock,k=s.kind,stationary=s.sx===s.ex&&s.sy===s.ey&&!s.arc;
+   if(k===10){
+    if(s.sy===26&&wait>0&&wait<=Math.max(44,1-clock))lightning(c,s.sx,t,false);
+    continue
+   }
    if(k===2&&clock<=s.start+8&&wait<66){
     const d=Math.sign(s.ex-s.sx),ang=direction(s)-(s.arc&&!s.bounces?d*.66:0);
     const kick=quiet.matches?0:wait>0?0:12+1.5*wait;
@@ -64,7 +109,7 @@ export function createBarrage(K,quiet){
    }
    // Keep the landing zone visible while the projectile is still in flight.
    if(wait<=0&&clock<=s.end&&(k===0||k===2&&s.arc&&!s.bounces||a.volley===23&&k===1)){
-    const r=k===0?1.55*s.r:k===2?54:74;
+    const r=k===0?(a.type==='hailfire'?s.r:1.55*s.r):k===2?54:74;
     c.beginPath();c.ellipse(s.ex,384,r,9,0,0,tau);
     c.fillStyle='#ff643b66';c.fill();c.strokeStyle='#ffb67c';c.lineWidth=2;c.stroke()
    }
@@ -88,7 +133,7 @@ export function createBarrage(K,quiet){
     c.lineWidth=s.r*2;c.strokeStyle='rgba(245,55,69,'+(.06+.095*q)+')';c.stroke();
     c.setLineDash([9,9]);c.lineWidth=1.8;c.strokeStyle=hot+'b8';c.stroke();c.setLineDash([]);
     if(s.ey>=360&&(s.sy<0||k===2&&s.arc&&!s.bounces||a.volley===23)){
-     const r=k===0?1.55*s.r:k===2?54:k===1?74:s.r;
+     const r=k===0?(a.type==='hailfire'?s.r:1.55*s.r):k===2?54:k===1?74:s.r;
      c.beginPath();c.ellipse(s.ex,384,r,9,0,0,tau);c.fillStyle='#ff663857';c.fill();
      c.lineWidth=2;c.strokeStyle=hot;c.stroke();
      c.fillStyle=hot;c.fillRect(s.ex-r*q,381,r*2*q,4)
@@ -105,6 +150,7 @@ export function createBarrage(K,quiet){
   c.save();c.lineCap='round';
   for(const [x,y,r,i] of a.points){
    const s=a.shots[i],k=s.kind,col=colors[k],f=(a.age-s.start)/(s.end-s.start);
+   if(k===10){if(s.sy===26)lightning(c,x,t,true);continue}
    if(k===9){
     const grad=c.createRadialGradient(x,y,1,x,y,r);
     grad.addColorStop(0,'#fff1b3');grad.addColorStop(.48,'#ff8036bc');grad.addColorStop(1,'#ff4a2b37');
@@ -131,7 +177,19 @@ export function createBarrage(K,quiet){
    stamp(c,k,x,y,r,angle);
    if(k===8)c.restore()
   }
+  // A giant wing can cover the background stripe while the boss is winding up.
+  if(a.refuge&&a.pattern){
+   c.translate(a.refuge,0);
+   const shade=c.createLinearGradient(-65,0,65,0);
+   shade.addColorStop(0,'#16ffb080');shade.addColorStop(.5,'#0d775728');shade.addColorStop(1,'#16ffb080');
+   c.fillStyle=shade;c.fillRect(-65,0,130,388);
+   c.strokeStyle='#79ffcd';c.lineWidth=3;c.strokeRect(-65,-4,130,393);
+   c.fillStyle='#052420eb';c.fillRect(-48,210,96,31);
+   c.textAlign='center';c.fillStyle='#afffe6';c.font='bold 19px sans-serif';c.fillText('退避',0,233);
+   c.translate(0,253+(quiet.matches?0:5*Math.sin(t*.16)));
+   c.beginPath();c.moveTo(-16,0);c.lineTo(0,11);c.lineTo(16,0);c.lineWidth=6;c.stroke()
+  }
   c.restore()
  }
- return {warm,behind,front}
+ return {warm,behind,front,zones}
 }

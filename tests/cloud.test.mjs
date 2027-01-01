@@ -560,12 +560,18 @@ pass('CPU edits preserve the seat, team, queue and wins, require host and reset 
     s.intro=0;s.boss.hp=1;s.boss.x=250;game.tick();
     await send(game,socket,{type:'input',input:{attack:true}});
     for(let j=0;j<40&&game.running()&&s.form===round;j++)game.tick();
-    assert.equal(!!s.pairs[s.players[0].id].bossBook.final,round===2)
+    assert.equal(!!s.pairs[s.players[0].id].bossBook.final,false)
    }
    assert(s.tower);assert.equal(s.status,'running');assert(!last(socket,'raidTitles'));
    s.tower.tick=1500;s.tower.scroll=s.tower.summit;
    Object.assign(s.players[0],{x:480,y:206,vy:3,ground:false});
    game.tick();
+   assert(s.summit);assert.equal(s.form,3);assert.equal(s.status,'running');assert(!last(socket,'raidTitles'));
+   await send(game,socket,{type:'input',input:{}});
+   s.intro=0;s.boss.hp=1;s.boss.x=250;game.tick();
+   await send(game,socket,{type:'input',input:{attack:true}});
+   for(let j=0;j<40&&game.running();j++)game.tick();
+   assert(s.pairs[s.players[0].id].bossBook.final);
    assert.equal(s.status,'won');
    await new Promise(resolve=>setTimeout(resolve,10));
    assert(last(socket,'raidTitles').saved);
