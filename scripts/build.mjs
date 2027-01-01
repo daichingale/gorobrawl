@@ -75,7 +75,6 @@ const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness'
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
  .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus|flamenco|taiko|nocturne)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
-fs.writeFileSync('public/_headers','/eldias/*\n  Access-Control-Allow-Origin: *\n/audio/*\n  Access-Control-Allow-Origin: *\n/arena/victory/*\n  Access-Control-Allow-Origin: *\n');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
  .replace('function victoryTheme(', 'const storyChallengerTheme="'+challengerTheme+'";const storyClearTheme="'+clearTheme+'";\nfunction victoryTheme('));
@@ -128,3 +127,22 @@ const fingerprint=digest.digest('hex');
 const release=releaseFor(headSubject(),fingerprint);
 for(const file of editions)fs.writeFileSync(file,stamp(fs.readFileSync(file,'utf8'),release,fingerprint));
 console.log('Release '+release+' ('+fingerprint.slice(0,7)+')');
+
+// The private service edition is transformed by its host. Hash the two
+// public inline scripts after all replacements, including version stamping.
+const headers=[
+ '/*',
+ '  Referrer-Policy: strict-origin',
+ '  X-Content-Type-Options: nosniff',
+ '  Permissions-Policy: camera=(), microphone=(), geolocation=()'
+];
+for(const path of ['/eldias/*','/audio/*','/arena/victory/*'])headers.push(path,'  Access-Control-Allow-Origin: *');
+for(const route of ['/','/arena/']){
+ const page=fs.readFileSync('public'+route+'index.html','utf8');
+ const scripts=Array.from(page.matchAll(/<script>([\s\S]*?)<\/script>/g));
+ if(scripts.length!==1)throw Error('Expected one game script for '+route);
+ const hash=createHash('sha256').update(scripts[0][1].replace(/\r\n?/g,'\n')).digest('base64');
+ const policy="  Content-Security-Policy: script-src 'sha256-"+hash+"'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+ for(const url of [route,route+'index.html'])headers.push(url,policy)
+}
+fs.writeFileSync('public/_headers',headers.join('\n')+'\n');

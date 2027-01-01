@@ -12,7 +12,7 @@ const join=async query=>{
  assert.equal(response.status,101);return response.webSocket
 };
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox','--disable-gpu']});
-let room,code,client,route,rtt=50,peers=[];
+let room,code,client,route,rtt=50,peers=[],stallResume=false,rejoins=0;
 const send=(ws,type,data={})=>room.webSocketMessage(ws.peer,JSON.stringify({type,...data}));
 const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:844,height:390}});
 const wait=fn=>page.waitForFunction(fn,null,{timeout:5500});
@@ -24,7 +24,12 @@ await page.routeWebSocket(/\/arena\/room/,async s=>{
  code=ws.messages.find(m=>m.type==='room').room.code;
  room=env.ROOMS.objects.get('arena:'+code).instance;
  const later=fn=>setTimeout(()=>{if(ws===client)fn()},rtt/2);
- ws.peer.send=raw=>later(()=>s.send(raw));
+ const reconnect=new URL(s.url()).searchParams.has('resume');
+ if(reconnect)rejoins++;
+ const stall=stallResume&&reconnect&&rejoins===1;
+ ws.peer.send=raw=>{
+  if(!stall||JSON.parse(raw).type==='welcome')later(()=>s.send(raw))
+ };
  s.onMessage(raw=>later(()=>room.webSocketMessage(ws.peer,raw)));
  for(const m of ws.messages)ws.peer.send(JSON.stringify(m))
 });
@@ -90,6 +95,15 @@ try{
  await wait(()=>onlineSeat===0&&roomSocket?.readyState===1&&match.players[0].damage===47&&!match.players[0].bot);
  assert.equal(id,room.seats[0].id);assert.equal(room.matchId,matchId);assert.equal(room.match.players[0].lives,lives);
  console.log('transport switch + 4P reconnect ms',Math.round(performance.now()-t));
+ // The new socket receives a rotated credential, then no room state.
+ rejoins=0;stallResume=true;
+ await room.webSocketClose(client.peer,1006,'lost');
+ await route.close({code:4001,reason:'network switch'});
+ await page.waitForFunction(()=>onlineSeat===-1&&onlineId&&!roomState,null,{timeout:3500});
+ await page.waitForFunction(()=>onlineSeat===0&&roomState?.running&&match.players[0].damage===47,null,{timeout:10000});
+ assert.equal(rejoins,2);assert.equal(room.seats[0].id,id);assert.equal(room.matchId,matchId);
+ console.log('PASS stalled welcome retries with the updated seat token');
+ stallResume=false;
  const cdp=await page.context().newCDPSession(page);
  for(const paused of [3000,10000]){
  await cdp.send('Page.setWebLifecycleState',{state:'frozen'});await sleep(paused);

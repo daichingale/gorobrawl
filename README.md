@@ -159,3 +159,19 @@ WebSocket Hibernation API、試合中のみ60Hzタイマー、30Hzスナップ�
 - AOS / 契約: ストックごとに一度強い下必殺。
 - OSY / 鉱晶: 地上で採取、晶弾・鍛造・空中足場に消費。
 GMDのB操作はスマホの桃色パッド、P1の数字1–6、P2のテンキー1–6（ジャンプ・弱・強・必殺・ガード・補助突き）。Bは掴みの代わりに補助突きを使用する。
+
+## 公開前の回帰テスト
+
+Node.js 22 以降で実行します。ブラウザテスト用の Playwright は開発環境にのみ追加します。
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium webkit
+export CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")"
+npm run test:reliability
+export WEBKIT="$(node -p "require('playwright').webkit.executablePath()")"
+node tests/mobile-resume.cjs && node tests/duel-handoff.cjs && node tests/match-work.cjs
+```
+
+3版のビルドと対戦・権限テストに続き、描画回数、リプレイ保存、招待、4人対戦の再接続、画面復帰、連戦、大会、画面サイズを検証します。
+通信試験はローカルの仮想回線を使用します。実機では別途、消音スイッチ、長時間の画面ロック、Wi-Fi とモバイル回線の切り替えを確認してください。

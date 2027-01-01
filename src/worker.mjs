@@ -12,7 +12,7 @@ import {fighterTuningResponse} from './fighter-tuning.mjs';
 import {FIGHTERS,STAGES,HIDDEN_FIGHTERS,newMatch,step,blank,cpu,GAME_VERSION} from './engine.mjs';
 import {newLoginKey,accountId,accountStub,accountAction} from './profile.mjs';
 const ACTIONS=['jump','attack','heavy','special','guard','grab'],MAX_ROOMS_PER_DAY=40,MAX_MATCHES_PER_DAY=30,ROOM_TTL=12*60*60*1000,ARENA_ROOM_TTL=30*24*60*60*1000,MAX_PEOPLE=20,MAX_MATCH_MS=durations.at(-1)*1000+35000;
-const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store'}});
+const json=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const roomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
 const autoLabel=id=>'PLAYER '+id.slice(0,4).toUpperCase();
 const cleanName=value=>typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,'').trim()).slice(0,16).join('').trim():null;
@@ -23,6 +23,27 @@ const coord=(n,min,max,fallback)=>typeof n==='number'&&Number.isFinite(n)?Math.m
 const zoneOf=z=>['watch','lounge','practice'].includes(z)?z:'watch';
 const bound=n=>typeof n==='number'&&Number.isFinite(n)?Math.max(-1,Math.min(1,n)):0;
 function gate(env){return env.GATE.get(env.GATE.idFromName('daily-utc'))}
+// Keep the character budget for Japanese profiles while bounding input
+// before deserialization, including requests without a Content-Length.
+async function accountBody(req){
+ const limit=4096;
+ if(Number(req.headers.get('Content-Length'))>3*limit)return null;
+ if(!req.body)return '';
+ const reader=req.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let raw='',bytes=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done){raw+=decoder.decode();return raw.length>limit?null:raw}
+   bytes+=value.byteLength;
+   if(bytes<=3*limit){
+    raw+=decoder.decode(value,{stream:true});
+    if(raw.length<=limit)continue
+   }
+   reader.cancel().catch(()=>{});return null
+  }
+ }finally{reader.releaseLock()}
+}
 export default {async fetch(req,env){
  const u=new URL(req.url),arena=u.pathname.startsWith('/arena/');
  // Only the private service binding can enter this edition.
@@ -32,17 +53,17 @@ export default {async fetch(req,env){
  const route=arena?u.pathname.slice(6):goro?u.pathname.slice(5):u.pathname;
  if(u.pathname==='/fighter-data'&&u.hostname==='brawl.internal'&&req.method==='GET')return fighterTuningResponse();
  if(route==='/account'){
- const origin=req.headers.get('Origin'),allowed=[u.origin,env.PAGES_ORIGIN].includes(origin);
- const cors={'Access-Control-Allow-Origin':allowed?origin:u.origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
+ const origin=req.headers.get('Origin'),allowed=!!origin&&[u.origin,env.PAGES_ORIGIN].includes(origin);
+ const cors={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Access-Control-Allow-Origin':allowed?origin:u.origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'};
  if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
- let v;try{const raw=await req.text();if(raw.length>4096)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
+ let v;try{const raw=await accountBody(req);if(raw===null)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
  if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
  if(!(action==='soloResult'&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&action!=='pass'&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
  if(arena&&action==='unlock')return json({error:'全ファイター使用可能です'},400);
  const rawId=await accountId(key),id=rawId&&(ness?'ness:'+rawId:arena?'arena:'+rawId:rawId);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,...(action==='soloResult'?{keys:v.keys,mode:v.mode,win:v.win}:{}),legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  if(action==='pass'&&response.ok)data.pass=rawId+'.'+data.pass;
- return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Cache-Control':'no-store','Content-Type':'application/json'}})
+ return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Content-Type':'application/json'}})
  }
  if((arena||goro)&&(route==='/raid'||route==='/party')){
  const party=route==='/party';

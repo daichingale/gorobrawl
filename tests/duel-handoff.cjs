@@ -2,7 +2,7 @@
 // with a real obstruction during the third start and a lost draw request.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const root=process.env.BRAWL_PUBLIC||'public';
+const gamePage=require('./game-page.cjs');
 (async()=>{
  const engine=process.env.WEBKIT?webkit:chromium;
  const browser=await engine.launch({executablePath:process.env.WEBKIT||process.env.CHROMIUM});
@@ -13,7 +13,7 @@ const root=process.env.BRAWL_PUBLIC||'public';
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',r=>{
-    if(r.request().isNavigationRequest())return r.fulfill({path:root+'/'+edition+'index.html',contentType:'text/html; charset=utf-8'});
+    if(r.request().isNavigationRequest())return r.fulfill(gamePage(edition));
     const file='public'+new URL(r.request().url()).pathname;
     return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()
    });

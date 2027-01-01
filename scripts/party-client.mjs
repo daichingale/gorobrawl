@@ -185,18 +185,24 @@ function setupParty(){
   }
   if(bar.dataset.status!==status)bar.dataset.status=status
  }
+ let still=null;
+ const invalidate=()=>{still=null};
+ pageFrames.wake.add(invalidate);
+ $('battle').addEventListener('contextrestored',invalidate);
  window.partyFrame=(now,elapsed)=>{
+  if(still===match&&(match.over||paused))return;
+  still=match.over||paused?match:null;
   syncBattleMusic();
   if(mode==='online')onlineTick(now);else if(!match.over&&!paused){
    if(ws){
     if(now>=nextSend){send({type:'input',input:inputFor(0)});nextSend=now+25;tapQueue.clear();touchDirs={};keyQueue.clear()}
    }else{
     acc+=elapsed;
-    for(let i=0;acc>=dt&&i<5;i++,acc-=dt){step(match,[inputFor(0)]);tapQueue.clear();touchDirs={};keyQueue.clear()}
+    for(let i=0;acc>=dt&&i<5&&!match.over;i++,acc-=dt){step(match,[inputFor(0)]);tapQueue.clear();touchDirs={};keyQueue.clear()}
    }
   }
   const m=match,local=m.players[m.seat],dual=!!local?.twin&&!local.twin.dead;
-  $('twinButtons').hidden=$('twinStick').hidden=!dual;$('game').classList.toggle('dual-controls',dual);
+  setHudHidden($('twinButtons'),!dual);setHudHidden($('twinStick'),!dual);$('game').classList.toggle('dual-controls',dual);
   draw(m,c,true);c.save();if(m.stage.width)c.scale(960/m.stage.width,960/m.stage.width);
   if(m.zone){
    const floor=m.stage.platforms[0].y;const col=m.crown>=0?m.players[m.crown].tint:'#ffda79';

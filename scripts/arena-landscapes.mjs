@@ -174,11 +174,21 @@ export function landscapes(hook,client){
   if(cachedTerrain?.[index]&&p.tempOwner===undefined)continue;`);
  // A stage can share another stage's soundtrack. Compare the bank, not the world ID.
  hook('battleTrack.stage!==match.s.stage', 'battleTrack.stage!==(STAGES[match.s.stage]?.base??match.s.stage)');
- hook('function paintMatchFrame(){syncBattleMusic();',`let lastPaint=null,lastTick=-1,lastCount=-1,lastFreeze=-1;
+ hook('function paintMatchFrame(){syncBattleMusic();if(match.over&&resultFramePainted)return;',`let lastPaint=null,lastTick=-1,lastCount=-1,lastFreeze=-1;
+ let pausedPaint=null;
+ function invalidateBattle(){
+  pausedPaint=lastPaint=null;resultFramePainted=false;landscapeLayer.current=null
+ }
+ pageFrames.wake.add(invalidateBattle);
+ $('battle').addEventListener('contextrestored',invalidateBattle);
  function paintMatchFrame(){
+  if(match.over&&resultFramePainted)return;
+  // Training tools can still update the stage while the simulation is paused.
+  if(paused&&pausedPaint===match&&!match.over&&mode!=='training')return;
+  pausedPaint=paused?match:null;
   if(!match.over&&!paused&&mode!=='training'&&match===lastPaint&&match.frame===lastTick&&match.count===lastCount&&match.freeze===lastFreeze)return;
   lastPaint=paused?null:match;lastTick=match.frame;lastCount=match.count;lastFreeze=match.freeze;
-  syncBattleMusic();`);
+  if(!paused&&!match.over)syncBattleMusic();`);
  hook('   platform(c,p,m.stage);','   if(p.solid)masonry(c,p,m.stage);else platform(c,p,m.stage);');
  hook('const x=p.x/6,y=p.y/7.5,w=p.w/6;', 'const k=960/(s.width||960),x=p.x*k/6,y=p.y*k/7.5,w=p.w*k/6;');
  hook('c.fillRect(x,y,w,p.main?6:3);','c.fillRect(x,y,w,p.solid?Math.min(72-y,p.h*k/7.5):p.main?6:3);');
