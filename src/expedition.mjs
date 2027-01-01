@@ -608,7 +608,7 @@ export function createExpeditionKernel(E){
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
   if(a){if(a.t>0){a.t--;if(!b.stock)b.y+=(388-b.y)*.26;}else if(++a.age<=a.len)a.points=motion(b,a);else{
-    if(s.kind==='story'&&!b.stock){
+    if(s.kind==='story'&&(!b.stock||s.encounter==='rival')){
      const duration=a.type==='slash'?18:12;
      b.follow={type:a.type,left:duration,duration}
     }
