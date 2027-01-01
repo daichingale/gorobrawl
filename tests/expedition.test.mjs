@@ -53,23 +53,69 @@ for(const [id,damage] of [[4,15],[28,18],[29,10],[22,12]]){
 }
 console.log('PASS unthrowable raid targets receive finisher damage once');
 const group=Array.from({length:4},(_,fighter)=>({id:'r'+fighter,fighter}));
-for(const [serial,type] of ['fall','pounce','wheel','dive','torrent','rush','wave'].entries()){
- const st=K.make(group,'raid'),b=st.boss;
- st.intro=0;b.cd=1;b.serial=serial;K.step(st);
- const attack=b.attack;
- assert.equal(attack.type,type);assert.equal(attack.target,group[serial%4].id);
- while(attack.t>0)K.step(st);
- assert(!attack.points.length);assert(st.players.every(p=>p.damage===0));
- const xs=[],ys=[],counts=[];
- for(let i=0;i<attack.len;i++){
-  st.freeze=0;K.step(st);
-  assert(attack.points.flat().every(Number.isFinite));counts.push(attack.points.length);
-  xs.push(b.x);ys.push(b.y)
+function raidAt(form,difficult=false){
+ const st=K.make(group,'raid',0,difficult);
+ for(let i=0;i<form;i++){
+  st.intro=0;st.boss.hp=0;K.step(st);assert.equal(st.status,'running');
  }
- if(type==='pounce'||type==='dive'){assert(Math.min(...ys)<290);assert.equal(ys.at(-1),388);assert.equal(xs.at(-1),attack.x)}
- if(type==='wheel')assert(counts.every(n=>n===2));
- if(type==='torrent'){assert.equal(counts[0],1);assert(Math.max(...counts)>=3)}
+ st.intro=0;return st
 }
+const seen=new Set();
+for(let form=0;form<3;form++){
+ const st=raidAt(form),b=st.boss;
+ assert.equal(b.name,K.raidBosses[form].name);
+ const history=[];
+ for(let serial=0;serial<40;serial++){
+  b.cd=1;b.attack=null;b.hp=b.maxHp*(serial<10?1:.6);
+  K.step(st);
+  const attack=b.attack,type=attack.type;
+  assert.equal(attack.target,group[serial%4].id);
+  assert(!history.slice(-2).includes(type));history.push(type);
+  assert(K.raidBosses[form].moves.includes(type));
+  if(serial<10)assert.notEqual(type,K.raidBosses[form].moves[4]);
+  if(seen.has(type))continue;
+  seen.add(type);
+  const run=structuredClone(st),action=run.boss.attack;
+  while(action.t>0)K.step(run);
+  assert(!action.points.length);assert(run.players.every(p=>p.damage===0));
+  let active=0;
+  for(let i=1;i<=action.len;i++){
+   const expected=K.sampleRoyal(run.boss,action,i);
+   run.freeze=0;K.step(run);
+   assert.deepEqual(action.points,expected.points);
+   assert(action.points.flat().every(Number.isFinite));active+=action.points.length;
+   assert.equal(run.boss.x,expected.x);assert.equal(run.boss.y,expected.y)
+  }
+  assert(active>0)
+ }
+ b.hp=b.maxHp*.32;K.step(st);
+ assert.equal(b.roarAt,st.frame);assert.equal(b.phase,3)
+}
+assert.equal(seen.size,15);
+for(const difficult of [false,true]){
+ const run=raidAt(2,difficult);run.boss.hp=0;K.step(run);
+ assert(run.tower);assert.equal(run.status,'running');
+ const hero=run.players[0],fallen=run.players[1];fallen.y=560;fallen.ground=false;
+ K.step(run);assert.equal(fallen.lives,2);assert(fallen.dead);
+ let target=1;
+ for(let i=0;i<2500&&run.status==='running';i++){
+  if(hero.ground)target=hero.stepId+1;
+  const floor=run.tower.platforms.find(v=>v.i===target);
+  const delta=floor?floor.x+floor.w/2-hero.x:0;
+  const jump=!!(hero.ground&&floor&&floor.y>=90&&i>=62);
+  const dead=fallen.dead;
+  K.step(run,{r0:{jump,x:!hero.ground||jump?Math.max(-1,Math.min(1,delta/20)):0}});
+  if(dead===1){
+   assert(fallen.ground&&fallen.y>150&&fallen.y<440);
+   assert(run.tower.platforms.some(pl=>pl.y===fallen.y&&fallen.x===pl.x+pl.w/2))
+  }
+ }
+ assert.equal(run.status,'won');assert.equal(hero.lives,3);assert.equal(hero.stepId,20);
+ assert.equal(fallen.lives,0)
+}
+const stranded=raidAt(2);stranded.boss.hp=0;K.step(stranded);
+for(let i=0;i<1800&&stranded.status==='running';i++)K.step(stranded);
+assert.equal(stranded.status,'lost');assert(stranded.players.every(p=>p.lives===0));
 for(const difficult of [true,false]){
  const st=K.make([{id:'a',fighter:4}],'raid',0,difficult),b=st.boss;
  st.intro=0;b.cd=1;K.step(st);assert(b.attack);
@@ -82,7 +128,7 @@ for(const difficult of [true,false]){
  assert(Math.abs(hp-b.hp-15*1.35)<.001);
  assert(!b.attack)
 }
-console.log('PASS raid target rotation, seven telegraphs, delayed hits, stagger and damage multiplier');
+console.log('PASS raid target rotation, 15 telegraphs, two tower climbs, moving respawns, delayed hits, stagger and damage multiplier');
 const groupRaid=K.make([{id:'three',fighter:11},{id:'two',fighter:18}],'raid');
 groupRaid.players[0].relay=2;
 const groupView=K.snapshot(groupRaid);
@@ -382,7 +428,7 @@ console.log('PASS miniature and giant launch speeds relative to normal');
   const me={id:'a',fighter},route=K.route(fighter),node=route[7];
   assert.equal(node.name,title);
   assert.equal(K.battle(me,route[6],'normal').boss.name,K.foes[fighter][1]);
-  assert.equal(K.make([me],'raid',1).boss.name,K.raid);
+  assert.equal(K.make([me],'raid',1).boss.name,K.raidBosses[0].name);
   for(const mode of ['normal','easy','hard']){
    const s=K.battle(me,node,mode);
    for(let form=0;form<3;form++){

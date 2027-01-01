@@ -73,8 +73,15 @@ assert.equal(story.status,'won');
 const book=bossAwards(story,story.players[0]);
 assert(book.includes('story-rival')&&book.includes('end-air-back')&&!book.includes('story-crown'));
 const raid=K.make([{id:'one',fighter:0},{id:'two',fighter:1}],'raid');
-raid.intro=0;raid.boss.hp=1;raid.boss.x=250;K.step(raid);
-for(let j=0;j<45&&raid.status==='running';j++)K.step(raid,{one:{attack:true}});
+for(let round=0;round<3;round++){
+ raid.intro=0;raid.boss.hp=1;raid.boss.x=250;K.step(raid);
+ for(let j=0;j<45&&raid.form===round&&!raid.tower;j++)K.step(raid,{one:{attack:true}});
+ assert.deepEqual(bossAwards(raid,raid.players[0]),[])
+}
+assert(raid.tower);
+raid.tower.scroll=raid.tower.summit;
+Object.assign(raid.players[0],{x:480,y:206,vy:3,ground:false});
+K.step(raid);
 assert.equal(raid.status,'won');
 const prize=bossAwards(raid,raid.players[0]);
 for(const k of ['raid-first','raid-finish','raid-duo','raid-hero-0'])assert(prize.includes(k),k);

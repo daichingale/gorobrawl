@@ -124,7 +124,7 @@ export function goroColors(h,renderOnly=false){
  patch('function draw(m,c,steady=false){',drawPlayerTag.toString()+'\nfunction draw(m,c,steady=false){wardrobe.assign(m);')
  patch("function lobbyAvatarPaint(canvas,id,face=1,group=false){", "function lobbyAvatarPaint(canvas,id,face=1,group=false,outfit=wardrobe.get(id)){if(canvas)canvas.outfit=outfit;")
  patch("const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};",`const f=h.f||(h.form==='beast'?NOVA_BEAST:h.relay?RELAY_FORMS[h.relay]:FIGHTERS[p.fighter]),fig={...h,f,i:0,secondary:h===p.twin,outfit:p.outfit};`);
- patch("for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])", "wardrobe.assign(s);for(const p of s.players){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])")
+ patch("for(const p of team){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])", "wardrobe.assign(s);for(const p of team){\n   if(p.down||p.dead)continue;\n   for(const h of [p,p.twin])")
  patch("c.fillStyle=q.f.color;c.font='bold 13px system-ui';c.textAlign='center';c.fillText('B '+Math.round(q.damage)+'%',q.x,q.y-84);",`c.fillStyle=m.rule?p.tint:p.i?'#ff94a5':'#8dfcfc';c.font='bold 13px system-ui';c.textAlign='center';drawPlayerTag(c,m,p,'P'+(p.i+1)+' B '+Math.round(q.damage)+'%',q.x,q.y-94);`);
  const tag=h.match(/c.fillText\((m.rule\?\(\(m.seat===p.i\?.*?:'P1'),p.x,p.y-/);
  if(!tag)throw Error('No player label');

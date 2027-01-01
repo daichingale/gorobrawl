@@ -259,7 +259,7 @@ const modeRules={
  ['retry','未完の叙事詩','王の最終形態で敗れる',x=>x.loss&&x.king&&x.form===2]
  ],
  raid:[
- ['first','深淵討伐隊','王骸にダメージを与えて勝つ',x=>x.win],
+ ['first','深淵討伐隊','攻撃に参加して三連戦を制する',x=>x.win],
  ['hard','黒き星の討ち手','難モードで勝つ',x=>x.win&&x.hard],
  ['solo','ただ一人の遠征','最初から最後まで単独で勝つ',x=>x.win&&x.solo],
  ['duo','双灯の遠征','2人で勝つ',x=>x.win&&x.size===2],
@@ -275,8 +275,8 @@ const modeRules={
  ['spell','封印の詠唱','必殺技でとどめを刺す',x=>x.win&&x.end==='special'],
  ['heavy','深淵に鳴る槌','強打でとどめを刺す',x=>x.win&&x.end==='heavy'],
  ['parry','巨影の見切り','ジャストガードして勝つ',x=>x.win&&x.parries>0],
- ['share','討伐の立役者','2人以上で最大HPの半分以上を削り勝つ',x=>x.win&&x.size>=2&&x.share>=.5],
- ['safe','帰還の旗手','開戦から参加し残機を失わず勝つ',x=>x.win&&!x.late&&x.lives===3],
+ ['share','討伐の立役者','2人以上で全ボスの合計HPの半分以上を削り勝つ',x=>x.win&&x.size>=2&&x.share>=.5],
+ ['safe','帰還の旗手','開戦から参加し残機を失わず勝つ',x=>x.win&&!x.late&&!x.usedStock&&x.lives===3],
  ['fast','電光の遠征','180秒以内に勝つ',x=>x.win&&x.time<=180],
  ['edge','消えかけた篝火','残り1機でとどめを刺す',x=>x.win&&x.lives===1&&x.final]
  ]
@@ -334,7 +334,7 @@ export function bossAwards(s,p){
  return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard,fighter:p.fighter,
   lives:p.lives,damage:p.damage,combo:Math.max(r.combo,p.stats.maxCombo),parries:r.parries+p.stats.parries,
   time:s.frame/60,breaks:r.breaks,bonus:r.bonus,final:r.final,end,exposed:r.exposed,late:r.late,
-  size:group.length,solo:!r.multi&&!r.late,share:r.dealt/s.boss.maxHp,
+  size:group.length,solo:!r.multi&&!r.late,usedStock:r.usedStock,share:r.dealt/(s.boss.maxHp+(s.clearedHp||0)),
   all:group.every(q=>q.lives>0),alone:p.lives>0&&group.every(q=>q===p||!q.lives)});
 }
 

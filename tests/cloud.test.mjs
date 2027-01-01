@@ -213,7 +213,7 @@ for(const size of [2,3,4])for(const hard of [false,true]){
  const members=[owner],room=env.RAIDS.objects.get('raid:'+code).instance;
  while(members.length<size)members.push((await worker.fetch(raidReq('?code='+code),env)).webSocket);
  await send(room,owner,{type:'rules',hard});
- const hp=[0,1400,2310,3220,4130][size]*(hard?4.5:1);
+ const hp=Math.round([0,520,858,1196,1534][size]*(hard?1.7:1));
  assert.equal(last(owner,'room').room.bossHp,hp);
  for(const peer of members){assert.equal(room.running(),false);await send(room,peer,{type:'start',ready:true})}
  room.stop();assert.equal(room.state.players.length,size);assert.equal(room.state.boss.hp,hp);
@@ -236,7 +236,7 @@ await send(raidRoom,raidClients[3],{type:'start'});assert.equal(raidRoom.state,n
 await send(raidRoom,raidClients[2],{type:'fighter',fighter:4});
 await send(raidRoom,raidA,{type:'start'});assert.equal(raidRoom.state,null);
 await send(raidRoom,raidClients[2],{type:'start'});raidRoom.stop();
-assert.equal(raidRoom.state.players.length,4);assert.equal(raidRoom.state.hard,true);assert(last(raidClients[3],'snapshot').state.boss.hp>10000);
+assert.equal(raidRoom.state.players.length,4);assert.equal(raidRoom.state.hard,true);assert.equal(last(raidClients[3],'snapshot').state.boss.hp,2608);
 raidRoom.state.intro=0;const p=raidRoom.state.players[1],px=p.x;
 await send(raidRoom,raidClients[1],{type:'input',input:{x:1}});raidRoom.tick();assert(p.x>px);
 for(const c of raidClients){raidRoom.webSocketClose(c.peer);c.close()}
@@ -244,22 +244,46 @@ assert.equal(raidRoom.timer,null);
 pass('Raid 4-client route, cap, unanimous start, hard HP, independent input and cleanup');
 
 
+// Late joins and private resumes in the escape use the current camera.
+// Neither reconnecting nor scaling the party can revive the defeated boss.
+{
+ const a=(await worker.fetch(raidReq('?create=1'),env)).webSocket;
+ const code=last(a,'room').room.code,room=env.RAIDS.objects.get('raid:'+code).instance;
+ await send(room,a,{type:'start'});room.stop();
+ const state=room.state;
+ for(let i=0;i<3;i++){
+  assert.equal(state.form,i);state.intro=0;state.boss.hp=0;room.tick()
+ }
+ assert(state.tower);assert(room.running());assert(!last(a,'raidTitles'));
+ state.tower.tick=600;state.tower.scroll=730;room.tick();
+ const b=(await worker.fetch(raidReq('?code='+code),env)).webSocket;room.stop();
+ const welcome=last(b,'welcome'),p=state.players.find(x=>x.id===welcome.id);
+ assert.equal(state.boss.hp,0);assert(p.stepId>4);
+ p.lives=2;const first=p.stepId;await room.webSocketClose(b.peer);b.close();
+ state.tower.scroll+=360;room.tick();
+ const c=(await worker.fetch(raidReq('?code='+code+'&resume='+welcome.resume),env)).webSocket;room.stop();
+ assert.equal(last(c,'welcome').id,p.id);assert.equal(p.lives,2);
+ assert(p.stepId>first);assert(state.tower.platforms.some(v=>v.i===p.stepId&&v.y===p.y));
+ for(const socket of [a,c]){await room.webSocketClose(socket.peer);socket.close()}
+ pass('Tower: late join, moving spawn, private resume, stock continuity and no early victory')
+}
+
 // Late joins preserve the percentage of boss HP and the battle clock; reconnection preserves identity and HP.
 const lateA=(await worker.fetch(raidReq('?create=1&fighter=3'),env)).webSocket;
 const lateCode=last(lateA,'room').room.code,lateRoom=env.RAIDS.objects.get('raid:'+lateCode).instance;
 assert.equal(last(lateA,'welcome').fighter,3);await send(lateRoom,lateA,{type:'start',hard:false});lateRoom.stop();
-lateRoom.state.intro=0;lateRoom.state.remaining=6000;lateRoom.state.boss.hp=700;const lateTime=lateRoom.state.remaining;
+lateRoom.state.intro=0;lateRoom.state.remaining=6000;lateRoom.state.boss.hp=260;const lateTime=lateRoom.state.remaining;
 const lateB=(await worker.fetch(raidReq('?code='+lateCode+'&fighter=18'),env)).webSocket;lateRoom.stop();
 const lateBWelcome=last(lateB,'welcome'),lateBState=last(lateB,'snapshot').state;
 assert.equal(lateBState.players.length,2);assert.equal(lateBState.players[1].fighter,18);
-assert.equal(lateBState.boss.hp,1155);assert.equal(lateBState.boss.maxHp,2310);assert.equal(lateBState.remaining,lateTime);
+assert.equal(lateBState.boss.hp,429);assert.equal(lateBState.boss.maxHp,858);assert.equal(lateBState.remaining,lateTime);
 assert(lateBState.players[1].inv>=90);
 lateRoom.state.players[1].lives=2;lateRoom.state.players[1].damage=53;lateRoom.state.players[1].x=345;await lateRoom.webSocketClose(lateB.peer);lateB.close();
 assert.equal(lateRoom.state.players[1].damage,53);assert.equal(lateRoom.state.players[1].disconnected,true);
 const resumed=(await worker.fetch(raidReq('?code='+lateCode+'&fighter=0&resume='+lateBWelcome.resume),env)).webSocket;lateRoom.stop();
 assert.equal(last(resumed,'welcome').id,lateBWelcome.id);assert.equal(last(resumed,'welcome').rejoined,true);
 const restoredPlayer=last(resumed,'snapshot').state.players.find(p=>p.id===lateBWelcome.id);assert.equal(restoredPlayer.lives,2);assert.equal(restoredPlayer.damage,53);assert.equal(restoredPlayer.fighter,18);assert.equal(restoredPlayer.x,345);assert.equal(restoredPlayer.down,false);
-assert.equal(lateRoom.state.boss.hp,1155);assert.equal(lateRoom.state.remaining,lateTime);
+assert.equal(lateRoom.state.boss.hp,429);assert.equal(lateRoom.state.remaining,lateTime);
 assert(!JSON.stringify(last(resumed,'room')).includes(lateBWelcome.resume));assert(!JSON.stringify(last(resumed,'snapshot')).includes(lateBWelcome.resume));
 await lateRoom.webSocketClose(lateA.peer);lateA.close();await lateRoom.webSocketClose(resumed.peer);resumed.close();
 assert.equal(lateRoom.timer,null);const heldState=await lateRoom.ctx.storage.get('pausedRaid');assert.equal(heldState.state.remaining,lateTime);
@@ -527,9 +551,21 @@ pass('CPU edits preserve the seat, team, queue and wins, require host and reset 
   assert.equal(kind==='party'?game.party.people.get(socket.peer).type:game.members.get(socket.peer).fighter,25);
   if(kind==='raid'){
    await send(game,socket,{type:'start',hard:false});game.stop();
-   const s=game.state;s.intro=0;s.boss.hp=1;s.boss.x=250;game.tick();
-   await send(game,socket,{type:'input',input:{attack:true}});
-   for(let j=0;j<40&&game.running();j++)game.tick();
+   const s=game.state;
+   for(let round=0;round<3;round++){
+    assert.equal(s.form,round);assert.equal(s.status,'running');
+    assert.equal(s.players[0].lives,3);assert.equal(s.players[0].damage,0);
+    assert(!last(socket,'raidTitles'));
+    await send(game,socket,{type:'input',input:{}});
+    s.intro=0;s.boss.hp=1;s.boss.x=250;game.tick();
+    await send(game,socket,{type:'input',input:{attack:true}});
+    for(let j=0;j<40&&game.running()&&s.form===round;j++)game.tick();
+    assert.equal(!!s.pairs[s.players[0].id].bossBook.final,round===2)
+   }
+   assert(s.tower);assert.equal(s.status,'running');assert(!last(socket,'raidTitles'));
+   s.tower.tick=1500;s.tower.scroll=s.tower.summit;
+   Object.assign(s.players[0],{x:480,y:206,vy:3,ground:false});
+   game.tick();
    assert.equal(s.status,'won');
    await new Promise(resolve=>setTimeout(resolve,10));
    assert(last(socket,'raidTitles').saved);

@@ -149,6 +149,14 @@ function soundTest(){
  for(const entry of musicOdds.additions){
   tracks.push({...mixedTrack(entry),recent:!!entry[6],bpm:entry[4],breaks:entry[6]})
  }
+ // Append to preserve the user's saved song indices.
+ for(const [id,title,by,style] of [
+  ['lion','熔炉の咆哮','ガルム','rock シンフォニックメタル'],
+  ['oracle','星を断つ月','セレネ','electro ブレイクビーツ'],
+  ['bell','終鐘の深淵','第七鐘の王骸','electro オーケストラ D＆B']
+ ])for(const rage of [false,true]){
+  tracks.push({title:title+(rage?'・暴走':''),by:'レイド · '+by,category:'boss',icon:'♜',style,url:'/eldias/raid/'+id+(rage?'-fury':'')+'.mp3'})
+ }
  const genre=$('stGenre'),recent=$('stNew');
  let recentOnly=false;
  const normalize=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/g,'');

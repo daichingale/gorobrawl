@@ -83,7 +83,7 @@ function createMixer(url,cues){
    const buffer=await new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail));
    if(token!==generation||music!==a||!a.paused||!canRecover())return;
    const src=sound.createBufferSource();
-   src.buffer=buffer;src.loop=true;src.connect(stem);src.start(0);loop=src
+   src.buffer=buffer;src.loop=true;src.playbackRate.value=a.playbackRate||1;src.connect(stem);src.start(0);loop=src
   }catch{} // Another touch can retry media playback.
   finally{if(token===generation)decoding=null}
  }
@@ -156,7 +156,7 @@ function createMixer(url,cues){
    lastActor=actor;voiceEnd=t+length/rate+(actor==='king'?.06:.38);
    if(duck&&!preview){
     duck.gain.cancelScheduledValues(t);
-    duck.gain.setTargetAtTime(actor==='king'?.76:.89,t,.025);
+    duck.gain.setTargetAtTime(key==='roar'?.42:actor==='king'?.76:.89,t,.025);
     duck.gain.setTargetAtTime(1,t+length/rate,.14)
    }
   }
@@ -223,6 +223,15 @@ function createMixer(url,cues){
   if(!royal||royal.form!==s.form){
    royal={form:s.form,hp:b.hp,damage:b.damage,serial:-1,intro:false,won:false};
   }
+  if(s.kind==='raid'){
+   if(loop&&music?.playbackRate&&loop.playbackRate.value!==music.playbackRate)loop.playbackRate.value=music.playbackRate;
+   if(!royal.roared&&s.frame-b.roarAt<35&&!s.tower){
+    royal.roared=play('roar',x,1.13,[1,1.32,.87][s.form],'king')
+   }
+   if(s.tower&&!royal.cracked&&s.tower.tick>=48&&s.tower.tick<90){
+    royal.cracked=play('boom2',480,1.14,.8)
+   }
+  }
   if(b.loom&&!royal.intro&&data){
    royal.intro=true;cry(39+s.form,x,false,true)
   }
@@ -252,6 +261,11 @@ function createMixer(url,cues){
   const type=a.type,fresh=royal.serial!==b.serial,age=fresh?0:royal.age;
   royal.age=a.age;royal.serial=b.serial;
   const crossed=t=>age<t&&a.age>=t;
+  if(s.kind==='raid'){
+   if((type==='descent'||type==='vault')&&crossed(30))play('fist5',a.x,1.08,.79);
+   if(type==='comet'&&crossed(37))play('steel4',a.x,.7,1.3);
+   if((type==='storm'||type==='zenith')&&crossed(type==='storm'?28:52))play('boom2',a.x,.9,.89)
+  }
   if(type==='claw'&&(crossed(11)||crossed(22)))play('claw',x,.76,a.age>=22?.83:1.13);
   if(type==='dive'&&crossed(.73*a.len))play('fist5',x,1.1,.87);
   if(type==='void'&&crossed(.78*a.len))play('boom2',a.x,1.12,.92);
@@ -260,7 +274,10 @@ function createMixer(url,cues){
   if(type==='returnBlade'&&crossed(.56*a.len))play('steel0',x,.76,1.3);
   if(type==='fall'&&crossed(.92*a.len))play('boom0',a.x,.82);
   if(!fresh)return;
-  const hit={thread:'steel3',stitch:'steel1',shears:'cleave',plume:'steel4',glide:'steel0',shuttle:'steel2',eclipse:'boom1',spindle:'mech4',hourglass:'boom2',lance:'steel1',rise:'cleave',returnBlade:'steel4',verdict:'break',slash:'steel2',
+  const hit={cleave:'cleave',charge:'roar',quake:'fist5',vault:'beast0',caldera:'boom2',
+   shower:'steel3',scissor:'steel2',comet:'steel4',halo:'mech4',zenith:'break',
+   gaze:'gun3',rifts:'break',storm:'mech4',descent:'claw',toll:'boom1',
+   thread:'steel3',stitch:'steel1',shears:'cleave',plume:'steel4',glide:'steel0',shuttle:'steel2',eclipse:'boom1',spindle:'mech4',hourglass:'boom2',lance:'steel1',rise:'cleave',returnBlade:'steel4',verdict:'break',slash:'steel2',
    claw:'claw',howl:'boom1',ember:'boom0',bound:'fist5',palm:'punch',thorn:'break',orbit:'boom1',
    void:'boom1',wave:'boom1',torrent:'gun3',wheel:'steel4',fall:'mech4',pounce:'claw',dive:'fist1',rush:'fist1'};
   play(hit[type]||'fist4',x,.95,.94);
