@@ -49,7 +49,7 @@ export function shareFighters(html){
  patch("if(data.type==='start'&&royalRoster.mask)","if(data.type==='profile'||data.type==='start')");
  patch("roomState=msg.room;rememberRoom","roomState=msg.room;syncRoomPool(roomState.roster);rememberRoom");
  html=html.replaceAll("roomState=null;onlineLatest=null;","roomState=null;syncRoomPool(null);onlineLatest=null;");
- patch("function arenaRememberFighter(){syncArenaOnlinePicker();","function arenaRememberFighter(){syncArenaOnlinePicker();if(!unlockedFighter(+$('onlineFighter').value))return;");
+ patch("function arenaRememberFighter(){if(scene!=='menu'||!window.refreshDuel)syncArenaOnlinePicker();","function arenaRememberFighter(){if(scene!=='menu'||!window.refreshDuel)syncArenaOnlinePicker();if(!unlockedFighter(+$('onlineFighter').value))return;");
  patch('lobbyAvatarManual=id;try{localStorage','lobbyAvatarManual=id;if(unlockedFighter(id))try{localStorage');
  patch('royalRoster.each((f,i)=>{\n  const card=',`const shared=target==='expHero'?syncRoomPool.raid:syncRoomPool.ring;
  if(shared&&!editing)$('arenaOnlinePickerTitle').textContent+='　·　'+shared.length+'体';

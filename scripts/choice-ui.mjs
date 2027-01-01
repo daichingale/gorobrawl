@@ -84,17 +84,23 @@ function choices(){
   if(inline)group.classList.add('choice-inline');else group.append(trigger);
   prep.stepper(s,group,choose);
   function sync(rebuild=false){
-   group.hidden=s.hidden||s.style.display==='none';
+   const hidden=s.hidden||s.style.display==='none';
+   if(group.hidden!==hidden)group.hidden=hidden;
    if(inline){
     if(rebuild)rows(group);
     else for(const b of group.querySelectorAll('button')){
      const opt=s.options[+b.dataset.index];
-     b.disabled=s.disabled||!opt||opt.disabled;b.setAttribute('aria-pressed',String(!!opt?.selected))
+     const disabled=s.disabled||!opt||opt.disabled||!!opt.closest('optgroup[disabled]');
+     if(b.disabled!==disabled)b.disabled=disabled;
+     const pressed=String(!!opt?.selected);
+     if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed)
     }
    }else{
     const text=s.selectedOptions[0]?.label||'選択';
     if(!['heroes','scenes'].includes(prep.kind(s.id))&&caption.textContent!==text)caption.textContent=text;
-    trigger.setAttribute('aria-label',name+'　'+text);trigger.disabled=s.disabled||!s.length;
+    const label=name+'　'+text,disabled=s.disabled||!s.length;
+    if(trigger.getAttribute('aria-label')!==label)trigger.setAttribute('aria-label',label);
+    if(trigger.disabled!==disabled)trigger.disabled=disabled;
     prep.refreshTrigger(s,trigger,caption);prep.syncCounter(s,group);s.refreshMovie?.()
    }
    if(open===s&&panel.open){if(s.disabled||!s.isConnected)panel.close();else if(rebuild)rows(list)}
@@ -105,7 +111,17 @@ function choices(){
    const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,key);
    Object.defineProperty(s,key,{configurable:true,get:d.get,set(v){const old=this.selectedIndex;d.set.call(this,v);if(old!==this.selectedIndex)sync()}})
   }
-  new MutationObserver(()=>sync(true)).observe(s,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','selected','hidden','label','style']});
+  // A room update often sets the same disabled flag again. Keep buttons
+  // under the finger mounted unless the list of choices actually changes.
+  new MutationObserver(records=>{
+   let refresh=false;
+   for(const r of records){
+    if(r.type==='attributes'&&r.oldValue===r.target.getAttribute(r.attributeName))continue;
+    if(r.target!==s||r.type!=='attributes')return sync(true);
+    refresh=true
+   }
+   if(refresh)sync()
+  }).observe(s,{subtree:true,childList:true,characterData:true,attributes:true,attributeOldValue:true,attributeFilter:['disabled','selected','hidden','label','style']});
   s.addEventListener('change',()=>sync());sync(true)
  }
  const count=document.getElementById('cupHumans');

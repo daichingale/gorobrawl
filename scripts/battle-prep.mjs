@@ -38,7 +38,10 @@ export function prepMarkup(html){
    throw Error('ファイターを配置できませんでした。もう一度選択してください');
   if(!match.draft)match.count=${openingFrames}
  }`)
- .replace('selected=i;refreshArenaPreview(i);',"selected=i;refreshArenaPreview(i);window.refreshDuel?.();")
+ // The mounted board owns both pressed states. Keep the original preview
+ // only for initialisation and clients without the board.
+ .replace('selected=i;refreshArenaPreview(i);','selected=i;if(!window.refreshDuel)refreshArenaPreview(i);')
+ .replace("refreshCourseRecord();document.querySelectorAll('.fighter')","refreshCourseRecord();if(window.refreshDuel)return window.refreshDuel();document.querySelectorAll('.fighter')")
  .replace('</head>',()=>'<style>'+prepStyle+'</style></head>')
 }
 
@@ -50,13 +53,13 @@ export function battlePrep(el){
  // Balance full rows without changing DOM order or the permanent fighter IDs.
  function pack(container){
   const tiles=Array.from(container.children).filter(t=>!t.hidden&&!t.classList.contains('locked')&&!(t.classList.contains('arena-picker-card')&&t.disabled));
-  const n=tiles.length;if(!n||!container.clientWidth)return;
+  const n=tiles.length,width=container.clientWidth;if(!n||!width)return;
   const maximum=innerWidth<360?6:innerWidth<560?7:n>36?Math.max(14,Math.ceil(n/3)):12;
-  const rows=Math.ceil(n/Math.min(maximum,Math.max(1,Math.floor(container.clientWidth/38))));
+  const rows=Math.ceil(n/Math.min(maximum,Math.max(1,Math.floor(width/38))));
   const base=Math.floor(n/rows),extra=n%rows;
   // Only the gutters may grow on shorter rows. Keep every portrait at
   // the size of the narrowest cell and leave space for its divider.
-  container.style.setProperty('--portrait-width',Math.floor(container.clientWidth/Math.ceil(n/rows))-1+'px');
+  container.style.setProperty('--portrait-width',Math.floor(width/Math.ceil(n/rows))-1+'px');
   let k=0;
   for(let row=0;row<rows;row++){
    const count=base+(row<extra?1:0);
@@ -66,7 +69,11 @@ export function battlePrep(el){
  // Repacking changes the grid's own height. Run outside the resize
  // delivery cycle so that revealing a menu can't trigger a resize loop.
  const resize=new ResizeObserver(entries=>requestAnimationFrame(()=>{
-  for(const e of entries)pack(e.target)
+  for(const e of entries){
+   if(e.target.id==='roster'&&e.contentRect.height>0)
+    e.target.style.setProperty('--board-height',e.contentRect.height+'px');
+   pack(e.target)
+  }
  }));
  function randomSlot(){
   const b=el('button','random-slot');
@@ -76,7 +83,12 @@ export function battlePrep(el){
  }
  function observeBoard(container){
   resize.observe(container);
-  new MutationObserver(()=>pack(container)).observe(container,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']})
+  // A change of selection never changes tile sizes. Only repack for
+  // insertion, unlocking or a change to the picker's available fighters.
+  const attrs=container.id==='roster'?['data-locked','hidden']:['disabled','hidden'];
+  new MutationObserver(records=>{
+   if(records.some(r=>r.target===container||r.type==='attributes'&&r.target.parentNode===container))pack(container)
+  }).observe(container,{childList:true,subtree:true,attributes:true,attributeFilter:attrs})
  }
  const fighterIds=['opponent','botFighter','seekFighter'];
  const stageIds=['stage','onlineStage','ptStage'];
@@ -370,14 +382,16 @@ export function battlePrep(el){
   const standard=()=>['cpu','local'].includes(mode)&&!opp.disabled;
   function readiness(){
    const needs=standard(),ready=needs&&confirmed!==null&&rivals[mode]!==null;
-   start.disabled=quick.disabled=!booted||(needs&&!ready);
-   if(needs)start.textContent=ready?'対戦開始':confirmed===null?'P1を選ぶ':role()+'を選ぶ';
+   const blocked=!booted||(needs&&!ready);
+   if(start.disabled!==blocked)start.disabled=blocked;
+   if(quick.disabled!==blocked)quick.disabled=blocked;
+   if(needs)setText(start,ready?'対戦開始':confirmed===null?'P1を選ぶ':role()+'を選ぶ');
    if(ready&&!wasReady&&!silent){
     window.selectionCue?.('ready');
-    for(const b of [start,quick]){b.classList.remove('arm');void b.offsetWidth;b.classList.add('arm')}
+    for(const b of [start,quick])b.classList.add('arm')
    }
    if(!ready)for(const b of [start,quick])b.classList.remove('arm');
-   start.dataset.armed=String(ready);wasReady=ready
+   if(start.dataset.armed!==String(ready))start.dataset.armed=String(ready);wasReady=ready
   }
   function clearRival(){
    if(mode!=='cpu'||opp.disabled||rivals.cpu===-1)return;
@@ -392,10 +406,10 @@ export function battlePrep(el){
    if(opp.disabled)target=0;
    switcher.hidden=selectors[1].hidden=course;
    switcher.setAttribute('aria-expanded',String(editing));
-   caption.textContent=editing?'戻る　×':'ルール　›';
+   setText(caption,editing?'戻る　×':'ルール　›');
    layout.classList.toggle('editing',editing);configs.hidden=!editing;
    for(const [i,b] of selectors.entries()){
-    b.textContent=i?(mode==='cpu'&&standard()&&rivals.cpu===-1?'⚄ CPU':role()):'P1';
+    setText(b,i?(mode==='cpu'&&standard()&&rivals.cpu===-1?'⚄ CPU':role()):'P1');
     b.disabled=!!i&&opp.disabled;
     b.setAttribute('aria-pressed',String(!editing&&target===i));
     slots[i].setAttribute('aria-pressed',String(!editing&&target===i));
@@ -403,14 +417,17 @@ export function battlePrep(el){
     slots[i].setAttribute('aria-label',(i?role():'P1')+'を選ぶ　'+slots[i].textContent);
     slots[i].removeAttribute('aria-haspopup')
    }
-   lucky.hidden=!standard();
+   if(lucky.hidden!==!standard())lucky.hidden=!standard();
    const leadId=standard()?confirmed:selected;
    const rivalId=course?null:rivals[mode];
    for(const tile of grid.children){
     const id=+tile.dataset.slot;
     const foe=id===rivalId&&(id!==-1||mode==='local'||target===1);
     const which=opp.disabled&&!course?'':id===leadId&&foe?'VS':id===leadId?'P1':foe?role():'';
-    tile.dataset.pick=which;tile.setAttribute('aria-pressed',String(!!which));
+    if(tile.dataset.pick!==which){
+     tile.dataset.pick=which;tile.setAttribute('aria-pressed',String(!!which));
+     tile.classList.toggle('active',id===leadId)
+    }
     const disabled=opp.disabled&&!course;
     if(tile.disabled!==disabled)tile.disabled=disabled
    }
@@ -443,13 +460,13 @@ export function battlePrep(el){
    if(current!==i)window.selectionCue?.('pick');
    if(leadPick){
     if(duel)confirmed=i;
-    if(i===-1)local();else choose(i);
     if(duel&&rivals[mode]===null){autoFrom=0;target=1}
+    if(i===-1)local();else choose(i);
    }else{
-    opp.value=String(i);opp.dispatchEvent(new Event('change',{bubbles:true}));
     if(duel&&confirmed===null){autoFrom=1;target=0}
+    opp.value=String(i);opp.dispatchEvent(new Event('change',{bubbles:true}));
    }
-   syncBoard();remember()
+   remember()
   };
   let lastStage=null;
   function digest(){
@@ -465,7 +482,7 @@ export function battlePrep(el){
    if(changed){restore();silent=true}
    if(confirmed!==null&&confirmed>=0&&!unlockedFighter(confirmed))confirmed=null;
    if(standard()&&confirmed!==null&&confirmed>=0&&selected!==confirmed){
-    selected=confirmed;refreshArenaPreview(selected)
+    selected=confirmed
    }
    const f=FIGHTERS[selected],automatic=opp.disabled&&mode!=='athletic';
    if(rivals[mode]!=null&&rivals[mode]>=0&&!unlockedFighter(rivals[mode]))
@@ -474,24 +491,28 @@ export function battlePrep(el){
    const empty=standard()&&confirmed===null,rolling=standard()&&confirmed===-1;
    opp.dataset.waiting=String(standard()&&rivals[mode]===null);
    opp.dataset.noLead=String(empty||rolling);
-   lead.disabled=automatic;
-   lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
-    el('strong','',automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f)),el('small','',automatic?'':f.type)));
-   if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
+   const leadKey=empty?'empty':rolling?'random':automatic?'auto/'+$('localDraw')?.value:selected+'/'+wardrobe.get(selected);
+   if(lead.disabled!==automatic)lead.disabled=automatic;
+   if(lead.dataset.art!==leadKey){
+    lead.dataset.art=leadKey;
+    if(empty||rolling)lead.replaceChildren(el('i','slot-symbol',rolling?'?':'+'),el('strong','',rolling?'おまかせ':'P1を選ぶ'));
+    else lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
+     el('strong','',automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f)),el('small','',automatic?'':f.type)))
+   }
    sync(opp);
-   right.firstElementChild.textContent=role();
+   setText(right.firstElementChild,role());
    right.querySelector('.fighter-info').setAttribute('aria-label',role()+'の技・詳細');
    left.querySelector('.fighter-info').setAttribute('aria-label','P1の技・詳細');
    left.querySelector('.side-actions').hidden=automatic||empty||rolling;
    right.querySelector('.side-actions').hidden=automatic||+opp.value===-1;
    random.hidden=automatic||mode!=='cpu'||rivals.cpu===-1||rivals.cpu===null;
    difficulty.hidden=mode==='local';row.hidden=mode==='training';
-   if($('colorMain'))$('colorMain').textContent='カラー';
-   if($('colorOther'))$('colorOther').textContent='カラー';
+   if($('colorMain'))setText($('colorMain'),'カラー');
+   if($('colorOther'))setText($('colorOther'),'カラー');
    syncBoard();digest();if(changed)silent=false
   }
   window.refreshDuel=local;
-  $('outfitDialog')?.addEventListener('close',local);
+  $('outfitDialog')?.addEventListener('outfitchange',local);
   new MutationObserver(local).observe(opp,{attributes:true,attributeFilter:['disabled']});
   new MutationObserver(()=>{
    // Royal forms can be appended later, without reloading the menu.
@@ -584,7 +605,7 @@ const prepStyle=`
 .choice-trigger strong,#choicePanel .choice-item strong{display:block;color:#fff2d4;font-size:clamp(14px,4vw,17px);white-space:normal;line-height:1.35}
 .choice-trigger small,#choicePanel .choice-item small{font:500 11px/1.4 system-ui;color:#e1d8c5;display:block;white-space:normal}
 #menu .side-actions{display:flex;gap:4px;margin-top:4px}
-#menu #battleOptions1 .side-actions :is(button,#colorOther){flex:1;width:auto;min-width:0;min-height:34px;font:600 12px/1.3 system-ui;color:#eddbb8;padding:3px;margin:0;background:#121b25;border:1px solid #746246}
+#menu #battleOptions1 .side-actions :is(button,#colorOther){flex:1;width:auto;min-width:0;min-height:44px;scroll-margin-bottom:82px;font:600 13px/1.3 system-ui;color:#eddbb8;padding:3px;margin:0;background:#121b25;border:1px solid #746246}
 #menu #battleOptions1 label,#menu #battleOptions2 label:not(.stage-pool label),#hostTools .rule-field label,#hostTools .hazards label{
  display:block;font:600 12px/1.4 system-ui;letter-spacing:.04em;border:0;margin:0 0 5px;padding:0;color:#dcc7a2}
 #menu #battleOptions1 .choice-inline button,#hostTools [data-control=botLevel] button{padding:4px 1px;font-size:clamp(11px,3.2vw,14px);white-space:nowrap;min-height:40px}
@@ -660,6 +681,15 @@ body #choicePanel[data-kind=scenes] button.choice-item{min-height:144px}
 body #menu #profileButton{position:relative;top:auto}
 body #menu{grid-template-columns:minmax(0,1fr);row-gap:8px}
 body #menu .visual.arena-preview{display:none}
+/* The opaque sheet hides all cards. Preserve their measured height so
+   opening a modal midway down a phone screen doesn't move the controls. */
+body:has(#arenaFighterDialog[open],#outfitDialog[open]) #menu #roster[style*="--board-height"]{
+ content-visibility:hidden;contain-intrinsic-block-size:var(--board-height)
+}
+body :is(#arenaFighterDialog,#outfitDialog)::backdrop{
+ background:radial-gradient(ellipse at top,#213145,#0c111c 58%,#050810)
+}
+body:has(#outfitDialog[open]){overflow:hidden}
 body #menu .menu-top{margin:0 0 7px;padding:0 0 6px}
 body #menu .menu-top h2{font-size:19px}
 body #menu .match-layout .section:has(#roster){gap:6px;margin:0;min-width:0}
@@ -784,7 +814,7 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
  body #menu .match-layout #battleOptions1 label[for=difficulty]{display:none}
  body #menu .match-layout #battleOptions1 .choice-inline button{min-height:41px}
  body #menu .match-layout #battleOptions1{gap:12px}
- body #menu #battleOptions1 .side-actions :is(button,#colorOther){min-height:32px}
+ body #menu #battleOptions1 .side-actions :is(button,#colorOther){min-height:38px;font-size:12px}
  #menu .match-layout #roster .fighter span{font-size:10px;min-height:12px}
  #menu .match-layout #battleOptions1:not([hidden]){grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
  #menu .match-layout #battleOptions1 .section:has(#difficulty){display:block}

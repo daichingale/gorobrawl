@@ -68,27 +68,37 @@ function outfitSystem(){
   const dlg=$('outfitDialog'),grid=$('outfitGrid');
   $('outfitTitle').textContent=f.name+'　カラー選択';
   $('outfitMembers').textContent=({dual:'左から A人形・B人形',relay:'左から 霧灯・錆筒・疾輪',morph:'左から 通常形態・獣装形態',duet:'灯霊は本体と別の色で表示'})[f.role]||'';
-  grid.replaceChildren();
+  // Keep just one set of eight canvases. A repeat visit only needs
+  // the pressed marker and a fresh callback for the active slot.
+  const repaint=grid.dataset.hero!==String(id);
   names.forEach((name,index)=>{
-   const b=document.createElement('button'),art=document.createElement('canvas'),text=document.createElement('span');
-   b.type='button';art.width=130;art.height=120;
-   lobbyAvatarPaint(art,id,1,true,index);
-   b.setAttribute('aria-pressed',String(get(id,slot)===index));
-   text.textContent=(index+1)+'　'+name;b.append(art,text);grid.appendChild(b);
+   let b=grid.children[index];
+   if(!b){
+    b=document.createElement('button');
+    const art=document.createElement('canvas'),text=document.createElement('span');
+    b.type='button';art.width=130;art.height=120;
+    text.textContent=(index+1)+'　'+name;b.append(art,text);grid.appendChild(b)
+   }
+   if(repaint)lobbyAvatarPaint(b.firstElementChild,id,1,true,index);
+   const active=String(get(id,slot)===index);
+   if(b.getAttribute('aria-pressed')!==active)b.setAttribute('aria-pressed',active);
    b.onclick=()=>{
+    if(get(id,slot)===index){dlg.close();return}
     const a=saved[slot].padEnd(42,'0').split('');a[id]=String(index);saved[slot]=a.join('');
     try{localStorage.setItem(key,JSON.stringify(saved))}catch{}
     dlg.close();
     if(!slot){
-     if(id===selected)refreshArenaPreview(id);
+     if(id===selected&&!window.refreshDuel)refreshArenaPreview(id);
      for(const k of ['onlineFighterArt','ptFace','expHeroArt']){
       const c=$(k);if(c&&Number(c.dataset.fighter)===id)lobbyAvatarPaint(c,id,1,true,index)
      }
     }
+    if(scene==='menu')dlg.dispatchEvent(new Event('outfitchange'));
     done()
    }
   });
-  dlg.showModal()
+  if(repaint)grid.dataset.hero=String(id);
+  dlg.showModal();dlg.scrollTop=0
  }
  return {open,get,assign,dye,names,palette,member,pack:()=>saved[0].padEnd(36,'0')}
 }
