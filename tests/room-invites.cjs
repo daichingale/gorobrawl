@@ -2,6 +2,7 @@
 // the actual room worker. No LINE navigation or messages leave the test browser.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const gamePage=require('./game-page.cjs');
 const origin='https://brawl.test';
 (async()=>{
  const {default:worker,GameRoom,DailyGate}=await import('../src/worker.mjs');
@@ -20,7 +21,7 @@ const origin='https://brawl.test';
     page.setDefaultTimeout(5000);
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>r.request().isNavigationRequest()
-     ?r.fulfill({path:'public/'+edition+'index.html',contentType:'text/html; charset=utf-8'}):r.abort());
+     ?r.fulfill(gamePage(edition)):r.abort());
     await page.routeWebSocket('**/*',async ws=>{
      const endpoint=new URL(ws.url().replace('wss:','https:'));
      attempts.push(endpoint.search);

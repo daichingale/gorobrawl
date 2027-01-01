@@ -248,7 +248,9 @@ export function drawModes(h){
  patch("mode==='online'?returnOnline():safeBegin(true)","mode==='online'?returnOnline():match?.draft||match?.squad||match?.s.drawRandom?drawMode.launch():safeBegin(true)");
  patch('newAthleticMatch(settings):newMatch(settings)','newAthleticMatch(settings):drawMode.create(settings)');
  patch('settings.level)]);updateRecoveryDrill();','settings.level)]);if(match.squad)rotateStock(match,newMatch);if(match.draft&&match.over){advanceDraft(match,newMatch);if(drawMode.intermission()){trackLocalProgress();return}}updateRecoveryDrill();');
- patch("match.s.stocks-p.lives))}","match.s.stocks-p.lives));if(match.squad&&p.lives>1)$('s'+i).textContent+=' › '+FIGHTERS[match.squad[i][match.s.stocks-p.lives+1]].name;if(match.draft)$('s'+i).textContent=['先鋒','中堅','大将'][match.draft.at[i]]+' '+$('s'+i).textContent}");
+ patch("if(!match.course)setText($('s'+i),stockText)",`if(match.squad&&p.lives>1)stockText+=' › '+FIGHTERS[match.squad[i][match.s.stocks-p.lives+1]].name;
+ if(match.draft)stockText=['先鋒','中堅','大将'][match.draft.at[i]]+' '+stockText;
+ if(!match.course)setText($('s'+i),stockText)`);
  patch("roomSend({type:'rules',multi:","roomSend({type:'rules',draw:$('onlineDraw').value,multi:");
  patch("$('ringMode').onchange=$('rotation').onchange=sendRules;","$('onlineDraw').onchange=$('ringMode').onchange=$('rotation').onchange=sendRules;");
  patch("if(msg.type==='chat'){appendChat(msg);return}","if(msg.type==='draftHand'){drawMode.hand(msg.hand);return}if(msg.type==='chat'){appendChat(msg);return}");

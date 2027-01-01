@@ -10,6 +10,7 @@ function installRing(){
   if(!retry)return;
   if(timer)clearTimeout(timer);
   if(now()>retry.end){const old=roomSocket;roomSocket=null;old?.close();reset();openOnline();$('onlineStatus').textContent='復帰期限が切れました。前の部屋に再参加できます。';return}
+  retry.dialing=true;
   connectRoom(false,retry.code);
   // Some radios leave the socket indefinitely in CONNECTING.
   timer=setTimeout(()=>{if(retry)dial()},6500)
@@ -19,7 +20,7 @@ function installRing(){
    if(!secret||!roomState?.running||onlineSeat<0||!roomState.multi||mode!=='online'||scene!=='game')return false;
    retry={code:roomState.code,end:now()+60000,wait:350}
   }
-  clearInput();if(timer)clearTimeout(timer);
+  retry.dialing=false;clearInput();if(timer)clearTimeout(timer);
   $('ringPing').hidden=false;$('ringPing').dataset.warn='true';$('ringPing').textContent='通信切断 · 同じ席に復帰中…';
   timer=setTimeout(dial,retry.wait);retry.wait=Math.min(3500,retry.wait*2);
   return true
@@ -56,19 +57,29 @@ function installRing(){
   roomSend({type:'probe'});draw()
  }
  if(typeof setInterval==='function')setInterval(poll,1800);
- window.addEventListener('online',()=>retry?dial():poll());
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(retry)dial();else poll()}});
+ function resume(){
+  if(document.hidden)return;
+  if(!retry)poll();
+  else if(!retry.dialing)dial()
+ }
+ window.addEventListener('online',resume);
+ document.addEventListener('visibilitychange',resume);
  return {reset,draw,recover,
   url(uri,code){
    if(!retry||code!==retry.code){reset();return uri}
    const u=new URL(uri);u.searchParams.set('resume',secret);return u.href
   },
   message(msg){
+   // A resumed socket can stall between welcome and the room state.
+   // Keep the retry deadline alive, but use the newly issued resume token.
+   if(retry&&msg.type==='room'&&msg.room.code===retry.code){
+    if(timer)clearTimeout(timer);timer=0;retry=null
+   }
    if(msg.type==='welcome'){
     if(retry&&!msg.rejoined){
-     openOnline();$('onlineStatus').textContent='対戦が終了したか、復帰期限が切れました。'
+     reset();openOnline();$('onlineStatus').textContent='対戦が終了したか、復帰期限が切れました。'
     }
-    if(timer)clearTimeout(timer);retry=null;secret=msg.resume||'';stats.clear();seen=last=now();
+    secret=msg.resume||'';stats.clear();seen=last=now();
     onlineId=msg.id;if(secret)roomSend({type:'probe'});return !!msg.rejoined
    }
    if(msg.type==='echo'){last=now();roomSend(msg);return true}

@@ -2,7 +2,7 @@
 function filmRoom(){
  if(!document.querySelector||!$('filmScreen')?.getContext)return;
  const box=$('filmBox'),bar=$('filmSeek'),ctx=$('filmScreen').getContext('2d');
- let id,frames=[],best=[],stride=4,peak=-1,peakAt=0,latest=null,active=null,list=[],raf,lab=null,slot=0;
+ let id,completed=false,frames=[],best=[],stride=4,peak=-1,peakAt=0,latest=null,active=null,list=[],raf,lab=null,slot=0;
  const db=new Promise(resolve=>{
   try{const r=indexedDB.open('brawl.film.1.'+location.pathname,1);
    r.onupgradeneeded=()=>r.result.createObjectStore('clips');
@@ -17,12 +17,31 @@ function filmRoom(){
    t.onabort=()=>{$('filmNote').textContent='空き容量不足のため今回のみ再生できます'}
   }catch{}
  }
- db.then(d=>{if(!d)return;const r=d.transaction('clips').objectStore('clips').get('last');r.onsuccess=()=>{
-  if(!latest&&r.result?.frames?.length){latest=r.result;$('filmLast').hidden=false}
- }});
+ // Only check the key on startup. A long fight can contain 900 snapshots.
+ const previous=$('filmLast');
+ let revision=0;
+ db.then(d=>{
+  if(!d||revision)return;
+  try{
+   const r=d.transaction('clips').objectStore('clips').count('last');
+   r.onsuccess=()=>{if(!revision&&r.result)previous.hidden=false}
+  }catch{} // Storage may become unavailable after opening.
+ });
+ function readClip(d){
+  return new Promise((resolve,reject)=>{
+   const r=d.transaction('clips').objectStore('clips').get('last');
+   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+  })
+ }
+ function validFrames(a){
+  return Array.isArray(a)&&a.length>0&&a.length<=900&&a.every(f=>
+   Number.isFinite(f?.frame)&&f.s&&f.stage&&Array.isArray(f.players)&&f.players.length===2&&
+   f.players.every(p=>p?.f&&Number.isFinite(p.damage)&&Number.isFinite(p.lives)))
+ }
  function sample(m,token){
   if(!m||lab||m.rule||m.course||m.squad||m.draft||m.count||m.players.length!==2||!['local','cpu','online'].includes(m.s.mode)||m.s.challenge!=null||m.s.lab)return;
-  if(id!==token){id=token;frames=[];best=[];stride=4;peak=-1;peakAt=0;$('filmResult').hidden=true}
+  if(id===token&&completed)return;
+  if(id!==token){id=token;completed=false;frames=[];best=[];stride=4;peak=-1;peakAt=0;$('filmResult').hidden=true}
   if(!m.over&&m.frame-(frames.at(-1)?.frame??-stride)<stride)return;
   try{
    const shot=structuredClone({...m,particles:[],launchTrace:null});
@@ -32,6 +51,7 @@ function filmRoom(){
    if(score>peak){peak=score;peakAt=m.frame;best=frames.filter(f=>f.frame>=peakAt-225)}
    else if(m.frame<=peakAt+60)best.push(shot);
    if(!m.over)return;
+   completed=true;revision++;
    latest={frames,best:peak>0?best:frames.filter(f=>f.frame>=m.frame-240),side:onlineSeat===1&&mode==='online'?1:0};
    $('filmResult').hidden=false;$('filmLast').hidden=false;
    $('filmNote').textContent='このブラウザで再生可能';storeFilm(latest)
@@ -62,11 +82,31 @@ function filmRoom(){
   $('filmAll').setAttribute('aria-pressed',String(!highlight));$('filmBest').setAttribute('aria-pressed',String(highlight));
   seek(0);play()
  }
- function open(){if(!latest)return;active=latest;$('filmSide').value=String(active.side);box.showModal();select(false)}
+ async function open(){
+  if(!latest){
+   if(previous.disabled)return;
+   const label=previous.textContent,version=revision;
+   previous.disabled=true;previous.textContent='読み込み中…';
+   try{
+    const clip=await readClip(await db);
+    if(version!==revision||$('menu').hidden)return;
+    if(!validFrames(clip?.frames))throw Error('Invalid replay');
+    latest={frames:clip.frames,best:validFrames(clip.best)?clip.best:clip.frames,side:clip.side===1?1:0}
+   }catch{
+    if(version===revision)previous.hidden=true;
+    return
+   }finally{previous.disabled=false;previous.textContent=label}
+  }
+  active=latest;$('filmSide').value=String(active.side);box.showModal();select(false)
+ }
  $('filmLast').onclick=$('filmResult').onclick=open;
  $('filmAll').onclick=()=>select(false);$('filmBest').onclick=()=>select(true);
- $('filmClose').onclick=()=>box.close();box.onclose=stop;
- $('filmDelete').onclick=()=>{if(!confirm('保存した試合を削除しますか？'))return;stop();latest=active=null;frames=[];best=[];list=[];storeFilm(null);box.close();$('filmLast').hidden=$('filmResult').hidden=true};
+ $('filmClose').onclick=()=>box.close();box.onclose=()=>{
+  if(box.open)return;
+  stop();
+  if(!lab){list=[];active=null}
+ };
+ $('filmDelete').onclick=()=>{if(!confirm('保存した試合を削除しますか？'))return;stop();revision++;latest=active=null;frames=[];best=[];list=[];storeFilm(null);box.close();$('filmLast').hidden=$('filmResult').hidden=true};
  $('filmPlay').onclick=play;bar.oninput=()=>{stop();seek(+bar.value)};
  $('filmRewind').onclick=()=>{stop();const f=list[slot].frame-180;seek(list.findIndex(v=>v.frame>=f))};
  function restore(p){

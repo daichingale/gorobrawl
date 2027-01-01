@@ -14,6 +14,20 @@ assert.equal((await worker.fetch(req('?code=AAAAAAAAAAAA'),env)).status,404);pas
 assert.equal((await worker.fetch(req('?code=BAD'),env)).status,400);pass('invalid room code rejected');
 async function profile(action,body={},origin=env.PAGES_ORIGIN){let res=await worker.fetch(new Request('https://example.workers.dev/account',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({action,...body})}),env);return {status:res.status,data:await res.json()}}
 let denied=await profile('create',{name:'test'},'https://evil.example');assert.equal(denied.status,403);
+const accountRequest=body=>new Request('https://example.workers.dev/account',{
+ method:'POST',duplex:'half',headers:{Origin:env.PAGES_ORIGIN,'Content-Type':'application/json'},body
+});
+const noOrigin=new Request('https://example.workers.dev/account',{method:'POST',body:'{}'});
+assert.equal((await worker.fetch(noOrigin,{...env,PAGES_ORIGIN:null})).status,403);
+const split=new TextEncoder().encode(JSON.stringify({action:'get',key:'0'.repeat(64),note:'あ'.repeat(1800)}));
+const chunked=new ReadableStream({start(c){c.enqueue(split.slice(0,-3));c.enqueue(split.slice(-3));c.close()}});
+const missing=await worker.fetch(accountRequest(chunked),env);
+assert.equal(missing.status,404);assert.equal(missing.headers.get('Cache-Control'),'no-store');
+let cancelled=false;
+const oversized=new ReadableStream({pull(c){c.enqueue(new Uint8Array(2100))},cancel(){cancelled=true}});
+const tooLarge=await worker.fetch(accountRequest(oversized),env);
+assert.equal(tooLarge.status,413);assert.equal(tooLarge.headers.get('X-Content-Type-Options'),'nosniff');
+assert(cancelled);pass('account requests accept split Japanese text and stop reading above the size budget');
 let account=await profile('create',{name:'実績テスト'});assert.equal(account.status,200);let key=account.data.key;assert.match(key,/^[a-f0-9]{64}$/);assert(account.data.achievements.length>=60);
 assert(account.data.achievements.length>=323);assert.equal(new Set(account.data.achievements.map(a=>a.id)).size,account.data.achievements.length);assert.equal(account.data.achievements.find(a=>a.id==='fighter-25-1').title,'？？？の称号');
 assert.equal((await profile('get',{key:'0'.repeat(64)})).status,404);assert.equal((await profile('title',{key,title:'wins-1'})).status,403);assert.equal((await profile('unlock',{key,fighter:16})).status,403);
