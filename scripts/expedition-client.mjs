@@ -1203,10 +1203,14 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    ending(s,()=>preview(7,'end',lore?.[5]||'永夜が明け、街に朝が戻った。'))
   }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
- function loop(now){try{
+ function loop(now){
   const running=scene==='expedition-game'&&state&&!waiting;
   crowns.show(2,running&&!film&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
-  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}finally{requestAnimationFrame(loop)}}requestAnimationFrame(loop);
+  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}
+ pageFrames.add((now,reset)=>{
+  if(reset){acc=0;last=now;checkMusic=0}
+  loop(now)
+ });
  if(online&&typeof location!=='undefined'){const code=new URLSearchParams(location.search).get('raid');if(/^[A-F0-9]{12}$/.test(code||'')){enter('raid');n('expCode').value=code;connect(false,code)}}
 }
 

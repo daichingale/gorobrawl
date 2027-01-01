@@ -69,13 +69,19 @@ const run=code=>vm.runInContext(code,context);
  await fx.startMusic(blocked);await fx.startMusic(blocked);
  assert.equal(loops,1);
  run('stopBattleMusic(true)');assert.equal(stops,1);
+ for(const setup of ["scene='game';match={over:false};mode='cpu'","scene='expedition-game';match=null;expMusicStage=0"]){
+  run(setup);await fx.startMusic(blocked);await fx.startMusic(blocked);
+  run('stopBattleMusic(false)')
+ }
+ assert.equal(loops,3);assert.equal(stops,3);
+ run("scene='game';match={over:false};expMusicStage=null");
  let finish;
  device.decodeAudioData=(_,ok)=>{finish=ok};
  const delayed=fx.startMusic(blocked);
  await new Promise(resolve=>setImmediate(resolve));
  await fx.startMusic(blocked);
  run('stopBattleMusic(true)');finish({});await delayed;
- assert.equal(loops,1,'A late decode must not start music after leaving');
+ assert.equal(loops,3,'A late decode must not start music after leaving');
  console.log('PASS Team music recovery after denied playback, no duplicate loops or late starts');
  console.log('PASS combat clips, voice/SE/mute isolation, music trim and duck, snapshot deduplication and six royal forms')
 })().catch(e=>{console.error(e);process.exitCode=1});

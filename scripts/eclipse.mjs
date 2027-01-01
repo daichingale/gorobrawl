@@ -438,7 +438,15 @@ function eclipse(){
  }
  new ResizeObserver(sync).observe(scene);
  new MutationObserver(sync).observe(title,{attributes:true,attributeFilter:['hidden']});
- motion.addEventListener?.('change',sync);document.addEventListener('visibilitychange',sync);sync();
+ motion.addEventListener?.('change',sync);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()});
+ pageFrames.wake.add(()=>{
+  if(timer)clearInterval(timer);
+  timer=0;
+  if(!title.hidden)sync()
+ });
+ canvas.addEventListener('contextrestored',sync);
+ sync();
 }
 export const addEclipse=(html,arena=false)=>html
  .replace('<title>GOROBRAWL — 対戦アクション','<title>GORO BRAWL — 暁の継承者')

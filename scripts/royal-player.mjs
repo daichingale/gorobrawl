@@ -3,6 +3,10 @@
 export function royalPlayerArt(root,bank){
  const sheets={};
  const images=new Map(),pending=new WeakMap();
+ // Do not retain a failed request for the rest of the tab's lifetime.
+ if(typeof pageFrames!=='undefined')pageFrames.wake.add(()=>{
+  for(const [id,img] of images)if(img.complete&&!img.naturalWidth)images.delete(id)
+ });
  const quiet=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
  function image(id){
   if(!images.has(id)&&typeof Image==='function'){

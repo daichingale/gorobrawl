@@ -66,18 +66,22 @@ function createMixer(url,cues){
   }
   if(loop){loop.stop();loop.disconnect();loop=null}
  }
+ function canRecover(){
+  return !muted&&musicEnabled&&prefs().Bgm>0&&!document.hidden&&!test.open&&
+   (scene==='game'&&match&&!match.over&&!paused||scene==='expedition-game'&&expMusicStage!==null)
+ }
  async function startMusic(a){
   if(loop||decoding===a)return;
   const token=++generation;
   try{await a.play();return}catch{}
-  if(token!==generation||music!==a||!a.paused||!stem||!match?.rule||scene!=='game')return;
+  if(token!==generation||music!==a||!a.paused||!stem||!canRecover())return;
   try{
    decoding=a;
    const response=await fetch(a.src);
    if(!response.ok)return;
    const bytes=await response.arrayBuffer();
    const buffer=await new Promise((ok,fail)=>sound.decodeAudioData(bytes,ok,fail));
-   if(token!==generation||music!==a||!a.paused||muted||!musicEnabled||paused||document.hidden||test.open||scene!=='game'||!match?.rule||match.over)return;
+   if(token!==generation||music!==a||!a.paused||!canRecover())return;
    const src=sound.createBufferSource();
    src.buffer=buffer;src.loop=true;src.connect(stem);src.start(0);loop=src
   }catch{} // Another touch can retry media playback.
@@ -329,7 +333,8 @@ export function combatAudio(html,ness=false){
  // context on a real touch, including when the first play request was denied.
  patch("document.addEventListener('click',unlockSound,{capture:true});",`document.addEventListener('click',unlockSound,{capture:true});
  document.addEventListener('touchend',()=>{
-  if(scene!=='game'||!match?.rule||match.over||muted||paused||document.hidden||$('soundTest').open)return;
+  if(muted||document.hidden||$('soundTest').open)return;
+  if(scene==='game'?(!match||match.over||paused):(scene!=='expedition-game'||expMusicStage===null))return;
   if(sound?.state!=='running'||!battleFx.ready())unlockSound();
   if(battleMusic?.paused)syncBattleMusic(true)
  },{capture:true,passive:true});`);
