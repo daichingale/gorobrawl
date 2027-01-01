@@ -73,7 +73,6 @@ const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challen
 const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
  .replaceAll("'/skies/","'https://gorobrawl.trombonedaidai.workers.dev/skies/")
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
- .replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus|flamenco|taiko|nocturne)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
 fs.writeFileSync('public/ness/index.html',nessPage.replaceAll("'/brawl/media/arena/victory/clear.mp3'",'storyClearTheme')
  .replaceAll("'/brawl/media/arena/victory/challenger.mp3'",'storyChallengerTheme')
@@ -113,7 +112,9 @@ const editions=['public/index.html','public/arena/index.html','public/ness/index
 for(const file of editions){
  const ness=file.includes('/ness/');
  const menu=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
- const page=fighterLayout(royalClient(menu,file==='public/arena/index.html'));
+ const built=royalClient(menu,file==='public/arena/index.html');
+ // Late client transforms may inject additional battle artwork after nessClient.
+ const page=fighterLayout(ness?built.replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/"):built);
  const shared=duelLayout(file==='public/arena/index.html'?page:shareFighters(page));
  const tools=playTools(combatAudio(shared,ness),file);
  fs.writeFileSync(file,duelEntrance(selectionCues(netplay(withSearch(padLayout(ringTools(tools)),file)))));

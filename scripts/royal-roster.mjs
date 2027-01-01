@@ -1,3 +1,4 @@
+import {installArcana} from './arcana.mjs';
 import {travellerPlayer} from './traveller-player.mjs';
 import {edictControls,edictCSS} from './royal-awakening.mjs';
 import {createAurelia} from './aurelia.mjs';
@@ -104,5 +105,6 @@ export function royalClient(html,allOpen=false){
    crowns.show(1,ready&&mode==='local'&&match.players[1]);
    if(match.rule)`);
  patch(avatar,"const crowns=("+edictControls.toString()+")();\n"+royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawTravellerPlayer=("+travellerPlayer.toString()+")("+JSON.stringify(media)+");\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+",("+createAurelia.toString()+")());\n"+avatar+"if(drawTravellerPlayer(c,p,x,y,scale,face,frame,pose))return;if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
+ installArcana(patch);
  return h
 }
