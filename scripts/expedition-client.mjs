@@ -87,7 +87,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   easy.disabled=easy.hidden=k==='raid';
   hard.value=k==='story'?storyDifficulty:raidDifficulty
  }
- function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);if(k==='raid')loadRaidArt();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
+ function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){releaseMotion();stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
@@ -332,7 +332,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;const query=(create?'create=1':'code='+encodeURIComponent(code))+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/arena/raid?'+query)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
  if(m.type==='welcome'){myId=m.id;resumeToken=m.resume;rejoined=m.rejoined===true;if(rejoined&&K.validFighter(m.fighter))hero.value=String(m.fighter);else send({type:'fighter',fighter:Number(hero.value)||0});if(create)send({type:'rules',hard:hard.value==='hard'})}
- if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　'+(room.running?'ボス':'第1戦')+' HP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
+ if(m.type==='room'){room=m.room;remember(room.code,resumeToken);if(!room.running)loadRaidArt(0);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　'+(room.running?'ボス':'第1戦')+' HP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
  updateMembers(room);
  const url=location.origin+'/arena/?raid='+room.code;
  if(n('expInvite').value!==url){
@@ -443,16 +443,14 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  let deathStart=null,deathFrame=null;
  function releaseMotion(){raidMotion.release();deathStart=deathFrame=null}
  const raidImages=[];
- function loadRaidArt(){
+ function loadRaidArt(only){
   if(typeof Image!=='function')return;
   K.raidBosses.forEach(({art},i)=>{
-   if(raidImages[i])return;
+   if(raidImages[i]||(only!=null&&only!==i))return;
    const img=raidImages[i]=new Image();
    img.decoding='async';img.onload=invalidateFrame;
    img.onerror=()=>{raidImages[i]=null};
    img.src='/eldias/raid/'+art+'.webp';
-   const tile=n('raidFace'+i);
-   if(tile)tile.src=img.src
   })
  }
  const raidSize=[260,286,342,374];

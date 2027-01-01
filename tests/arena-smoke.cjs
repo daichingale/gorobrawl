@@ -12,6 +12,10 @@ IDs.arenaPreviewDetail.onclick();assert.equal(IDs.arenaFighterDialog.open,true);
 IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
 IDs.arenaTitleStory.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.expStorySetup.hidden,false);
 IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
+// Keep the first encounter a surprise on the room entry screen.
+const raidEntry=pageSource.split('id="expRaidEntry"')[1].split('id="expRoom"')[0];
+assert.doesNotMatch(raidEntry,/<img|raidFace|ガルム|セレネ|王骸|ノクシア/);
+for(const id of ['expCreate','expCode','expJoin','expRecent'])assert(raidEntry.includes('id="'+id+'"'));
 IDs.arenaTitleRaid.onclick();assert.equal(IDs.expRaidSetup.hidden,false);IDs.arenaTitleHome.onclick();
 IDs.arenaTitleOnline.onclick();assert.equal(IDs.onlineLobby.hidden,false);IDs.arenaTitleHome.onclick();assert.equal(IDs.arenaTitle.hidden,false);
 IDs.arenaTitleBattle.onclick();vm.runInContext('choose(0)',context);
