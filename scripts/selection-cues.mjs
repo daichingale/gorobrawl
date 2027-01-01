@@ -20,7 +20,8 @@ function installCues(pcm){
  const buffers={},last={pick:-Infinity,ready:-Infinity};
  let playing=null;
  window.selectionCue=kind=>{
-  if(typeof document==='undefined'||document.hidden||muted||!gameUI.prefs.Se||!['menu','lobby'].includes(scene))return;
+  const volume=typeof gameUI==='undefined'?100:gameUI.prefs.Se;
+  if(typeof document==='undefined'||document.hidden||muted||!volume||!['menu','lobby'].includes(scene))return;
   const now=globalThis.performance?.now()??Date.now();
   if(now-last[kind]<(kind==='pick'?85:900))return;
   try{
@@ -41,7 +42,7 @@ function installCues(pcm){
    }
    const source=sound.createBufferSource(),gain=sound.createGain();
    source.buffer=buffers[kind];
-   gain.gain.value=(kind==='pick'?.54:.31)*Math.min(1,gameUI.prefs.Se/100);
+   gain.gain.value=(kind==='pick'?.54:.31)*Math.min(1,volume/100);
    source.connect(gain).connect(sound.destination);
    source.onended=()=>{source.disconnect();gain.disconnect();if(playing?.source===source)playing=null};
    source.start(at);last[kind]=now;playing={source,gain}
