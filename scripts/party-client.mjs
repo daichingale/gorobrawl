@@ -7,7 +7,7 @@ export function partyClient(h){
  <div id="ptOffline"><input id="ptNick" maxlength="14" placeholder="プレイヤー名（任意）" aria-label="プレイヤー名">
  <div class="ptRow"><button id="ptCreate">部屋を作る</button><button id="ptRecent" hidden>前の部屋</button></div>
  <div class="ptRow"><input id="ptCode" placeholder="12桁のコード" maxlength="12" aria-label="部屋コード"><button id="ptJoin">参加</button></div></div>
- <div id="ptRoom" hidden><div class="ptRow"><b id="ptNumber"></b><button id="ptInvite">招待QR</button><button id="ptCopy">URLコピー</button></div>
+ <div id="ptRoom" hidden><div class="ptRow"><b id="ptNumber"></b><a id="ptLine" class="line-invite" target="_blank" rel="noopener noreferrer">LINEで招待</a><button id="ptInvite">招待QR</button><button id="ptCopy">URLコピー</button></div>
  <canvas id="ptQR" hidden></canvas><div id="ptSeats"></div><button id="ptTeam">所属を変更</button></div>
  <fieldset id="ptRules"><legend>対戦ルール</legend>
  <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option></select>
@@ -90,7 +90,7 @@ function setupParty(){
   s.onmessage=e=>{
    if(ws!==s)return;const data=JSON.parse(e.data);
    if(data.type==='room'){
-    render(data);invite=location.origin+'/arena/?party='+room.code;
+    render(data);invite=location.origin+'/arena/?party='+room.code;setLineInvite('ptLine',invite,room.code,'みんなで対戦');
     try{localStorage.setItem(key,room.code)}catch{}
     if(first&&creating)send({type:'rules',...config});first=false
    }else if(data.type==='frame'){
