@@ -25,7 +25,10 @@ export function duelEntrance(html){
  patch('function resetResult(){','function resetResult(){window.duelOpening?.reset();');
  patch('if(c)draw(match,c);',"if(!window.duelOpening?.prepare(match)&&c)draw(match,c);");
  patch('function loop(now){try{','function loop(now,native=true){try{');
- patch("last=now;if(scene==='game'&&match){","last=now;if(scene==='game'&&match){if(window.duelOpening?.hold(match,native))return;");
+ patch("last=now;if(scene==='game'&&match){",`last=now;if(scene==='game'&&match){
+  const opening=window.duelOpening?.hold(match,native);
+  if(opening===true)return;
+  if(opening==='start')elapsed=dt;`);
  patch('function syncBattleMusic(gesture=false){','function syncBattleMusic(gesture=false){if(window.duelOpening?.pending(match))return;');
  patch('muted=!muted;', 'muted=!muted;if(muted)window.duelOpening?.stop();');
  patch('paused=!paused;', 'paused=!paused;if(paused)window.duelOpening?.stop();');
@@ -35,7 +38,7 @@ export function duelEntrance(html){
   window.duelOpening?.beat(m,c);
 `+html.slice(end);
  const sky='backdrop(c,m.stage,m.frame);';
- patch(sky,sky+`if(m.count>180&&!m.over&&scene==='game'&&window.duelOpening?.card(m,c))return;`);
+ patch(sky,`if(m.count>180&&!m.over&&scene==='game'&&window.duelOpening?.card(m,c))return;`+sky);
  const pcm=Object.fromEntries(['impact','three','two','one','go'].map(k=>[k,sample(k)]));
  patch('</script></body>',';window.duelOpening=('+install+')('+JSON.stringify(pcm)+','+openingFrames+');</script></body>');
  return html
@@ -149,10 +152,10 @@ function install(pcm,total){
    entry.painted=true;entry.reason='次の描画待ち';
    return true
   }
-  // The opener survived a browser paint opportunity. Start the audio and
-  // advance the clock on subsequent frames, without accumulated elapsed time.
+  // The opener survived a browser paint opportunity. Start sound and the
+  // first countdown tick together, never catch up time spent loading art.
   clearEntry();cue(0,0);syncBattleMusic(true);
-  return true
+  return 'start'
  }
  function cue(index,age){
   if(index<=last||scene!=='game')return;
@@ -253,6 +256,17 @@ function install(pcm,total){
   const rest=quiet?0:(1-unit(age/16))**3+exit;
   if(!pending(m))cue(0,age);
   const count=m.players.length,w=W/count,duel=count===2,slant=duel?54:19;
+  // Decode in parallel with the entrance. Avoid constructing a temporary
+  // scenery canvas and rasterising the whole sky on the first visible frame.
+  if(age<12){
+   warmRealm(m.stage.realmId??STAGES.findIndex(v=>v.theme===m.stage.theme));
+   c.fillStyle='#0b1222';c.fillRect(0,0,W,H)
+  }else{
+   backdrop(c,m.stage,m.frame);
+   if(age<27&&!quiet){
+    c.save();c.globalAlpha=(27-age)/15;c.fillStyle='#0b1222';c.fillRect(0,0,W,H);c.restore()
+   }
+  }
   c.save();c.textAlign='center';c.textBaseline='alphabetic';
   c.globalAlpha=1-exit;
   c.fillStyle='#06091455';c.fillRect(0,0,W,H);
@@ -268,7 +282,8 @@ function install(pcm,total){
    if(!quiet&&particles)trails(c,side,w,age,blue);
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
-   c.scale(k,k);c.shadowColor='#020612bb';c.shadowBlur=17;c.shadowOffsetY=10;
+   c.scale(k,k);
+   if(age>=8||quiet){c.shadowColor='#020612bb';c.shadowBlur=17;c.shadowOffsetY=10}
    const image=portrait(p,i,side);
    if(image)c.drawImage(image,-300,-230);
    else avatar(c,{...p,attack:null,face:side},0,188,4.15/(p.f.size||1),side,0,false);

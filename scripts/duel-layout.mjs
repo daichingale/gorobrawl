@@ -6,7 +6,8 @@ function finalBurst(){
  function reset(){
   clip=null;
   if(raf)cancelAnimationFrame(raf);
-  raf=0;session++;buffer?.remove();
+  raf=0;session++;
+  if(buffer){buffer.remove();buffer.width=0;buffer=null}
   $('finishSkip').onclick=null;
   $('arena').classList.remove('finishing')
  }

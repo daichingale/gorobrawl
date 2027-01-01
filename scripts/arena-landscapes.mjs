@@ -94,7 +94,8 @@ function masonry(c,p,s){
  line(c,x,y+h,x+w,y+h,'#89785f',2)
 }
 // Cache only the permanent scenery. Temporary player-built platforms stay live.
-// A single viewport-sized surface also works across newly deserialized room frames.
+// Bound the backing store in whole display pixels. Keep the world transform
+// unchanged, including on the wide maps and on deserialized room frames.
 function landscapeLayer(c,m){
  const stage=m.stage;
  if(m.course||typeof document==='undefined')return null;
@@ -105,21 +106,30 @@ function landscapeLayer(c,m){
  let cache=landscapeLayer.current;
  if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick||cache.art!==art){
   const canvas=cache?.canvas||document.createElement('canvas');
-  canvas.width=W;canvas.height=H;
-  const g=canvas.getContext('2d');
-  if(!g||g===c)return null;
-  g.save();g.scale(k,k);
   const fixed=[];
-  for(const [i,pl] of base.platforms.entries()){
+  let top=H,bottom=0;
+  for(const [i,p] of base.platforms.entries()){
    if(gimmick?.moving?.[i]||gimmick?.vanishing?.includes(i))continue;
    fixed[i]=true;
+   // Include the vector fallback's shadow, trim, masonry and hanging badges.
+   top=Math.min(top,Math.floor(p.y*k)-36);
+   bottom=Math.max(bottom,Math.ceil((p.y+(p.solid?p.h:0))*k)+(p.solid?14:p.main?96:56))
+  }
+  top=Math.max(0,Math.floor(top/16)*16);bottom=Math.min(H,bottom);
+  if(bottom<=top)return null;
+  canvas.width=W;canvas.height=bottom-top;
+  const g=canvas.getContext('2d');
+  if(!g||g===c)return null;
+  g.save();g.translate(0,-top);g.scale(k,k);
+  for(const [i,pl] of base.platforms.entries()){
+   if(!fixed[i])continue;
    if(!livingWorld.surface(g,pl,stage,m.s.stage,art)){
     if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
    }
   }
-  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick,art}
+  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick,art,top}
  }
- c.drawImage(cache.canvas,0,0,stage.width||W,stage.height||H);return cache.fixed
+ c.drawImage(cache.canvas,0,cache.top/k,stage.width||W,cache.canvas.height/k);return cache.fixed
 }
 function randomPanel(id){
  const online=id!=='stage',el=$(id),box=document.createElement('details'),summary=document.createElement('summary');
@@ -182,6 +192,7 @@ export function landscapes(hook,client){
  hook('function paintMatchFrame(){syncBattleMusic();if(match.over&&resultFramePainted)return;',`let lastPaint=null,lastTick=-1,lastCount=-1,lastFreeze=-1;
  let pausedPaint=null;
  function invalidateBattle(){
+  if(landscapeLayer.current)landscapeLayer.current.canvas.width=0;
   pausedPaint=lastPaint=null;resultFramePainted=false;landscapeLayer.current=null
  }
  pageFrames.wake.add(invalidateBattle);

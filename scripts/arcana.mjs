@@ -154,7 +154,7 @@ export function createArcana(){
 export function installArcana(patch){
  const fx='function arenaFX(c,p,m){';
  patch(fx,'const arcana=('+createArcana.toString()+')();\n'+fx+'if(p.flameHit)homura.impact(c,p.flameHit);if(p.attack?.homura)homura.cast(c,p);else{arcana.cues(c,p);livingWorld.accent(c,p,m.frame)}');
- patch('function endToMenu(){','function endToMenu(){livingWorld.release();landscapeLayer.current=null;');
+ patch('function endToMenu(){','function endToMenu(){livingWorld.release();invalidateBattle();releaseRealm();');
  const active="if(active&&!a.liftId&&!a.projectile&&!a.action&&a.kind!=='grab'){c.save();";
  patch(active,'const painted=arcana.stroke(c,p,a,h);'+active+'if(!painted){');
  patch('c.globalAlpha=.9;let sweet=meteorBox(p,a);','}c.globalAlpha=.9;let sweet=meteorBox(p,a);');
