@@ -718,6 +718,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const painted=realm(c,id,t),img=painted?null:fallbackSky(s.kind==='raid'||s.chapter?0:1);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
+  if(!s.tower)livingWorld.horizon(c,id===6?11:id===7?0:id>=8?id+4:id,t,s.form);
   const g=c.createLinearGradient(0,245,0,540);g.addColorStop(0,'#11193300');g.addColorStop(.55,col+'21');g.addColorStop(1,'#05091a');c.fillStyle=g;c.fillRect(0,245,960,295);
   for(let j=0;j<1;j++){c.save();c.globalAlpha=.09;for(let i=0;i<6;i++)glow(((i*249+t*(.18+j*.19))%1510)-220,340+j*64+17*Math.sin(i+t*.02),190,col+'88');c.restore()}
   for(let side of [-1,1]){

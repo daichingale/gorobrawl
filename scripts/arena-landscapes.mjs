@@ -1,3 +1,4 @@
+import {createLivingWorld} from './living-world.mjs';
 // The full field fits in the 16:9 combat viewport. Cliffs are solid to the lower blast line.
 const fields=[
  ['灰の断崖','絶壁・左右に壁キック',1,960,[[174,390,612,300],[240,275,165],[555,275,165],[403,188,154]]],
@@ -100,8 +101,9 @@ function landscapeLayer(c,m){
  const base=STAGES[m.s.stage],gimmick=m.s.gimmicks?STAGE_GIMMICKS[m.s.stage]:null;
  if(!base||stage.platforms[0].w!==base.platforms[0].w)return null;
  const k=W/(stage.width||W);
+ const art=livingWorld.texture();
  let cache=landscapeLayer.current;
- if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick){
+ if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick||cache.art!==art){
   const canvas=cache?.canvas||document.createElement('canvas');
   canvas.width=W;canvas.height=H;
   const g=canvas.getContext('2d');
@@ -111,9 +113,11 @@ function landscapeLayer(c,m){
   for(const [i,pl] of base.platforms.entries()){
    if(gimmick?.moving?.[i]||gimmick?.vanishing?.includes(i))continue;
    fixed[i]=true;
-   if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
+   if(!livingWorld.surface(g,pl,stage,m.s.stage,art)){
+    if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
+   }
   }
-  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick}
+  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick,art}
  }
  c.drawImage(cache.canvas,0,0,stage.width||W,stage.height||H);return cache.fixed
 }
@@ -164,7 +168,8 @@ export function landscapes(hook,client){
  hook('if(courseWallKick(m,p,consume))','if(tryWallKick(m,p,consume)||courseWallKick(m,p,consume))');
  hook('!p.groundOn.main&&jumpDir.y','!p.groundOn.main&&!p.groundOn.solid&&jumpDir.y');
  if(!client)return;
- hook('function draw(m,c,steady=false){',masonry+'\n'+landscapeLayer+'\nfunction draw(m,c,steady=false){');
+ hook('backdrop(c,m.stage,m.frame);','backdrop(c,m.stage,m.frame);if(!m.course)livingWorld.horizon(c,m.s.stage,m.frame,m.s.seed??((m.s.p1||0)*131+(m.s.p2||0)*53));');
+ hook('function draw(m,c,steady=false){','const livingWorld=('+createLivingWorld+')();\n'+masonry+'\n'+landscapeLayer+'\nfunction draw(m,c,steady=false){');
  hook(' const camera=courseCamera(m),',' if(m.stage.width)c.scale(W/m.stage.width,W/m.stage.width);\n const camera=courseCamera(m),');
  hook('p.x>W||p.y<14)){let x=clamp(p.x,18,W-18),y=clamp(p.y-32,25,H-25)', 'p.x>courseWidth(m)||p.y<14)){let x=clamp(p.x,18,courseWidth(m)-18),y=clamp(p.y-32,25,courseHeight(m)-25)');
  hook('camera+W-124','camera+(m.stage.width||W)-124');
@@ -189,7 +194,7 @@ export function landscapes(hook,client){
   if(!match.over&&!paused&&mode!=='training'&&match===lastPaint&&match.frame===lastTick&&match.count===lastCount&&match.freeze===lastFreeze)return;
   lastPaint=paused?null:match;lastTick=match.frame;lastCount=match.count;lastFreeze=match.freeze;
   if(!paused&&!match.over)syncBattleMusic();`);
- hook('   platform(c,p,m.stage);','   if(p.solid)masonry(c,p,m.stage);else platform(c,p,m.stage);');
+ hook('   platform(c,p,m.stage);','   if(m.course||!livingWorld.surface(c,p,m.stage,m.s.stage,livingWorld.texture())){if(p.solid)masonry(c,p,m.stage);else platform(c,p,m.stage)}');
  hook('const x=p.x/6,y=p.y/7.5,w=p.w/6;', 'const k=960/(s.width||960),x=p.x*k/6,y=p.y*k/7.5,w=p.w*k/6;');
  hook('c.fillRect(x,y,w,p.main?6:3);','c.fillRect(x,y,w,p.solid?Math.min(72-y,p.h*k/7.5):p.main?6:3);');
  hook("stage=Number.isInteger(stage)&&STAGE_MUSIC_BANK[stage]?stage:0;", "stage=STAGES[stage]?.base??stage;stage=Number.isInteger(stage)&&STAGE_MUSIC_BANK[stage]?stage:0;");
