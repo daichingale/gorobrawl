@@ -12,10 +12,11 @@ const gamePage=require('./game-page.cjs');
    page.setDefaultTimeout(10000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
-   let failAtlas=!edition;
+   let failAtlas=!edition,royalLoads=0;
    await page.route('**/*',r=>{
     if(r.request().isNavigationRequest())return r.fulfill(gamePage(edition));
     const file='public'+new URL(r.request().url()).pathname;
+    if(file.endsWith('/royal-six.webp'))royalLoads++;
     if(failAtlas&&file.endsWith('/banner-eight.webp'))return r.abort();
     return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()
    });
@@ -23,6 +24,21 @@ const gamePage=require('./game-page.cjs');
    const tap=s=>page.locator(s).first().tap();
    const last='#roster [data-slot="49"]';
    await tap('#arenaTitleBattle');
+   if(edition){
+    await page.waitForFunction(()=>document.querySelectorAll('#roster .royal-portrait.illustrated').length===6);
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#roster .royal-portrait')].map(card=>{
+     const style=getComputedStyle(card,'::before');
+     return [card.dataset.slot,style.backgroundImage.includes('royal-six.webp'),style.backgroundPosition,
+      style.backgroundSize,style.display!=='none'&&card.offsetHeight>0]
+    })),Array.from({length:6},(_,i)=>[String(36+i),true,(i%3)*50+'% '+(i<3?0:100)+'%','300% 200%',true]));
+    // Playwright routing disables HTTP caching. Chromium can request the CSS background again.
+    assert(royalLoads>=1&&royalLoads<=2);
+    assert(await page.evaluate(()=>[36,37,38,39,40,41].every(id=>travellerAtlas(FIGHTERS[id]).img===travellerPortrait.royals)));
+    console.log('PASS',engine.name(),'six distinct royal crops sharing one atlas')
+   }else{
+    assert.equal(royalLoads,0);
+    assert.equal(await page.locator('#roster .royal-portrait').count(),0)
+   }
    if(!edition){
     await page.waitForFunction(()=>travellerPortrait.image?.complete);
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('#roster .traveller canvas')).every(cv=>

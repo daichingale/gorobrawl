@@ -37,18 +37,21 @@ export function applyArenaPresentation(html,{online=true}={}){
  replace('</style>',`\n${presentationCSS}\n</style>`);
  return h;
 }
-// One atlas for the entire squad. Never wait for a network image to start a fight.
-function travellerAtlas(){
- const img=travellerPortrait.image??=new Image();
- if(!img.src)img.src='/eldias/banner-eight.webp';
- return img
+// Separate sheets keep hidden forms out of the normal unlock path. The grid
+// and the selected fighter must agree on the crop and facing direction.
+function travellerAtlas(f){
+ const royal=!!f.regalia,cols=royal?3:4,n=(f.regalia||f.banner)-1;
+ const img=travellerPortrait[royal?'royals':'image']??=new Image();
+ if(!img.src)img.src=royal?'/eldias/royal-six.webp':'/eldias/banner-eight.webp';
+ const flip=royal?n===3||n===4:n===1||n===5;
+ return {img,cols,x:n%cols,y:Math.floor(n/cols),flip:flip?-1:1}
 }
 // The grid shares one decoded image. It stays visible even if WebKit
 // discards canvas backing stores. Keep a drawn fallback for a failed atlas.
 function rosterPortrait(card,cv,id){
  const f=FIGHTERS[id];
- if(f.banner&&typeof Image==='function'&&card.style?.setProperty){
-  const img=travellerAtlas();
+ if((f.banner||f.regalia)&&typeof Image==='function'&&card.style?.setProperty){
+  const {img,cols,x,y,flip}=travellerAtlas(f);
   if(!img.complete&&img.addEventListener){
    if(card.pendingAtlas===img)return;
    card.pendingAtlas=img;
@@ -60,10 +63,10 @@ function rosterPortrait(card,cv,id){
    return
   }
   if(img.naturalWidth){
-   const n=f.banner-1;
    card.style.setProperty('--sheet','url("'+img.src+'")');
-   card.style.setProperty('--crop',(n%4*100/3)+'% '+Math.floor(n/4)*100+'%');
-   card.style.setProperty('--flip',n===1||n===5?'-1':'1');
+   card.style.setProperty('--sheet-width',cols*100+'%');
+   card.style.setProperty('--crop',(x*100/(cols-1))+'% '+y*100+'%');
+   card.style.setProperty('--flip',String(flip));
    card.classList.add('illustrated');
    return
   }
@@ -74,16 +77,25 @@ function rosterPortrait(card,cv,id){
  arenaPortrait(ctx,id,cv.width,cv.height)
 }
 function travellerPortrait(ctx,f,w,h,face=1,refresh){
- if(!ctx||!f.banner||typeof Image==='undefined')return false;
- const img=travellerAtlas();
+ if(!ctx||!(f.banner||f.regalia)||typeof Image==='undefined')return false;
+ const {img,cols,x,y,flip}=travellerAtlas(f);
  if(!img.complete||!img.naturalWidth){
-  if(refresh&&img.addEventListener&&!img.complete)img.addEventListener('load',refresh,{once:true});
+  if(refresh&&img.addEventListener&&!img.complete){
+   const done=()=>{
+    img.removeEventListener('load',done);img.removeEventListener('error',done);
+    refresh()
+   };
+   img.addEventListener('load',done);img.addEventListener('error',done);
+   // Avoid starting an unrelated full-body sheet request while the royal
+   // portrait is pending. An error retries the normal avatar path once.
+   if(f.regalia){ctx.clearRect(0,0,w,h);return true}
+  }
   return false
  }
  ctx.clearRect(0,0,w,h);
- const index=f.banner-1,s=img.naturalWidth/4,size=Math.min(w,h),flip=face*(index===1||index===5?-1:1);
- ctx.save();ctx.translate(w/2,h/2);ctx.scale(flip,1);
- ctx.drawImage(img,index%4*s+2,Math.floor(index/4)*s+2,s-4,s-4,-size/2,-size/2,size,size);
+ const s=img.naturalWidth/cols,size=Math.min(w,h);
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(face*flip,1);
+ ctx.drawImage(img,x*s+2,y*s+2,s-4,s-4,-size/2,-size/2,size,size);
  ctx.globalCompositeOperation='destination-in';
  const fade=ctx.createRadialGradient(0,0,size*.29,0,0,size*.5);
  fade.addColorStop(0,'#fff');fade.addColorStop(1,'transparent');

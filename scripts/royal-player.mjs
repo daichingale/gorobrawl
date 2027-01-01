@@ -132,10 +132,11 @@ export function royalPlayerArt(root,bank){
   if(!img?.naturalWidth){
    if(img&&!pose&&canvas&&typeof canvas==='object'&&!img.complete){
     const retry=()=>{
-     if(pending.get(canvas)!==retry)return;
+     if(pending.get(canvas)!==retry||canvas.outfit!==outfit||canvas.dataset?.fighter==='random')return;
      c.clearRect(0,0,canvas.width,canvas.height);
      paint(c,p,x,y,z,face,t,pose)
     };
+    const outfit=canvas.outfit;
     pending.set(canvas,retry);img.addEventListener?.('load',retry,{once:true})
    }
    return false

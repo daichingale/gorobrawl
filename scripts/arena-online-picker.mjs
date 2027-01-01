@@ -95,7 +95,7 @@ function openArenaOnlinePicker(target,seat){
    const opt=botOption(i);card.disabled=!opt||opt.disabled||opt.hidden
   }else card.disabled=!!select.options?.[i]?.disabled;
   const art=document.createElement(f.regalia?"canvas":"img");art.width=130;art.height=120;art.alt='';art.draggable=false;
-  if(f.regalia)lobbyAvatarPaint(art,i,1,true);
+  if(f.regalia)rosterPortrait(card,art,i);
   else if(!card.disabled){
    const color=typeof wardrobe==='undefined'?0:wardrobe.get(i);
    let entry=portraits.get(i);
