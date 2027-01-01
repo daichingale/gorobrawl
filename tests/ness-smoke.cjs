@@ -1,6 +1,8 @@
 const {fs,vm,assert,context,IDs,E}=require('./arena-harness.cjs');
 assert.match(fs.readFileSync(process.argv[2],'utf8'),/ネス窓BRAWL/);
 const run=src=>vm.runInContext(src,context);
+// Ness has no gameUI volume panel. An unmuted selection must still complete.
+assert.doesNotThrow(()=>run("(()=>{const prior=muted;try{muted=false;window.selectionCue('pick');window.selectionCue('ready')}finally{muted=prior}})()"));
 assert.equal(IDs.start.disabled,false);
 assert.equal(E.FIGHTERS.length,42);
 assert.equal(E.HIDDEN_FIGHTERS.length,30);

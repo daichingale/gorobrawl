@@ -9,7 +9,7 @@ const evaluate=async expression=>{let r=await cmd('Runtime.evaluate',{expression
 const size=async(w,h)=>cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:true,screenOrientation:{type:w>h?'landscapePrimary':'portraitPrimary',angle:w>h?90:0}});
 await cmd('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});await size(390,844);
 await cmd('Page.navigate',{url:pathToFileURL(path.resolve(__dirname,'../public/arena/index.html')).href});await wait(()=>evaluate("document.readyState==='complete'&&!!window.RooftopRumble"));
-await evaluate("document.getElementById('start').click();window.__arenaInitialMatch=match;true");
+await evaluate("document.querySelector('#roster [data-slot=\"0\"]').click();document.getElementById('start').click();window.__arenaInitialMatch=match;true");
 const measure=()=>evaluate(`(()=>{const rect=id=>{let r=(id.startsWith('.')?document.querySelector(id):document.getElementById(id)).getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return {width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,arena:rect('arena'),hud:rect('.hud'),clock:rect('clock'),panel:rect('.hud .player'),options:rect('arenaOptionsToggle'),optionsMenu:rect('arenaGameOptions'),p0:rect('p0'),p1:rect('p1'),stick:rect('stick'),twinStick:rect('twinStick'),a:rect('touchButtons'),b:rect('twinButtons'),same:match===window.__arenaInitialMatch,dual:!document.getElementById('twinButtons').hidden}})()`);
 for(const [w,h] of [[568,300],[667,375],[844,390],[932,430],[640,320],[780,325]]){
  await size(w,h);await delay(150);const m=await measure();
@@ -18,8 +18,10 @@ for(const [w,h] of [[568,300],[667,375],[844,390],[932,430],[640,320],[780,325]]
  await evaluate("document.getElementById('arenaOptionsToggle').click();true");const opened=await measure();assert(opened.optionsMenu.width>0&&opened.optionsMenu.right<=w&&opened.arena.height===m.arena.height);await evaluate("document.getElementById('arenaOptionsToggle').click();true");assert((await measure()).optionsMenu.width===0);
  console.log('PASS Arena compact landscape '+w+'×'+h,JSON.stringify(m));
 }
-await size(390,844);await delay(150);const portrait=await measure();assert(portrait.same&&portrait.arena.width>300&&portrait.scroll<=390&&portrait.options.width===0&&portrait.optionsMenu.width>0);
-await evaluate("endToMenu();choose(18);document.getElementById('start').click();window.__arenaInitialMatch=match;true");
+await size(390,844);await delay(150);const portrait=await measure();assert(portrait.same&&portrait.arena.width>300&&portrait.scroll<=390&&portrait.options.width>0&&portrait.options.right<=390,JSON.stringify(portrait));
+// The portrait toolbar uses display:contents. Check its buttons directly.
+assert(await evaluate(`(()=>{const toggle=$('arenaOptionsToggle'),audio=$('audio');if(audio.offsetWidth)return false;toggle.click();const shown=audio.offsetWidth>0&&audio.getBoundingClientRect().right<=innerWidth;toggle.click();return shown&&!audio.offsetWidth})()`));
+await evaluate("endToMenu();window.pickDuelSlot(18);document.getElementById('start').click();window.__arenaInitialMatch=match;true");
 await size(844,390);await delay(150);const dual=await measure();assert(dual.dual&&dual.twinStick.width>0&&dual.stick.bottom<=dual.twinStick.top&&Math.abs(dual.stick.left-dual.twinStick.left)<2&&dual.twinStick.bottom<=390&&dual.stick.right<=dual.a.left&&dual.a.right<=dual.b.left&&dual.b.right<=844&&dual.b.bottom<=390,JSON.stringify(dual));
 console.log('PASS Arena independent twin pads and portrait return');
 }finally{ws?.close();proc.kill();await delay(150);fs.rmSync(profile,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

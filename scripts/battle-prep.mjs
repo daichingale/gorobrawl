@@ -11,6 +11,7 @@ export function prepMarkup(html){
  .replaceAll("stocks:+$('stocks').value,level:", "stocks:+$('stocks').value,seconds:+$('localSeconds').value||300,level:")
  .replace('return;pickArenaFighter(i)}','return;if(window.pickDuelSlot)return window.pickDuelSlot(i);pickArenaFighter(i)}')
  .replace("mode==='training'?'∞':'●'.repeat(Math.max(0,p.lives))","mode==='training'?'∞':match.s.stocks>5?'● × '+p.lives:'●'.repeat(Math.max(0,p.lives))")
+ .replace("course:+$('athleticCourse').value}};", "course:+$('athleticCourse').value};if(mode==='cpu'&&settings.p2===-1&&!$('opponent').disabled)settings.cpuRandom=true}if(settings.cpuRandom){const pool=FIGHTERS.map((_,i)=>i).filter(unlockedFighter);settings.p2=pool[Math.floor(Math.random()*pool.length)]}")
  .replace('selected=i;refreshArenaPreview(i);',"selected=i;refreshArenaPreview(i);window.refreshDuel?.();")
  .replace('</head>',()=>'<style>'+prepStyle+'</style></head>')
 }
@@ -20,6 +21,24 @@ export function prepMarkup(html){
 export function battlePrep(el){
  const control=id=>document.querySelector('[data-control="'+id+'"]');
  const group=(cls,...children)=>{const g=el('div',cls);g.append(...children.filter(Boolean));return g};
+ // Balance full rows without changing DOM order or the permanent fighter IDs.
+ function pack(container){
+  const tiles=Array.from(container.children).filter(t=>!t.hidden&&!t.classList.contains('locked')&&!(t.classList.contains('arena-picker-card')&&t.disabled));
+  const n=tiles.length;if(!n||!container.clientWidth)return;
+  const maximum=innerWidth<360?6:innerWidth<560?7:n>36?14:12;
+  const rows=Math.ceil(n/Math.min(maximum,Math.max(1,Math.floor(container.clientWidth/38))));
+  const base=Math.floor(n/rows),extra=n%rows;
+  let k=0;
+  for(let row=0;row<rows;row++){
+   const count=base+(row<extra?1:0);
+   for(let col=0;col<count;col++)tiles[k++].style.setProperty('--row-size',count)
+  }
+ }
+ const resize=new ResizeObserver(entries=>{for(const e of entries)pack(e.target)});
+ function observeBoard(container){
+  resize.observe(container);
+  new MutationObserver(()=>pack(container)).observe(container,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','disabled']})
+ }
  const fighterIds=['opponent','botFighter','seekFighter'];
  const stageIds=['stage','onlineStage','ptStage'];
  const counters=['stocks','onlineStocks','ptStocks','localSeconds','onlineSeconds','ptTime'];
@@ -99,12 +118,17 @@ export function battlePrep(el){
   if(!fighterIds.includes(s.id))return;
   const i=+s.value,f=FIGHTERS[i],slot=+(s.id==='opponent');
   const blocked=s.disabled&&s.id==='opponent';
-  const looks={players:[{type:selected},{type:i}]};
+  const looks={players:[{type:slot&&s.dataset.noLead==='true'?-1:selected},{type:i}]};
   wardrobe.assign(looks);
   const outfit=slot?looks.players[1].outfit:wardrobe.get(i);
-  const key=[i,outfit,blocked,blocked&&$('localDraw')?.value,!!s.selectedOptions[0]?.disabled].join('/');
+  const key=[i,mode,outfit,blocked,blocked&&$('localDraw')?.value,!!s.selectedOptions[0]?.disabled].join('/');
   if(trigger.dataset.art===key)return;
   trigger.dataset.art=key;
+  if(slot&&i===-1&&!blocked){
+   const cpu=mode==='cpu';
+   trigger.replaceChildren(el('i','slot-symbol',cpu?'⚄':'+'),el('strong','',cpu?'おまかせ':'P2を選ぶ'));
+   return
+  }
   const unknown=blocked||s.selectedOptions[0]?.disabled;
   const name=blocked?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):unknown?'？？？':f?brawlDisplayName(f):'ランダム';
   caption.replaceChildren(el('strong','',name),el('small','',unknown?'':f?.type||'対戦ごとに抽選'));
@@ -209,6 +233,18 @@ export function battlePrep(el){
   const modes=$('modes'),actions=$('start').parentElement;
   const heading=group('board-tabs'),switcher=el('button','edit-match');
   const slots=[lead,control('opponent').querySelector('button')];
+  const picker=$('arenaOnlinePickerGrid');
+  observeBoard(grid);observeBoard(picker);
+  // Repack before centering the selected CPU, even on the first open.
+  new MutationObserver(()=>{
+   if(!$('arenaOnlinePicker').open)return;
+   pack(picker);
+   if($('arenaOnlinePicker').dataset.target==='botFighter')
+    picker.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center',behavior:'instant'})
+  }).observe($('arenaOnlinePicker'),{attributes:true,attributeFilter:['open']});
+  const random=el('button','shuffle-foe','⚄ おまかせ');
+  random.setAttribute('aria-label','CPUをおまかせに戻す');
+  right.append(random);
   const selectors=[el('button','','P1'),el('button','','CPU')];
   const summary=el('span',''),map=el('span','thumb'),caption=el('b','','ルール');
   switcher.append(map,group('rule-summary',caption,summary));
@@ -226,7 +262,35 @@ export function battlePrep(el){
    queueMicrotask(()=>{const sound=document.querySelector('#menu .outputMode');if(sound)gallery.after(sound)})
   }
 
-  let target=0,editing=false;
+  // Other modes still need a valid hero for their previews. A preview is
+  // independent from the explicit confirmation required for a local duel.
+  let target=0,editing=false,confirmed=null,wasReady=false;
+  const rivals={cpu:-1,local:-1,training:+opp.value};
+  const vacant=el('option','','おまかせ');vacant.value='-1';opp.append(vacant);
+  const start=$('start'),quick=$('quickStart'),booted=!start.disabled;
+  const compact=matchMedia('(orientation:landscape) and (max-height:550px)');
+  const home=document.createComment('quickStart');
+  quick.before(home);
+  const placeStart=()=>compact.matches?heading.append(quick):home.after(quick);
+  compact.addEventListener('change',placeStart);placeStart();
+  const standard=()=>['cpu','local'].includes(mode)&&!opp.disabled;
+  function readiness(){
+   const needs=standard(),ready=needs&&confirmed!==null&&(mode==='cpu'||rivals.local!==-1);
+   start.disabled=quick.disabled=!booted||(needs&&!ready);
+   if(needs)start.textContent=ready?'対戦開始':confirmed===null?'P1を選ぶ':'P2を選ぶ';
+   if(ready&&!wasReady){
+    window.selectionCue?.('ready');
+    for(const b of [start,quick]){b.classList.remove('arm');void b.offsetWidth;b.classList.add('arm')}
+   }
+   if(!ready)for(const b of [start,quick])b.classList.remove('arm');
+   start.dataset.armed=String(ready);wasReady=ready
+  }
+  function clearRival(){
+   if(mode!=='cpu'||opp.disabled||rivals.cpu===-1)return;
+   window.selectionCue?.('pick');
+   opp.value='-1';opp.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  random.onclick=clearRival;
   const role=()=>mode==='local'?'P2':mode==='training'?'練習相手':'CPU';
   function syncBoard(){
    const course=mode==='athletic';
@@ -237,7 +301,7 @@ export function battlePrep(el){
    caption.textContent=editing?'戻る　×':'ルール　›';
    layout.classList.toggle('editing',editing);configs.hidden=!editing;
    for(const [i,b] of selectors.entries()){
-    b.textContent=(i?role():'P1')+(!editing&&target===i&&!opp.disabled?' 選択中':'');
+    b.textContent=i?(mode==='cpu'&&standard()&&rivals.cpu===-1?'⚄ CPU':role()):'P1';
     b.disabled=!!i&&opp.disabled;
     b.setAttribute('aria-pressed',String(!editing&&target===i));
     slots[i].setAttribute('aria-pressed',String(!editing&&target===i));
@@ -245,12 +309,15 @@ export function battlePrep(el){
     slots[i].setAttribute('aria-label',(i?role():'P1')+'を選ぶ　'+slots[i].textContent);
     slots[i].removeAttribute('aria-haspopup')
    }
+   const leadId=standard()?confirmed:selected;
    for(const tile of grid.children){
     const id=+tile.dataset.slot;
-    const which=opp.disabled&&!course?'':id===selected&&!course&&id===+opp.value?'VS':id===selected?'P1':!course&&id===+opp.value?role():'';
+    const which=opp.disabled&&!course?'':id===leadId&&!course&&id===+opp.value?'VS':id===leadId?'P1':!course&&id===+opp.value?role():'';
     tile.dataset.pick=which;tile.setAttribute('aria-pressed',String(!!which));
-    tile.disabled=opp.disabled&&!course
+    const disabled=opp.disabled&&!course;
+    if(tile.disabled!==disabled)tile.disabled=disabled
    }
+   readiness()
   }
   function focus(i){
    target=i;editing=false;syncBoard();
@@ -261,9 +328,16 @@ export function battlePrep(el){
   close.onclick=()=>{focus(target);selectors[target].focus({preventScroll:true})};
   window.pickDuelSlot=i=>{
    if(!unlockedFighter(i)){openProfile();return}
-   if(!target||mode==='athletic')choose(i);
-   else if(!opp.disabled){
-    opp.value=String(i);opp.dispatchEvent(new Event('change',{bubbles:true}))
+   if(opp.disabled&&mode!=='athletic')return;
+   const leadPick=!target||mode==='athletic';
+   if(leadPick?confirmed!==i:+opp.value!==i)window.selectionCue?.('pick');
+   if(leadPick){
+    if(standard())confirmed=i;
+    choose(i);
+    if(mode==='local'&&rivals.local===-1)target=1
+   }else{
+    opp.value=String(i);opp.dispatchEvent(new Event('change',{bubbles:true}));
+    if(standard()&&confirmed===null)target=0
    }
    syncBoard()
   };
@@ -278,14 +352,22 @@ export function battlePrep(el){
   }
   function local(){
    const f=FIGHTERS[selected],automatic=opp.disabled&&mode!=='athletic';
+   if(confirmed!==null&&(confirmed!==selected||!unlockedFighter(confirmed)))confirmed=null;
+   if(rivals[mode]>=0&&!unlockedFighter(rivals[mode]))rivals[mode]=mode==='training'?0:-1;
+   if(mode in rivals&&+opp.value!==rivals[mode])opp.value=String(rivals[mode]);
+   const empty=standard()&&confirmed===null;
+   opp.dataset.noLead=String(empty);
    lead.disabled=automatic;
    lead.replaceChildren(portrait(automatic?-1:selected),group('duel-copy',
     el('strong','',automatic?($('localDraw')?.value==='random'?'おまかせ':'開始時に選出'):brawlDisplayName(f)),el('small','',automatic?'':f.type)));
+   if(empty)lead.replaceChildren(el('i','slot-symbol','+'),el('strong','','P1を選ぶ'));
    sync(opp);
    right.firstElementChild.textContent=role();
    right.querySelector('.fighter-info').setAttribute('aria-label',role()+'の技・詳細');
    left.querySelector('.fighter-info').setAttribute('aria-label','P1の技・詳細');
-   for(const side of [left,right])side.querySelector('.side-actions').hidden=automatic;
+   left.querySelector('.side-actions').hidden=automatic||empty;
+   right.querySelector('.side-actions').hidden=automatic||+opp.value===-1;
+   random.hidden=automatic||mode!=='cpu'||rivals.cpu===-1;
    difficulty.hidden=mode==='local';row.hidden=mode==='training';
    if($('colorMain'))$('colorMain').textContent='カラー';
    if($('colorOther'))$('colorOther').textContent='カラー';
@@ -297,7 +379,10 @@ export function battlePrep(el){
   new MutationObserver(syncBoard).observe(grid,{childList:true});
   new MutationObserver(local).observe(top,{attributes:true,attributeFilter:['hidden']});
   modes.addEventListener('click',()=>{editing=false;target=0;local()});
-  opp.addEventListener('change',local);local();
+  opp.addEventListener('change',()=>{if(mode in rivals)rivals[mode]=+opp.value;local()});
+  new MutationObserver(local).observe(grid,{attributes:true,subtree:true,attributeFilter:['data-locked']});
+  $('localDraw')?.addEventListener('change',local);
+  local();
   for(const id of ['stocks','localSeconds','stage','localDraw'])$(id)?.addEventListener('change',digest);
 
   const host=$('hostTools'),ring=$('ringRules'),prep=ring.parentElement;
@@ -465,20 +550,40 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #menu .edit-match[aria-expanded=true],#menu .finish-rules{color:#211606;background:var(--lit)}
 #menu .finish-rules{min-height:44px;width:100%;margin:5px 0}
 #menu .rule-sheet{max-width:690px;margin:auto}
+/* One quiet moving light across the entire cast. Rows absorb the last
+   few slots evenly, including newly unlocked royal forms. */
 #menu .match-layout #roster,#arenaOnlinePicker #arenaOnlinePickerGrid{
- --columns:7;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:3px;grid-auto-rows:max-content}
+ position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-content:flex-start;
+ gap:0;padding:0;overflow:hidden;border:1px solid #9d8658;
+ background:linear-gradient(120deg,#111e2d,#2d3c4c 27%,#252638 54%,#393443 73%,#161f2a)}
+#arenaOnlinePicker #arenaOnlinePickerGrid{margin:6px;overflow-y:auto}
+#menu .match-layout #roster:before,#arenaOnlinePicker #arenaOnlinePickerGrid:before{
+ content:'';position:absolute;inset:0 -38%;z-index:-1;pointer-events:none;
+ background:linear-gradient(115deg,transparent 21%,#a9dafa20 40%,#ffc78313 55%,transparent 76%);
+ animation:rosterLight 19s ease-in-out infinite alternate}
+#arenaOnlinePicker #arenaOnlinePickerGrid:before{
+ inset:0;background-size:175% 100%;animation-name:pickerLight}
+@keyframes pickerLight{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes rosterLight{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
 #menu .match-layout #roster .fighter,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card{
- display:flex;align-items:center;justify-content:center;position:relative;
- padding:0;overflow:hidden;min-width:0;min-height:43px;border-radius:2px;
- background:radial-gradient(ellipse at 50% 79%,color-mix(in srgb,var(--hue,#87add0) 29%,transparent),transparent 82%),linear-gradient(140deg,#1c2735,#0a0f17);border:1px solid #6c6655}
+ display:flex;align-items:center;justify-content:center;position:relative;box-sizing:border-box;
+ flex:1 0 calc(100% / var(--row-size,7) - .1px);margin:0;
+ padding:0;overflow:hidden;min-width:0;min-height:43px;border-radius:0;
+ background:transparent;box-shadow:none;border:0;border-right:1px solid #cddced42;border-bottom:1px solid #cddced42}
+#menu .match-layout #roster .fighter.locked,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:disabled{display:none}
+#menu .match-layout #roster .fighter:before,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:before{display:none}
+#menu .match-layout #roster .fighter:focus-visible,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:focus-visible{outline-offset:-3px}
+@media(hover:hover){
+ #menu .match-layout #roster .fighter:enabled:hover,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:hover{background:#fff1cd17}
+}
+#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card[aria-pressed=true]{background:#ffdf9e19;box-shadow:inset 0 0 0 2px #ffe1a3}
 #menu .match-layout #roster .fighter canvas,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card :is(canvas,img){
  width:100%;height:auto;aspect-ratio:1.15;max-height:78px;object-fit:contain;scale:1.12;transform-origin:center 85%;background:none;z-index:1}
 #menu .match-layout #roster .fighter small,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card small{display:none}
-#menu .match-layout #roster .fighter span,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card strong{position:relative;z-index:1;min-height:15px;line-height:1.2;padding:1px 0 2px;white-space:nowrap;color:#f6edda;overflow:hidden;font-size:clamp(8px,calc(94cqi / var(--name-units,6)),13px);text-overflow:ellipsis;display:block}
-#menu .match-layout #roster .fighter:before{opacity:.35;inset:0}
+#menu .match-layout #roster .fighter span,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card strong{position:relative;z-index:1;min-height:15px;line-height:1.2;padding:1px 0 2px;white-space:nowrap;color:#f6edda;overflow:hidden;font-size:clamp(8px,calc(94cqi / var(--name-units,6)),11px);text-overflow:ellipsis;display:block}
 #menu .match-layout #roster .fighter[data-pick=""]{box-shadow:none}
 #menu .match-layout #roster .fighter[data-pick=""]:after{display:none}
-#menu .match-layout #roster .fighter:not([data-pick=""]){--accent:#ffae8f;box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
+#menu .match-layout #roster .fighter:not([data-pick=""]){--accent:#ffae8f;box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
 #menu .match-layout #roster .fighter[data-pick=P1]{--accent:#87d7ff}
 #menu .match-layout #roster .fighter[data-pick=VS]{--accent:#ffd170}
 #menu .match-layout #roster .fighter:not([data-pick=""]):after{content:attr(data-pick);position:absolute;top:0;left:0;right:auto;color:#10161b;background:var(--accent);font:900 10px/1.4 system-ui;padding:0 3px;z-index:2;text-shadow:none}
@@ -503,16 +608,12 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 body #partyDialog #ptRules .ptRow{grid-template-columns:minmax(0,1fr)}
 body #partyDialog #ptRules .stage-pool summary{font-size:11px;line-height:1.45;white-space:normal}
 body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
-#arenaOnlinePicker #arenaOnlinePickerGrid{padding:7px}
 #arenaOnlinePicker[data-target=botFighter] #arenaOnlinePickerGrid .arena-picker-card{min-height:72px}
 @media(max-width:359px){
- #menu .match-layout #roster,#arenaOnlinePicker #arenaOnlinePickerGrid{--columns:6}
  #menu .board-tabs button{font-size:11px}
  #menu .match-layout #battleOptions1 label[for=difficulty]{font-size:10px}
 }
 @media(min-width:560px){
- #menu .match-layout #roster:has(>:nth-child(37)),#arenaOnlinePicker #arenaOnlinePickerGrid:has(>:nth-child(37)){--columns:14}
- #menu .match-layout #roster:not(:has(>:nth-child(37))),#arenaOnlinePicker #arenaOnlinePickerGrid:not(:has(>:nth-child(37))){--columns:12}
  body #arenaOnlinePicker{width:min(96vw,1120px)}
  body #choicePanel[data-kind=heroes]{width:min(96vw,1080px)}
 }
@@ -535,7 +636,14 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
  body #menu .board-tabs .thumb .arena-sky{max-height:32px}
  body #menu .menu-top{margin:0 0 4px;padding:0}
  body #menu #modes{margin-bottom:4px}
- body #menu #profileButton{min-height:36px;padding-block:4px}
+ body #menu #profileButton{padding-block:4px}
+ body:not(.playing):not(.expedition-playing) .app:has(#menu:not([hidden]))>header{margin-bottom:6px;padding-bottom:5px}
+ body #menu:has(#profileButton) > div:has(>#modes),body #menu #profileButton{grid-area:1/1}
+ body #menu #profileButton{align-self:start;width:43%;min-height:38px}
+ body #menu:has(#profileButton) .menu-top{margin-left:44%;flex-wrap:nowrap;justify-content:flex-end}
+ body #menu .menu-top:has(#arenaRecent:not([hidden])) h2{display:none}
+ body #menu .menu-top #arenaRecent{flex:1;min-width:0;width:auto;margin:0;font-size:12px}
+ body #menu .menu-top .other-modes{flex:none}
  body #menu .match-layout #battleOptions1 label[for=difficulty]{display:none}
  body #menu .match-layout #battleOptions1 .choice-inline button{min-height:41px}
  body #menu .match-layout #battleOptions1{gap:12px}
@@ -548,5 +656,22 @@ body #partyDialog #ptRules .rule-step{min-width:0;width:100%}
  #menu .match-layout #battleOptions1 .prep-art{height:53px}
  #menu .menu-actions .start{min-height:39px}
  #menu .board-tabs button{min-height:38px}
+}
+
+#menu .duel-side .choice-trigger .slot-symbol{
+ color:var(--hue);font:400 34px/1 system-ui;opacity:.9;font-style:normal}
+#menu .duel-side .choice-trigger:has(.slot-symbol){gap:10px}
+#menu .duel-side .choice-trigger:has(.slot-symbol) strong{font-size:14px}
+#menu .shuffle-foe{margin-top:4px;min-height:34px;padding:4px 8px;width:100%;font-size:12px;line-height:1.25;background:#1c1a22;color:#f5d6b4;border:1px solid #725c49}
+#menu .board-tabs #quickStart:enabled{background:var(--lit);color:#251702;border-color:#e4c384}
+#menu :is(#start,#quickStart){isolation:isolate;overflow:hidden;position:relative}
+#menu #start:disabled,#menu #quickStart:disabled{background:#202936;color:#b9c4d3;border:1px solid #637284;box-shadow:none;opacity:1}
+#menu #start[data-armed=true]{box-shadow:inset 0 0 0 2px #72532d66,0 0 13px #efbb5d33}
+#menu :is(#start,#quickStart).arm:after{content:'';position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 31%,#fff7cf99 50%,transparent 69%);
+ animation:readyShine .56s ease-out both}
+@keyframes readyShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){
+ #menu .match-layout #roster:before,#arenaOnlinePicker #arenaOnlinePickerGrid:before,#menu :is(#start,#quickStart).arm:after{animation:none;display:none}
 }
 `;
