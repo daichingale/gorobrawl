@@ -110,6 +110,7 @@ function guideRows(i,book,notes=[],list){
   if(a.area)tip='自分を中心に前後を巻き込む。'+tip;
   if(a.edge)tip=(a.edge==='tip'?'金の弧の先端を当てると威力が32％増す。':'密着して根元で当てると威力が25％増す。')+tip;
   if(a.kind==='attack'&&!a.air&&a.dir==='up')tip+='相手が10〜54％なら2回まで浮かせやすい。続けて当てると横に逃げるので空中技へ。';
+  if(a.homura)tip='「'+a.label.split('・')[1]+'」をタップ。スティックで出すときは左向きで左右反転。'+tip;
   if(tip)explain(tip);
   if(a.finish)a={...a,...a.finish};
   const hit=a.dmg>0;
@@ -235,7 +236,7 @@ function guideRows(i,book,notes=[],list){
     row('疾風三連・'+title,'三段目・'+input+'＋必殺',{start:4,end:33,dmg:9,angle,flight});
   }
   if(role==='martial'||role==='flameform'){
-   heading('コマンド技 ／ 右向き');
+   heading(role==='flameform'?'コマンド技 ／ 技名をタップ、または右向きで下記の入力':'コマンド技 ／ 右向き');
    special('neutral',{},'↓↘→＋必殺','orb');
    special('neutral',{},'←↙↓↘→＋必殺','ember');
    special('up',{},'→↓↘＋必殺','rise');

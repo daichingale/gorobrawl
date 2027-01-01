@@ -153,12 +153,12 @@ export function createArcana(){
 // Install after all move and roster transforms, outside the shared engine.
 export function installArcana(patch){
  const fx='function arenaFX(c,p,m){';
- patch(fx,'const arcana=('+createArcana.toString()+')();\n'+fx+'arcana.cues(c,p);livingWorld.accent(c,p,m.frame);');
+ patch(fx,'const arcana=('+createArcana.toString()+')();\n'+fx+'if(p.flameHit)homura.impact(c,p.flameHit);if(p.attack?.homura)homura.cast(c,p);else{arcana.cues(c,p);livingWorld.accent(c,p,m.frame)}');
  patch('function endToMenu(){','function endToMenu(){livingWorld.release();landscapeLayer.current=null;');
  const active="if(active&&!a.liftId&&!a.projectile&&!a.action&&a.kind!=='grab'){c.save();";
  patch(active,'const painted=arcana.stroke(c,p,a,h);'+active+'if(!painted){');
  patch('c.globalAlpha=.9;let sweet=meteorBox(p,a);','}c.globalAlpha=.9;let sweet=meteorBox(p,a);');
  patch("circle(c,d,0,8,'#142236',color,2);","if((p.f.role==='harvest'||p.f.role==='automaton'||p.f.role==='trap'||p.f.role==='relic')&&arcana.stamp(c,39,d-10,0,44,44)){c.restore();return}circle(c,d,0,8,'#142236',color,2);");
  const bolts='for(let b of m.bolts){let r=b.r||9,col=m.players[b.p].f.color;';
- patch(bolts,bolts+'if(arcana.bolt(c,b,m.players[b.p].f,m.frame))continue;');
+ patch(bolts,bolts+'if(homura.bolt(c,b,m.frame)||arcana.bolt(c,b,m.players[b.p].f,m.frame))continue;');
 }

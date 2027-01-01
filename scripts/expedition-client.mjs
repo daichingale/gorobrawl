@@ -1506,7 +1506,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const owner=m.bolts.length&&s.effects?s.players.find(p=>p.id===m.owner):null;
    for(const z of m.bolts){
     const caster=m.players?.[z.p]?.f||FIGHTERS[owner?.fighter];
-    if(arcana.bolt(c,z,caster,t))continue;
+    if(homura.bolt(c,z,t)||arcana.bolt(c,z,caster,t))continue;
     if(z.style==='echoStar'){starFX(c,z);continue}if(z.style==='cart'){mountFX(c,z.x,z.y+16,t);continue}glow(z.x,z.y,z.r*3,'#62f8ffbb');orb(z.x,z.y,z.r,bone,'#6bdaff',2)}
    for(const z of m.traps)orb(z.x,z.y,9,'#ee8e44',bone);
    for(const z of m.stage?.platforms.slice(1)||[]){if(resourcePlatform(c,z))continue;c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
@@ -1672,7 +1672,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  pageFrames.wake.add(invalidateFrame);
  function loop(now){
   const running=scene==='expedition-game'&&state&&!waiting;
-  crowns.show(2,running&&!film&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
+  crowns.show(2,running&&!film&&!state.tower&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
   if(!running)return;
   if(now-checkMusic>2000){checkMusic=now;resumeSong()}
   if(film){movie(now);return}
