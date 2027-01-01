@@ -76,7 +76,7 @@ function setupSettings(defs){
    $('prefTab'+j).setAttribute('aria-pressed',String(i===j));$('prefPanel'+j).hidden=i!==j;
   }
   $('profileSheet').scrollTop=0;profileStatus('');
-  $('profileKey').hidden=true;$('profileKey').textContent='';
+  hideTransferKey();
   if(i===3){prefs.Music=$('prefMusic').checked=musicEnabled;prefs.Chat=$('prefChat').checked=danmakuOn}
   if(i===2){page=0;renderProfile()}
   if(i===1)renderProfile();

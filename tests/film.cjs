@@ -21,9 +21,12 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('node
   for(let n=0;n<4;n++)window.duelFilm.sample(match,match);
   showOverlay(true);return match.over&&!$('filmResult').hidden
  }));
- await p.evaluate(()=>$('filmResult').click());
  await p.waitForFunction(()=>$('filmNote').textContent.includes('保存済み'),null,{timeout:3000});
  assert.equal(await p.evaluate(()=>window.writes),1);
+ // A result remains playable after the full in-memory copy has been released.
+ await p.evaluate(()=>$('filmResult').click());
+ await p.waitForFunction(()=>$('filmBox').open);
+ assert.equal(await p.evaluate(()=>window.reads),1);
  await p.reload();await p.waitForFunction(()=>!$('filmLast').hidden,null,{timeout:3000});
  assert.equal(await p.evaluate(()=>window.reads),0);
  await p.evaluate(()=>{$('arenaTitleBattle').click();$('filmLast').click()});
@@ -35,6 +38,10 @@ const {chromium}=require('playwright'),path=require('path'),assert=require('node
   $('filmRetry').click();const reset=match.frame===before;$('exit').click();
   return advanced&&reset&&scene==='menu'&&mode==='cpu'
  }));
+ // Leave and come straight back before IndexedDB delivers the previous read.
+ await p.evaluate(()=>{$('filmLast').click();$('arenaTitleHome').click();$('arenaTitleBattle').click()});
+ await p.waitForFunction(()=>!$('filmLast').disabled);
+ assert.equal(await p.evaluate(()=>$('filmBox').open),false);
  assert.deepEqual(errors,[]);console.log('PASS clip save, reload, highlight, rewind, player two, branch reset and leave')
  }finally{await b.close()}
 })()

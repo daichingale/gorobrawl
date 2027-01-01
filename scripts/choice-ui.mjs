@@ -99,7 +99,8 @@ function choices(){
     const text=s.selectedOptions[0]?.label||'選択';
     if(!['heroes','scenes'].includes(prep.kind(s.id))&&caption.textContent!==text)caption.textContent=text;
     const label=name+'　'+text,disabled=s.disabled||!s.length;
-    if(trigger.getAttribute('aria-label')!==label)trigger.setAttribute('aria-label',label);
+    // The local fighter card owns its P2/CPU label, including the random state.
+    if(s.id!=='opponent'&&trigger.getAttribute('aria-label')!==label)trigger.setAttribute('aria-label',label);
     if(trigger.disabled!==disabled)trigger.disabled=disabled;
     prep.refreshTrigger(s,trigger,caption);prep.syncCounter(s,group);s.refreshMovie?.()
    }
