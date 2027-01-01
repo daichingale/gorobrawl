@@ -345,12 +345,48 @@ export function createExpeditionKernel(E){
     for(const p of team)if(lanes.every(v=>Math.abs(v-clamp(p.x))>140))lanes.push(clamp(p.x))
    }
    b.serial++;b.face=dir;
-   b.attack={type,pattern:true,dir,t,total:t,age:0,x:zone==='stack'?Math.min(652,Math.max(308,x)):x,
+   b.attack={type,pattern:true,dir,raidForm:s.form,startY:b.y,t,total:t,age:0,x:zone==='stack'?Math.min(652,Math.max(308,x)):x,
     from,refuge,zone,lanes,target:target.id,hit:[]};
    hydrateRaid(b.attack);return
   }
   const t=wind-(s.hard?7:0)-3*(b.phase-1);
-  b.serial++;b.face=dir;b.attack={type,t,total:t,len,age:0,from,x,hit:[],points:[],lanes,target:target.id}
+  b.serial++;b.face=dir;b.attack={type,t,total:t,len,age:0,from,raidForm:s.form,startY:b.y,x,hit:[],points:[],lanes,target:target.id}
+ }
+ // Sample the same root for contact, rendering and telegraphed trajectories.
+ // Telegraph coordinates remain locked on the chosen target throughout the cast.
+ function raidTravel(form,b,a,sub=0){
+  const {type,from,x,len}=a,d=b.face;
+  const ease=v=>(v=Math.min(1,Math.max(0,v)),v*v*(3-2*v));
+  const age=a.age?Math.min(len,a.age+sub):0;
+  const q=age/len,w=ease(1-Math.max(0,a.t-sub)/a.total);
+  const base=(a.startY??388)+(388-(a.startY??388))*w;
+  if(type==='charge')return {x:from+(x-from)*q-d*28*w*(1-ease(age/6)),y:base};
+  if(type==='vault'||type==='descent'){
+   const v=Math.min(1,age/(type==='vault'?34:32));
+   return {x:from+(x-from)*ease(v)-d*26*w*(1-ease(v*3)),y:base-118*Math.sin(Math.PI*v)}
+  }
+  const thrust=ease(age/Math.min(12,len*.28)),end=ease((q-.62)/.38);
+  const hold=w*(1-thrust),strike=thrust-end;
+  const swing=Math.sin(q*Math.PI*2)*Math.sin(q*Math.PI);
+  const high=type==='shower'||type==='storm'||type==='plasma'||type==='zenith';
+  let shift=-28*hold+38*strike+15*swing,alt=0;
+  if(form===1){shift=-47*hold+52*strike+46*swing;alt=42*hold+18*strike+16*Math.abs(swing)}
+  if(form===2){shift=-36*hold+43*strike+18*swing;alt=26*hold+10*strike}
+  if(form===3){shift=-32*hold+46*strike+25*swing;alt=14*hold+9*strike}
+  if(high)alt+=12*hold;
+  if(type==='gaze')shift=-32*hold;
+  if(type==='cleave')shift=-34*hold+42*strike;
+  if(type==='singularity'){
+   const edge=from>480?724:236;
+   shift=(edge-from)*d*w*(1-end);alt=28*w*(1-end)
+  }
+  if(type==='sever'){shift=-52*hold;alt=22*hold}
+  return {x:Math.max(108,Math.min(852,from+d*shift)),y:base-alt}
+ }
+ // Both hands, the blade and the danger trail use this single arc.
+ function raidAxe(age){
+  const v=Math.min(1,age/21),q=v*v*(3-2*v);
+  return {grip:12+51*q,y:-169+93*q,angle:1.72-2.07*q}
  }
  function raidPath(b,a){
   const {from,x,age,len,lanes,type}=a,d=b.face,u=age/len,pi=Math.PI;
@@ -358,15 +394,19 @@ export function createExpeditionKernel(E){
   const wave=(origin,v)=>both(k=>[origin+k*(35+v*810),372,24]);
   switch(type){
    case 'cleave':{
+    if(a.raidForm===0){
+     const {grip,y,angle}=raidAxe(age);
+     return [31,74,108,135].map(r=>[b.x+d*(grip+r*Math.cos(angle)),b.y+y-r*Math.sin(angle),31])
+    }
     const theta=-1.74+2.04*Math.min(1,u*1.23);
     return [52,99,146,183].map(r=>[from+d*r*Math.cos(theta),319+r*Math.sin(theta),31])
    }
    case 'charge':
-    b.x=from+(x-from)*u;return [[b.x+d*46,337,45],[b.x,352,39]];
+    if(a.raidForm==null)b.x=from+(x-from)*u;return [[b.x+d*46,337,45],[b.x,352,39]];
    case 'quake':return wave(from,u);
    case 'vault':case 'descent':{
     const v=Math.min(1,age/(type==='vault'?34:32));
-    b.x=from+(x-from)*v*v*(3-2*v);b.y=388-118*Math.sin(pi*v);
+    if(a.raidForm==null){b.x=from+(x-from)*v*v*(3-2*v);b.y=388-118*Math.sin(pi*v)}
     return v<.82?[]:age<=37?[[b.x,b.y-15,78]]:type==='vault'?[]:wave(x,(age-37)/(len-37))
    }
    case 'caldera':case 'rifts':
@@ -798,7 +838,8 @@ export function createExpeditionKernel(E){
   b.face=dir;b.attack={type,t,total:t,len,age:0,from:b.x,x,hit:[],points:[],lanes,target:target.id}
  }
  function motion(b,a){
-  if(a.shots){b.y=lift(a);return barragePath(a,a.age)}
+  if(a.raidForm!=null)Object.assign(b,raidTravel(a.raidForm,b,a));
+  if(a.shots){if(a.raidForm==null)b.y=lift(a);return barragePath(a,a.age)}
   if(raidArts[a.type])return raidPath(b,a);
   const u=a.age/a.len,d=b.face,from=a.from,ease=u*u*(3-2*u);
   if(techniques[a.type]){
@@ -982,6 +1023,7 @@ export function createExpeditionKernel(E){
   const recovering=b.recover>0;
   if(recovering)b.recover--;
   if(b.fracture)b.fracture--;
+  if(b.axeAt!=null&&s.frame-b.axeAt>=12)delete b.axeAt;
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
   if(a?.zone&&a.t===0&&!a.age){
@@ -998,6 +1040,7 @@ export function createExpeditionKernel(E){
     }
     b.attack=null;b.cd=s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
     if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13;
+    if(a.type==='cleave'&&s.form===0)b.axeAt=s.frame;
     if(a.type==='sever')b.fracture=20;
     if(a.type==='sever'||a.type==='singularity'){b.recover=52;b.cd=53}
     if(a.refuge){b.recover=78;b.cd=79}
@@ -1008,6 +1051,7 @@ export function createExpeditionKernel(E){
     (b.style==='beast'?1.2:b.style==='abyss'?.9:1)*(1+.1*(b.phase-1));
    b.x+=speed*Math.max(-5,Math.min(5,(target.x-b.x-b.face*reach)*stride));
    b.y=388-(b.serial>0&&b.style==='abyss'?15+14*Math.sin(s.frame*.065):0);const edge=s.kind==='raid'?126:234;b.x=Math.max(edge,Math.min(960-edge,b.x))}
+  if(s.kind==='raid'&&b.attack&&!a.age)Object.assign(b,raidTravel(s.form,b,b.attack));
   b.effects=[];
   for(const p of s.players){
    if(p.down)continue;
@@ -1209,5 +1253,5 @@ export function createExpeditionKernel(E){
   }
   return result
  }
- return {distanceCast,volleys,repertoire,barrage,position,lastEnemy,techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidBosses,raidArts,raidPatterns,hydrateRaid,ward,raidHealth,towerSpawn,validFighter,blank,cleanInput,make,join,step,snapshot}
+ return {raidAxe,raidTravel,distanceCast,volleys,repertoire,barrage,position,lastEnemy,techniques,royalPath,sampleRoyal,route,score,battle,retryKing,foes,names,king,raid,forms,raidBosses,raidArts,raidPatterns,hydrateRaid,ward,raidHealth,towerSpawn,validFighter,blank,cleanInput,make,join,step,snapshot}
 }
