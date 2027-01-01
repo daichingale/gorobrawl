@@ -3,6 +3,61 @@
 export function menuFeedback(){
  if(!document.addEventListener||!document.querySelector)return;
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ // Observe the actual screen changes, including Escape and programmatic
+ // returns. Nothing waits for a close event or an animation to finish.
+ if(typeof MutationObserver==='function'&&document.querySelectorAll&&document.body?.animate){
+  const title=$('arenaTitle'),menu=$('menu'),lobby=$('onlineLobby'),entry=$('onlineEntry');
+  const sheet=$('matchRules'),profile=$('profileDialog'),overlay=$('overlay');
+  const dialogs=[...document.querySelectorAll('dialog')];
+  const sizes=new WeakMap();
+  let echo=null;
+  if(typeof ResizeObserver==='function'){
+   const measure=new ResizeObserver(entries=>{
+    for(const {target,borderBoxSize} of entries){
+     const box=borderBoxSize?.[0];
+     if(box?.inlineSize&&box.blockSize)sizes.set(target,box)
+    }
+   });
+   for(const el of [...dialogs,$('profileSheet'),overlay])if(el)measure.observe(el)
+  }
+  function dismiss(el){
+   const frame=document.createElement('div'),box=sizes.get(el);
+   frame.className='dismiss-rim';frame.setAttribute('aria-hidden','true');
+   if(box){
+    frame.style.width=box.inlineSize+'px';frame.style.height=box.blockSize+'px'
+   }
+   const parent=dialogs.find(d=>d.open);
+   (parent||document.body).append(frame);
+   const fx=frame.animate([
+    {opacity:.85,transform:'translate(-50%,-50%)'},
+    {opacity:0,transform:'translate(-50%,calc(-50% + 15px)) scale(.84,.88)'}
+   ],{duration:185,easing:'cubic-bezier(.25,.7,.3,1)'});
+   echo=fx;
+   fx.onfinish=fx.oncancel=()=>{frame.remove();if(echo===fx)echo=null}
+  }
+  let fromTitle=!title.hidden;
+  const changes=new MutationObserver(records=>{
+   const changed=el=>records.some(r=>r.target===el&&(r.oldValue!==null)!==el.hasAttribute(r.attributeName));
+   const leaving=records.find(r=>r.target.tagName==='DIALOG'&&r.oldValue!==null&&!r.target.open);
+   const opening=records.some(r=>r.target.tagName==='DIALOG'&&r.oldValue===null&&r.target.open);
+   const resumed=records.some(r=>r.target===overlay&&r.oldValue?.split(/\s+/).includes('show')&&!overlay.classList.contains('show'));
+   if(changed(title)&&!title.hidden)title.classList.add('returning');
+   if(changed(menu)&&!menu.hidden)menu.classList.toggle('returning',!fromTitle);
+   if(changed(lobby)&&!lobby.hidden)lobby.classList.toggle('returning',!fromTitle&&scene==='lobby'&&!$('roomPanel').hidden);
+   if(changed(entry)&&!entry.hidden&&!lobby.hidden)entry.classList.toggle('returning',!changed(lobby));
+   if(changed(sheet)||changed(menu))menu.classList.toggle('from-rules',changed(sheet)&&sheet.hidden&&!menu.hidden&&!changed(menu));
+   fromTitle=!title.hidden;
+   if(!leaving&&!opening&&!resumed&&![title,menu,lobby,entry,sheet,profile].some(changed))return;
+   echo?.cancel();
+   if(opening||reduced?.matches||document.hidden)return;
+   if(changed(profile)&&profile.hidden)dismiss($('profileSheet'));
+   else if(leaving&&!(scene==='game'&&match?.count>180))dismiss(leaving.target);
+   else if(resumed&&scene==='game'&&!match?.count)dismiss(overlay)
+  });
+  for(const el of [title,menu,lobby,entry,sheet,profile,...dialogs,overlay]){
+   if(el)changes.observe(el,{attributes:true,attributeOldValue:true,attributeFilter:[el===overlay?'class':el.tagName==='DIALOG'?'open':'hidden']})
+  }
+ }
  const levels=()=>typeof gameUI==='undefined' ? .65 : gameUI.prefs.Se*(gameUI.prefs.Ui??65)/10000;
  // delay, initial Hz, final Hz, peak gain, decay end. These are short
  // non-musical sweeps. The second partial fades out behind the first.
@@ -52,7 +107,7 @@ export function menuFeedback(){
  bind('cancel',`arenaTitleHome skyDone onlineExit seekCancel closeRules stClose ptClose filmClose exit back
   arenaCloseChat practiceClose expLeave expRaidBack expBattleLeave finalSkip expQrClose threadClose
   outfitClose draftLeave cupClose drawCancel arenaFighterClose arenaFighterDone arenaOnlinePickerClose
-  padCancel padUndo profileClose profileLogout expReturn expSkip filmDelete`);
+  padCancel padUndo profileClose profileLogout expReturn expSkip filmDelete finishSkip`);
  bind('travel',`arenaTitleBattle arenaTitleStory arenaTitleOnline arenaTitleRaid arenaTitleProfile skyOpen
   stOpen stInGame profileButton lobbyProfileButton homeLoginButton openOnline openParty openPartyOnline
   cupOpen expStoryOpen expRaidOpen seekOpen arenaLobbyChat ringRules practiceStart queueTrain viewMatch
@@ -239,5 +294,29 @@ const feedbackStyle=`
   animation:panelIn .16s ease-out
  }
  @keyframes panelIn{from{opacity:.74}to{opacity:1}}
+ #arenaTitle.returning .title-heading,#onlineEntry.returning .hall-crest{animation-name:emblemReturn}
+ @keyframes emblemReturn{from{opacity:.58;scale:1.06;translate:0 -9px}to{opacity:1;scale:1;translate:0 0}}
+ #menu.returning .menu-top h2,#onlineLobby.returning :is(.online-top h2,#roomCodeLabel){animation-name:headingReturn}
+ @keyframes headingReturn{from{opacity:.42;translate:12px 0}to{opacity:1;translate:0 0}}
+ #arenaTitle.returning .title-nav::after,#menu.returning .board-tabs::after,#onlineLobby.returning :is(.online-top,.lobby-toolbar)::after{
+  transform-origin:right
+ }
+ #menu:is(.returning,.from-rules) #roster::after{animation-direction:reverse}
+}
+.dismiss-rim{
+ position:fixed;top:50%;left:50%;z-index:190;box-sizing:border-box;pointer-events:none;
+ width:min(90vw,600px);height:70dvh;max-width:98vw;max-height:98dvh;border:1px solid #e6c486b3;
+ background:linear-gradient(180deg,#eec4871c,transparent 28%,transparent 78%,#a6885424);
+ box-shadow:0 0 16px #fdcf7333,inset 0 0 22px #fdcf7322;opacity:0
+}
+.dismiss-rim::before,.dismiss-rim::after{
+ content:'';position:absolute;inset:-1px 0 auto;height:2px;
+ background:linear-gradient(90deg,transparent,#f8d487 32%,#fff8da,#f8d487 68%,transparent);
+ animation:rimFold .18s ease-in both
+}
+.dismiss-rim::after{top:auto;bottom:-1px}
+@keyframes rimFold{to{transform:scaleX(.06)}}
+@media(prefers-reduced-motion:reduce){
+ .dismiss-rim{display:none}
 }
 `;

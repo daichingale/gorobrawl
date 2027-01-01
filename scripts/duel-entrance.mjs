@@ -41,7 +41,7 @@ export function duelEntrance(html){
 // A snapshot can repeat or skip a frame. Never replay an earlier cue.
 function install(pcm,total){
  const buffers={},names=['impact','three','two','one','go'];
- const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let last=-1,playing=null,art=[];
  function stop(){
   if(!playing)return;
@@ -86,35 +86,100 @@ function install(pcm,total){
   avatar(ctx,{...p,attack:null,face},300,418,4.15/(p.f.size||1),face,0,false);
   art[i]={key,canvas};return canvas
  }
+ // All of the streaks and sparks are sampled from the match clock. The
+ // network can skip snapshots without changing the final composition.
+ function trails(c,side,w,age,blue){
+  c.save();c.scale(side,1);c.translate(-w/2,0);
+  for(let j=0;j<13;j++){
+   const y=(j*157+18)%460;
+   const x=((j*119+age*2+Math.min(age,15)*12)%(w*1.6))-w*.56;
+   const length=w*(.33+j%4*.15);
+   c.fillStyle=j%4===0?'#fff5d84a':blue?'#76d9ff35':'#ff866835';
+   c.beginPath();c.moveTo(x,y);c.lineTo(x+length,y+(218-y)*.22);
+   c.lineTo(x,y+2+(j%5)*1.7);c.fill()
+  }
+  c.restore()
+ }
+ function clash(c,x,age,duel,quiet,particles){
+  const opacity=c.globalAlpha;
+  const t=unit((age-10)/34),heat=quiet?0:Math.sin(Math.PI*t)*(1-t)*1.7;
+  c.save();c.translate(x,218);
+  const halo=c.createRadialGradient(0,0,2,0,0,(duel?154:62)+heat*80);
+  halo.addColorStop(0,'#fff4be');halo.addColorStop(.36,duel?'#f9953480':'#ffb04855');halo.addColorStop(1,'#f8741200');
+  c.fillStyle=halo;c.fillRect(-235,-235,470,470);
+  if(particles&&!quiet&&age>=10){
+   for(let j=0;j<(duel?34:12);j++){
+    const life=unit((age-10-j%6)/(26+(j*17)%52));
+    if(life===1)continue;
+    const a=j*2.4,r=(duel?69:6)+(1-(1-life)**2)*(84+j%9*31);
+    const dx=Math.cos(a),dy=Math.sin(a)*.78;
+    const tail=(1-life)**3*(22+j%6*11)+3;
+    c.globalAlpha=opacity*(1-life)**.7;c.strokeStyle=j%3?'#fff2b3':'#ff9c4d';c.lineWidth=j%4+1;
+    c.beginPath();c.moveTo(dx*r,dy*r+life*life*82);c.lineTo(dx*(r+tail),dy*(r+tail)+life*life*82);c.stroke()
+   }
+   c.globalAlpha=opacity
+  }
+  if(duel){
+   const press=quiet?1:1+.7*(1-unit(age/13))**3+.075*heat;
+   c.scale(press,press);
+   c.fillStyle='#0c0c19ee';c.beginPath();c.arc(0,0,77,0,Math.PI*2);c.fill();
+   c.strokeStyle=gold(c,-90,180);c.lineWidth=3;c.stroke();
+   c.save();c.rotate(quiet?0:age*.012);c.lineWidth=2;
+   for(let j=0;j<8;j++){
+    c.rotate(Math.PI/4);c.beginPath();c.arc(0,0,86,.07,.71);c.stroke();
+    c.fillStyle='#ffdf91';c.beginPath();c.moveTo(80,0);c.lineTo(87,-5);c.lineTo(j%2?97:108,0);c.lineTo(87,5);c.fill()
+   }
+   c.restore();c.translate(-3,33);lettering(c,'VS',89)
+  }
+  c.restore()
+ }
  function card(m,c){
   if(!c.canvas||!c.createLinearGradient)return false;
-  const age=total-m.count,rest=quiet?0:(1-unit(age/19))**3;
+  const quiet=motion?.matches,age=Math.max(0,total-m.count);
+  const particles=typeof gameUI==='undefined'||gameUI.prefs.Particles!==false;
+  const exit=quiet?0:unit((age-(total-190))/10)**2;
+  const rest=quiet?0:(1-unit(age/16))**3+exit;
   cue(0,age);
   const count=m.players.length,w=W/count,duel=count===2,slant=duel?54:19;
   c.save();c.textAlign='center';c.textBaseline='alphabetic';
+  c.globalAlpha=1-exit;
   c.fillStyle='#06091455';c.fillRect(0,0,W,H);
   for(const [i,p] of m.players.entries()){
-   const side=i<count/2?1:-1,x=(i+.5)*w,blue=i%2===0;
+   const side=i<count/2?1:-1,x=(i+.5)*w,blue=m.rule==='team'?p.team===0:i%2===0;
    c.save();c.translate(x,0);c.beginPath();
    c.moveTo(-w/2+(i?slant:0),0);c.lineTo(w/2+(i<count-1?slant:0),0);
    c.lineTo(w/2-(i<count-1?slant:0),436);c.lineTo(-w/2-(i?slant:0),436);c.closePath();c.clip();
    const wash=c.createLinearGradient(-side*w/2,0,side*w/2,265);
    wash.addColorStop(0,blue?'#0c2546e0':'#512131e0');wash.addColorStop(1,blue?'#29548955':'#9a3d4b55');
    c.fillStyle=wash;c.fillRect(-w,0,w*2,436);
-   c.translate(-side*(rest*120+(duel?10:0)),220);
+   if(!quiet&&particles)trails(c,side,w,age,blue);
+   c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
    c.scale(k,k);c.shadowColor='#020612bb';c.shadowBlur=17;c.shadowOffsetY=10;
    c.drawImage(portrait(p,i,side),-300,-230);c.restore();
-   if(i){
-    c.beginPath();c.moveTo(i*w+slant,0);c.lineTo(i*w-slant,436);
-    c.lineWidth=3;c.strokeStyle='#ebce8f99';c.stroke()
-   }
   }
+  c.save();c.beginPath();c.rect(0,0,W,436);c.clip();
+  for(let i=1;i<count;i++){
+   const power=quiet?0:Math.max(0,1-Math.abs(age-12)/13);
+   c.beginPath();c.moveTo(i*w+slant,0);c.lineTo(i*w-slant,436);
+   c.lineWidth=13+power*24;c.strokeStyle='#ff913846';c.stroke();
+   c.lineWidth=3+power*5;c.strokeStyle='#ffe19d';c.stroke();
+   clash(c,i*w,age,duel,quiet,particles)
+  }
+  c.restore();
   c.fillStyle='#080e1cf2';c.fillRect(0,436,W,H-436);
   c.fillStyle='#e2bd79';c.fillRect(0,434,W,2);c.fillRect(0,0,W,3);
   for(const [i,p] of m.players.entries()){
    const x=(i+.5)*w;
-   c.fillStyle=i%2?'#ffaf91':'#96d9ff';c.font='bold 19px system-ui';
+   const tab=c.createLinearGradient(i*w,0,(i+1)*w,0);
+   const red=m.rule==='team'?p.team===1:i%2===1;
+   const hue=red?'#a7374f':'#246fa2';
+   tab.addColorStop(0,hue+'22');tab.addColorStop(.5,hue+'94');tab.addColorStop(1,hue+'22');
+   c.fillStyle=tab;c.fillRect(i*w,436,w,H-436);
+   c.fillStyle=red?'#ff937d':'#83deff';
+   const line=w*.4*(quiet?1:unit(age/18));
+   c.fillRect(x-line,436,2*line,4);
+   c.fillStyle=red?'#ffaf91':'#96d9ff';c.font='bold 19px system-ui';
    c.fillText(m.s.names?.[i]||(i===1&&m.s.mode==='cpu'?'CPU':'P'+(i+1)),x,465,w-24);
    c.fillStyle='#fff3d3';c.font='bold '+(duel?46:34)+'px Georgia,serif';
    c.fillText(brawlDisplayName(p.f),x,514,w-26)
@@ -131,14 +196,11 @@ function install(pcm,total){
    c.font='900 '+(final?65:50)+'px serif';c.shadowColor='#ee9229';c.shadowBlur=final?20:6;
    c.fillStyle=gold(c,15,58);c.fillText(m.s.cupRound,0,65-22*(1-t));c.restore()
   }
-  if(duel){
-   c.translate(W/2,255);const k=quiet?1:1+.6*(1-unit(age/14))**3;
-   c.scale(k,k);lettering(c,'VS',105)
-  }
   c.restore();return true
  }
  function beat(m,c){
   if(!c.canvas||scene!=='game'||m.count>180)return;
+  const quiet=motion?.matches;
   const number=Math.ceil(m.count/60),go=!number,age=go?m.frame:number*60-m.count;
   cue(4-number,age);
   if(art.length)art=[];

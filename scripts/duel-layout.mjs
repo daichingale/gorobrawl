@@ -48,6 +48,7 @@ function finalBurst(){
   canvas.width=W;canvas.height=H;canvas.id='lastBurst';canvas.setAttribute('aria-hidden','true');
   const ctx=canvas.getContext('2d');if(!ctx)return;
   screen=canvas;arena.appendChild(canvas);arena.classList.add('finishing');
+  $('finishSkip').onclick=reset;
   const start=performance.now();
   let index=0;
   function replay(now){
@@ -68,6 +69,24 @@ function finalBurst(){
     ctx.save();ctx.translate(pan(W,x),pan(H,y));ctx.scale(z,z);
     draw({...a,players,frame:Math.round(frame),eventTimer:0},ctx,true);
     ctx.restore();
+    // Pick up the angle of the gold cut from the opening card. Keep the
+    // centre visible through the hit, then sweep out to reveal the result.
+    if(t<.32&&$('victoryArt').dataset.sparks!=='false'){
+     ctx.save();ctx.translate(W/2,H/2);
+     ctx.globalAlpha=.85*(1-t/.32);ctx.strokeStyle='#ffe699';
+     for(let i=0;i<24;i++){
+      ctx.rotate(Math.PI/12);ctx.lineWidth=2+i%4;
+      const from=143+t*680+(i*27)%76;
+      ctx.beginPath();ctx.moveTo(from,0);ctx.lineTo(from+52+i%3*60,0);ctx.stroke()
+     }
+     ctx.restore()
+    }
+    if(t>.81){
+     ctx.save();ctx.translate(((t-.81)/.19)*1.55*W-.3*W,0);ctx.transform(1,0,-.22,1,0,0);
+     const g=ctx.createLinearGradient(-170,0,170,0);
+     g.addColorStop(0,'#edbb6500');g.addColorStop(.5,'#ffdf9755');g.addColorStop(1,'#edbb6500');
+     ctx.fillStyle=g;ctx.fillRect(-170,0,340,H);ctx.fillStyle='#fff4bdcc';ctx.fillRect(0,0,3,H);ctx.restore()
+    }
     const bar=43*u;
     ctx.fillStyle='#08090e';ctx.fillRect(0,0,W,bar);ctx.fillRect(0,H-bar,W,bar);
     ctx.fillStyle='#ffdc92';ctx.fillRect(0,bar,W,1);ctx.fillRect(0,H-bar,W,1);
@@ -82,6 +101,7 @@ function finalBurst(){
 
 function victoryPortraits(m){
  const box=$('victoryArt');
+ box.dataset.sparks=String(typeof gameUI==='undefined'||gameUI.prefs.Particles!==false);
  box.textContent='';
  const winners=m.players.filter(p=>(m.rule==='team'?p.team:p.i)===m.winner);
  if(m.winner<0||m.course||m.squad||m.draft?.round||!winners.length){box.hidden=true;return}
@@ -152,7 +172,11 @@ export function duelLayout(html){
  if(!stats.test(html)||!label.test(html))throw Error('Missing duel results or player labels');
  const capture=' royalEffects(m,c,camera,cameraY);';
  if(!html.includes(capture))throw Error('Missing final hit capture hook');
+ // Interactive result controls need their native compatibility click on
+ // touchscreens. Keep the gameplay pointer guard on the field and pads.
  return html.replace(stats,'duelScore(match)')
+  .replace("function gameSurface(e){return scene==='game'&&", "function gameSurface(e){return scene==='game'&&!e.target?.closest?.('#finishSkip,#overlay button')&&")
+  .replace('<div id="overlay" class="overlay">','<button id="finishSkip" type="button" aria-label="フィニッシュ演出をスキップ">スキップ　»</button><div id="overlay" class="overlay">')
   .replace('<h2 id="overlayTitle">','<div id="victoryArt" hidden></div><h2 id="overlayTitle">')
   .replace(capture,capture+'if(scene==="game"&&m===match)finishCamera.sample(m,c);')
   .replace('function resetResult(){','function resetResult(){finishCamera.reset();')
@@ -162,6 +186,20 @@ export function duelLayout(html){
   .replace('</head>',()=>'<style>'+styles+'</style></head>')
 }
 
+// A single vector ornament scales with the portrait on either layout.
+const branch=`<path d="M-22 55Q-109 42 -81 -38" fill="none" stroke="#cf9a4e" stroke-width="1.6"/>
+ <path d="M-80 -27Q-88 -44 -70 -55Q-69 -38 -80 -27
+ M-84 -10Q-101 -15 -95 -37Q-83 -28 -84 -10 M-83 -7Q-81 -29 -66 -32Q-68 -14 -83 -7
+ M-80 11Q-102 4 -102 -15Q-84 -5 -80 11 M-78 10Q-80 -11 -64 -14Q-65 3 -78 10
+ M-67 30Q-91 28 -99 9Q-77 14 -67 30 M-65 28Q-77 16 -64 4Q-57 13 -65 28
+ M-47 45Q-70 50 -86 36Q-68 31 -47 45 M-48 42Q-62 34 -56 21Q-43 24 -48 42
+ M-22 56Q-42 66 -61 53Q-43 48 -22 56 M-26 52Q-44 49 -38 33Q-22 37 -26 52Z"/>`;
+const laurels=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-124 -74 248 148">
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe5a1"/><stop offset=".35" stop-color="#b77632"/><stop offset=".56" stop-color="#ffedbe"/><stop offset="1" stop-color="#be7c2b"/></linearGradient>
+ <g fill="url(#gold)">${branch}<g transform="scale(-1 1)">${branch}</g>
+ <path d="M0 -74L6 -63L28 -61L6 -59L0 -48L-6 -59L-28 -61L-6 -63ZM0 44L6 54L20 56L6 58L0 68L-6 58L-20 56L-6 54Z"/></g>
+ <g stroke="#f7da8a" fill="none" opacity=".65"><circle r="61"/><circle r="57" stroke-dasharray="1 5"/>
+ <path d="M-124 0h20m208 0h20"/></g></svg>`);
 const styles=`
 #game #overlay[data-result=true]:has(.duelScore){
  gap:clamp(8px,2.1vh,22px);padding:12px;container-type:inline-size;
@@ -248,5 +286,59 @@ const styles=`
  #game #arena:not(.finishing) #overlay.show[data-result=true]:has(.duelScore){padding-block:14px;gap:11px}
  #game #victoryArt{height:clamp(86px,27vw,110px)}
  #game #overlay:has(.duelScore tr:nth-child(4)) .duelScore{font-size:clamp(10px,3.25cqi,13px)}
+}
+
+#game #finishSkip{display:none}
+#game #arena.finishing #finishSkip{
+ display:block;position:absolute;top:5px;right:6px;z-index:15;min-height:38px;padding:5px 12px;
+ font:600 12px system-ui;background:#060b15b8;border:1px solid #eacc8759;color:#ffe5a7;touch-action:manipulation
+}
+#game #arena:not(.finishing) #overlay.show[data-result=true]:has(#victoryArt:not([hidden])){
+ isolation:isolate;
+ background:radial-gradient(ellipse at var(--podium,50% 22%),#86512952,transparent 55%),
+ linear-gradient(165deg,#161620ec,#0b101bf7 70%,#132131ee);
+ box-shadow:inset 0 0 0 1px #d6b573,inset 0 0 32px #0009
+}
+#game #victoryArt{isolation:isolate}
+#game #victoryArt::before{
+ content:'';position:absolute;inset:-11% auto;left:50%;translate:-50% 0;width:min(96cqi,226%);
+ z-index:-1;pointer-events:none;
+ background:url("data:image/svg+xml,${laurels}") center/contain no-repeat,
+ radial-gradient(ellipse closest-side,#f8b13c66,#dfa03920 65%,transparent)
+}
+#game #victoryArt:has(canvas:nth-child(2))::before{width:min(95cqi,132%)}
+@media(orientation:landscape) and (max-height:550px), (min-width:761px) and (max-width:970px){
+ #game #overlay[data-result=true]:has(.duelScore){--podium:17% 50%}
+ #game #overlay #victoryArt::before{width:111%;inset-block:0}
+ #game #overlay #victoryArt:has(canvas:nth-child(2))::before{width:111%}
+}
+#game #overlay.show[data-result=true]:has(#victoryArt:not([hidden])) #overlayTitle{
+ color:#ffecb5;text-shadow:0 2px 1px #633d18,0 0 19px #ffb32c5c
+}
+#game #overlay.show[data-result=true]:has(.duelScore){overflow:clip}
+#game .duelScore tr.victor{box-shadow:inset 3px 0 #f8cc78;background:linear-gradient(90deg,#d1964430,#b78a3912)}
+@media(prefers-reduced-motion:no-preference){
+ #game #arena:not(.finishing) #overlay.show[data-result=true] #victoryArt canvas{animation:championIn .48s cubic-bezier(.2,.85,.23,1)}
+ @keyframes championIn{0%{scale:1.4;opacity:.12;translate:0 -8px}52%{scale:.93;opacity:1}78%{scale:1.05}100%{scale:1;translate:0 0}}
+ #game #arena:not(.finishing) #overlay.show[data-result=true] #victoryArt::before{animation:laurelOpen .52s ease-out}
+ @keyframes laurelOpen{from{scale:.42;opacity:.12;rotate:-12deg}65%{scale:1.09}to{scale:1;opacity:1;rotate:0deg}}
+ #game #arena:not(.finishing) #overlay.show[data-result=true] #overlayTitle{animation:victoryStamp .36s ease-out}
+ @keyframes victoryStamp{from{opacity:.5;scale:.82;translate:0 8px}68%{scale:1.05}to{scale:1;opacity:1;translate:0 0}}
+ #game #arena:not(.finishing) #overlay.show[data-result=true]:has(#victoryArt:not([hidden]))::before,
+ #game #arena:not(.finishing) #overlay.show[data-result=true]:has(#victoryArt[data-sparks=true]:not([hidden]))::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;
+  background:repeating-conic-gradient(from -10deg at var(--podium,50% 22%),#ffd68738 0deg,transparent 3deg 16deg,#e7a54920 18deg,transparent 23deg 29deg);
+  mask-image:radial-gradient(ellipse at var(--podium,50% 22%),#000 10%,transparent 70%);
+  animation:victoryRays .8s ease-out
+ }
+ #game #arena:not(.finishing) #overlay.show[data-result=true]:has(#victoryArt[data-sparks=true]:not([hidden]))::after{
+  background:radial-gradient(ellipse 2px 4px at 9% 30%,#ffd377 70%,transparent),
+   radial-gradient(circle 2px at 37% 15%,#ffefad 65%,transparent),radial-gradient(ellipse 2px 5px at 78% 51%,#eab668 65%,transparent),
+   radial-gradient(circle 1px at 60% 81%,white 80%,transparent);
+  background-size:157px 137px;mask-image:radial-gradient(ellipse at var(--podium,50% 22%),black 10%,transparent 70%);
+  animation:victoryEmbers 1.1s ease-out
+ }
+ @keyframes victoryRays{0%{opacity:.1}20%{opacity:1}100%{opacity:0}}
+ @keyframes victoryEmbers{from{opacity:0;translate:0 0}28%{opacity:1}to{opacity:0;translate:0 -20%}}
 }
 `;
