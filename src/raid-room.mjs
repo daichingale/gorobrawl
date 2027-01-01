@@ -43,7 +43,9 @@ export class RaidRoom{
  else{const id=crypto.randomUUID();p={ws:server,id,account,token:newToken(),allowed,label:'PLAYER '+id.slice(0,4).toUpperCase(),fighter:f,outfit:/^[0-7]$/.test(u.searchParams.get('outfit'))?Number(u.searchParams.get('outfit')):0,input:K.blank(),last:0,tokens:90,rate:Date.now()};if(this.running())this.addPlayer(p)}
  p.crowns=storyMask(Number(u.searchParams.get('crowns')));p.allowed=allowed;this.members.set(server,p);this.host??=p.id;await this.ctx.storage.put('pausedRaid',null);this.send(p,{type:'welcome',id:p.id,resume:p.token,fighter:p.fighter,rejoined:!!(held||active)});this.announce();if(this.running()){this.snapshot(p);this.startTimer()}return new Response(null,{status:101,webSocket:client})}
  async webSocketMessage(ws,raw){if(this.party)return this.party.message(ws,raw);const p=this.members.get(ws);if(!p||typeof raw!=='string'||raw.length>2048)return;const now=Date.now();p.tokens=Math.min(90,p.tokens+(now-p.rate)*.09);p.rate=now;if(p.tokens<1)return;p.tokens--;let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object')return;
- const running=this.running();if(m.type==='input'&&running){p.input=K.cleanInput(m.input);p.last=now;return}
+ const running=this.running();if(m.type==='input'&&running){const next=K.cleanInput(m.input);
+ if(p.input?.homura&&!next.homura&&now-p.last<350)next.homura=p.input.homura;
+ p.input=next;p.last=now;return}
  if(m.type==='fighter'&&!running&&K.validFighter(m.fighter)&&(!p.allowed||this.roster().includes(m.fighter))){if(p.fighter!==m.fighter)p.ready=false;p.fighter=m.fighter;this.announce();return}
  if(m.type==='rules'&&!running&&p.id===this.host){
   if(!!this.meta.hard!==(m.hard===true))for(const member of this.members.values())member.ready=false;
@@ -57,7 +59,9 @@ export class RaidRoom{
  if(m.type==='return'&&!running){this.announce();return}}
  tick(){if(!this.running()){this.stop();return}if(this.prune())this.announce();if(!this.running()||!this.members.size){this.stop();return}if(this.held.size&&this.state.players.every(p=>p.down)&&this.state.players.some(p=>p.disconnected&&p.lives>0))return;
  const inputs={};for(const p of this.members.values())inputs[p.id]=Date.now()-p.last<350?p.input:K.blank();const previous=this.state.form,kernel=this.meta.ness?K:Goro;
- kernel.step(this.state,inputs);kernel.step(this.state,inputs);
+ kernel.step(this.state,inputs);
+ for(const p of this.members.values())if(p.input?.homura)delete p.input.homura;
+ kernel.step(this.state,inputs);
  if(previous!==this.state.form)this.raidScale=this.state.players.length;
  this.snapshot();if(!this.running()){if(!this.meta.ness)this.awardRaid();this.held.clear();this.stop();this.announce()}}
  awardRaid(){

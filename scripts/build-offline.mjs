@@ -21,6 +21,7 @@ html=html.replaceAll('/eldias/roster-36-v1.webp',embed('assets/eldias/roster-36-
 html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eight.webp'));
 html=html.replaceAll('/eldias/royal-six.webp',embed('assets/eldias/royal-six.webp'));
 html=html.replaceAll('/eldias/barrage.webp',embed('assets/eldias/barrage.webp'));
+html=html.replaceAll('/eldias/homura.webp',embed('assets/eldias/homura.webp'));
 html=html.replaceAll('/eldias/arcana.webp',embed('assets/eldias/arcana.webp'));
 for(const file of fs.readdirSync(new URL('assets/eldias/world/',root))){
  const path='/eldias/world/'+file;

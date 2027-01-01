@@ -1,3 +1,4 @@
+import {homuraControls,homuraCSS,homuraEffects} from './homura.mjs';
 import {installArcana} from './arcana.mjs';
 import {travellerPlayer} from './traveller-player.mjs';
 import {edictControls,edictCSS} from './royal-awakening.mjs';
@@ -95,7 +96,7 @@ export function royalClient(html,allOpen=false){
  patch("function arenaMeter(p){","function arenaMeter(p){if(p.f.regalia)return vowMeter(p);");
  const avatar="function avatar(c,p,x,y,scale=1,face=p.face,frame=0,pose=true){";
  patch("function roomSend(data){","function roomSend(data){if(data.type==='start'&&royalRoster.mask)data.crowns=royalRoster.mask;");
- patch('</head>',edictCSS+'</head>');
+ patch('</head>',edictCSS+homuraCSS+'</head>');
  patch('function clearInput(){','function clearInput(){crowns.reset();');
  patch('}return b}\nfunction clearInput()', '}return crowns.take(i,b)}\nfunction clearInput()');
  patch("if(scene==='game'&&match){if(match.rule)",`if(scene==='game'&&match){
@@ -104,7 +105,7 @@ export function royalClient(html,allOpen=false){
    crowns.show(0,ready&&match.players[seat]);
    crowns.show(1,ready&&mode==='local'&&match.players[1]);
    if(match.rule)`);
- patch(avatar,"const crowns=("+edictControls.toString()+")();\n"+royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawTravellerPlayer=("+travellerPlayer.toString()+")("+JSON.stringify(media)+");\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+",("+createAurelia.toString()+")());\n"+avatar+"if(drawTravellerPlayer(c,p,x,y,scale,face,frame,pose))return;if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
+ patch(avatar,"const homura=("+homuraEffects.toString()+")();\nconst crowns=("+homuraControls.toString()+")(("+edictControls.toString()+")(),homura);\n"+royalEffects.toString()+"\n"+drawRoyalBolt.toString()+"\nconst drawTravellerPlayer=("+travellerPlayer.toString()+")("+JSON.stringify(media)+");\nconst drawRoyalPlayer=("+royalPlayerArt.toString()+")("+JSON.stringify(media)+",("+createAurelia.toString()+")());\n"+avatar+"if(drawTravellerPlayer(c,p,x,y,scale,face,frame,pose))return;if(drawRoyalPlayer(c,p,x,y,scale,face,frame,pose))return;");
  installArcana(patch);
  return h
 }
