@@ -256,7 +256,7 @@ function createMixer(url,cues){
   if(s.kind==='raid'){
    if(loop&&music?.playbackRate&&loop.playbackRate.value!==music.playbackRate)loop.playbackRate.value=music.playbackRate;
    if(!royal.roared&&s.frame-b.roarAt<35&&!s.tower){
-    royal.roared=play('roar',x,1.13,[1,1.32,.87][s.form],'king')
+    royal.roared=play('roar',x,1.13,[1,1.32,.87,.72][s.form],'king')
    }
    if(s.tower&&!royal.cracked&&s.tower.tick>=48&&s.tower.tick<90){
     royal.cracked=play('boom2',480,1.14,.8)
@@ -300,7 +300,7 @@ function createMixer(url,cues){
    // Many parallel lanes share a single cue. Keep hit-stop frames silent.
    const cue=a.shots.find(s=>crossed(s.start));
    if(cue){
-    const sound=['boom0','steel4','boom2','steel3',null,'steel1','mech4','break','fist5','boom1'][cue.kind];
+    const sound=['boom0','steel4','boom2','steel3',null,'steel1','mech4','break','fist5','boom1','boom2'][cue.kind];
     play(sound,cue.sx,.83,cue.kind===2?.75:1+cue.wave*.04)
    }
    return
