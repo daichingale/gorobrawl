@@ -167,6 +167,27 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 @media (orientation:portrait) and (max-width:760px){#game.dual-controls .touch{display:grid;grid-template-columns:minmax(64px,.75fr) repeat(2,minmax(0,1fr));align-items:center}#game.dual-controls .stick{width:100%;height:auto;aspect-ratio:1}#game.dual-controls .touch-buttons{width:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(36px,10vw,52px)}}
 @media (orientation:landscape) and (max-height:550px){#game.dual-controls .touch{justify-content:flex-end;align-items:flex-end;gap:6px}#game.dual-controls .stick{margin-right:auto}#game.dual-controls .touch-buttons{grid-template-columns:repeat(2,clamp(35px,10dvh,46px));grid-auto-rows:clamp(35px,10dvh,46px);width:auto}#game.dual-controls .touch-buttons:not(#twinButtons){border:1px solid #486b80;border-radius:12px;padding:3px}}
 </style>
+<style>
+.line-invite{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:42px;gap:6px;padding:8px 12px;border:1px solid #62cc95;border-radius:5px;background:#105337;color:#edfff3;font:700 13px/1.15 system-ui;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+.line-invite:hover,.line-invite:focus-visible{background:#136c46;outline:2px solid #afffd2;outline-offset:1px}
+.line-invite:active{background:#0a3927}
+.invite-actions{display:flex;align-items:stretch;gap:6px}
+.invite-actions button{min-height:42px}
+#onlineLobby #roomCodeInput{min-width:0;font-size:16px}
+#partyDialog #ptRoom .ptRow{flex-wrap:wrap}
+#partyDialog #ptRoom #ptNumber{flex-basis:100%}
+#expedition .exp-invite-links{flex-wrap:wrap}
+#expedition .exp-invite-links input{flex-basis:100%}
+#expedition .exp-invite-links :is(button,a){flex:1 1 auto}
+@media(max-width:740px){
+ #onlineLobby .lobby-toolbar{gap:6px}
+ #onlineLobby #roomCodeLabel{font-size:14px;letter-spacing:.06em}
+ #onlineLobby .invite-actions{flex:1 0 100%}
+ #onlineLobby .invite-actions :is(a,button){flex:1 0 auto;padding-inline:6px;font-size:13px}
+ #onlineLobby #arenaLobbyChat{font-size:12px;padding:7px}
+ #partyDialog #ptRoom .ptRow :is(button,a){padding-inline:7px;font-size:13px}
+}
+</style>
 </head><body><div class="app">
 <header><div class="brand">GORO<em>BRAWL</em></div><a class="goroku-return" href="https://miuchi-goroku-migration.trombonedaidai.workers.dev/">身内語録へ戻る</a><div class="version">PLAYTEST 0.47.0</div></header>
 <main>
@@ -186,9 +207,9 @@ body.playing.online-watch .chat-input input{-webkit-user-select:text!important;u
 <section id="onlineLobby" hidden>
 <div class="online-top"><h2>オンラインルーム</h2><button id="lobbyProfileButton" type="button">プロフィール</button><button id="onlineExit" aria-label="ルームを閉じる">×</button></div>
 <p id="onlineStatus" class="online-status" role="status"></p>
-<div id="onlineEntry"><div class="lobby-name"><label for="entryName">プレイヤーネーム（任意）</label><input id="entryName" maxlength="32" placeholder="ニックネーム" autocomplete="nickname" autocapitalize="off" spellcheck="false"><small>16文字まで · ルームの参加者に表示されます</small></div><div class="room-entry"><input id="roomCodeInput" maxlength="16" placeholder="ルームコード" aria-label="ルームコード" autocomplete="off"><button id="joinRoom">参加</button><button id="createRoom" class="primary">部屋を作る</button></div><button id="recentRoom" class="recent-room" hidden>前回の部屋に再参加</button><p class="hint">1対1のリング、観戦席、交流ラウンジ、個人のCPU練習室。</p></div>
+<div id="onlineEntry"><div class="lobby-name"><label for="entryName">プレイヤーネーム（任意）</label><input id="entryName" maxlength="32" placeholder="ニックネーム" autocomplete="nickname" autocapitalize="off" spellcheck="false"><small>16文字まで · ルームの参加者に表示されます</small></div><div class="room-entry"><input id="roomCodeInput" maxlength="512" placeholder="コードまたは招待URL" aria-label="ルームコードまたは招待URL" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="joinRoom">参加</button><button id="createRoom" class="primary">部屋を作る</button></div><button id="recentRoom" class="recent-room" hidden>前回の部屋に再参加</button><p class="hint">1対1のリング、観戦席、交流ラウンジ、個人のCPU練習室。</p></div>
 <div id="roomPanel" hidden>
-<div class="lobby-toolbar"><strong id="roomCodeLabel"></strong><button id="showInvite" aria-expanded="false">招待QR</button><button id="copyRoom">招待URLをコピー</button></div><div id="invitePanel" class="invite-panel" hidden><canvas id="inviteQR" aria-label="招待QRコード"></canvas><div class="invite-info"><label for="inviteURL">招待URL</label><input id="inviteURL" readonly aria-label="招待URL"><small>スマホのカメラで読み取って参加</small></div></div>
+<div class="lobby-toolbar"><strong id="roomCodeLabel"></strong><div class="invite-actions"><a id="lineRoom" class="line-invite" target="_blank" rel="noopener noreferrer">LINEで招待</a><button id="showInvite" aria-expanded="false">招待QR</button><button id="copyRoom">招待URLをコピー</button></div></div><div id="invitePanel" class="invite-panel" hidden><canvas id="inviteQR" aria-label="招待QRコード"></canvas><div class="invite-info"><label for="inviteURL">招待URL</label><input id="inviteURL" readonly aria-label="招待URL"><small>スマホのカメラで読み取って参加</small></div></div>
 <div class="ready-strip" id="readyStrip"><div class="ready-copy" role="status" aria-live="polite"><b id="readyTitle">WAITING</b><span id="readyDetail">リングの対戦者を待っています</span></div><button class="primary" id="onlineStart">対戦開始</button><button id="viewMatch" hidden class="primary">試合を観戦</button></div>
 <div class="lobby-layout"><div class="lobby-hall">
 <div class="lobby-ring" id="ringHall"><div class="lobby-ring-title"><span>対戦リング</span><span id="ringState">空席</span></div>
@@ -2271,6 +2292,19 @@ function syncDanmaku(){for(const id of ['toggleDanmaku','lobbyToggleDanmaku']){l
 try{danmakuOn=localStorage.getItem('gorobrawl.danmaku')!=='off'}catch{}
 function toggleDanmaku(){danmakuOn=!danmakuOn;try{localStorage.setItem('gorobrawl.danmaku',danmakuOn?'on':'off')}catch{}syncDanmaku();if(!danmakuOn)clearDanmaku()}
 function clearChat(){commentRows=[];commentLast=0;for(const id of ['lobbyChatLog','gameChatLog'])$(id).textContent='';clearDanmaku()}
+function setLineInvite(id,url,code,label){
+ const link=$(id);
+ if(!link||link.dataset.code===code)return;
+ // Only the public invite URL and code go to LINE, never a connection or resume URL.
+ link.href='https://line.me/R/share?text='+encodeURIComponent('BRAWLの'+label+'に参加しよう！\nルームコード　'+code+'\n'+url);
+ link.dataset.code=code
+}
+function roomCodeFrom(value){
+ const text=String(value).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').trim();
+ // Extract the code only. A pasted link never controls the socket endpoint.
+ const query=text.match(/[?&]room=([a-f0-9]{12})(?![a-z0-9])/i);
+ return query?query[1].toUpperCase():text.replace(/^(?:ROOM|ルームコード)\s*[:：]?\s*/i,'').replace(/[\s-]/g,'').toUpperCase()
+}
 function roomInviteURL(){let u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('room',roomState.code);return u.href}
 function showRoomInvite(){if(!roomState)return;let u=roomInviteURL();$('inviteURL').value=u;let qr=GoroQR.create(u,{errorCorrectionLevel:'M'}),canvas=$('inviteQR'),size=qr.modules.size,scale=5;canvas.width=canvas.height=(size+8)*scale;let cx=canvas.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,canvas.width,canvas.height);cx.fillStyle='#111';for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(qr.modules.get(y,x))cx.fillRect((x+4)*scale,(y+4)*scale,scale,scale);$('invitePanel').hidden=false;$('showInvite').setAttribute('aria-expanded','true')}
 function recordLabel(v){return (v?.wins??0)+'勝'+(v?.streak>1?' · '+v.streak+'連勝中':'')}
@@ -2306,24 +2340,34 @@ function openOnline(){refreshDictionaryQuotes();$('roomPanel').dataset.ready='fa
  $('entryName').value=lobbyNameChoice;$('lobbyName').value=lobbyNameChoice;$('lobbyNameHint').textContent='16文字まで · 空欄で自動名に戻す';
  $('createRoom').disabled=$('joinRoom').disabled=location.protocol==='file:';$('recentRoom').hidden=!lastRoomCode||location.protocol==='file:';$('recentRoom').textContent='前回の部屋に再参加'+(lastRoomCode?' · '+lastRoomCode:'');if(lastRoomCode)$('roomCodeInput').value=lastRoomCode;
 }
-function connectRoom(create,code=''){if(location.protocol==='file:')return;lobbyNameSet($('entryName').value,false);let endpoint=window.GOROBRAWL_ROOM_ENDPOINT||'',cloud=!!endpoint,clean=String(code).trim().toUpperCase(),uri=(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/room';
+function connectRoom(create,code=''){if(location.protocol==='file:')return;lobbyNameSet($('entryName').value,false);let endpoint=window.GOROBRAWL_ROOM_ENDPOINT||'',cloud=!!endpoint,clean=roomCodeFrom(code),uri=(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/room';
  if(cloud){if(endpoint==='same-origin')endpoint=uri;let u=new URL(endpoint);if(!['wss:','ws:'].includes(u.protocol))return;if(!create&&!/^[A-F0-9]{12}$/.test(clean)){$('onlineStatus').textContent='12桁のルームコードを入力してください。';return}u.searchParams.set(create?'create':'code',create?'1':clean);uri=u.href}
+ if(!create)$('roomCodeInput').value=clean;
  let oldSocket=roomSocket,socket=new WebSocket(uri);roomSocket=socket;oldSocket?.close();roomState=null;onlineLatest=null;onlineMatchId=null;onlineId=null;onlineSeat=-1;
  $('onlineStatus').textContent='接続中…';
+ // A WebSocket handshake can hang without an error on a network change.
+ const timeout=window.setTimeout?.(()=>{
+  if(roomSocket!==socket||roomState||scene!=='lobby')return;
+  roomSocket=null;socket.close();
+  $('onlineStatus').textContent='接続がタイムアウトしました。通信状況を確認して、もう一度お試しください。'
+ },12000);
  socket.onopen=()=>{if(!cloud)socket.send(JSON.stringify({type:create?'create':'join',code:clean}))};
  socket.onmessage=e=>{if(roomSocket!==socket)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
   if(msg.type==='chat'){appendChat(msg);return}
   if(msg.type==='error'){$('onlineStatus').textContent=msg.message;return}
   if(msg.type==='account'){if(profileKey)applyProfile(msg.profile);return}
   if(msg.type==='welcome'){onlineId=msg.id;if(profileKey)roomSend({type:'account',key:profileKey});lobbyMoveSent=-Infinity;roomSend({type:'profile',avatar:lobbyAvatarChoice,name:lobbyNameChoice});return}
-  if(msg.type==='room'){let before=myZone(),previousHost=roomState?.hostId;roomState=msg.room;rememberRoom(roomState.code);onlineSeat=roomState.seats.findIndex(v=>v?.id===onlineId);if(before!==myZone()&&myZone()!=='ring'){onlineLatest=null;onlineMatchId=null;}renderRoom();if(previousHost&&previousHost!==roomState.hostId&&roomState.hostId===onlineId)$('onlineStatus').textContent='部屋主を引き継ぎました。';return}
+  if(msg.type==='room'){window.clearTimeout?.(timeout);let before=myZone(),previousHost=roomState?.hostId;roomState=msg.room;rememberRoom(roomState.code);onlineSeat=roomState.seats.findIndex(v=>v?.id===onlineId);if(before!==myZone()&&myZone()!=='ring'){onlineLatest=null;onlineMatchId=null;}renderRoom();if(previousHost&&previousHost!==roomState.hostId&&roomState.hostId===onlineId)$('onlineStatus').textContent='部屋主を引き継ぎました。';return}
   if(msg.type==='snapshot'){let fresh=onlineMatchId!==msg.matchId;onlineMatchId=msg.matchId;onlineLatest=msg.match;if(!roomPractice&&(onlineSeat>=0||myZone()==='watch')&&(scene==='lobby'||scene==='game'&&mode==='online')&&(fresh||watchPending)&&!msg.match.over){watchPending=false;enterOnlineMatch();}if(scene==='game'&&mode==='online'&&!roomPractice){match=msg.match;if(match.over&&!onlineResult){onlineResult=true;showOverlay(true)}}}
   if(msg.type==='ended'){if(scene==='game'&&mode==='online')returnOnline(false);$('onlineStatus').textContent=msg.message}
  };
- socket.onclose=e=>{if(roomSocket!==socket)return;let reason=e?.reason;roomSocket=null;roomState=null;onlineLatest=null;onlineMatchId=null;onlineId=null;onlineSeat=-1;openOnline();$('onlineStatus').textContent='接続が切れました。再参加してください。'};
- socket.onerror=()=>{$('onlineStatus').textContent='ルームサーバーに接続できません。'};
+ socket.onclose=e=>{window.clearTimeout?.(timeout);if(roomSocket!==socket)return;let reason=e?.reason;roomSocket=null;roomState=null;onlineLatest=null;onlineMatchId=null;onlineId=null;onlineSeat=-1;openOnline();$('onlineStatus').textContent='接続が切れました。再参加してください。'};
+ socket.onerror=()=>{if(roomSocket!==socket)return;$('onlineStatus').textContent='ルームサーバーに接続できません。'};
 }
 function renderRoom(){if(!roomState)return;quoteConnectionUI();let r=roomState;$('onlineEntry').hidden=true;$('roomPanel').hidden=false;$('roomCodeLabel').textContent='ROOM '+r.code;
+ if(typeof location!=='undefined'&&location.href&&$('lineRoom').dataset.code!==r.code){
+  setLineInvite('lineRoom',roomInviteURL(),r.code,'対戦ルーム');
+ }
  $('onlineStatus').textContent=r.running?'試合中':r.seats.every(Boolean)?'リングに2人揃いました':'リングに2人入ると対戦開始できます';
  $('ringState').textContent=r.running?'対戦中':r.seats.every(Boolean)?'対戦準備 OK':r.seats.filter(Boolean).length+' / 2 人';
  for(let i=0;i<2;i++){let v=r.seats[i],b=$('seat'+i),name=v?lobbyDisplayName(v):'リング P'+(i+1)+' に入る';$('seatName'+i).textContent=name;$('seatFighter'+i).textContent=v?brawlDisplayName(FIGHTERS[v.fighter]):'空席';$('seatRecord'+i).textContent=v?recordLabel(v):'';b.dataset.occupied=String(!!v);b.dataset.self=String(v?.id===onlineId);b.setAttribute('aria-label',v?name+' / '+FIGHTERS[v.fighter].name:name);b.disabled=r.running||!!v&&v.id!==onlineId;let canvas=$('ringAvatar'+i),avatarId=v?v.fighter:i;if(canvas.dataset.avatar!==String(avatarId)){canvas.dataset.avatar=String(avatarId);lobbyAvatarPaint(canvas,avatarId,i?-1:1)}}
@@ -2370,7 +2414,15 @@ if(typeof location!=='undefined'&&typeof WebSocket!=='undefined'){
 
  $('onlineStart').onclick=()=>roomSend({type:'start'});$('watchRoom').onclick=()=>roomSend({type:'watch'});$('viewMatch').onclick=()=>{if(!roomState?.running)return;watchPending=true;roomSend({type:'watch'});if(myZone()==='watch'&&onlineLatest&&!onlineLatest.over){watchPending=false;enterOnlineMatch()}};
  $('copyRoom').onclick=async()=>{if(!roomState)return;let u=roomInviteURL();try{showRoomInvite()}catch{}try{await navigator.clipboard.writeText(u);$('onlineStatus').textContent='招待URLをコピーしました。'}catch{prompt('招待URL',u)}};
- let code=new URLSearchParams(location.search).get('room');if(code&&location.protocol!=='file:'){openOnline();$('roomCodeInput').value=code;connectRoom(false,code)}
+ $('roomCodeInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('joinRoom').click()}
+ });
+ // The shipped clients install the ring and network handlers later in this script.
+ // Finish initialization before opening a QR / shared invite, just like a manual tap.
+ const code=new URLSearchParams(location.search).get('room');
+ if(code&&location.protocol!=='file:')document.addEventListener('DOMContentLoaded',()=>{
+  openOnline();$('roomCodeInput').value=code;connectRoom(false,code)
+ },{once:true})
 }
 /* node-qrcode 1.5.4 and dijkstrajs 1.0.3 (MIT)
 QRCode for JavaScript: Copyright (c) 2009 Kazuhiko Arase; modified Copyright (c) 2011 Ryan Day (MIT). QR Code is a registered trademark of DENSO WAVE INCORPORATED.

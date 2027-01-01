@@ -65,7 +65,7 @@ function arenaPresentationClient(){
   if(scene==='menu')setArenaTitle(true);
  };
  refreshArenaPreview(selected);
- // Invite URL initialization runs before this function. Do not cover the room.
+ // Some modes open before presentation setup. Room invites open at DOMContentLoaded.
  if(scene==='menu')setArenaTitle(true);
 }
 const presentationCSS=`
