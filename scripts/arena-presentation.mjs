@@ -31,7 +31,7 @@ export function applyArenaPresentation(html,{online=true}={}){
  <div class="preview-copy"><p id="arenaPreviewLore"></p><h2 id="arenaPreviewName"></h2><p id="arenaPreviewType"></p><p id="arenaPreviewQuote"></p><button id="arenaPreviewDetail" type="button">伝承・技データを見る</button></div>
  </div>`);
  replace('selected=i;if($(\'onlineFighter\').options?.length)',"selected=i;refreshArenaPreview(i);if($('onlineFighter').options?.length)");
- replace("function endToMenu(){closeArenaFighter();","function endToMenu(){setArenaTitle(false);closeArenaFighter();");
+ replace("function endToMenu(){closeArenaFighter();","function endToMenu(){if(typeof drawTravellerPlayer!=='undefined')drawTravellerPlayer.keepTeam(match?.players);setArenaTitle(false);closeArenaFighter();");
  replace("function begin(reuse=false){","function begin(reuse=false){setArenaTitle(false);");
  replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+travellerAtlas.toString()+'\n'+rosterPortrait.toString()+'\n'+travellerPortrait.toString()+'\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
  replace('</style>',`\n${presentationCSS}\n</style>`);

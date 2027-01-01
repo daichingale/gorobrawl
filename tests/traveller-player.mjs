@@ -53,4 +53,11 @@ for(let i=1;i<=8;i++){
  assert.equal(action(10,{repeatEvery:4}),action(14,{repeatEvery:4}));
  assert.equal(loads.length,i)
 }
+const team=[1,4,6,8].map(banner=>({f:{banner}}));
+const kept=team.map(p=>draw.warm(p.f.banner));
+draw.keepTeam(team);
+team.forEach((p,i)=>assert.equal(draw.warm(p.f.banner),kept[i]));
+assert.equal(loads.length,8);
+assert(!draw.warm(2).naturalWidth);
+assert.equal(loads.length,9);
 console.log('PASS eight registered transparent sheets, run cycles, guard, jump, hit timing, charged and repeated attacks');

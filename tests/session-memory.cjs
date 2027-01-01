@@ -19,6 +19,13 @@ assert(rounds>=15&&rounds%5===0);
     return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()
    });
    const cdp=await page.context().newCDPSession(page);
+   // Weak references let us count retained battle sheets without keeping them alive.
+   await page.addInitScript(()=>{
+    window.imagesSeen=[];
+    window.Image=class extends Image{
+     constructor(...args){super(...args);imagesSeen.push(new WeakRef(this))}
+    }
+   });
    await page.goto('https://game.test/'+edition);
    const collect=()=>cdp.send('HeapProfiler.collectGarbage');
    async function sample(round){
@@ -27,16 +34,18 @@ assert(rounds>=15&&rounds%5===0);
     const {usedSize,backingStorageSize}=await cdp.send('Runtime.getHeapUsage');
     const {nodes,jsEventListeners,documents}=await cdp.send('Memory.getDOMCounters');
     const extra=await page.evaluate(()=>({
+     sheets:imagesSeen.filter(ref=>ref.deref()?.src.includes('/travellers/')).length,
      elements:document.querySelectorAll('*').length,canvases:document.querySelectorAll('canvas').length,
      dialogs:document.querySelectorAll('dialog[open]').length
     }));
-    const stat={round,heapKB:Math.round(usedSize/1024),backingKB:Math.round(backingStorageSize/1024),
+    const stat={round,heapKB:Math.round(usedSize/1024),backingKB:backingStorageSize==null?null:Math.round(backingStorageSize/1024),
      nodes,jsEventListeners,documents,...extra};
     console.log(edition||'goro',JSON.stringify(stat));
     return stat
    }
    await page.locator('#arenaTitle .outputMode [value=on]').tap();
-   const times=[],stats=[];
+   const times=[],stats=[],starts=[];
+   const finger=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:y?[{x:110,y}]:[]});
    for(let i=0;i<rounds;i++){
     if(i%5===0){
      await page.evaluate(()=>{
@@ -49,11 +58,30 @@ assert(rounds>=15&&rounds%5===0);
       $('arenaTitleHome').click()
      })
     }
+    await page.locator('#arenaTitleBattle').tap();
+    const slot=edition?42+i%8:i%4;
+    if(i%3===0){
+     await page.waitForTimeout(300);
+     const before=await page.evaluate(()=>{scrollTo(0,150);return duelChoices()[0]});
+     await finger('touchStart',450);
+     for(let y=440;y>=250;y-=10)await finger('touchMove',y);
+     await finger('touchEnd');
+     await page.waitForFunction(()=>scrollY>200);
+     await page.waitForTimeout(350);
+     assert.equal(await page.evaluate(()=>duelChoices()[0]),before)
+    }
+    await page.evaluate(y=>scrollTo(0,y),edition?380:0);
+    const pick=idx=>page.locator('#roster [data-slot="'+idx+'"]').tap();
+    if(edition&&i===0){
+     for(let j=43;j<=49;j++)await pick(j);
+     const loads=await page.evaluate(()=>imagesSeen.filter(r=>r.deref()?.src.includes('/travellers/')).length);
+     console.log('battle sheets before first VS',loads);
+     if(!process.env.MEASURE_ONLY)assert.equal(loads,0)
+    }
+    await pick(slot);
+    assert.equal(await page.evaluate(()=>duelChoices()[0]),slot);
     const elapsed=await page.evaluate(i=>{
-     $('arenaTitleBattle').click();
      const start=performance.now();
-     const tile=document.querySelector('#roster [data-slot="'+i%4+'"]');
-     tile.click();
      $('colorMain').click();
      if(!$('outfitDialog').open)throw Error('Missing colours');
      $('outfitGrid').querySelectorAll('button')[i%4].click();
@@ -77,9 +105,12 @@ assert(rounds>=15&&rounds%5===0);
      console.log('unchanged board DOM mutations',writes);
      if(!process.env.MEASURE_ONLY)assert.equal(writes,0)
     }
-    await page.evaluate(()=>$('start').click());
+    await page.evaluate(()=>$('start').addEventListener('click',()=>window.startedAt=performance.now(),{once:true,capture:true}));
+    await page.locator('#start').tap();
     await page.waitForFunction(()=>scene==='game'&&match.count<270&&!match.over);
+    starts.push(await page.evaluate(()=>performance.now()-startedAt));
     await page.evaluate(()=>{
+     if(match.players.length!==2||match.players.some(p=>!p.f))throw Error('Missing fighter')
      match.count=0;
      for(let j=0;j<120;j++){
       step(match,[blank(),blank()]);window.duelFilm.sample(match,match)
@@ -88,19 +119,23 @@ assert(rounds>=15&&rounds%5===0);
      if(!$('finishSkip')?.hidden)$('finishSkip')?.click();
     });
     await page.waitForFunction(()=>$('overlay').classList.contains('show'));
-    await page.evaluate(()=>{$('back').click();$('arenaTitleHome').click()});
+    await page.locator('#back').tap();
+    await page.locator('#arenaTitleHome').tap();
     if((i+1)%5===0)stats.push(await sample(i+1));
    }
    const median=a=>a.sort((a,b)=>a-b)[Math.floor(a.length/2)];
+   console.log('tap to active countdown ms',median(starts));
    console.log('menu JS ms',median(times.slice(0,10)),median(times.slice(-10)));
    if(!process.env.MEASURE_ONLY){
     const warm=stats[1];
     for(const s of stats.slice(2)){
      assert.equal(s.dialogs,0);
+     assert(s.sheets<=2);
      assert.equal(s.canvases,warm.canvases);
      // Allow GC jitter, a few transient audio listeners and different move tables.
-     assert(s.nodes<=warm.nodes+350&&s.jsEventListeners<=warm.jsEventListeners+15);
-     assert(s.heapKB<=warm.heapKB+1536&&s.backingKB<=warm.backingKB+512)
+     assert(s.nodes<=warm.nodes+350&&s.jsEventListeners<=warm.jsEventListeners+3);
+     assert(s.heapKB<=warm.heapKB+1536);
+     if(s.backingKB!=null&&warm.backingKB!=null)assert(s.backingKB<=warm.backingKB+512)
     }
    }
    assert.deepEqual(errors,[]);

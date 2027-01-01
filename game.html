@@ -2314,13 +2314,21 @@ function battleMusicSource(track){
 try{musicEnabled=localStorage.getItem('gorobrawl.bgm')!=='off'}catch{}
 function updateMusicButton(){$('bgm').textContent=musicEnabled?'BGM ON':'BGM OFF';$('bgm').setAttribute('aria-pressed',String(musicEnabled))}
 function stopBattleMusic(reset=false){battlePlayAttempted=false;if(!battleMusic)return;try{if(!battleMusic.paused)battleMusic.pause();if(reset)battleMusic.currentTime=0}catch{}}
+function watchBattleTrack(a,track){
+ const fallback=()=>{
+  if(battleMusic!==a||battleTrack!==track)return;
+  stopBattleMusic(false);battleMusic=null;track.fallback=true;syncBattleMusic(true)
+ };
+ a.addEventListener?.('error',fallback,{once:true});
+ a.unwatchBattle=()=>{a.removeEventListener?.('error',fallback);a.unwatchBattle=null}
+}
 function syncBattleMusic(gesture=false){
  if(!musicEnabled||muted||document.hidden||scene!=='game'||!match||match.over||paused){stopBattleMusic(!!match?.over);return}
  if(typeof Audio!=='function')return;
  if(!battleTrack||battleTrack.stage!==match.s.stage)selectBattleTrack(match.s.stage);
  if(!battleMusic){try{
   const track=battleTrack,src=battleMusicSource(track),a=new Audio(src);battleMusic=a;a.loop=true;a.volume=.65;a.preload='auto';
-  if(!track.fallback&&src!==('data:audio/mpeg;base64,'+BATTLE_MUSIC_MP3))a.addEventListener?.('error',()=>{if(battleMusic!==a||battleTrack!==track)return;stopBattleMusic(false);battleMusic=null;track.fallback=true;syncBattleMusic(true)},{once:true});
+  if(!track.fallback&&src!==('data:audio/mpeg;base64,'+BATTLE_MUSIC_MP3))watchBattleTrack(a,track);
  }catch{return}}
  if(!battleMusic.paused)return;
  if(battlePlayAttempted&&!gesture)return;

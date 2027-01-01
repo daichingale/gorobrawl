@@ -64,7 +64,10 @@ const gamePage=require('./game-page.cjs');
   assert(await page.evaluate(()=>$('stEQ').open));
   await tap('#stClose');await tap('#arenaTitleBattle');
   await tap('#cupOpen');await tap('#cupClose');
-  await tap('.edit-match');await tap('.finish-rules');
+  await tap('.edit-match');
+  assert(await page.isHidden('#roster'));
+  assert(await page.isHidden('#roster [data-slot="0"]'));
+  await tap('.finish-rules');
   assert(await page.isVisible('#roster'));
   assert.deepEqual(errors,[]);
   console.log('PASS',engine.name(),'menu touch release, profile, story, raid, online, sound, tournament, rules')
