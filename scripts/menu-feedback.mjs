@@ -93,8 +93,29 @@ export function menuFeedback(){
   ],{duration:kind==='tick'?130:195,easing:'ease-out'});
   glints.set(b,flash)
  }
+ // Use the release of a single steady touch on the rules tab. On mobile
+ // the compatibility click can be lost after a dialog or scrolling. Cancel
+ // only that synthetic click, never the scroll or a keyboard activation.
+ const rules=document.querySelector('.edit-match');
+ let touch=null,activating=false;
+ if(rules){
+  rules.addEventListener('pointerdown',e=>{
+   touch=e.isPrimary&&e.pointerType==='touch'?{x:e.clientX,y:e.clientY}:null
+  },{passive:true});
+  rules.addEventListener('pointercancel',()=>{touch=null},{passive:true});
+  rules.addEventListener('touchcancel',()=>{touch=null},{passive:true});
+  rules.addEventListener('touchend',e=>{
+   const start=touch;touch=null;
+   if(!start||!e.isTrusted||!e.cancelable||e.defaultPrevented||e.touches.length||e.changedTouches.length!==1)return;
+   const {clientX:x,clientY:y}=e.changedTouches[0];
+   if(Math.hypot(x-start.x,y-start.y)>10||document.elementFromPoint(x,y)!==rules)return;
+   e.preventDefault();
+   activating=true;
+   try{rules.click()}finally{activating=false}
+  },{passive:false})
+ }
  document.addEventListener('click',e=>{
-  if(!e.isTrusted||e.defaultPrevented)return;
+  if(e.defaultPrevented||(!e.isTrusted&&!(activating&&e.target===rules)))return;
   const b=e.target.closest?.('button,summary,.line-invite,input[type=checkbox]');
   if(!b||b.matches(':disabled')||b.getAttribute('aria-disabled')==='true'||b.closest('[data-act],[data-exp-act],.crownActions,#padField'))return;
   const picker=b.closest('#arenaOnlinePickerGrid');
@@ -186,9 +207,37 @@ const feedbackStyle=`
   box-shadow:0 2px 12px #ffd97e80;animation:choiceGlint .34s ease-out both
  }
  @keyframes choiceGlint{0%{transform:scaleX(.08);opacity:1}48%{opacity:1}100%{transform:scaleX(1);opacity:0}}
- #arenaTitle .title-nav,#menu .board-tabs,#onlineLobby .online-top,#roomPanel .lobby-toolbar,#profileDialog .profile-head{
-  animation:menuArrival .29s ease-out
+ /* Reveal artwork and headings on display, leaving controls at their final
+    coordinates. No screen captures, input locks or animation-end handlers. */
+ :is(#menu .menu-top h2,#onlineLobby .online-top h2,#expSetup .exp-top h2,
+     #roomCodeLabel,#profileDialogTitle,#stTitle,#choiceHeading,.lobby-ring-title>span:first-child){
+  animation:menuHeading .21s cubic-bezier(.17,.75,.24,1)
  }
- @keyframes menuArrival{from{box-shadow:inset 0 2px #ffd886cc}to{box-shadow:inset 0 1px #ffd88600}}
+ @keyframes menuHeading{from{opacity:.42;translate:-12px 0}to{opacity:1;translate:0 0}}
+ #arenaTitle .title-heading,#onlineEntry .hall-crest,#soundTest #stArt{
+  animation:emblemRise .28s cubic-bezier(.16,.7,.26,1)
+ }
+ @keyframes emblemRise{from{opacity:.52;scale:.94;translate:0 8px}to{opacity:1;scale:1;translate:0 0}}
+ #matchRules .stage-frame,#roomPanel .ring-view{animation:stageArrival .24s cubic-bezier(.18,.78,.28,1)}
+ @keyframes stageArrival{from{translate:8% 0;opacity:.2}to{translate:0 0}}
+ :is(#arenaTitle .title-nav,#menu .board-tabs,#onlineLobby .online-top,#expSetup .exp-top,#roomPanel .lobby-toolbar){position:relative}
+ :is(#arenaTitle .title-nav,#menu .board-tabs,#onlineLobby .online-top,#expSetup .exp-top,#roomPanel .lobby-toolbar)::after{
+  content:'';position:absolute;pointer-events:none;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,transparent,#d9aa59 24%,#fff6ca 74%,transparent);
+  transform-origin:left;opacity:0;animation:menuTrace .27s ease-out
+ }
+ @keyframes menuTrace{from{transform:scaleX(.02);opacity:.7}60%{opacity:.95}to{transform:scaleX(1);opacity:0}}
+ #menu #roster::after{
+  content:'';position:absolute;pointer-events:none;inset:0;z-index:3;opacity:0;
+  background:linear-gradient(108deg,transparent 27%,#f9e0a41a 45%,#ffe2a840 50%,transparent 66%);
+  animation:rosterSweep .28s cubic-bezier(.3,.3,.3,1)
+ }
+ @keyframes rosterSweep{from{transform:translateX(-80%);opacity:.8}50%{opacity:1}to{transform:translateX(80%);opacity:0}}
+ #profileDialog .profile-sheet,#soundTest .stBody,#stBalance,#menu .rule-sheet,
+ #onlineEntry,#roomPanel .ready-strip,#expSetup .exp-chapter,#choicePanel .choice-list,
+ :is(#partyDialog,#cupDialog,#arenaOnlinePicker,#arenaFighterDialog,#outfitDialog,#skyDialog,#seekDialog)[open]{
+  animation:panelIn .16s ease-out
+ }
+ @keyframes panelIn{from{opacity:.74}to{opacity:1}}
 }
 `;

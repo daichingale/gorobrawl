@@ -83,8 +83,8 @@ body.arena-title-open .app>header{display:none}
 #arenaTitle{min-height:100vh;min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:clamp(40px,7vh,95px) max(7vw,env(safe-area-inset-right,0px)) max(40px,env(safe-area-inset-bottom,0px)) max(8vw,env(safe-area-inset-left,0px));background:#10151e;color:#eee7da}
 .title-scene{position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#0a0d13f5 0%,#0a0d13b0 39%,#0a0d1320 72%,#0a0d1330 100%),linear-gradient(0deg,#0a0d13f0 0%,transparent 35%),url("./eternal-night.webp") center center/cover no-repeat,radial-gradient(ellipse at 78% 25%,#454b54,#101722 52%,#0a0d13 80%)}
 #arenaTitle:after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;box-shadow:inset 0 0 130px #070a0dbc;background:linear-gradient(180deg,#0a0d1340,transparent 24%,transparent 70%,#0a0d1360)}
-.title-content{position:relative;width:min(100%,490px);max-width:100%;margin:0;animation:title-appear .65s ease-out both}
-@keyframes title-appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.title-content{position:relative;width:min(100%,490px);max-width:100%;margin:0;animation:title-appear .18s ease-out}
+@keyframes title-appear{from{opacity:.8}to{opacity:1}}
 .title-heading{text-align:left;margin-bottom:clamp(28px,5vh,55px)}
 .title-seal{position:relative;width:34px;height:34px;border:1px solid #c8b178a0;border-radius:50%;margin:0 0 20px 4px;transform:rotate(45deg)}
 .title-seal:before,.title-seal:after{content:"";position:absolute;inset:6px;border:1px solid #ceb981;transform:rotate(45deg)}

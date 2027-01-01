@@ -236,9 +236,15 @@ function soundTest(){
  function disconnect(){
   clearBreak();clearTimeout(recovery);cancelAnimationFrame(frame);
   const old=player;player=null;
-  if(old){old.pause();old.removeAttribute('src');old.load()}
+  if(old){
+   old.onplay=old.onpause=old.onended=old.onerror=old.ontimeupdate=old.onloadedmetadata=null;
+   old.pause();old.removeAttribute('src');old.load()
+  }
   const graph=ctx;ctx=null;gain=analyser=null;filters=[];
-  if(graph&&graph.state!=='closed')graph.close().catch(()=>{})
+  if(graph){
+   graph.onstatechange=null;
+   if(graph.state!=='closed')graph.close().catch(()=>{})
+  }
  }
  // A partially connected MediaElementSource cannot be detached and reused as plain audio.
  function direct(){
@@ -288,7 +294,7 @@ function soundTest(){
   }catch{
    disconnect();fallback=true;player=media()
   }
-  $('stEQ').hidden=fallback;levels()
+  $('stEQ').hidden=fallback
  }
  function recover(){
   if(dialog.open&&player&&!document.hidden&&!player.paused)wake()
@@ -339,12 +345,15 @@ function soundTest(){
   if(pos!==-1)order.unshift(id);
   return order
  }
+ // Selection changes only move the marker. Keep the scroll position,
+ // keyboard focus and touch targets intact between tracks.
+ const visibleRows=new Map();
  function locate(){
-  const list=$('stList'),row=list.querySelector('[data-current=true]');
+  const list=$('stList'),row=visibleRows.get(id);
   if(row)list.scrollTop=row.offsetTop-(list.clientHeight-row.offsetHeight)/2
  }
  function library(){
-  const list=$('stList');list.replaceChildren();
+  const list=$('stList'),fragment=document.createDocumentFragment();visibleRows.clear();
   const ids=queue();
   $('stCount').textContent=ids.length+' 曲';
   recent.setAttribute('aria-pressed',String(recentOnly));
@@ -356,13 +365,24 @@ function soundTest(){
    b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=(t.bpm?t.bpm+' BPM · ':'')+(t.breaks?t.style:t.by);
    b.onclick=()=>{bookmark=null;choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
-   heart.onclick=()=>{if(fav.has(i))fav.delete(i);else fav.add(i);if(group==='fav')order=null;save();library()};
-   row.append(b,heart);list.append(row)
+   heart.onclick=()=>{
+    if(fav.has(i))fav.delete(i);else fav.add(i);
+    save();
+    if(group==='fav'){order=null;library();return}
+    heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡'
+   };
+   visibleRows.set(i,row);row.append(b,heart);fragment.append(row)
   }
+  list.replaceChildren(fragment);
   if(!list.children.length)list.textContent=group==='fav'&&!fav.size?'♡ でお気に入りに追加できます':'該当する曲がありません';
   for(const b of $('stTabs').children)b.setAttribute('aria-pressed',String(group===b.dataset.group))
  }
  function choose(i,play){
+  if(i!==id){
+   const old=visibleRows.get(id),next=visibleRows.get(i);
+   if(old)old.dataset.current='false';
+   if(next)next.dataset.current='true'
+  }
   id=i;const t=tracks[id];
   $('stWho').textContent=tags[category(t)]+'　'+t.by;$('stName').textContent=t.title;
   $('stBreaks').hidden=!t.breaks;
@@ -373,7 +393,6 @@ function soundTest(){
   $('stIndex').textContent=String(id+1).padStart(2,'0')+' / '+tracks.length;
   $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[t.fighter][1]+'")':'none');
   dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
-  library();save();
   if(!play){locate();return}
   prepare();levels();clearBreak();player.src=t.url;
   if(bookmark?.id===id&&bookmark.time>0)player.currentTime=bookmark.time;
@@ -441,21 +460,31 @@ function soundTest(){
   const key=sceneSelect.value;
   musicOdds.set(key,musicOdds.weights(key).fill(5));renderWeights()
  };
+ let activeSession=false;
  function open(){
+  if(dialog.open)return;
+  // A native close event is queued. A quick reopen must never inherit
+  // the last player or let a delayed close stop the new session.
+  if(activeSession)finish();
   resume=scene==='game'&&!paused&&!match?.over&&mode!=='online'&&!window.partyLive;
   if(resume)paused=true;
   stopResultMusic();stopBattleMusic(false);clearInput();setArenaOptions(false);
-  dialog.showModal();dialog.scrollTop=0;choose(id,false);progress();controls()
+  dialog.showModal();activeSession=true;dialog.scrollTop=0;
+  if(!$('stList').hasChildNodes())library();
+  choose(id,false);progress();controls()
  }
  $('stOpen').onclick=$('stInGame').onclick=open;
- $('stClose').onclick=()=>dialog.close();
- dialog.onclose=()=>{
+ $('stClose').onclick=()=>{dialog.close();finish()};
+ dialog.onclose=()=>{if(!dialog.open)finish()};
+ function finish(){
+  if(!activeSession)return;
+  activeSession=false;
   editBalance(false);
   if(typeof battleFx!=='undefined')battleFx.stop();
   if(player)bookmark=player.ended||player.error?null:{id,time:player.currentTime,duration:player.duration};
   serial++;disconnect();fallback=false;$('stEQ').hidden=false;
   if(resume&&scene==='game'){paused=false;acc=0;clearInput()}resume=false;syncBattleMusic(true)
- };
+ }
  $('stPlay').onclick=()=>{
   cancelSeek();
   if(!player||player.paused){const ids=queue();if(!ids.length)return;if(!ids.includes(id)){choose(ids[0],true);return}}
