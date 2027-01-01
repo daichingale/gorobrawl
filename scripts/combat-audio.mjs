@@ -292,6 +292,9 @@ function createMixer(url,cues){
   if(king&&a?.type==='void'&&!a.age&&a.t<=30&&royal.warned!==b.serial){
    if(play('kingB3',x,1,1,'king'))royal.warned=b.serial
   }
+  if(a?.type==='sever'&&a.t>0&&a.t<=12&&royal.signal!==b.serial){
+   royal.signal=b.serial;play('steel4',480,1,1.4)
+  }
   if(!a||!a.age)return;
   // Cross thresholds instead of checking equality. A remote snapshot or a
   // dropped frame can skip one or more of the active ticks.
@@ -302,6 +305,11 @@ function createMixer(url,cues){
    if((type==='descent'||type==='vault')&&crossed(30))play('fist5',a.x,1.08,.79);
    if(type==='comet'&&crossed(37))play('steel4',a.x,.7,1.3);
    if((type==='storm'||type==='zenith')&&crossed(type==='storm'?28:52))play('boom2',a.x,.9,.89)
+  }
+  if(type==='sever'||type==='singularity'){
+   if(fresh){play('boom2',480,1.1,type==='sever'?.85:.54);if(type==='sever')play('steel3',480,1,1.17)}
+   if(type==='singularity'&&crossed(65))play('break',480,.8,.65);
+   return
   }
   if(a.shots){
    // Many parallel lanes share a single cue. Keep hit-stop frames silent.

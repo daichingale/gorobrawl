@@ -168,7 +168,7 @@ export function paintFusion(c,s,raidImages,quiet){
   const veil=c.createLinearGradient(0,310,0,514);
   veil.addColorStop(0,'#05030a00');veil.addColorStop(1,'#05030afc');
   c.fillStyle=veil;c.fillRect(0,310,960,230);
-  if(t>6.9)caption('「我らを束ねたのは、貴様らだ。」');
+  if(t>6.9)caption('「祈りも呪いも、同じ手から生まれる。」');
   c.globalAlpha=ramp(8.67,9);c.fillStyle='#040611';c.fillRect(0,0,960,540);
   c.globalAlpha=1
  }

@@ -91,7 +91,7 @@ export function createExpeditionKernel(E){
   {name:'熔斧の獅子ガルム',art:'lion',color:'#ff873c',realm:1,hp:520,r:103,style:'beast',moves:['cleave','charge','quake','vault','caldera']},
   {name:'星詠みの女王セレネ',art:'oracle',color:'#ec99ff',realm:5,hp:680,r:96,style:'abyss',moves:['shower','scissor','comet','halo','zenith']},
   {name:raid,art:'bell',color:'#53e8ff',realm:4,hp:920,r:118,style:'abyss',moves:['gaze','rifts','storm','descent','toll']},
-  {name:'三禍一体・終焉の神獣',art:'chimera',color:'#ffd873',realm:6,hp:1240,r:126,style:'beast',
+  {name:'聖魔双神・ノクシア',art:'chimera',color:'#ffd873',realm:6,hp:1240,r:126,style:'beast',
    moves:['charge','halo','descent','cleave','toll','chain','crater','needles','gate','mirror']}
  ];
  // Name, counterplay, tell, duration, damage, launch power, angle.
@@ -164,8 +164,15 @@ export function createExpeditionKernel(E){
   coronation:['天輪戴冠','双輪を跳んで中央を離れろ',58,11,5,'multi',10],
   sixWings:['六翼の剣舞','上段の後に下段を跳べ',54,9,4,'multi',9],
   eventide:['落日と月影','隕石の間で雷を避けろ',67,15,9,'crush'],
-  crucible:['神獣の咆哮','炎の弾道を見て跳べ',55,9,5,'multi',9],
+  crucible:['煉獄の詠唱','炎の弾道を見て跳べ',55,9,5,'multi',9],
   lastLight:['星火の防壁','集合！ 仲間と輪の中へ',88,20,9,'crush'],
+  singularity:['暗黒・万象喰らい','中央から全力で離れろ',78,52,9,'launch',0,-1.13],
+  sever:['光闇・天地両断','防御不能　合図で左右＋ガード',108,35,46,'launch',0,-1.19],
+  permafrost:['氷・零度の牢獄','氷柱の間へ',65,13,7,'crush'],
+  solar:['光・白夜の聖槍','下段の光を跳べ',57,12,7,'multi',9],
+  sigils:['魔導・反転法陣','内から外へ抜けろ',62,9,4,'multi',9],
+  plasma:['雷・三連天罰','稲妻の間を縫え',58,12,6,'multi',9],
+  wildfire:['炎・焦土の輪廻','中央で炎を跳べ',55,11,6,'multi',9],
   extinction:['終焉・三界消滅','緑の帯へ',100,26,11,'crush']
  });
  function hydrateRaid(a){
@@ -229,6 +236,17 @@ export function createExpeditionKernel(E){
    case 'crossbolt':both(j=>each(3,i=>add(3,0,1+i*6,46,480+j*441,156+76*i,480-j*441,401+i*18,21)));break;
    case 'abyssBell':add(7,0,1,36,x,40,x,367,62);surge(1,39,x);break;
    case 'requiem':each(2,i=>each(4,j=>bolt(i,1+i*36,100+i*106+j*215)));break;
+   case 'singularity':orb(7,0,1,480,270,96,148);break;
+   case 'sever':orb(5,0,1,480,270,780,3);break;
+   case 'permafrost':each(5,i=>{
+    const at=128+i*176,t=1+Math.abs(i-2)*9;
+    add(1,0,t,28,at,440,at,164,32);
+    add(1,0,t+28,32,at,164,at,421,32)
+   });break;
+   case 'solar':each(3,i=>both(j=>sweep(3,i,1+i*30,j,[122,212,362][i],22,39)));break;
+   case 'sigils':each(3,i=>both(j=>orb(7,i,1+i*31,480+j*(360-125*i),345,66,19)));break;
+   case 'plasma':each(3,i=>each(4,j=>bolt(i,1+i*35,96+220*j+(i%2)*110)));break;
+   case 'wildfire':both(j=>add(6,0,1,56,480+j*420,356,480,356,37));surge(1,57,480);break;
    case 'trinity':surge(0,1,from);blades(22,120,1);each(3,i=>bolt(2,73,205+i*275));break;
    case 'ragnarok':lanes.forEach(v=>{bolt(0,1,v);rock(1,14,v,37,d*110)});break;
    case 'coronation':wheels();fan(1,1,37,480,62,9,19);bolt(2,74,480);break;
@@ -246,6 +264,22 @@ export function createExpeditionKernel(E){
    return inside(p)&&alive.filter(inside).length>=Math.min(2,alive.length)
   }
   return alive.length===1?Math.abs(p.x-a.x)>75:!alive.some(v=>v!==p&&Math.abs(v.x-p.x)<124)
+ }
+ // Compare outward input to each fighter's achievable ground speed. Displace
+ // after the engine step so normal acceleration, recovery and hit-stop still apply.
+ function gravityWell(p,input,a,id=p.id){
+  if(p.dead||p.down||p.inv||p.dodge||a.hit.includes(id+(p.secondary?':B':'')+'#0'))return;
+  const dx=480-p.x,dir=Math.sign(dx);
+  const force=p.f.speed*(p.phase==='anchor'?.75:1);
+  const ramp=Math.min(1,a.age/18,(a.len-a.age+1)/10);
+  const outward=Math.max(0,-dir*input.x);
+  const pull=force*(.94+Math.min(.65,3.3*(1-outward)))*ramp;
+  // Catch a sprint at the outer rim during the tell and release, before it carries a runner off the ledge.
+  const rim=p.ground?force*Math.min(1.2,Math.max(0,(Math.abs(dx)-258)/50)):0;
+  p.x+=dir*Math.min(Math.abs(dx),Math.max(rim,pull));
+  if(a.age&&!p.ground&&!p.ledge&&Math.abs(dx)<250){
+   p.y+=Math.max(-4,Math.min(4,(297-p.y)*.045))*ramp
+  }
  }
  function raidHealth(count,hard,form=0){
   return Math.round(raidBosses[form].hp*(1+.65*(count-1))*(hard?1.7:1))
@@ -266,6 +300,7 @@ export function createExpeditionKernel(E){
   const recent=b.recent??=[],used=b.used??=[],last=def.moves.length-1;
   function weight(key,i){
    if(recent.includes(key)||used.includes(key)||i===last||i===4&&b.phase===1)return 0;
+   if(key==='sever'&&b.phase===1||key==='singularity'&&b.serial<2)return 0;
    if(i<5)return weights[i];
    if(key==='chain'||key==='furnace')return packed?8:2;
    if(key==='veil'||key==='lastLight')return spread>220?8:3;
@@ -275,11 +310,17 @@ export function createExpeditionKernel(E){
   if(!choices.some(Boolean)){used.length=0;choices=def.moves.map(weight)}
   s.raidSeed=(Math.imul(s.raidSeed??37,1664525)+1013904223)>>>0;
   let roll=s.raidSeed/4294967296*choices.reduce((a,v)=>a+v,0);
-  const index=b.phase===3&&!b.finaleUsed?last:b.phase>1&&!b.ultimate?4:
-    s.summit&&!b.serial?10:choices.findIndex(w=>(roll-=w)<0);
+  let index=choices.findIndex(w=>(roll-=w)<0);
+  if(b.phase===3&&!b.finaleUsed)index=last;
+  else if(s.summit&&b.phase>=2&&!b.verdict)index=def.moves.indexOf('sever');
+  else if(s.summit&&b.serial>=2&&!b.well)index=def.moves.indexOf('singularity');
+  else if(b.phase>1&&!b.ultimate)index=4;
+  else if(s.summit&&!b.serial)index=def.moves.indexOf('trinity');
   if(index===4)b.ultimate=true;
   if(index===last)b.finaleUsed=true;
   const type=def.moves[index],pattern=raidPatterns[type];
+  if(type==='singularity')b.well=true;
+  if(type==='sever')b.verdict=true;
   const wind=pattern?.start??raidArts[type][2],len=raidArts[type]?.[3];
   used.push(type);recent.push(type);if(recent.length>4)recent.shift();
   const clamp=x=>Math.max(128,Math.min(832,x));
@@ -940,6 +981,7 @@ export function createExpeditionKernel(E){
   if(!free)b.attack=null;
   const recovering=b.recover>0;
   if(recovering)b.recover--;
+  if(b.fracture)b.fracture--;
   if(target&&free&&!b.attack&&(!b.stock||rival.ground)&&--b.cd<=0)prepare(s,b,target);
   const a=b.attack;
   if(a?.zone&&a.t===0&&!a.age){
@@ -956,6 +998,8 @@ export function createExpeditionKernel(E){
     }
     b.attack=null;b.cd=s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
     if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13;
+    if(a.type==='sever')b.fracture=20;
+    if(a.type==='sever'||a.type==='singularity'){b.recover=52;b.cd=53}
     if(a.refuge){b.recover=78;b.cd=79}
    }}
   else if(target&&free&&!b.stock&&!recovering){b.face=target.x>b.x?1:-1;const reach=b.serial===0?127:b.style==='beast'?88:b.style==='knight'?134:205;
@@ -987,7 +1031,14 @@ export function createExpeditionKernel(E){
      }
     }
    }
-   E.step(m,[cleanInput(inputs[p.id]),bot]);
+   if(p.raidIce)p.raidIce=p.dead?0:p.raidIce-1;
+   if(p.twin?.raidIce)p.twin.raidIce=p.twin.dead?0:p.twin.raidIce-1;
+   const controls=cleanInput(inputs[p.id]);
+   E.step(m,[controls,bot]);
+   if(a?.type==='singularity'&&b.attack){
+    gravityWell(p,controls,a);
+    if(p.twin)gravityWell(p.twin,controls,a,p.id)
+   }
    if(!b.stock){
     if(q.damage>0){
      const dealt=Math.min(b.hp,q.damage*(b.stagger?1.35:1)),r=m.bossBook;
@@ -1029,10 +1080,14 @@ export function createExpeditionKernel(E){
      const damage=art?art.damage*(s.hard?1.5:1)*(volley&&!s.easy?1+.06*(b.phase-1):1):(s.hard?22:14)+b.phase*2;
      const power=finisher?volley.finish:art?.power??(a.type==='dive'?9:7);
      const before=victim.stats.parries;
+     const fatal=a.type==='sever'||a.type==='singularity';
+     if(fatal&&!victim.inv&&!victim.dodge)victim.guard=false;
      if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,
       dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,
       angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name,
-      crush:volley?.role==='crush',remote:!!shot,stopper:!!volley?.finish&&!finisher},{x:victim.x,y:victim.y-27})){
+      shock:a.type==='permafrost'?33:a.type==='plasma'&&!finisher?13:0,
+      burn:a.type==='wildfire',crush:volley?.role==='crush',remote:!!shot,stopper:!!volley?.finish&&!finisher},{x:victim.x,y:victim.y-27})){
+      if(a.type==='permafrost'&&victim.shock)victim.raidIce=33;
       if(b.loom&&victim.stats.parries>before){
        b.stagger=b.staggerTime=s.hard?39:55;b.attack=null;b.y=388;b.cd=26;
        b.cut=true;b.poise=0;victim.royalCharge=180;
@@ -1060,7 +1115,7 @@ export function createExpeditionKernel(E){
   if(s.players.every(p=>p.down))s.status='lost';
   else if(b.stock?b.lives<=0:b.hp<=0){
    if(s.kind==='raid'){
-    if(s.summit){s.status='won';s.event='神獣 討伐'}
+    if(s.summit){b.attack=null;b.fracture=0;b.y=388;s.status='won';s.event='聖魔双神 討伐'}
     else if(s.form===2)collapse(s);
     else nextRaid(s)
    }
@@ -1079,7 +1134,7 @@ export function createExpeditionKernel(E){
   }
   view.players=s.players.map(p=>{
    const {id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,twin,echo,powerMeter,form}=p;
-   return {jumps:p.jumps,firstBlade:p.firstBlade,vowCount:p.vowCount,shift:p.shift,artLocks:p.artLocks,heavyBank:p.heavyBank,drawCharge:p.drawCharge,drawLock:p.drawLock,fireLock:p.fireLock,fury:p.fury,soar:p.soar,orbit:p.orbit,genesis:p.genesis,suns:p.suns,gate:p.gate,blade:p.blade,bladeFlash:p.bladeFlash,royalImpact:p.royalImpact,royalCharge:p.royalCharge,sealed:p.sealed,sealTint:p.sealTint,recoil:p.recoil,blockLag:p.blockLag,evadeBoost:p.evadeBoost,parryLock:p.parryLock,relay:p.relay,anchorClock:p.anchorClock,ore:p.ore,relic:p.relic,relicTimer:p.relicTimer,stepsLeft:p.stepsLeft,hold:p.hold,throwAnim:p.throwAnim,glide:p.glide,windLift:p.windLift,wall:p.wall,beam:p.beam,trace:p.trace,shock:p.shock,fuse:p.fuse,burn:p.burn,defuse:p.defuse,blastFX:p.blastFX,nuts:p.nuts,companion:p.companion,riposte:p.riposte,linkWindow:p.linkWindow,notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
+   return {raidIce:p.raidIce,jumps:p.jumps,firstBlade:p.firstBlade,vowCount:p.vowCount,shift:p.shift,artLocks:p.artLocks,heavyBank:p.heavyBank,drawCharge:p.drawCharge,drawLock:p.drawLock,fireLock:p.fireLock,fury:p.fury,soar:p.soar,orbit:p.orbit,genesis:p.genesis,suns:p.suns,gate:p.gate,blade:p.blade,bladeFlash:p.bladeFlash,royalImpact:p.royalImpact,royalCharge:p.royalCharge,sealed:p.sealed,sealTint:p.sealTint,recoil:p.recoil,blockLag:p.blockLag,evadeBoost:p.evadeBoost,parryLock:p.parryLock,relay:p.relay,anchorClock:p.anchorClock,ore:p.ore,relic:p.relic,relicTimer:p.relicTimer,stepsLeft:p.stepsLeft,hold:p.hold,throwAnim:p.throwAnim,glide:p.glide,windLift:p.windLift,wall:p.wall,beam:p.beam,trace:p.trace,shock:p.shock,fuse:p.fuse,burn:p.burn,defuse:p.defuse,blastFX:p.blastFX,nuts:p.nuts,companion:p.companion,riposte:p.riposte,linkWindow:p.linkWindow,notes:p.notes,wind:p.wind,revenge:p.revenge,energy:p.energy,spell:p.spell,limit:p.limit,charge:p.charge,id,label,fighter,x,y,vx,vy,face,lives,damage,dead,down,disconnected,inv,guard,ground,attack,stun,hitFlash,echo,powerMeter,form,twin:twin&&{raidIce:twin.raidIce,x:twin.x,y:twin.y,face:twin.face,dead:twin.dead,attack:twin.attack}}
   });
   view.effects=s.tower?[]:s.players.filter(p=>!p.down).map(p=>{const m=pairs[p.id];return {owner:p.id,bolts:m.bolts.map(({x,y,r,style,a,vx,vy,life,p:seat})=>({x,y,r,style,...(style==='echoStar'?{vx,vy,life,p:seat,a:{reflected:!!a.reflected}}:a?.moonRing||a?.royalFan||a?.sky||a?.needle||a?.eclipseRing?{vx,vy,life,a:{sky:a.sky,needle:a.needle,plume:a.plume,tint:a.tint,eclipseRing:a.eclipseRing,moonRing:a.moonRing,royalFan:a.royalFan,blade:a.blade}}:{})})),particles:m.particles.slice(-20),traps:m.traps,stage:{platforms:m.stage.platforms}}});
   return view
