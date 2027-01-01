@@ -33,15 +33,49 @@ export function applyArenaPresentation(html,{online=true}={}){
  replace('selected=i;if($(\'onlineFighter\').options?.length)',"selected=i;refreshArenaPreview(i);if($('onlineFighter').options?.length)");
  replace("function endToMenu(){closeArenaFighter();","function endToMenu(){setArenaTitle(false);closeArenaFighter();");
  replace("function begin(reuse=false){","function begin(reuse=false){setArenaTitle(false);");
- replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+travellerPortrait.toString()+'\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
+ replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+travellerAtlas.toString()+'\n'+rosterPortrait.toString()+'\n'+travellerPortrait.toString()+'\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
  replace('</style>',`\n${presentationCSS}\n</style>`);
  return h;
 }
 // One atlas for the entire squad. Never wait for a network image to start a fight.
-function travellerPortrait(ctx,f,w,h,face=1,refresh){
- if(!f.banner||typeof Image==='undefined')return false;
+function travellerAtlas(){
  const img=travellerPortrait.image??=new Image();
  if(!img.src)img.src='/eldias/banner-eight.webp';
+ return img
+}
+// The grid shares one decoded image. It stays visible even if WebKit
+// discards canvas backing stores. Keep a drawn fallback for a failed atlas.
+function rosterPortrait(card,cv,id){
+ const f=FIGHTERS[id];
+ if(f.banner&&typeof Image==='function'&&card.style?.setProperty){
+  const img=travellerAtlas();
+  if(!img.complete&&img.addEventListener){
+   if(card.pendingAtlas===img)return;
+   card.pendingAtlas=img;
+   const finish=()=>{
+    img.removeEventListener('load',finish);img.removeEventListener('error',finish);
+    card.pendingAtlas=null;rosterPortrait(card,cv,id)
+   };
+   img.addEventListener('load',finish);img.addEventListener('error',finish);
+   return
+  }
+  if(img.naturalWidth){
+   const n=f.banner-1;
+   card.style.setProperty('--sheet','url("'+img.src+'")');
+   card.style.setProperty('--crop',(n%4*100/3)+'% '+Math.floor(n/4)*100+'%');
+   card.style.setProperty('--flip',n===1||n===5?'-1':'1');
+   card.classList.add('illustrated');
+   return
+  }
+ }
+ const ctx=cv.getContext('2d');
+ if(!ctx||ctx.isContextLost?.())return;
+ ctx.clearRect(0,0,cv.width,cv.height);
+ arenaPortrait(ctx,id,cv.width,cv.height)
+}
+function travellerPortrait(ctx,f,w,h,face=1,refresh){
+ if(!ctx||!f.banner||typeof Image==='undefined')return false;
+ const img=travellerAtlas();
  if(!img.complete||!img.naturalWidth){
   if(refresh&&img.addEventListener&&!img.complete)img.addEventListener('load',refresh,{once:true});
   return false

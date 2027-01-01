@@ -23,7 +23,7 @@ function fighterType(el,type){
 export function fighterLayout(html){
  const labels=[
   ["b.querySelector('span').textContent=brawlDisplayName(f);","fighterLabel(b.querySelector('span'),brawlDisplayName(f),true);fighterType(b.querySelector('small'),f.type);"],
-  ["b.querySelector('span').textContent=locked?'？？？':brawlDisplayName(FIGHTERS[i]);","fighterLabel(b.querySelector('span'),locked?'？？？':brawlDisplayName(FIGHTERS[i]),true);"],
+  ["b.querySelector('span').textContent=locked?'？？？':brawlDisplayName(FIGHTERS[i]);","fighterLabel(b.querySelector('span'),locked&&!FIGHTERS[i].banner?'？？？':brawlDisplayName(FIGHTERS[i]),true);"],
   ["const name=document.createElement('strong');name.textContent=brawlDisplayName(f);","const name=document.createElement('strong');fighterLabel(name,brawlDisplayName(f),true);"],
   ["const type=document.createElement('small');type.textContent=f.type;","const type=document.createElement('small');fighterType(type,f.type);"],
   ["b.querySelector('small').textContent=locked?'未解放':FIGHTERS[i].type","fighterType(b.querySelector('small'),locked?'未解放':FIGHTERS[i].type)"],

@@ -23,7 +23,7 @@ export function duelEntrance(html){
   .replace('other?.fighter===v.fighter','!other?.random&&other?.fighter===v.fighter')
   .replace('start(newMatch({...config,seats}),0)','start(Object.assign(newMatch({...config,seats}),{count:'+openingFrames+'}),0)');
  patch('function resetResult(){','function resetResult(){window.duelOpening?.reset();');
- patch('if(c)draw(match,c);',"if(c&&!window.duelOpening?.prepare(match))draw(match,c);");
+ patch('if(c)draw(match,c);',"if(!window.duelOpening?.prepare(match)&&c)draw(match,c);");
  patch('function loop(now){try{','function loop(now,native=true){try{');
  patch("last=now;if(scene==='game'&&match){","last=now;if(scene==='game'&&match){if(window.duelOpening?.hold(match,native))return;");
  patch('function syncBattleMusic(gesture=false){','function syncBattleMusic(gesture=false){if(window.duelOpening?.pending(match))return;');
@@ -92,7 +92,12 @@ function install(pcm,total){
      error.textContent='対戦画面を表示できませんでした。もう一度開始してください。';
      error.hidden=false;return
     }
-    gate.retried=true;pageFrames.restore()
+    gate.retried=true;gate.painted=false;
+    if(!c||c.isContextLost?.()){
+     const field=$('battle');
+     field.width=field.width;c=field.getContext('2d')
+    }
+    pageFrames.restore(false)
    }
    gate.timeout=setTimeout(check,1500)
   }
@@ -100,15 +105,29 @@ function install(pcm,total){
   return true
  }
  function visible(){
+  if(!c)c=$('battle').getContext('2d');
+  if(!c)return false;
   const canvas=c.canvas;
   if(document.hidden||!$('menu').hidden||$('overlay').classList.contains('show')||
      $('arena').classList.contains('finishing')||c.isContextLost?.())return false;
   const r=canvas.getBoundingClientRect();
   if(!r.width||!r.height||canvas.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)return false;
-  const front=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  const x=r.left+r.width/2,y=r.top+r.height/2;
+  // A long roster can still be scrolling when the match layout takes over.
+  // Correct this once, then require the normal unobstructed canvas check.
+  if(!entry.aligned&&(y<0||y>=innerHeight||x<0||x>=innerWidth)){
+   entry.aligned=true;
+   canvas.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+   return false
+  }
+  const front=document.elementFromPoint(x,y);
   return front===canvas||!!front?.closest('#game .touch,#game .hud')
  }
  function hold(m,native){
+  // Timer ticks can retry rendering, but must not play a local fight blind.
+  if(!native&&!m.over&&(mode==='cpu'||mode==='local')){
+   acc=0;if(entry)entry.painted=false;return true
+  }
   if(!entry)return false;
   if(!pending(m)){clearEntry();return false}
   acc=0;

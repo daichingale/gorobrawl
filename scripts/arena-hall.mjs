@@ -10,9 +10,11 @@ export function polishHall(html){
  .replace('満タン時の通常・横・上必殺で一回使い切る。','満タン中は移動・ジャンプ・攻撃が1.2倍。下必殺で全消費し月蝕を放つ。')
  .replace('残数はストックで回復、復帰は無料。','使い切ると10秒後に全回復。復帰は無料。');
  // Larger transparent silhouettes, with the fighter's own palette behind them.
- html=html.replace(/let g=c.createLinearGradient\(0,0,180,110\);[^\n]*?let o=document.createElement\('option'\);/, `
- b.style?.setProperty?.('--hue',f.color);c.canvas.width=156;c.canvas.height=126;
- arenaPortrait(c,i,156,126);let o=document.createElement('option');`);
+ html=html.replace(/let c=b\.querySelector\('canvas'\)\.getContext\('2d'\);let g=c\.createLinearGradient\(0,0,180,110\);[^\n]*?let o=document\.createElement\('option'\);/, `
+ const portrait=b.querySelector('canvas');
+ b.style?.setProperty?.('--hue',f.color);portrait.width=156;portrait.height=126;
+ if(f.banner)b.classList.add('traveller');
+ rosterPortrait(b,portrait,i);let o=document.createElement('option');`);
  return html.replace('</style>',hallCSS+'\n</style>')
 }
 const hallCSS=`
