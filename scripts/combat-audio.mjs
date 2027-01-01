@@ -29,7 +29,9 @@ function createMixer(url,cues){
  }
  function mix(a,track){
   const name=track?.fallback?'':track?.theme?.split('/').pop().split('.')[0]||track?.name||'';
-  const gain=prefs().Bgm/100*trim(name);
+  const opening=typeof match!=='undefined'&&match?.s&&scene==='game'&&!match.over&&!match.course&&match.s.mode!=='training'&&match.count!=null;
+  const lift=opening?Math.min(1,Math.max(0,(match.frame-16)/36)):1;
+  const gain=prefs().Bgm/100*trim(name)*(.58+.42*lift);
   if(music!==a){
    stem?.disconnect();duck?.disconnect();stem=duck=null;music=a;
    // Cross-origin streams without CORS have to stay on native playback.

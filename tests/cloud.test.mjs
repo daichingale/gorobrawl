@@ -567,6 +567,35 @@ pass('CPU edits preserve the seat, team, queue and wins, require host and reset 
  pass('Ness: isolated account, legacy IDs, quote trigger, locked titles, one-time raid ticket');
 }
 
+for(const edition of ['arena','goro']){
+ const request=async path=>(await worker.fetch(new Request('https://example.workers.dev/'+edition+'/room?'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env)).webSocket;
+ const host=await request('create=1'),code=last(host,'room').room.code;
+ const room=env.ROOMS.objects.get(edition==='arena'?'arena:'+code:code).instance;
+ const guest=await request('code='+code),viewer=await request('code='+code);
+ await send(room,viewer,{type:'watch'});
+ await send(room,host,{type:'rules',stocks:4,multi:true});
+ await send(room,host,{type:'seat',seat:0,fighter:0,random:true,outfits:'2'.repeat(42)});
+ await send(room,guest,{type:'seat',seat:1,fighter:0});
+ await send(room,host,{type:'bot',action:'add',seat:2,fighter:-1});
+ await send(room,host,{type:'start'});
+ assert(!room.running());
+ const pending=last(viewer,'room').room.seats.slice(0,3);
+ assert.deepEqual(pending.map(v=>[v.fighter,!!v.random]),[[0,true],[0,false],[0,true]]);
+ await send(room,guest,{type:'start'});room.stopTimer();
+ const ids=room.match.players.map(p=>p.type);
+ assert.equal(ids[1],0);assert.equal(new Set(ids).size,3);
+ assert.equal(room.match.s.outfits[0][ids[0]],2);
+ assert(room.match.players.every(p=>p.lives===4&&p.type>=0&&p.type<(edition==='arena'?42:16)));
+ for(const client of [host,guest,viewer]){
+  const m=last(client,'snapshot').match;
+  assert.equal(m.count,270);assert.deepEqual(m.players.map(p=>p.type),ids)
+ }
+ assert(room.seats[0].random&&room.seats[2].random);
+ room.finish(0,'test');
+ await send(room,host,{type:'seat',seat:0,fighter:3});
+ assert(!room.seats[0].random);
+ pass(edition+' player and CPU random slots stay hidden until all ready, then agree across all clients')
+}
 for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad3','squad5']){
  const request=path=>worker.fetch(new Request('https://example.workers.dev/'+edition+'/'+path,{headers:{Origin:'https://example.workers.dev',Upgrade:'websocket'}}),env);
  const host=(await request('room?create=1')).webSocket;
