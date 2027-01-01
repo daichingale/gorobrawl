@@ -143,7 +143,7 @@ export function createArcana(){
   stamp(c,id,long?-d*.31:0,0,d,long?d*1.18:d,turn?t*.25-angle:fixed?-angle:0);
   c.restore();return true
  }
- return {cues,stroke,bolt,stamp}
+ return {cues,stroke,bolt,stamp,warm}
 }
 
 // Install after all move and roster transforms, outside the shared engine.

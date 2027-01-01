@@ -1,6 +1,6 @@
 // The animation clock belongs to the simulation. No timers or per-fighter
 // animation state are written into the replay, AI, hitboxes or snapshots.
-export function createRivalPlayer(){
+export function createRivalPlayer(fx){
  // Stride period (ticks), preparation delay, forward weight transfer, body
  // scale, and the accent for this fighter's weapon. Indices follow K.foes.
  const cues=[
@@ -190,7 +190,87 @@ export function createRivalPlayer(){
   }
   c.restore()
  }
- function draw(c,b,t){
+ // Each personal relic has a mount, a sprite, a joint count and a span.
+ // A free end lags its root. Flight feathers fold on the backswing, chains
+ // uncoil, and the staves of the choir answer one another on release.
+ const relics=[
+  ['wing',36,5,82],['forge',7,3,52],['forge',43,2,46],['fan',45,5,60],['chain',39,5,79],
+  ['orbit',13,2,73],['wing',38,3,67],['orbit',12,3,56],['wing',36,4,68],['fan',34,3,74],
+  ['fan',6,3,58],['orbit',12,3,70],['chain',41,4,83],['chime',41,5,61],['forge',29,3,65],
+  ['chain',39,5,90],['wing',14,4,64],['chime',15,2,80],['chime',41,2,69],['fan',33,4,66],
+  ['orbit',13,3,61],['forge',7,3,74],['wing',38,3,75],['fan',35,3,81],['forge',45,2,63],
+  ['chain',41,4,76],['chime',41,3,72],['chain',39,6,94],['fan',45,3,75],['orbit',47,2,62],
+  ['wing',38,3,80],['fan',8,3,67],['chain',14,5,77],['orbit',11,2,76],['forge',43,2,63],
+  ['fan',33,5,77],['fan',34,4,72],['chain',39,6,89],['orbit',13,1,80],['wing',35,3,78],
+  ['wing',14,5,79],['orbit',44,2,70],['orbit',8,3,60],['chain',39,5,87],['fan',35,5,79],
+  ['wing',36,5,92],['wing',34,4,85],['forge',45,3,57],['wing',32,3,79],['orbit',46,2,74]
+ ];
+ function gesture(c,b,t,ghost,col){
+  const id=b.variant,[period,delay,reach]=cues[id],[kind,sprite,n,span]=relics[id];
+  const a=b.attack,post=b.follow,type=a?.cast||a?.type||post?.type;
+  const {sin,cos,PI}=Math,age=a?.age||0,u=age?a.age/a.len:0;
+  const sweep=type==='slash',jump=type==='pounce'||type==='dive',dash=type==='rush';
+  const heavy=kind==='forge'||period>27,magic=b.style==='rain'||b.style==='fire';
+  const phase=t*PI*2/period+id,step=!a&&!post?clamp(Math.abs(b.stride||0)*.38):0;
+  const hold=a?smooth(clamp((1-a.t/a.total-delay*.5)/(1-delay*.5))):0;
+  const fire=smooth(clamp(age/(sweep?10:heavy?8:5)));
+  const pull=hold*(1-fire),drive=fire*(1-smooth(clamp((u-.55)/.45)));
+  const hit=clamp((b.flash||0)/7+(b.stun||0)*.08);
+  const land=post?sin(PI*post.left/post.duration):0;
+  const pulse=type==='torrent'?sin(age*PI*.25)*drive:0;
+  const fall=jump?sin(PI*u):0,wind=sin(phase*.29),lift=magic?3.2+3*wind:0;
+  const push=drive*(dash?1.24:sweep?1:magic?.55:.81)-.68*pull-.95*hit;
+  // Pivot from the planted foot, then counterbalance at the shoulder.
+  c.translate(-push*reach*.43, (heavy?10:6)*pull+land*(jump?15:4)-lift-3*drive+2*pulse);
+  c.rotate((heavy?.105:.155)*push+fall*(u-.5)*1.4+.021*wind+step*.039*sin(phase));
+  c.scale(1+.025*pull,1-.055*pull-.05*land+.018*wind+.035*drive);
+  if(ghost||!fx||typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
+  const mount=-96+12*hit+12*step+13*drive-6*pulse;
+  const open=.24+.67*pull+.76*drive+.25*step;
+  const wave=sin(phase*.53)*.17+push*.46;
+  c.save();c.translate(-17,mount);c.globalAlpha*=.69+.3*hold;
+  c.lineWidth=1.6;c.strokeStyle=col;
+  if(kind==='wing'||kind==='fan'){
+   const wing=kind==='wing';
+   for(let j=0;j<n;j++){
+    const spread=(j/(n-1)-.5),lag=sin(phase*.57-j*.53);
+    const r=(wing?-.21:-1.32)+wave+spread*(1.08+.7*open)+.17*lag+pull*.46;
+    const l=span*(.73+open*.44)*(1-.55*Math.abs(spread)),x=-cos(r)*l,y=sin(r)*l;
+    const angle=Math.atan2(y,x);
+    const size=wing?l*1.44:l*.58;
+    if(!wing){c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.stroke()}
+    const narrow=sprite>=32&&sprite<=38;
+    fx.stamp(c,sprite,x*(wing?.65:1),y*(wing?.65:1),size,size,narrow?angle:wave+j*.31)
+   }
+  }else if(kind==='chain'){
+   let x=0,y=0;
+   c.beginPath();c.moveTo(0,0);
+   for(let j=0;j<n;j++){
+    const angle=.87+sin(phase*.58-j*.61)*.48-.16*j+push*.99-pull*.84;
+    x-=cos(angle)*span/n;y+=sin(angle)*span/n;
+    c.lineTo(x,y);c.moveTo(x+3,y);c.arc(x,y,3,0,PI*2);c.moveTo(x,y)
+   }
+   c.stroke();fx.stamp(c,sprite,x,y,36,36,wave+2.96)
+  }else if(kind==='forge'){
+   for(let j=0;j<n;j++){
+    const elbow=.81-j*.76+wave-.62*pull,angle=elbow+1.3-drive*2.4;
+    const x=-cos(elbow)*span*.71,y=sin(elbow)*span*.71;
+    const X=x-cos(angle)*span*.74,Y=y+sin(angle)*span*.74;
+    c.lineWidth=8;c.strokeStyle='#241d2d';c.beginPath();c.moveTo(0,0);c.lineTo(x,y);c.lineTo(X,Y);c.stroke();
+    c.lineWidth=2;c.strokeStyle=col;c.stroke();
+    fx.stamp(c,11,x,y,19,19,-elbow);fx.stamp(c,sprite,X,Y,32+9*drive,32+9*drive,-angle)
+   }
+  }else for(let j=0;j<n;j++){
+   const spin=phase*.22+j*2*PI/n+drive*1.2;
+   const bell=kind==='chime',x=bell?(j-(n-1)/2)*27+wave*23:17+cos(spin)*(span+open*21);
+   const y=bell?-span+19+15*sin(spin)-pull*25:sin(spin)*span*.73-10;
+   const d=(bell?23:32)+11*open+5*sin(spin);
+   if(bell){c.beginPath();c.moveTo(x-wave*23,-105);c.lineTo(x,y);c.stroke()}
+   fx.stamp(c,sprite,x,y,d,d,bell?wave:spin)
+  }
+  c.restore()
+ }
+ function draw(c,b,t,ghost=false,col="#f0c687"){
   const id=b.variant,img=warm(id);
   if(!img?.naturalWidth||img.naturalWidth!==1440||img.naturalHeight!==768)return false;
   const portrait=c.canvas?.width===480;
@@ -198,9 +278,10 @@ export function createRivalPlayer(){
   const scale=portrait?1.64:b.r/48*.704*cues[id][3];
   c.save();c.translate(b.x+b.face*dx,b.y+dy);c.scale(b.face*scale,scale);
   if(b.inv%6>2)c.globalAlpha*=.52;
-  if(b.flash){c.shadowColor='#ffe9c2';c.shadowBlur=10}
+  if(!portrait&&!quiet.matches)gesture(c,b,t,ghost,col)
   const stamp=k=>c.drawImage(img,k%6*240,Math.floor(k/6)*192,240,192,-105,-186,240,192);
   if(!breath||breath<1)stamp(key);
+  if(b.flash&&!ghost&&!portrait&&!quiet.matches){c.globalCompositeOperation="lighter";c.globalAlpha*=clamp(b.flash/16);stamp(key)}
   if(breath){c.globalAlpha*=breath;stamp(1)}
   c.restore();return true
  }

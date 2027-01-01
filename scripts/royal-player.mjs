@@ -120,6 +120,36 @@ export function royalPlayerArt(root,bank){
   }
   c.restore()
  }
+ // The small selectable versions retain their PvP frame banks. Offset the
+ // body inside its original drawing only. Never move the attack box or FX.
+ function balance(c,p,id,t){
+  const a=p.attack,beat=Math.sin(t*.078),speed=Math.min(1,Math.abs(p.vx||0)*.2);
+  const float=id===5||id===6;
+  if(p.stun){c.rotate(-.14*Math.min(1,p.stun/9));return}
+  if(p.guard||p.ledge||p.hold||p.throwAnim||p.dodge||p.crouch>1)return;
+  if(!a){
+   if(float)c.translate(0,beat*(id===5?2.3:3.2)-3);
+   if(p.ground===false)c.rotate(.12*Math.tanh((p.vy||0)/6));
+   else{
+    const step=t*(id===2?.41:.32);
+    c.translate(0,-speed*Math.abs(Math.sin(step))*2.4);
+    c.rotate(.017*beat+speed*(.049+.018*Math.sin(2*step)))
+   }
+   return
+  }
+  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
+  const age=a.t-a.start,hit=ease(age/Math.min(4,Math.max(1,a.active)));
+  const follow=1-ease((age-a.active)/Math.max(1,a.end-a.start-a.active));
+  const draw=ease(a.t/Math.max(1,a.start))*(1-hit),cast=hit*follow;
+  const burst=a.kind==='heavy'||a.kind==='special'?1:.59;
+  const recoil=a.repeatEvery?Math.sin(Math.PI*2*age/a.repeatEvery)*cast:0;
+  const weight=id===2?1.22:id===3?1.09:id===6?.65:.9;
+  const extend=a.dir==='up'?-.68:a.dir==='down'?1.2:a.projectile?.43:1;
+  const load=burst*weight;
+  c.translate((cast-draw)*2*load,(draw*2.5-cast*(float?3:1.2))*load);
+  c.rotate(load*(extend*.103*cast-draw*.088+.034*recoil));
+  c.scale(1+.028*draw,1-.043*draw+.013*cast)
+ }
  function paint(c,p,x,y,z,face,t,pose){
   const f=p.f||p,id=f.regalia,canvas=c.canvas;
   if(canvas&&typeof canvas==='object')pending.delete(canvas);
@@ -144,14 +174,13 @@ export function royalPlayerArt(root,bank){
   const [row,frame]=f.aurelia?[0,0]:frameOf(p,id,t,pose);
   const outfit=p.outfit??canvas?.outfit??0,col=p.blade?ROYAL_BLADES[p.blade][1]:wardrobe.dye(outfit,f.color);
   const scale=z*(f.size||1),factor=[0,.83,.9,.8,1,1,1][id]*(id===2&&row===2?1.12:1);
-  const idle=!quiet.matches&&pose&&!p.stun&&!p.attack&&p.ground&&Math.abs(p.vx)<.45;
   c.save();c.translate(x,y);
   c.save();c.scale(face*scale,scale);
   if(p.attack?.dir==='back')c.scale(-1,1);
   if(id===3){
    c.strokeStyle=col+'a0';c.lineWidth=1.2;c.beginPath();c.arc(0,-49,37,0,Math.PI*2);c.stroke()
   }
-  if(idle)c.rotate(.015*Math.sin(t*.073));
+  if(pose&&!quiet.matches)balance(c,p,id,t);
   if(outfit)c.filter=['none','sepia(1) saturate(4) hue-rotate(-47deg)','sepia(1) saturate(4) hue-rotate(177deg)','sepia(1) saturate(4) hue-rotate(343deg)','sepia(1) saturate(3) hue-rotate(99deg)','sepia(1) saturate(3) hue-rotate(228deg)','grayscale(1) brightness(1.6)','grayscale(1) brightness(.64)'][outfit];
   const a=p.attack,atlas=(id===2||id===3)&&pose?image('arts-B'+id):null;
   if(f.aurelia){

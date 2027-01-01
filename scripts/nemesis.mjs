@@ -30,8 +30,8 @@ export function nemesisArt(painted){
  ["c3ef86","204a3b","shard","hood","fork"],
  ["71eaff","26367c","lunar","veil","lantern"]
  ];
- function draw(c,b,t,gate){
-  if(!gate&&painted?.draw(c,b,t))return;
+ function draw(c,b,t,gate,ghost=false){
+  if(!gate&&painted?.draw(c,b,t,ghost,"#"+designs[b.variant][0]))return;
   const [tint,dye,body,head,arm]=gate?['f4cd80','293c5e','gate','keep','halberd']:designs[b.variant];
   const ink='#090b19',hi='#'+tint,lo='#'+dye,ivory='#fceccb';
   const {sin,cos,PI}=Math;
