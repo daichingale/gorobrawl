@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups,createBarrage,mountRaidEnding,paintFusion,createRaidMotion,createRaidRig){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups,createBarrage,mountRaidEnding,paintFusion,createRaidMotion,createRaidRig,createStoryRig){
  const n=id=>document.getElementById(id),show=(id,v)=>setHudHidden(n(id),!v),set=(id,v)=>setText(n(id),String(v));
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -78,7 +78,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const book=mountBook(groups,hero,K,memories);
  function refresh(){heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologues[id]);let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;n('expGame').dataset.cinema='';stopBattleMusic(true)}
- function setup(){releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
  function chooseMode(k){
   if(kind==='story')storyDifficulty=hard.value;
@@ -89,13 +89,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
- function leave(){releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
+ function leave(){clearRoyalArt();releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){releaseMotion();stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   rivalPreview++;
   if(s.kind==='raid'||s.encounter==='rival'||s.encounter==='king')barrage.warm();
-  if(s.encounter==='rival')renderRival.warm(s.boss.variant);
+  if(s.encounter==='rival'){renderRival.warm(s.boss.variant);arcana.warm()}
   else renderRival.release();
-  if(s.boss.loom)loadRoyalArt(true,s.form);
+  if(s.encounter==='king')loadRoyalArt(!!s.boss.loom,s.form);else clearRoyalArt();
   if(s.kind==='raid'){loadRaidArt();raidMotion.warm(s)}
   expMusicStage=s.duel?.s.stage??(kind==='raid'?[1,5,4,6][s.form]:s.encounter==='rival'?nightWorld.journeys[s.players[0].fighter].stage:s.encounter==='gate'?4:5);
   playBattle(s)}
@@ -297,7 +297,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const style=revealed?e.type:i<2?'duel':'sealed';
    return '<span class="'+style+(done?' done':active?' current':'')+'" '+(active?'aria-current="step"':'')+' aria-label="第'+(i+1)+'戦'+(done?' 勝利':active?' 現在地':'')+'"><i>'+symbol+'</i></span>'
   }).join('');
-  if(index>=6)loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow,loss?state.form:0);
+  if(node.type==='king')loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow,loss?state.form:0);
   roadSky(node);portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
@@ -432,7 +432,24 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const tau=Math.PI*2,ink='#0a0c1b',bone='#fff1cb';
  function path(d,fill,stroke,w=1){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke(p)}}
  function orb(x,y,r,col,stroke,w=1){c.beginPath();c.arc(x,y,r,0,tau);if(col){c.fillStyle=col;c.fill()}if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke()}}
- function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+ // Reuse small radial textures for large washes. No per-frame allocation
+ // for the seven drifting lights or the two giant forms.
+ const washes=new Map();
+ function glow(x,y,r,col){
+  if(kind==='story'&&r>=90&&typeof OffscreenCanvas==='function'){
+   let tex=washes.get(col);
+   if(!tex){
+    if(washes.size===8)washes.clear();
+    tex=new OffscreenCanvas(128,128);
+    const ctx=tex.getContext('2d');
+    const g=ctx.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);washes.set(col,tex)
+   }
+   c.drawImage(tex,x-r,y-r,r*2,r*2);return
+  }
+  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+ }
  function seal(x,y,r,spin,col,N){
   c.save();c.translate(x,y);c.rotate(spin);orb(0,0,r,null,col,1);orb(0,0,r*.89,null,col);
   for(let i=0;i<N;i++){c.rotate(tau/N);path('M-5 '+(-r)+' l5 -13 5 13 -5 9Z',ink,col);c.fillStyle=col;c.fillRect(-.6,-r*.86,1.2,6)}
@@ -441,7 +458,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  const raidMotion=createRaidMotion(K,quiet,invalidateFrame,createRaidRig(K),arcana);
  let subFrame=0,drawAt=0;
  let deathStart=null,deathFrame=null;
- function releaseMotion(){raidMotion.release();deathStart=deathFrame=null}
+ function releaseMotion(){backdrop=null;washes.clear();raidMotion.release();deathStart=deathFrame=null}
  const raidImages=[];
  function loadRaidArt(only){
   if(typeof Image!=='function')return;
@@ -710,9 +727,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    }
   }
  }
- function scenery(s,col,t){
+ let backdrop=null;
+ function distant(s,col,t,id){
   c.fillStyle='#151830';c.fillRect(0,0,960,540);
-  const id=s.kind==='raid'?K.raidBosses[s.form].realm:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
   const painted=realm(c,id,t),img=painted?null:fallbackSky(s.kind==='raid'||s.chapter?0:1);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
@@ -726,6 +743,27 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    for(let i=0;i<16;i++){let x=187-i*7,y=i*12;c.save();c.translate(x,y);c.rotate(.45);c.strokeStyle='#070b16';c.lineWidth=3;c.beginPath();c.ellipse(0,0,4,10,0,0,tau);c.stroke();c.restore()}
    path('M74 188L94 210 75 260 57 210Z',ink,'#877659',2);glow(75,219,43,col+'aa');path('M75 200L82 216 75 240 67 216Z',bone,col);c.restore()
   }
+ }
+ // The landscape drifts by a fraction of a pixel per tick. Reuse two
+ // intervening frames. Never cache platforms, fighters, tells or effects.
+ function scenery(s,col,t){
+  const id=s.kind==='raid'?K.raidBosses[s.form].realm:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
+  if(s.kind==='story'&&typeof OffscreenCanvas==='function'){
+   if(!backdrop){
+    const layer=new OffscreenCanvas(960,540);
+    backdrop={layer,ctx:layer.getContext('2d'),tick:-Infinity}
+   }
+   if(!backdrop.ctx||backdrop.ctx.isContextLost?.()){
+    distant(s,col,t,id);backdrop=null
+   }else{
+    if(backdrop.id!==id||backdrop.col!==col||t<backdrop.tick||t-backdrop.tick>=3){
+     const target=c;
+     try{c=backdrop.ctx;distant(s,col,t,id)}finally{c=target}
+     backdrop.id=id;backdrop.col=col;backdrop.tick=t
+    }
+    c.drawImage(backdrop.layer,0,0)
+   }
+  }else distant(s,col,t,id);
   for(let i=0;i<32;i++){let x=(i*227+t*.18)%986+Math.sin(t*.017+i)*12,y=540-(i*93+t*(.21+i%6*.12))%540;c.globalAlpha=.46+.39*Math.sin(t*.04+i);orb(x,y,i%5*.36+.35,i%3?col:bone)}c.globalAlpha=1;
   c.save();
   if(s.tower&&s.tower.tick>=48){c.restore();drawTower(s,col);return}
@@ -848,20 +886,45 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    [0,652,646,602,317,1238,.48,291,991],
    [646,626,608,628,970,1235,.49,1009,844]]
  };
- const sheets={};
- function loadRoyalArt(loom,form=0){
+ const sheets={},storyRig=createStoryRig();
+ // Hold only this form, its portrait/fallback and the upcoming interlude.
+ // During a transformation film.strip owns the preceding strip until endFilm.
+ function clearRoyalArt(keep){
+  for(const key in sheets)if(!keep?.includes(key)){
+   sheets[key].onload=sheets[key].onerror=null;delete sheets[key]
+  }
+ }
+ function loadRoyalArt(loom,form=0,transition=false){
   if(typeof Image!=='function')return;
-  for(const key of loom?['aurelia','loom',...aurelia.keys(form)]:[...Object.keys(royalFrames),...Object.keys(cycles),"film1","film2",...eldias.keys]){
-   if(sheets[key])continue;
+  const base=loom?'aurelia':K.forms[form][1],rig=storyRig.keys[form+(loom?3:0)];
+  const keys=[base];
+  const fallback=loom?aurelia.keys(form):['stride','cast','art','break','flight'].map(prefix=>prefix+(form+1));
+  if(!quiet.matches){
+   if(fallback.some(name=>sheets[name]))keys.push(...fallback);
+   else keys.push(rig);
+   if(form<2)keys.push(loom?'loom':'film'+(form+1));
+  }
+  if(transition&&form)keys.push(loom?'loom':K.forms[form-1][1]);
+  clearRoyalArt(keys);
+  function request(key){
+   if(sheets[key])return;
    const image=sheets[key]=new Image();
    image.decoding='async';
-   if(key.startsWith('aurelia-')||(eldias.keys.includes(key)&&!key.endsWith('1')))image.fetchPriority='low';
-   image.onerror=()=>{delete sheets[key]};
-   if(key==='aurelia')image.onload=()=>{
-    if(waiting&&road[7]&&K.lastEnemy(Number(hero.value)).vow&&!n('expRoad').hidden&&n('expStage').textContent==='STAGE 08')portrait('expRight',7,false)
+   if(key==='loom'||key.startsWith('film'))image.fetchPriority='low';
+   image.onerror=()=>{
+    if(sheets[key]!==image)return;
+    delete sheets[key];
+    if(key===rig)fallback.forEach(request)
    };
-   image.src=key==='loom'?'./victory/epilogue/loom.webp':'/eldias/'+key+'.webp'
+   image.onload=()=>{
+    if(sheets[key]!==image)return;
+    if(key===base&&waiting&&road[7]&&!n('expRoad').hidden&&n('expStage').textContent==='STAGE 08')portrait('expRight',7,false);
+    invalidateFrame()
+   };
+   image.src=key==='loom'?'./victory/epilogue/loom.webp':'/eldias/'+key+'.webp';
+   if(key===rig)image.decode?.().catch(()=>{})
   }
+  keys.forEach(request)
  }
  // Hand-registered animation cels. Keep the feet on the same plane and
  // advance the walk by travelled distance, never by wall time during hitstop.
@@ -947,6 +1010,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
  }
  function drawRoyal(ctx,b,t,portrait,ghost){
+  if(!portrait&&!quiet.matches&&storyRig.paint(ctx,sheets,b,t,ghost))return;
   if(!portrait&&eldias.pose(ctx,b,t,ghost,sheets))return;
   if(!portrait&&royalCel(b,t,ghost))return;
   const image=sheets[b.style];
@@ -1034,7 +1098,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     }
    }
    function sinWave(i){return Math.sin(i+t*.067)}
-   for(let j=0;j<(giant?45:15);j++){
+   for(let j=0;j<(giant?23:10);j++){
     const age=((j*39+t*1.34)%101+101)%101;
     c.globalAlpha=.8*Math.sin(age*.031);
     orb((giant?158:68)*Math.sin(j*4.17)+sinWave(j)*11,height-age*(giant?3:1.28),1.5,shade)
@@ -1060,7 +1124,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const beat=quiet.matches||portrait?0:Math.sin(t*.064);
   const height=aurelia.heights[k],cy=-height*.59;
   const col=['#ffdb89','#87f4e4','#ffe4ae'][k];
-  const id=portrait?0:aurelia.boss(k,b,intro);
+  const id=portrait||sheets[storyRig.keys[3+k]]?.naturalWidth?0:aurelia.boss(k,b,intro);
   const hovering=k===2&&!b.stagger&&!a;
   const landing=intro>12&&intro<40&&!quiet.matches;
   const depth=landing?-4*(k===2?35:61)*(40-intro)*(intro-12)/784:hovering?beat*6:0;
@@ -1076,10 +1140,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    }
   }
   c.save();
-  if(b.flash>3)c.filter='brightness(1.9)';
-  c.shadowColor='#05050c';c.shadowBlur=9;
+  const rigged=!portrait&&!quiet.matches&&storyRig.paint(c,sheets,b,t,false,true);
   // A late or failed bank can never hide the boss or change a hitbox.
-  if(!aurelia.draw(c,sheets,k,id)&&!aurelia.draw(c,sheets,k,a?.age?2:charge>.16?1:0)){
+  if(!rigged&&!aurelia.draw(c,sheets,k,id)&&!aurelia.draw(c,sheets,k,a?.age?2:charge>.16?1:0)){
    orb(0,cy,36,ink,col,3);seal(0,cy,52,t*.02,bone,8)
   }
   c.restore();
@@ -1145,7 +1208,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function monarch(s,b,col,t,ghost=false){
   if(b.dead)return;
   if(s.kind==='story'){
-   if(b.stock)renderRival(c,b,t,s.encounter==='gate');
+   if(b.stock)renderRival(c,b,t,s.encounter==='gate',ghost);
    else if(b.loom)drawWeaver(b,t,c.canvas.width===480,quiet.matches?0:s.intro);
    else royalScene(s,b,t,ghost);
    return
@@ -1192,14 +1255,15 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  // A separate, wall-clock scene. The simulation, its clock and the replay buffer stay idle.
  let film=null;
  function endFilm(){
+  if(film&&state?.encounter==='king')loadRoyalArt(!!state.boss.loom,state.form);
   invalidateFrame();film=null;n('expGame').dataset.cinema='';show('expSkip',false);
   clear();last=acc=0
  }
  function startFilm(now){
-  if(state.boss.loom)loadRoyalArt(true,state.form);
+  const strip=!state.boss.loom&&sheets['film'+state.form];
+  loadRoyalArt(!!state.boss.loom,state.form,true);
   playBattle(state);
   clear();releaseShots();acc=0;
-  const strip=!state.boss.loom&&sheets['film'+state.form];
   const ready=!quiet.matches&&strip?.complete&&strip.naturalWidth;
   film={start:now,duration:quiet.matches?2200:state.boss.loom?4750:ready?8200:5900,strip:ready?strip:null};
   n('expGame').dataset.cinema='yes';show('expSkip',true);
@@ -1594,7 +1658,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  // Authoritative raid snapshots are immutable between messages. Keep input
  // and music clocks independent of drawing, including on 120 Hz displays.
  let painted=null;
- function invalidateFrame(){painted=null}
+ function invalidateFrame(){painted=null;if(backdrop)backdrop.tick=-Infinity}
  canvas.addEventListener('contextrestored',invalidateFrame);
  pageFrames.wake.add(invalidateFrame);
  function loop(now){
