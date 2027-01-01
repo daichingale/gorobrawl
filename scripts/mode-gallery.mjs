@@ -44,7 +44,8 @@ export function modeGallery(html,embedded){
  #openParty,#partyDialog>header,#onlineLobby #openPartyOnline{--scene:99.8% 99.8%}
  #cupOpen,#cupHeading{--scene:.2% 99.8%}
  #expStoryOpen,#expSetup .exp-top{--scene:.2% .2%}
- #expRaidOpen,#expSetup[data-kind=raid] .exp-top{--scene:99.8% .2%}
+ #expRaidOpen{--scene:99.8% .2%}
+ #expSetup[data-kind=raid]>.exp-top{--keyArt:url("/eldias/raid/homecoming.webp");--scene:.2% .2%}
  #menu #modeGallery button:before,#partyDialog>header:before,#cupDialog #cupHeading:before,#expSetup .exp-top:before,#onlineLobby #openPartyOnline:before{
   content:"";position:absolute;top:0;right:0;width:100%;aspect-ratio:2;z-index:-2;background:var(--keyArt) var(--scene)/201% 201% no-repeat;pointer-events:none;transition:transform .25s}
  #menu #modeGallery button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060a12 3%,#080d17ed 19%,transparent 62%),linear-gradient(60deg,#02060bb0,transparent 61%)}
@@ -76,6 +77,7 @@ export function modeGallery(html,embedded){
  #cupDialog #cupHeading{font-size:clamp(18px,5vw,25px);margin:0 0 16px}
  #expSetup .exp-top:before,#partyDialog>header:before,#cupDialog #cupHeading:before,#onlineLobby #openPartyOnline:before{top:50%;transform:translateY(-50%);width:66%;mask-image:linear-gradient(to right,transparent,#000 38%)}
  #expSetup .exp-top:before{width:59%;min-width:210px}
+ #expSetup[data-kind=raid]>.exp-top:before{right:48px;width:64%;mask-image:linear-gradient(90deg,transparent,#000 38%,#000 86%,transparent)}
  #partyDialog>header:before,#cupDialog #cupHeading:before{width:57%;min-width:177px}
  #expSetup .exp-top small{font:12px Georgia;letter-spacing:.24em;color:#efcf95}
  #expSetup .exp-top h2{font-family:var(--serif,serif);font-size:clamp(21px,5vw,32px);margin:6px 0 0}
