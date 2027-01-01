@@ -71,6 +71,8 @@ function outfitSystem(){
   // Keep just one set of eight canvases. A repeat visit only needs
   // the pressed marker and a fresh callback for the active slot.
   const repaint=grid.dataset.hero!==String(id);
+  // All eight swatches, including the first, use the same battle pose.
+  if(repaint&&f.banner&&typeof drawTravellerPlayer!=='undefined')drawTravellerPlayer.warm(f.banner);
   names.forEach((name,index)=>{
    let b=grid.children[index];
    if(!b){

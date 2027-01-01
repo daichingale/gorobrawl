@@ -120,7 +120,7 @@ export function travellerPlayer(root){
   if(!pose&&!outfit&&!sheets.has(id))return false;
   const img=warm(id);
   if(!img?.naturalWidth){
-   if(!pose&&outfit&&img&&canvas&&!img.complete){
+   if(!pose&&img&&canvas&&!img.complete){
     const retry=()=>{
      if(pending.get(canvas)!==retry||canvas.outfit!=null&&canvas.outfit!==outfit)return;
      c.clearRect(0,0,canvas.width,canvas.height);paint(c,p,x,y,z,face,t,pose)
@@ -157,6 +157,13 @@ export function travellerPlayer(root){
   c.restore();
   c.restore();return true
  }
+ // Drop references only after a fight. Never evict a sheet mid-frame
+ // (including team battles), or disturb outstanding portrait loads.
+ paint.keepTeam=players=>{
+  const team=new Set((players||[]).map(p=>p?.f?.banner).filter(Boolean));
+  for(const id of sheets.keys())if(!team.has(id))sheets.delete(id);
+  for(const code of tiles.keys())if(!team.has(Math.floor(code/(8*24))))tiles.delete(code)
+ };
  paint.warm=warm;
  return paint
 }

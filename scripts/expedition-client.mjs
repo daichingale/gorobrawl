@@ -106,10 +106,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    track.theme=raidMusic(s);
    if(prepared?.src?.endsWith(track.theme)&&!prepared.error){
     battleMusic=prepared;prepared.loop=true;
-    prepared.addEventListener('error',()=>{
-     if(battleMusic!==prepared||battleTrack!==track)return;
-     stopBattleMusic(false);battleMusic=null;track.fallback=true;syncBattleMusic(true)
-    },{once:true})
+    watchBattleTrack(prepared,track)
    }else if(typeof Audio==='function'&&!track.theme.endsWith('-fury.mp3')){
     const next=new Audio();next.preload='auto';
     next.src='/eldias/raid/'+K.raidBosses[s.form].art+'-fury.mp3';

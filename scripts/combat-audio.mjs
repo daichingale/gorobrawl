@@ -34,12 +34,18 @@ function createMixer(url,cues){
  const active=new Set(),recent=new Map(),rotation=new Map();
  const prefs=()=>typeof gameUI==='undefined'?{Se:100,Voice:85,Bgm:65}:gameUI.prefs;
  let data,loading,bus,voiceEnd=0,lastActor='',sequence=0,previous=new Map(),lastFrame=-1,lastMode='',royal=null;
- let music,stem,duck,attempt=0,speaking;
+ let music,mediaNode,stem,duck,attempt=0,speaking;
  const test=$('soundTest');
  // Stage files are mastered together at -23 LUFS. Only older boss scores need attenuation.
  function trim(name){
   const level=name==='fang'?-15.6:name==='throne'?-16.3:null;
   return level?10**((-22.5-level)/20):1
+ }
+ // Removing src alone leaves an idle decoder and its media element alive.
+ // Only release retired tracks. Pause/resume must keep the playback position.
+ function releaseTrack(audio,node){
+  audio.unwatchBattle?.();node?.disconnect();
+  audio.pause?.();audio.removeAttribute?.('src');audio.load?.()
  }
  function mix(a,track){
   const name=track?.fallback?'':track?.theme?.split('/').pop().split('.')[0]||track?.name||'';
@@ -47,13 +53,14 @@ function createMixer(url,cues){
   const lift=opening?Math.min(1,Math.max(0,(match.frame-16)/36)):1;
   const gain=prefs().Bgm/100*trim(name)*(.58+.42*lift);
   if(music!==a){
-   stem?.disconnect();duck?.disconnect();stem=duck=null;music=a;
+   if(music)releaseTrack(music,mediaNode);
+   stem?.disconnect();duck?.disconnect();mediaNode=stem=duck=null;music=a;
    // Cross-origin streams without CORS have to stay on native playback.
    if(sound?.createMediaElementSource&&(!/^https?:/.test(a.src)||new URL(a.src).origin===location.origin)){
     try{
      const g=sound.createGain(),d=sound.createGain();
      g.connect(d).connect(sound.destination);
-     sound.createMediaElementSource(a).connect(g);stem=g;duck=d;
+     mediaNode=sound.createMediaElementSource(a);mediaNode.connect(g);stem=g;duck=d;
      g.gain.value=gain
     }catch{}
    }
@@ -69,13 +76,13 @@ function createMixer(url,cues){
  function haltMusic(reset=false){
   generation++;decoding=null;
   if(reset&&music&&battleMusic===music&&(!music.paused||loop)&&musicDirector){
-   const audio=music,source=loop,input=stem,output=duck;
+   const audio=music,node=mediaNode,source=loop,input=stem,output=duck;
    if(musicDirector.finishBattle(audio,output,()=>{
-    audio.pause();audio.removeAttribute('src');
+    releaseTrack(audio,node);
     if(source){source.stop();source.disconnect()}
     input.disconnect();output.disconnect()
    })){
-    battleMusic=music=stem=duck=loop=null;return
+    battleMusic=music=mediaNode=stem=duck=loop=null;return
    }
   }
   if(loop){loop.stop();loop.disconnect();loop=null}
