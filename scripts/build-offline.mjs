@@ -20,6 +20,8 @@ html=html.replace("'/arena/victory/'+String(id).padStart(2,'0')+'.mp3'","OFFLINE
 html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eight.webp'));
 const travellers=Array.from({length:8},(_,i)=>embed('assets/eldias/travellers/'+(i+1)+'.webp'));
 html=html.replace("root+'travellers/'+id+'.webp'",()=>JSON.stringify(travellers)+'[id-1]');
+const rivals=Array.from({length:50},(_,i)=>embed('assets/eldias/rivals/'+i+'.webp'));
+html=html.replace("'/eldias/rivals/'+id+'.webp'",()=>JSON.stringify(rivals)+'[id]');
 const endings=Object.fromEntries(fs.readdirSync(new URL('assets/victory/epilogue/',root)).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),embed('assets/victory/epilogue/'+f)]));
 for(const file of ['eternal-night','gathering-hall']){
  const path='/arena/'+file+'.webp';

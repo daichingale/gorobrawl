@@ -1,5 +1,5 @@
 // Each rival has an authored silhouette, relic, palette and headpiece.
-export function nemesisArt(){
+export function nemesisArt(painted){
  const designs=[
  ['779ac5','16203b','wing','beak','rapier'],['ff9133','67252a','furnace','forge','hammer'],
  ['c4bd9c','414851','tower','keep','mace'],['9df6ff','544889','shard','veil','crystal'],
@@ -30,7 +30,8 @@ export function nemesisArt(){
  ["c3ef86","204a3b","shard","hood","fork"],
  ["71eaff","26367c","lunar","veil","lantern"]
  ];
- return function draw(c,b,t,gate){
+ function draw(c,b,t,gate){
+  if(!gate&&painted?.draw(c,b,t))return;
   const [tint,dye,body,head,arm]=gate?['f4cd80','293c5e','gate','keep','halberd']:designs[b.variant];
   const ink='#090b19',hi='#'+tint,lo='#'+dye,ivory='#fceccb';
   const {sin,cos,PI}=Math;
@@ -179,4 +180,9 @@ export function nemesisArt(){
   });
   c.restore()
  }
+ draw.strike=painted?.strike;
+ draw.warm=painted?.warm;
+ draw.release=painted?.release;
+ draw.color=id=>'#'+designs[id][0];
+ return draw
 }
