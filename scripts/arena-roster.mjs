@@ -1,3 +1,4 @@
+import {installTravellerArts} from './traveller-arts.mjs';
 import {drawTraveller} from "./banner-art.mjs";
 import {installThrows} from './throws.mjs';
 import {installGrapples} from './grapples.mjs';
@@ -67,11 +68,11 @@ const list=[
  ['ヴァルガ','cinder','紅角騎士・大剣','通常必殺は攻撃を耐えながら溜める一撃。横必殺で火を走らせ、飛び越えた相手を上必殺の斬り上げで迎え撃つ。下必殺は着地で周囲を吹き飛ばす。','#ff6450','#851724',2,{banner:2,style:'heavy',size:1.1,speed:4.25,air:4.2,weight:1.22,reach:1.16,airJumps:1,recover:15.2},[1,1.02,1.02,1.02],[
   b('赤熱断城',16,7,47,53,14,9.4,{holdMax:49,armor:true,specialStyle:'blade',growth:.105}),
   shot('焼け野の牙',13,39,8,8.5,6,{boltStyle:'ember',boltGravity:.035,boltLife:41,boltRadius:12}),
-  up('熔鉄逆巻',45,12,8.4,1,3.6),b('落城の焔',9,26,48,39,7,5.5,{dropSlam:true,hip:true,angle:1.31,flight:'spike'})]],
+  up('熔鉄逆巻',45,12,8.4,1,3.6,{recoverMode:'flare'}),b('落城の焔',9,26,48,39,7,5.5,{dropSlam:true,hip:true,angle:1.31,flight:'spike'})]],
  ['リュシアン','veilblade','白面の巡礼者・細剣','連続突きから、横必殺のすれ違い斬りへ。軽い身のこなしと下必殺のカウンターで相手の大振りを誘う。','#b7e5cf','#22534d',0,{banner:3,style:'swift',size:.98,speed:6.8,air:6.15,weight:.85,airJumps:2,recover:14},[-1,.92,1.02,.96],[
   b('盲目の三針',4,11,27,29,2.6,3.1,{repeatEvery:5,reachOffset:18,growth:.04}),
   b('陽炎抜き',5,9,27,30,8,6.7,{spinDash:true,spinSpeed:10.6,specialStyle:'blade'}),
-  up('天糸の剣',31,7,6.6,1.04,4.4,{safe:5}),counter('静寂の一拍',3,10,36)]],
+  up('天糸の剣',31,7,6.6,1.04,4.4,{safe:5,recoverMode:'blink'}),counter('静寂の一拍',3,10,36)]],
  ['鴉葬','corvid','金嘴の騎士・鉤爪','黒羽を放ち、四度の空中ジャンプと下必殺の滑空で狙いを外す。横必殺は羽を畳んで突っ込む連続攻撃。','#dba354','#473459',9,{banner:4,style:'swift',size:1.01,speed:5.35,air:6.5,weight:.89,gravity:.43,airJumps:4,airJump:6.7,recover:13.2},[0,.95,1,.96],[
   shot('黒羽の葬列',11,35,9.6,4.6,4.8,{royalFan:true,plume:true,boltLife:37,boltRadius:7}),
   b('烏羽時雨',6,13,34,32,3,4.3,{spinDash:true,spinSpeed:7.9,repeatEvery:6,chainLink:true}),
@@ -87,7 +88,7 @@ const list=[
  ['シルヴァ','yew','森番の射手・長弓','通常必殺は速い直射、横必殺は弧を描く爆矢。下必殺の回転蹴りで間合いを作り直す。接近される前に狙いたい。','#a4e889','#28644d',1,{banner:7,style:'swift',size:.94,speed:6,air:5.9,weight:.86,airJumps:2,recover:14.1},[-1,.94,.94,.95],[
   shot('一葉抜き',8,28,15.8,6.2,5.2,{boltStyle:'ray',boltLife:36,boltRadius:6}),
   shot('夕立の火矢',16,44,9.3,9,7.1,{boltVy:-4.5,boltGravity:.27,blast:42,boltLife:49}),
-  up('梢渡り',29,6,5.8,1.02,7.3),b('鹿追い旋',5,7,29,42,7.5,6.6,{radial:true,spin:true,angle:-.72})]],
+  up('梢渡り',29,6,5.8,1.02,7.3,{recoverMode:'recoil'}),b('鹿追い旋',5,7,29,42,7.5,6.6,{radial:true,spin:true,angle:-.72})]],
  ['ミレイア','orbis','星環の導師・天球杖','通常必殺は戻ってくる星環。横必殺は低速の雷球を放つ。下必殺で敵を引き寄せて打ち上げ、上必殺で空へ追う。','#79edff','#28469c',1,{banner:8,style:'balanced',size:.98,speed:4.8,air:5.35,gravity:.44,weight:.9,airJumps:2,recover:14.6},[1,1.01,1.03,1],[
   shot('星環回帰',12,35,8.4,6,5.1,{boltStyle:'return',wingReturn:true,moonRing:true,boltLife:75,boltRadius:12}),
   shot('雷雲の種',15,42,5.8,9,6.9,{boltRadius:15,boltLife:70,blast:46}),
@@ -108,7 +109,7 @@ export function expandedArenaEngine(source){
  h=h.replace('trajectory:true,damage:0','trajectory:true,damage:0,selfDamage:0')
     .replace("m.s.mode==='training'&&p.i===1?m.training.damage:0","m.s.mode==='training'?(p.i===1?m.training.damage:m.training.selfDamage):0");
  h=arenaAir(partyEngine(resources(specials(h))));
- for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat,installRecoveries,installGrapples,installThrows])install((from,to)=>{
+ for(const install of [installJabs,installCrouch,landscapes,installLifts,installDefense,installLinks,installRoyalCombat,installRecoveries,installGrapples,installThrows,installTravellerArts])install((from,to)=>{
   if(!h.includes(from))throw Error('Missing ground combat hook '+from);
   h=h.replace(from,()=>to)
  },h.includes('function avatar('));

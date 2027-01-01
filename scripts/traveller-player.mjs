@@ -39,12 +39,31 @@ export function travellerPlayer(root){
   if(p.hold)return 4;
   if(p.throwAnim)return p.throwAnim.dir==='up'?21:p.throwAnim.dir==='down'?16:15;
   if(p.guard)return 4;
+  if(p.glide&&!p.stun)return p.insignia?.flap?21:20;
   if(a){
    const at=a.t-a.start,end=a.start+a.active;
    const wind=a.t/Math.max(1,a.start),release=at/Math.max(1,a.active);
    const lag=(a.t-end)/Math.max(1,a.end-end);
    const sequence=(load,hit,rest)=>at<0?pick(wind,load):release<1?pick(release,hit):pick(lag,rest);
    if(a.landed)return 23;
+   if(a.dir==='dash'){
+    if(id===2)return sequence([7,13,21],[21,22,23],[23,3,2,0]);
+    if(id===4||id===7)return sequence([8,2,18],[19,15,16],[20,22,23,0]);
+    if(id===6)return sequence([8,4],[4,4,16],[4,2,0]);
+    if(id===5||id===8)return sequence([7,14],[15,16,17,13,14,15],[16,17,0]);
+    return sequence([7,8,3],[9,15,16],[16,2,17,0])
+   }
+   if(a.motion==='mirror')return sequence([20,13],[16,15],[14,17,0]);
+   if(a.motion==='breaker'||a.motion==='needle')return sequence([4,2,13],[21,15],[16,17,0]);
+   if(a.motion==='rally'||a.motion==='standard')return sequence([14,21],[15,16],[23,17,0]);
+   if(a.motion==='burst')return sequence([13,14],[15],[16,17,0]);
+   if(a.sighting&&!a.spawned)return 15;
+   if(a.volley)return sequence([18,14,15],[16],[20,19,17,0]);
+   if(a.fuseShot||a.cloud)return sequence([12,13,14],[15],[16,16,17,0]);
+   if(a.mound)return sequence([2,14,21],[22,23,16],[2,17,0]);
+   if(a.origin)return sequence([2,13],[9,15,16],[16,17,2,0]);
+   if(id===4&&a.royalFan)return sequence([13,14,19],[15],[16,17,0]);
+   if(id===2&&a.holdMax&&a.released)return sequence([13,14,14],[15,16],[16,23,17,0]);
    if(a.ward||a.counter&&!a.parried)return sequence([2,4],[4],[4,2,0]);
    if(a.kind==='grab')return sequence([2,13],[15],[16,2,0]);
    if(a.dir==='up'||a.airMove==='up'||a.jabStyle==='昇')
@@ -110,6 +129,84 @@ export function travellerPlayer(root){
   c.beginPath();c.moveTo(-r,0);c.lineTo(r,0);c.moveTo(-2,r*.65);c.lineTo(2,-r*.65);c.stroke();
   c.restore()
  }
+ // Secondary motion follows the weapon and shoulder. Each chain is evaluated
+ // from the match tick, so a hit stop freezes the hand and the trailing edge.
+ const lean=[0,.14,.29,.115,.23,.18,.095,.075,.116];
+ function act(c,p,id,t,key){
+  const {sin,cos,PI}=Math,a=p.attack;
+  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
+  const at=a?a.t-a.start:0;
+  const hold=a?.holdMax&&!a.released?ease((a.held||0)/12):0;
+  const prep=a?Math.max(hold,ease(a.t/Math.max(1,a.start)))*(1-ease((at+2)/5)):0;
+  const follow=a?1-ease((at-a.active)/Math.max(1,a.end-a.start-a.active)):0;
+  const beat=a?.repeatEvery&&at>=0&&at<a.active?sin(PI*at*2/a.repeatEvery):0;
+  const reach=a?ease((at+2)/4)*follow:0;
+  const stride=p.ground&&!a?Math.min(1,Math.abs(p.vx||0)/5):0;
+  const air=p.ground===false&&!p.ledge?1:0,fall=Math.tanh((p.vy||0)*.13);
+  const phase=t*(id===2||id===6?.14:.23),breath=sin(t*.086+id);
+  const heavy=id===2||id===6,cast=reach*(1+.31*beat)-prep*.78;
+  const raise=key===21,drop=key===22||a?.talon||a?.motion==='stake';
+  const hurt=Math.min(1,(p.stun||0)/9);
+  let pitch=lean[id]*cast+.024*breath+.052*stride+.064*air*fall-.23*hurt;
+  let lift=0,slide=0;
+  if(id===1){slide=cast*4;pitch+=drop?.36:raise?-.17:0}
+  if(id===2){pitch+=a?.landed?.18*follow:0;lift=hold*4}
+  if(id===3){slide=cast*6;pitch+=a?.motion==='needle'?-.31*reach:.045*beat}
+  if(id===4){pitch+=p.glide?.49:drop?.53*reach:air?-.16:0;lift=p.glide?-5+4*sin(phase):0}
+  if(id===5){pitch+=a?.mound?.32*reach:0;slide=sin(phase)*reach*5}
+  if(id===6){pitch+=p.guard?.13:a?.motion==='breaker'?-.34*reach:0;slide=3*reach}
+  if(id===7){pitch+=a?.sighting?Math.atan2(a.boltVy||0,a.boltSpeed)*.72:a?.volley?-.35*reach:0;slide=-4*reach}
+  if(id===8){lift=-4-3*breath-7*prep;pitch+=.045*sin(phase)}
+  c.translate(slide,lift+stride*2.3*sin(phase*2)+3*prep+hurt*3);
+  c.translate(0,-32);c.rotate(pitch);c.translate(0,32);
+  c.scale(1+.017*prep,1-(heavy?.055:.035)*prep+.012*breath);
+  if(typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
+  const wind=cast*.35+stride*.24+air*.22;
+  // Two ribbons with different mass, or six independently swinging pinions.
+  if(id===1||id===5||id===8){
+   const flag=id===5;
+   for(let i=0;i<2;i++){
+    let x=0,y=-58+i*6;
+    c.beginPath();c.moveTo(x,y);
+    for(let j=0;j<6;j++){
+     const theta=.39-.19*i-wind+.32*sin(phase*.71-j*.75+i)+.08*j;
+     x-=(flag?13:9)*cos(theta);y+=(flag?13:9)*sin(theta);
+     c.lineTo(x,y)
+    }
+    c.lineTo(x+15,y-6);
+    c.quadraticCurveTo(x*.45,-56+wind*24+7*sin(phase),0,-65+i*6);
+    c.fillStyle=flag?i?'#871f37':'#c63447':id===1?i?'#254785':'#74b5ef':i?'#225982':'#f4e4cb';
+    c.fill();c.lineWidth=.85;c.strokeStyle=flag?'#f3bf62':'#b6edff';c.stroke()
+   }
+  }
+  if(id===4){
+   const flap=sin(phase*.94),open=p.glide||raise?1:air?.72:.24+.56*prep;
+   for(let j=0;j<7;j++){
+    const theta=-.64+j*.19+open*(.72+.54*flap)+.16*sin(phase-.34*j)-reach*.53;
+    const length=28+(36+2*j)*open;
+    c.save();c.translate(-7,-49);c.rotate(theta);
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-length*.59,-20,-length,-4);
+    c.quadraticCurveTo(-length*.6,-5,-length*.54,3);c.lineTo(-length*.3,0);c.lineTo(0,6);
+    c.fillStyle=j%2?'#171625':'#332941';c.fill();c.strokeStyle=j===6?'#fbd681':'#7c6a89';c.lineWidth=.9;c.stroke();
+    c.restore()
+   }
+  }
+  if(id===6&&(p.guard||a?.reserve||a?.spinDash||a?.dir==='dash')){
+   c.save();c.translate(19+9*reach,-37);c.rotate(.27*cast);
+   c.beginPath();c.moveTo(0,-39);c.lineTo(20,-28);c.quadraticCurveTo(25,19,0,36);
+   c.quadraticCurveTo(-13,17,-9,-28);c.closePath();c.fillStyle='#263a59';c.fill();c.strokeStyle='#f0dcb7';c.lineWidth=2;c.stroke();
+   c.beginPath();c.moveTo(2,-32);c.lineTo(15,-24);c.lineTo(3,23);c.lineTo(-5,-25);c.closePath();
+   c.fillStyle='#50627f';c.fill();c.strokeStyle='#be9856';c.lineWidth=1;c.stroke();
+   c.beginPath();c.moveTo(4,-19);c.lineTo(10,-9);c.lineTo(3,8);c.lineTo(-2,-9);c.closePath();
+   c.fillStyle='#e8d3a6';c.fill();c.restore()
+  }
+  if(id===2){
+   for(let i=0;i<6;i++){
+    const r=(t*1.4+i*9)%54;
+    c.fillStyle=i%2?'#ffbb55':'#ff522f';c.fillRect(-12-r*.53+sin(i+t*.088)*8,-25-r,1.2+i%2,2+4*prep)
+   }
+  }
+ }
  function paint(c,p,x,y,z,face,t,pose){
   const f=p.f||p,id=f.banner,canvas=c.canvas;
   if(canvas)pending.delete(canvas);
@@ -137,6 +234,13 @@ export function travellerPlayer(root){
    if(outfit)c.drawImage(tint(img,id,k,outfit),-120*s,-186*s,288*s,192*s);
    else c.drawImage(img,k%6*288,Math.floor(k/6)*192,288,192,-120*s,-186*s,288*s,192*s)
   };
+  if(pose&&!quiet.matches&&c.rotate&&c.quadraticCurveTo){
+   if(id===3&&a?.origin){
+    c.save();c.globalAlpha*=.39;
+    c.translate((a.origin.x-x)*(face||1)/scale,(a.origin.y-y)/scale);stamp(13);c.restore()
+   }
+   act(c,p,id,t,key)
+  }
   // Follow the transfer of weight from the back foot through impact and
   // settle back under the hips. Sample match ticks, never wall-clock time.
   if(!quiet.matches&&a&&p.ground&&!a.ward&&!a.counter&&a.kind!=='grab'){

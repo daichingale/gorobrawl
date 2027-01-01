@@ -1486,7 +1486,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     continue
    }
    if(p.id===myId){
-    const role=FIGHTERS[p.fighter].role,info=role==='command'?SPELLS[p.spell||0].name+' '+Math.floor(p.energy)+'MP':role==='resonance'?'♪ '+(p.notes||0)+'/3':p.anchorClock?'巻戻し '+(p.anchorClock.left/60).toFixed(1):p.wind===3?'全開 ×1.2':role==='automaton'?'巻 '+(p.wind||0)+'/3':p.revenge?'×'+p.revenge.toFixed(1):role==='relic'?(p.relicTimer?'回復 '+Math.ceil(p.relicTimer/60)+'秒':'遺物 '+p.relic):role==='trap'?'結晶 '+(p.stepsLeft??3):role==='harvest'?'鉱晶 '+p.ore:p.limit>=100?'臨界 ×1.2':role==='limitblade'?'月鋼 '+Math.floor(p.limit||0):'';
+    const f=FIGHTERS[p.fighter],role=f.role,info=f.banner?arenaMeter(p.f?p:{...p,f})?.[0]:role==='command'?SPELLS[p.spell||0].name+' '+Math.floor(p.energy)+'MP':role==='resonance'?'♪ '+(p.notes||0)+'/3':p.anchorClock?'巻戻し '+(p.anchorClock.left/60).toFixed(1):p.wind===3?'全開 ×1.2':role==='automaton'?'巻 '+(p.wind||0)+'/3':p.revenge?'×'+p.revenge.toFixed(1):role==='relic'?(p.relicTimer?'回復 '+Math.ceil(p.relicTimer/60)+'秒':'遺物 '+p.relic):role==='trap'?'結晶 '+(p.stepsLeft??3):role==='harvest'?'鉱晶 '+p.ore:p.limit>=100?'臨界 ×1.2':role==='limitblade'?'月鋼 '+Math.floor(p.limit||0):'';
     c.fillStyle=ink;c.fillRect(p.x-42,p.y-91,84,4);c.fillStyle='#ffd884';c.fillRect(p.x-42,p.y-91,.84*p.powerMeter,4);
     if(info){c.font='bold 14px sans-serif';c.textAlign='center';c.fillStyle=bone;c.fillText(info,p.x,p.y-115)}
    }

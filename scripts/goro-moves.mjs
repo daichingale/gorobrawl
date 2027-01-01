@@ -97,6 +97,11 @@ function guideRows(i,book,notes=[],list){
   if(a.airMove==='up')tip=a.comboStarter==='up'?
    'コンボ型。低〜中％でほぼ真上に浮かせる。基本硬直は'+a.linkFrames+'F。空中ジャンプで追って、もう一度空上か上必殺へ。':
    '撃墜型。相手の％が高いほど真上に強く飛ばす。高い位置で着地を狙う相手に下から合わせよう。';
+  if(base.banner&&a.kind==='special'&&a.dir==='up')tip=[
+   '左右を入れると上昇しながら槍で踏み込む。','炎を噴き上げて縦に強く上昇する。','斜め上入力で横へ瞬間移動し、再加速する。',
+   '翼を巻いて上昇。滑空と羽ばたきで距離を稼いでから使おう。','戦旗へ向けて上昇する。逆方向を押して引き寄せを解除。','出始めの4フレームは無敵。盾を前に出して崖へ戻る。',
+   '斜め下に矢を放つ。真上入力なら後ろへ跳び、斜め入力ならその方向へ跳ぶ。','左右で軌道を変えながら長く浮き上がる。'
+  ][base.banner-1];
   if(a.routeKey)tip=UP_ROUTES[a.routeKey][2];
   if(a.kind==='special'&&a.dir==='up')tip+=(keepAirJumps({type:i})?
    ' 上必殺の動作後、残っている空中ジャンプを使える。回数は回復しない。':
@@ -137,7 +142,7 @@ function guideRows(i,book,notes=[],list){
    dirs.forEach((dir,j)=>{
     const a=move(p,names===heavy?'heavy':'attack',dir,1);
     if(names===heavy)chargeHeavy(a,100);
-    row(names[j],a.label,a)
+    if(a.gripX!=null)row(a.label.split('・')[1],a.dir==='dash'?'ダッシュ攻撃':'横弱',a,a.dir==='dash'?['槍の穂先から穂先跳びに派生。','走りを急停止し、大剣を上から振り下ろす。','相手をすり抜けながら背後まで刺す。','小さく跳ね、低い位置から蹴り上げる。','戦槍を水平に一回転させ、背後も薙ぐ。','盾を押し込み、ガードを大きく削る。','蹴った直後に飛び退いて弓の間合いへ。','星環が頭上から背後、足元へ一周する。'][base.banner-1]:'');else row(names[j],a.label,a)
    });
   }
   if(base.regalia){
@@ -164,6 +169,10 @@ function guideRows(i,book,notes=[],list){
    row(name,command,{},hint);
    heading('下必殺長押し　方向を選び必殺を離す');
    arts.forEach(({name,tip,wait},j)=>row(name,'下必殺長押し → '+['↑','→','↓','←'][j],{},tip+(wait?' 再使用まで'+(wait/60)+'秒。':'')))
+  }
+  if(base.banner){
+   heading('固有操作・派生技');
+   for(const [name,control,tip] of TRAVEL_LESSONS[base.banner-1])row(name,control,{},tip)
   }
   heading(prefix+'必殺技');
   function special(dir,state={},note='',command,tip=''){
