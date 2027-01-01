@@ -1077,12 +1077,27 @@ function updatePlayer(m,p,input){
  let prevX=p.x,prevY=p.y,wasGround=p.ground,standingOn=p.groundOn;p.x+=p.vx;p.y+=p.vy;
  collideCourseWalls(m,p,coursePrevX,coursePrevY);
  p.ground=false;p.groundOn=null;
- if(p.vy>=0){for(const pl of [...m.stage.platforms].sort((a,b)=>a.y-b.y)){if(pl===p.dropThrough||pl.disabled)continue;if(prevY<=(wasGround&&standingOn===pl?pl.y:(pl.previousY??pl.y))+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8){if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
-   p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
-   burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
-   if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});break;
+ if(p.vy>=0){
+  // Find the highest surface crossed this step. Equal heights keep stage
+  // order, as in a stable sort. Never reorder the shared platform list.
+  let landing=null;
+  for(const pl of m.stage.platforms){
+   if(pl===p.dropThrough||pl.disabled)continue;
+   if(landing&&pl.y>=landing.y)continue;
+   const top=wasGround&&standingOn===pl?pl.y:(pl.previousY??pl.y);
+   if(prevY<=top+1&&p.y>=pl.y&&p.x>pl.x-8&&p.x<pl.x+pl.w+8)landing=pl
   }
-  p.y=pl.y;p.vy=0;p.hover=0;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:5;p.attack=null}p.ground=true;p.groundOn=pl;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;break}}}
+  const pl=landing;
+  if(pl){
+   if(p.launch?.bounce&&!p.launch.bounced&&p.stun>0&&p.vy>2.5){
+    p.launch.bounced=true;p.y=pl.y-.6;p.vy=-clamp(p.vy*.63,4.2,16);p.vx*=.76;p.stun=Math.max(p.stun,14);
+    burst(m,p.x,pl.y,'#ffdc8f',12);tone(120,.09,'triangle',.04);notify(m,'BOUNCE!');
+    if(m.launchTrace?.target===p.i)m.launchTrace.points.push({x:p.x,y:p.y-24,bounce:true});
+   }else{
+    p.y=pl.y;p.vy=0;p.hover=0;if(!wasGround&&p.attack&&p.attack.air&&p.attack.kind!=='special'){p.landing=p.attack.kind==='heavy'?10:5;p.attack=null}p.ground=true;p.groundOn=pl;p.glide=0;p.glideUsed=false;p.dropThrough=null;p.drop=0;p.jumps=p.f.airJumps+1;p.jumpCut=0;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.airDodge=false;
+   }
+  }
+ }
  if(wasGround&&!p.ground)p.jumps=Math.min(p.jumps,p.f.airJumps);
  let lateRecovery=p.attack?.kind==='special'&&p.attack.dir==='up'&&p.attack.t>=p.attack.start+p.attack.active;
  if(!p.ground&&!p.ledgeLock&&!p.stun&&!p.dodge&&y<=.4&&(!p.attack&&p.vy>=0||lateRecovery)){let pl=mainPlatform(m);for(let side of [1,-1]){let edge=side===1?pl.x:pl.x+pl.w;if(x*side>=0&&ledgeSweep(prevX,prevY,p.x,p.y,edge,pl.y,side)){p.hover=0;p.glide=0;p.glideUsed=false;p.ledge={x:edge,y:pl.y,side,time:85};p.x=edge-side*11;p.y=pl.y+33;p.vx=p.vy=0;p.face=side;p.inv=22;p.jumps=1;p.recovery=false;p.recoveryUses=0;p.airSideUses=0;p.attack=null;break}}}
