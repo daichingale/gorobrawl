@@ -148,29 +148,80 @@ export function menuFeedback(){
   ],{duration:kind==='tick'?130:195,easing:'ease-out'});
   glints.set(b,flash)
  }
- // Use the release of a single steady touch on the rules tab. On mobile
- // the compatibility click can be lost after a dialog or scrolling. Cancel
- // only that synthetic click, never the scroll or a keyboard activation.
- const rules=document.querySelector('.edit-match');
- let touch=null,activating=false;
- if(rules){
-  rules.addEventListener('pointerdown',e=>{
-   touch=e.isPrimary&&e.pointerType==='touch'?{x:e.clientX,y:e.clientY}:null
-  },{passive:true});
-  rules.addEventListener('pointercancel',()=>{touch=null},{passive:true});
-  rules.addEventListener('touchcancel',()=>{touch=null},{passive:true});
-  rules.addEventListener('touchend',e=>{
-   const start=touch;touch=null;
-   if(!start||!e.isTrusted||!e.cancelable||e.defaultPrevented||e.touches.length||e.changedTouches.length!==1)return;
-   const {clientX:x,clientY:y}=e.changedTouches[0];
-   if(Math.hypot(x-start.x,y-start.y)>10||document.elementFromPoint(x,y)!==rules)return;
-   e.preventDefault();
-   activating=true;
-   try{rules.click()}finally{activating=false}
-  },{passive:false})
+ // Menus can be replaced between touchstart and the compatibility click.
+ // Only activate the original button, on a single stationary release.
+ const excluded='[data-act],[data-exp-act],.crownActions,#padField,.touch,#expTouch';
+ const layers='dialog[open],#overlay.show,#profileDialog:not([hidden])';
+ let gesture=null,activating=null,lastTap=null,blocked=false;
+ function overlaps(target,point){
+  return lastTap&&performance.now()-lastTap.time<300&&
+   !lastTap.layer.matches(layers)&&target.closest(layers)!==lastTap.layer&&
+   Math.hypot(point.clientX-lastTap.x,point.clientY-lastTap.y)<34
  }
+ function rememberTap(target,point){
+  const layer=target.closest(layers);
+  lastTap=layer?{layer,time:performance.now(),x:point.clientX,y:point.clientY}:null
+ }
+ const passive={capture:true,passive:true};
+ const active={capture:true,passive:false};
+ window.addEventListener('pointerdown',e=>{
+  if(!e.isTrusted)return;
+  blocked=e.pointerType==='touch'&&overlaps(e.target,e);
+  if(blocked){e.preventDefault();e.stopImmediatePropagation()}
+ },active);
+ window.addEventListener('click',e=>{
+  if(!e.isTrusted||!e.detail)return;
+  if(blocked){e.preventDefault();e.stopImmediatePropagation();return}
+  if(e.pointerType==='touch')rememberTap(e.target,e)
+ },active);
+ function control(target){
+  const el=target?.closest('button,summary,label,input,a,textarea,select,[contenteditable]');
+  if(el?.matches('button,summary'))return el;
+  const input=el?.control||el;
+  return input?.matches('input[type=checkbox],input[type=radio]')?input:null
+ }
+ const moved=(g,t)=>Math.hypot(t.clientX-g.x,t.clientY-g.y)>10;
+ function cancel(){if(gesture)gesture.cancelled=true}
+ document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){cancel();return}
+  gesture=null;
+  const b=control(e.target);
+  if(!b||b.closest(excluded))return;
+  const t=e.touches[0];
+  // Compare scroll offsets, not animated button bounds. A pending scroll
+  // event from the preceding gesture must not veto a fresh tap.
+  const path=e.composedPath().filter(node=>node.nodeType===1)
+   .map(node=>({node,x:node.scrollLeft,y:node.scrollTop}));
+  gesture={b,path,id:t.identifier,x:t.clientX,y:t.clientY,
+   cancelled:overlaps(b,t)||b.matches(':disabled')}
+ },passive);
+ document.addEventListener('touchmove',e=>{
+  if(gesture&&(e.touches.length!==1||moved(gesture,e.touches[0])))cancel()
+ },passive);
+ const scrolled=g=>g.path.some(({node,x,y})=>
+  Math.abs(node.scrollTop-y)>5||Math.abs(node.scrollLeft-x)>5);
+ document.addEventListener('scroll',()=>{
+  if(gesture&&!gesture.cancelled&&scrolled(gesture))cancel()
+ },passive);
+ document.addEventListener('pointercancel',cancel,passive);
+ document.addEventListener('touchcancel',()=>{gesture=null},passive);
+ document.addEventListener('touchend',e=>{
+  const g=gesture;gesture=null;
+  if(!g||!e.isTrusted||e.defaultPrevented)return;
+  const t=e.changedTouches[0],b=g.b;
+  blocked=!!g.cancelled||!t||t.identifier!==g.id||e.touches.length!==0||
+   moved(g,t)||scrolled(g)||!b.isConnected||
+   b.matches(':disabled,[aria-disabled=true]')||
+   control(document.elementFromPoint(t.clientX,t.clientY))!==b;
+  if(!e.cancelable)return;
+  e.preventDefault();
+  if(blocked)return;
+  rememberTap(b,t);
+  activating=b;
+  try{b.click()}finally{activating=null}
+ },active);
  document.addEventListener('click',e=>{
-  if(e.defaultPrevented||(!e.isTrusted&&!(activating&&e.target===rules)))return;
+  if(e.defaultPrevented||(!e.isTrusted&&e.target!==activating))return;
   const b=e.target.closest?.('button,summary,.line-invite,input[type=checkbox]');
   if(!b||b.matches(':disabled')||b.getAttribute('aria-disabled')==='true'||b.closest('[data-act],[data-exp-act],.crownActions,#padField'))return;
   const picker=b.closest('#arenaOnlinePickerGrid');
@@ -189,7 +240,7 @@ export function menuFeedback(){
  // Audio output buttons must use the new mute state, including the very
  // first gesture that enables sound on mobile.
  document.addEventListener('click',e=>{
-  if(e.isTrusted&&e.target.closest?.('.outputMode button,#audio'))ping('tick')
+  if((e.isTrusted||e.target===activating)&&e.target.closest?.('.outputMode button,#audio'))ping('tick')
  });
  document.addEventListener('change',e=>{
   if(e.isTrusted&&e.target.id==='prefUi')ping('confirm')

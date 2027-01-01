@@ -30,7 +30,10 @@ const {chromium}=require('playwright');
   if(process.env.PAD_SHOT&&!edition)await page.screenshot({path:process.env.PAD_SHOT+'editor.png'});
   await page.locator('#padSave').tap();
   await page.reload();
-  await page.evaluate(()=>{setArenaTitle(false);mode='cpu';safeBegin(false)});
+  await page.locator('#arenaTitleBattle').tap();
+  await page.locator('#roster [data-slot="0"]').tap();
+  await page.locator('#quickStart').tap();
+  await page.waitForFunction(()=>scene==='game'&&match?.count<270);
   await page.waitForTimeout(250);
   const check=await page.evaluate(()=>{
    const b=document.querySelector('#touchButtons [data-act=attack]'),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
