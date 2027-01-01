@@ -98,7 +98,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
- function leave(){clearRoyalArt();releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
+ function leave(){const sky=n("expSky");if(sky)delete sky.dataset.realm;if(typeof releaseRealm==="function")releaseRealm();clearRoyalArt();releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){releaseMotion();stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   rivalPreview++;
   if(s.kind==='raid'||s.encounter==='rival'||s.encounter==='king')barrage.warm();

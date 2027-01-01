@@ -25,7 +25,10 @@ export function duelEntrance(html){
  patch('function resetResult(){','function resetResult(){window.duelOpening?.reset();');
  patch('if(c)draw(match,c);',"if(!window.duelOpening?.prepare(match)&&c)draw(match,c);");
  patch('function loop(now){try{','function loop(now,native=true){try{');
- patch("last=now;if(scene==='game'&&match){","last=now;if(scene==='game'&&match){if(window.duelOpening?.hold(match,native))return;");
+ patch("last=now;if(scene==='game'&&match){",`last=now;if(scene==='game'&&match){
+  const opening=window.duelOpening?.hold(match,native);
+  if(opening===true)return;
+  if(opening==='start')elapsed=dt;`);
  patch('function syncBattleMusic(gesture=false){','function syncBattleMusic(gesture=false){if(window.duelOpening?.pending(match))return;');
  patch('muted=!muted;', 'muted=!muted;if(muted)window.duelOpening?.stop();');
  patch('paused=!paused;', 'paused=!paused;if(paused)window.duelOpening?.stop();');
@@ -149,10 +152,10 @@ function install(pcm,total){
    entry.painted=true;entry.reason='次の描画待ち';
    return true
   }
-  // The opener survived a browser paint opportunity. Start the audio and
-  // advance the clock on subsequent frames, without accumulated elapsed time.
+  // The opener survived a browser paint opportunity. Start sound and the
+  // first countdown tick together, never catch up time spent loading art.
   clearEntry();cue(0,0);syncBattleMusic(true);
-  return true
+  return 'start'
  }
  function cue(index,age){
   if(index<=last||scene!=='game')return;

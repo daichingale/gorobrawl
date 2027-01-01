@@ -57,10 +57,12 @@ const summary=list=>{
   await page.waitForTimeout(350);
   // Check the feedback is still there on a fresh pick.
   if(!process.env.MEASURE_ONLY)assert(await page.evaluate(()=>effects.includes('readyShine')));
-  const rows=[];
+  const rows=[],starts=[];
   for(let i=0;i<rounds;i++){
+   await page.evaluate(()=>$('start').addEventListener('click',()=>window.startedAt=performance.now(),{once:true,capture:true}));
    await page.locator('#start').tap();
    await page.waitForFunction(()=>scene==='game'&&match.count<270);
+   starts.push(await page.evaluate(()=>performance.now()-startedAt));
    await page.evaluate(()=>{
     match.count=0;
     for(let j=0;j<120;j++){step(match,[blank(),blank()]);window.duelFilm.sample(match,match)}
@@ -111,6 +113,7 @@ const summary=list=>{
    console.log(engine.name(),edition||'goro',label,'p50/p95 ms',
     ...['handled','frame','task'].map(k=>k+' '+summary(data.flat().map(s=>s[k]))))
   }
+  console.log(engine.name(),edition||'goro','start to active countdown p50/p95 ms',summary(starts));
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
