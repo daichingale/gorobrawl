@@ -438,7 +438,15 @@ export function battlePrep(el){
    if(heading.getBoundingClientRect().top<0||grid.getBoundingClientRect().bottom>innerHeight)heading.scrollIntoView({block:'start'})
   }
   for(const [i,b] of selectors.entries())b.onclick=slots[i].onclick=()=>focus(i);
-  switcher.onclick=()=>{editing=!editing;syncBoard();heading.scrollIntoView({block:'nearest'})};
+  switcher.onclick=()=>{
+   editing=configs.hidden;syncBoard();
+   // A visible tab alone does not mean the controls underneath are visible
+   // (short screens, browser chrome, keyboard or a restored scroll offset).
+   const rect=heading.getBoundingClientRect();
+   const height=window.visualViewport?.height||innerHeight;
+   if(rect.top<0||rect.bottom+(editing?190:90)>height)
+    heading.scrollIntoView({block:'start',behavior:'instant'})
+  };
   close.onclick=()=>{focus(target);selectors[target].focus({preventScroll:true})};
   window.pickDuelSlot=i=>{
    if(i===-1&&!standard())return;
@@ -700,6 +708,7 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #menu .board-tabs button:first-child[aria-pressed=true]{border-color:#98dbff;background:linear-gradient(115deg,#214463,#15202f);color:#bce6ff;box-shadow:inset 0 -2px #88cef4}
 #menu .board-tabs button:nth-child(2)[aria-pressed=true]{border-color:#ffa884;background:linear-gradient(115deg,#622d22,#291e1b);color:#ffcbad;box-shadow:inset 0 -2px #ffa884}
 #menu .board-tabs button.edit-match{display:flex;justify-content:center;align-items:center;gap:7px;padding:2px 5px;flex:1.38}
+#menu .edit-match>*{pointer-events:none}
 #menu .edit-match .thumb{flex:1;max-width:90px;min-width:0}
 #menu .thumb .arena-sky{width:100%;max-height:40px}
 #menu .random-map{position:relative}
