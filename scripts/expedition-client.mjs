@@ -81,15 +81,31 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   easy.disabled=easy.hidden=k==='raid';
   hard.value=k==='story'?storyDifficulty:raidDifficulty
  }
- function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
+ function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);if(k==='raid')loadRaidArt();kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
  function leave(){stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   if(s.boss.loom)loadRoyalArt(true,s.form);
-  expMusicStage=s.duel?.s.stage??(kind==='raid'?3:s.encounter==='rival'?nightWorld.journeys[s.players[0].fighter].stage:s.encounter==='gate'?4:5);
+  if(s.kind==='raid')loadRaidArt();
+  expMusicStage=s.duel?.s.stage??(kind==='raid'?[1,5,4][s.form]:s.encounter==='rival'?nightWorld.journeys[s.players[0].fighter].stage:s.encounter==='gate'?4:5);
   playBattle(s)}
  function playBattle(s){
+  const prepared=s.kind==='raid'&&battleTrack?.raidNext;
   const track=selectBattleTrack(expMusicStage);
+  if(s.kind==='raid'){
+   track.theme=raidMusic(s);
+   if(prepared?.src?.endsWith(track.theme)&&!prepared.error){
+    battleMusic=prepared;prepared.loop=true;
+    prepared.addEventListener('error',()=>{
+     if(battleMusic!==prepared||battleTrack!==track)return;
+     stopBattleMusic(false);battleMusic=null;track.fallback=true;syncBattleMusic(true)
+    },{once:true})
+   }else if(typeof Audio==='function'&&!track.theme.endsWith('-fury.mp3')){
+    const next=new Audio();next.preload='auto';
+    next.src='/eldias/raid/'+K.raidBosses[s.form].art+'-fury.mp3';
+    track.raidNext=next
+   }
+  }
   if(s.kind==='story'&&s.chapter===1&&s.form)track.theme=s.form===1?'./victory/fang.mp3':'./victory/throne.mp3';
   syncBattleMusic(true)
  }
@@ -271,7 +287,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);
   show('expBattleInvite',false);preview(0,'start')
  }
- function clear(){crowns.show(2,null);for(const id of held.keys())release(id);keys={};touch=K.blank();pointer=null;n('expKnob').style.transform='';}
+ let jumpTap=false;
+ function clear(){jumpTap=false;crowns.show(2,null);for(const id of held.keys())release(id);keys={};touch=K.blank();pointer=null;n('expKnob').style.transform='';}
  n('expStoryOpen').onclick=()=>enter('story');n('expRaidOpen').onclick=()=>enter('raid');n('expLeave').onclick=leave;hero.onchange=()=>{refresh();send({type:'fighter',fighter:Number(hero.value)})};hard.onchange=()=>{refresh();send({type:'rules',hard:hard.value==='hard'})};n('expStoryStart').onclick=begin;
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
  n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden)solo(state?chapter+1:0)};n('expRetry').onclick=()=>{if(waiting&&!n('expRetry').hidden)solo(chapter,true)};n('expReturn').onclick=()=>{
@@ -280,19 +297,24 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  };
  function connect(create,code){if(!online||location.protocol==='file:'){set('expStatus','オンライン版で遊んでください。');return}if(!create&&!validCode(code)){set('expStatus','12桁のルームコードを入力してください。');return}disconnect();set('expStatus','接続中…');joiningCode=create?null:code;resumeToken=null;rejoined=false;const previous=recent(),resume=!create&&previous?.code===code&&/^[0-9a-f]{32}$/.test(previous.resume||'')?previous.resume:null;const query=(create?'create=1':'code='+encodeURIComponent(code))+'&fighter='+(Number(hero.value)||0)+(resume?'&resume='+resume:'');let s;try{s=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/arena/raid?'+query)}catch{set('expStatus','接続できません');return}socket=s;s.onmessage=e=>{if(socket!==s)return;let m;try{m=JSON.parse(e.data)}catch{return}
  if(m.type==='welcome'){myId=m.id;resumeToken=m.resume;rejoined=m.rejoined===true;if(rejoined&&K.validFighter(m.fighter))hero.value=String(m.fighter);else send({type:'fighter',fighter:Number(hero.value)||0});if(create)send({type:'rules',hard:hard.value==='hard'})}
- if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　ボスHP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
+ if(m.type==='room'){room=m.room;remember(room.code,resumeToken);show('expRoom',true);show('expRaidEntry',false);set('expRoomCode','ROOM '+room.code);set('expCount',room.members.length+'/4'+(room.reserved?' · 再接続待ち '+room.reserved:'')+(room.running?' · 討伐中':''));set('expStatus',rejoined?'前回のレイドに復帰しました。':'');set('expHP',room.members.length+'人　'+(room.running?'ボス':'第1戦')+' HP '+(room.bossHp||K.raidHealth(room.members.length,room.hard)).toLocaleString('ja-JP')+(room.running?'':'　全員の準備で開始'));
  n('expMembers').textContent='';for(const p of room.members){let li=document.createElement('li');li.textContent=(p.id===room.host?'部屋主 · ':'')+p.label+' / '+K.names[p.fighter];li.textContent+=p.ready?'　◆ 準備完了':'　待機中';if(p.ready)li.className='raid-ready';n('expMembers').appendChild(li)}n('expInvite').value=location.origin+'/arena/?raid='+room.code;
  for(const id of ['expLine','expQrLine'])setLineInvite(id,n('expInvite').value,room.code,'レイド');const me=room.members.find(p=>p.id===myId);
  n('expRaidStart').disabled=room.running||!me;
  set('expRaidStart',(me?.ready?'準備を取り消す':'討伐開始')+'　'+room.members.filter(p=>p.ready).length+' / '+room.members.length);
  hero.disabled=room.running;heroArt();hard.disabled=room.host!==myId||room.running;hard.value=room.hard?'hard':'normal';if(!room.running&&scene==='expedition-game'&&state?.status==='running')setup()}
- if(m.type==='snapshot'){if(scene!=='expedition-game'&&m.state.status==='running')start(m.state);else if(scene==='expedition-game')state=m.state}
+ if(m.type==='snapshot'){if(scene!=='expedition-game'&&m.state.status==='running')start(m.state);else if(scene==='expedition-game'){
+  if(kind==='raid'&&state?.form!==m.state.form){
+   clear();loadRaidArt();expMusicStage=[1,5,4][m.state.form];playBattle(m.state)
+  }
+  state=m.state
+ }}
  if(m.type==='error')set('expStatus',m.message)};s.onclose=()=>{if(socket!==s)return;socket=null;room=null;closeInvite();setup();set('expStatus',myId!=='solo'?'接続が切れました。「前回のレイドに戻る」で90秒以内に戦闘へ復帰できます。':'部屋に参加できませんでした。満員・有効期限・通信状況を確認してください。')};s.onerror=()=>set('expStatus','通信できませんでした')}
  n('expCreate').onclick=()=>connect(true);n('expJoin').onclick=()=>connect(false,n('expCode').value.trim().toUpperCase());n('expRecent').onclick=()=>{const v=recent();if(v){n('expCode').value=v.code;connect(false,v.code)}};n('expRaidBack').onclick=()=>{disconnect();setup()};n('expRaidStart').onclick=()=>send({type:'start',ready:!room?.members.find(p=>p.id===myId)?.ready});n('expShowQR').onclick=n('expBattleInvite').onclick=openInvite;n('expQrClose').onclick=closeInvite;n('expInviteDialog').addEventListener('close',clear);
  async function copyInvite(source,status){try{await navigator.clipboard.writeText(n(source).value);set(status,'招待URLをコピーしました')}catch{n(source).select();set(status,'招待URLをコピーしてください')}}
  n('expCopy').onclick=()=>copyInvite('expInvite','expStatus');n('expQrCopy').onclick=()=>copyInvite('expQrURL','expQrStatus');
  const map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'jump',ArrowDown:'down',s:'down',' ':'jump',f:'jump',g:'attack',h:'heavy',t:'special',y:'guard',r:'grab'};
- window.addEventListener('keydown',e=>{if(scene!=='expedition-game'||finale||n('expInviteDialog').open)return;const a=map[e.key]||map[e.key.toLowerCase()];if(a){e.preventDefault();keys[a]=true}});
+ window.addEventListener('keydown',e=>{if(scene!=='expedition-game'||finale||n('expInviteDialog').open)return;const a=map[e.key]||map[e.key.toLowerCase()];if(a){e.preventDefault();if(state?.tower&&!e.repeat&&(a==='jump'||a==='up'))jumpTap=true;keys[a]=true}});
  window.addEventListener('keyup',e=>{const a=map[e.key]||map[e.key.toLowerCase()];if(a)keys[a]=false});
  const stick=n('expStick'),held=new Map();
  function release(id){
@@ -328,7 +350,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    const h={el,action:el.dataset.expAct,type:e.pointerType};
    held.set(id,h);
    try{el.setPointerCapture(id);h.captured=el.hasPointerCapture(id)}catch{}
-   if(el===stick){pointer=id;move(e)}else touch[h.action]=true
+   if(el===stick){pointer=id;move(e)}else{touch[h.action]=true;if(state?.tower&&h.action==='jump')jumpTap=true}
   },{passive:false});
   el.addEventListener('lostpointercapture',e=>{if(e.target===el)release(e.pointerId)});
   el.addEventListener('touchstart',e=>{
@@ -367,10 +389,251 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   for(let i=0;i<N;i++){c.rotate(tau/N);path('M-5 '+(-r)+' l5 -13 5 13 -5 9Z',ink,col);c.fillStyle=col;c.fillRect(-.6,-r*.86,1.2,6)}
   c.restore()
  }
+ const raidImages=[];
+ function loadRaidArt(){
+  if(typeof Image!=='function')return;
+  K.raidBosses.forEach(({art},i)=>{
+   if(raidImages[i])return;
+   const img=raidImages[i]=new Image();
+   img.decoding='async';
+   img.onerror=()=>{raidImages[i]=null};
+   img.src='/eldias/raid/'+art+'.webp';
+   const tile=n('raidFace'+i);
+   if(tile)tile.src=img.src
+  })
+ }
+ const raidSize=[260,286,342];
+ function paintRaidBoss(s,b,col,t,ghost){
+  const img=raidImages[s.form];
+  if(!img?.naturalWidth)return false;
+  const a=b.attack,size=raidSize[s.form],wind=a?.t?1-a.t/a.total:0;
+  const swing=a?.age?Math.sin(Math.PI*a.age/a.len):0;
+  const rest=quiet.matches||a||b.stagger?0:Math.sin(t*.065)*2;
+  const eye=a?.type==='gaze';
+  c.save();
+  c.translate(b.x,b.y+rest+(b.stagger?22:0));
+  c.scale(-b.face,1);
+  if(!quiet.matches&&!eye)c.rotate(b.stagger?-.16:wind*.075-swing*(s.form===0?.17:.045));
+  if(!ghost){
+   const roar=s.frame-b.roarAt;
+   if(roar>=0&&roar<160&&!quiet.matches){
+    for(const offset of [0,55,110]){
+     const r=(roar+offset)%165;
+     orb(0,-size*.64,r*1.9,null,col+'75',5-r/36)
+    }
+   }
+   glow(0,-size*.52,size*.72,col+'4d');
+   if(wind>0){
+    seal(0,-size*.51,size*(.44+wind*.09),quiet.matches?0:t*.012,col+'ad',12);
+    glow(0,-size*.48,94+70*wind,col+'66')
+   }
+  }
+  c.drawImage(img,-size/2,-size,size,size);
+  if(!ghost){
+   const [x,y]=[[-.145,-.81],[-.35,-.83],[-.036,-.808]][s.form];
+   c.globalCompositeOperation='lighter';
+   glow(size*x,size*y,18+wind*48,col+'c0');
+   if(b.flash)glow(0,-size*.35,size*.42,'#ffbb6c99');
+   if(!quiet.matches)for(let i=0;i<14+6*b.phase;i++){
+    const v=((t+i*31)%98+98)%98/98;
+    c.globalAlpha=Math.sin(v*tau/2)*.86;
+    const dx=Math.sin(i*91+v)*size*.51;
+    c.fillStyle=i%3?col:bone;c.fillRect(dx,-size*v,2,2+5*wind)
+   }
+  }
+  c.restore();return true
+ }
+ function raidIntro(s,col){
+  const left=s.intro;
+  if(!left)return;
+  const img=raidImages[s.form],age=(s.form?132:96)-left;
+  c.save();
+  c.globalAlpha=quiet.matches?1:Math.min(1,(age+4)/12,left/18);
+  const grad=c.createLinearGradient(0,0,960,0);
+  grad.addColorStop(0,'#040711fc');grad.addColorStop(.58,'#05091cef');grad.addColorStop(1,'#060b1f88');
+  c.fillStyle=grad;c.fillRect(0,0,960,540);
+  if(img?.naturalWidth){
+   glow(740,220,410,col+'85');
+   const w=quiet.matches?524:492+age*.47;
+   c.drawImage(img,716-w/2,13,w,w)
+  }
+  c.textAlign='left';c.fillStyle=col;c.font='bold 23px serif';
+  c.fillText(['I    /    III      熔炉の門','II    /    III      星の祭壇','III    /    III      第七鐘楼'][s.form],80,182);
+  c.fillRect(80,204,352,2);
+  c.fillStyle=bone;c.font='bold 41px serif';c.fillText(s.boss.name,78,260,412);
+  c.font='21px sans-serif';c.fillStyle='#dbe5f0';
+  c.fillText(s.form?'前戦突破　・　全員 3 ストックで再出撃':'全 3 戦　・　各戦 3 ストック',80,311,380);
+  c.restore()
+ }
+ function raidStrike(b,a,col,t){
+  const key=a.type,wind=!a.age;
+  const lanes=['storm','shower','zenith','caldera','rifts'].includes(key);
+  c.save();
+  if(lanes){
+   const rising=key==='caldera'||key==='rifts';
+   const y=rising?(key==='rifts'?238:166):36;
+   const r=key==='zenith'?55:rising?36:32;
+   for(const [i,x] of a.lanes.entries()){
+    if(a.age>(key==='zenith'?58:i*5+(rising?30:32)))continue;
+    const paint=c.createLinearGradient(0,y,0,388);
+    paint.addColorStop(0,col+'0a');paint.addColorStop(1,col+'68');
+    c.fillStyle=paint;c.fillRect(x-r,y,r*2,388-y);
+    c.fillStyle=bone;c.fillRect(x-r,384,2*r,4);
+    if(wind)seal(x,rising?360:100,r*.64,t*.035,col,6)
+   }
+  }else if(wind){
+   // Sample the authoritative path without moving the boss or its target.
+   const tracks=[];
+   for(let age=1;age<=a.len;age+=2){
+    const pts=K.sampleRoyal(b,a,age).points;
+    if(key==='gaze'){
+     tracks.push(pts);break
+    }
+    if(key==='vault'||key==='descent'){
+     if(age===31)tracks.push([[a.x,373,78]]);
+     if(age<=37)continue
+    }
+    pts.forEach((pt,i)=>{(tracks[i+(key==='descent'?1:0)]??=[]).push(pt)})
+   }
+   c.lineCap=c.lineJoin='round';
+   for(const line of tracks){
+    if(!line?.length)continue;
+    const [x,y,r]=line[0];
+    c.beginPath();c.moveTo(x,y);
+    for(const [xx,yy] of line)c.lineTo(xx,yy);
+    c.strokeStyle='#fe6d4844';c.lineWidth=2*r;c.stroke();
+    c.strokeStyle='#ffe0acdd';c.lineWidth=2;c.stroke();
+    const end=line[line.length-1];orb(end[0],end[1],end[2],null,'#ffdb98',2)
+   }
+   if(['toll','halo'].includes(key)){
+    const safe=key==='toll'?a.from:a.x;
+    c.fillStyle='#51f6c54d';c.fillRect(safe-56,302,112,85);
+    c.save();c.translate(safe,327);path('M-13 -5L0 6 13 -5',null,'#afffce',4);c.restore()
+   }
+  }
+  if(wind){
+   const progress=1-a.t/a.total;
+   c.fillStyle='#070e1c';c.fillRect(346,39,268,6);
+   c.fillStyle=col;c.fillRect(346,39,268*progress,6)
+  }else if(key==='gaze'||key==='cleave'){
+   const points=a.points;
+   c.lineCap='round';
+   for(const [width,shade] of [[60,col+'60'],[33,col],[11,bone]]){
+    c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
+    c.lineWidth=width;c.strokeStyle=shade;c.stroke()
+   }
+  }else for(const [x,y,r] of a.points){
+   c.save();c.translate(x,y);glow(0,0,r*2.1,col+'c9');
+   if(key==='storm'||key==='rifts'||key==='caldera'){
+    const sign=key==='storm'?-1:1;
+    c.scale(1,sign);
+    path('M-17 120L-27 20 -10 35 0 -32 12 18 29 2 14 120Z',col,bone,2);
+    path('M-6 94L0 -18 9 94Z',bone)
+   }else if(key==='charge'||key==='quake'||key==='descent'||key==='vault'){
+    c.scale(x<b.x?-r/32:r/32,r/32);
+    path('M-55 25Q-6 7 -21 -36Q23 -18 31 19L0 29Z',col+'cc',bone,3);
+    path('M-33 20L-3 -13 16 16Z',bone)
+   }else{
+    orb(0,0,r,col+'64',bone,2);
+    seal(0,0,r*.75,t*.09,col,8);
+    c.scale(r/30,r/30);
+    path('M0 -30L7 -7 30 0 7 7 0 30 -7 7 -30 0 -7 -7Z',bone)
+   }
+   c.restore()
+  }
+  c.restore()
+ }
+ function drawTower(s,col){
+  const t=s.tower,dy=t.scroll,frame=t.tick;
+  if(frame<48){
+   c.save();c.globalAlpha=1-frame/48;
+   monarch(s,s.boss,col,s.frame);
+   glow(s.boss.x,242,220,'#f6fffff0');c.restore();return
+  }
+  c.save();
+  const light=dy/t.summit;
+  const sky=c.createLinearGradient(0,0,0,540);
+  sky.addColorStop(0,'#f8ab60aa');sky.addColorStop(1,'#4d2c51a1');
+  c.globalAlpha=light;c.fillStyle=sky;c.fillRect(0,0,960,540);c.globalAlpha=1;
+  for(const side of [-1,1]){
+   c.save();c.translate(side===1?0:960,0);c.scale(side,1);
+   for(let i=-1;i<=2;i++){
+    const y=i*265+dy%265;
+    c.save();c.translate(0,y);
+    path('M0 0H88V265H0Z','#111723','#62637a',2);
+    path('M6 8H73V257H6Z','#1f283b','#555770');
+    path('M8 0H96L86 13H0 M89 90 Q115 20 208 -23 Q120 1 89 47Z','#12172b','#90755e');
+    path('M14 32H62V224H14Z','#101625','#4e5463');
+    path('M37 51L51 130 37 202 23 130Z','#252941','#b08a58',2);
+    glow(38,128,58,col+'88');orb(38,128,7,bone);c.restore()
+   }
+   c.restore()
+  }
+  if(frame>=138&&frame<194){
+   for(let i=0;i<9;i++){
+    const f=frame-138;
+    c.save();c.translate(144+84*i,388+dy+f*f*(.09+.03*(i%4)));
+    c.rotate((i-4)*.02*f);
+    path('M-41 0H41L29 22 5 47 -32 25Z','#191827','#ff8356',3);
+    c.restore()
+   }
+  }
+  if(!quiet.matches)for(let i=0;i<28;i++){
+   const y=(i*67+frame*(1.9+i%4)+dy)%630-40;
+   c.save();c.translate(96+(i*197)%764,y);c.rotate(i+frame*.013);
+   c.scale(.38+i%6*.13,.38+i%4*.17);
+   path('M-18 9L-11 -8 8 -12 19 3 3 12Z','#14192d','#81715f');c.restore()
+  }
+  for(const pl of t.platforms){
+   const {i,x,y,w,top}=pl;
+   c.save();c.translate(x,y);
+   const color=top?'#ffda87':i?col:'#ff8356';
+   if(!i){
+    for(let j=0;j<9;j++){
+     const fall=Math.max(0,frame-52-j*5);
+     c.save();c.translate(j*84+42,Math.min(11,fall*.2));c.rotate(Math.sin(j*39)*fall*.002);
+     path('M-41 0H41L29 22 5 47 -32 25Z','#191827','#996243',2);
+     c.fillStyle=color;c.fillRect(-41,0,82,4);c.restore()
+    }
+   }else{
+    c.fillStyle='#101420';c.fillRect(0,0,w,19);
+    c.fillStyle='#54465a';c.fillRect(4,7,w-8,6);
+    c.fillStyle=color;c.fillRect(0,0,w,4);
+    for(const k of [17,w/2,w-17]){
+     c.save();c.translate(k,11);path('M-14 1L0 21 14 1 0 -7Z',ink,'#b69564',2);
+     path('M-5 2L0 10 5 2 0 -3Z',color);c.restore()
+    }
+   }
+   if(top){
+    c.translate(w/2,-56);glow(0,0,145,'#ffd475c0');seal(0,0,52,frame*.014,'#ffdb89',12);
+    path('M-32 22Q-22 10 -22 -15Q0 -56 22 -15Q22 10 32 22Z','#dd9e4a',bone,3);
+    path('M-29 18H29M-20 -6H20',null,'#744127',4);orb(0,28,6,bone)
+   }
+   c.restore()
+  }
+  const haze=c.createLinearGradient(0,444,0,540);
+  haze.addColorStop(0,'#f7542700');haze.addColorStop(1,'#f75427aa');
+  c.fillStyle=haze;c.fillRect(0,444,960,96);
+  c.restore()
+ }
+ function raidMusic(s){
+  const fury=s.tower||s.boss.phase===3&&s.frame-s.boss.roarAt>=290;
+  return '/eldias/raid/'+K.raidBosses[s.form].art+(fury?'-fury':'')+'.mp3'
+ }
+ function followRaid(s){
+  if(s.status!=='running')return;
+  if(battleTrack?.theme!==raidMusic(s))playBattle(s);
+  if(battleTrack&&battleMusic){
+   const rate=s.tower?1.12:s.boss.phase===2?1.08:s.boss.phase===3?1.1:1;
+   if(battleMusic.playbackRate!==rate){
+    battleMusic.preservesPitch=true;battleMusic.playbackRate=rate
+   }
+  }
+ }
  function scenery(s,col,t){
   const img=skies[s.kind==='raid'||s.chapter?0:1];
   c.fillStyle='#151830';c.fillRect(0,0,960,540);
-  const id=s.kind==='raid'?7:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
+  const id=s.kind==='raid'?K.raidBosses[s.form].realm:s.chapter?6:s.encounter==='gate'?4:nightWorld.journeys[s.players[0].fighter].region.realm;
   const painted=realm(c,id,t);
   if(!painted&&img?.naturalWidth){const z=Math.max(1000/img.width,565/img.height);c.drawImage(img,480-img.width*z/2+Math.sin(t*.004)*13,270-img.height*z/2,img.width*z,img.height*z)}
   c.fillStyle=painted?'#050b1814':'#080d20aa';c.fillRect(0,0,960,540);glow(490,310,435,col+'44');
@@ -385,10 +648,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   }
   for(let i=0;i<32;i++){let x=(i*227+t*.18)%986+Math.sin(t*.017+i)*12,y=540-(i*93+t*(.21+i%6*.12))%540;c.globalAlpha=.46+.39*Math.sin(t*.04+i);orb(x,y,i%5*.36+.35,i%3?col:bone)}c.globalAlpha=1;
   c.save();
+  if(s.tower&&s.tower.tick>=48){c.restore();drawTower(s,col);return}
   if(s.kind==='story'){c.translate(480,0);c.scale(540/756,1);c.translate(-480,0)}
   path('M102 388H858L840 414 732 432 682 481 581 457 480 530 350 452 222 439 119 409Z',ink,'#79624c',2);
   for(let i=0;i<18;i++){c.save();c.translate(123+42*i,390);path('M-21 0H21L16 16 0 27 -16 16Z',i%2?'#242132':'#302b37','#826854');path('M-7 10L0 2 7 10 0 19Z',ink,col+'88');c.restore()}
   seal(480,433,47,t*.004,col+'66',12);path('M103 390H857',null,col,5);path('M103 387H857',null,bone,2);c.restore();
+  if(s.tower)drawTower(s,col)
  }
  function warning(b,a,t){
   const q=1-a.t/a.total;
@@ -462,7 +727,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function clash(b,t,col){
   if(!b.stock&&(state.kind!=='story'||b.poise||b.stagger)){
-   const x=Math.max(76,Math.min(884,b.x)),y=b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-(b.style==='knight'&&state.kind==='story'?174:b.r*2.38+18));
+   const x=Math.max(76,Math.min(884,b.x)),y=state.kind==='raid'?Math.max(58,b.y-raidSize[state.form]-10):b.style==='abyss'&&state.kind==='story'?48:Math.max(62,b.y-(b.style==='knight'&&state.kind==='story'?174:b.r*2.38+18));
    const ratio=b.stagger?b.stagger/(b.staggerTime||(state.hard?64:94)):b.poise/b.limit;
    c.fillStyle='#090c1edb';c.fillRect(x-58,y-4,116,8);
    c.fillStyle=b.stagger?'#fff1b4':col;c.fillRect(x-56,y-2,112*Math.min(1,ratio),4);
@@ -805,6 +1070,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    else royalScene(s,b,t,ghost);
    return
   }
+  if(s.kind==='raid'&&paintRaidBoss(s,b,col,t,ghost))return;
   const a=b.attack,w=a?.t?1-a.t/a.total:0,u=a?.age?a.age/a.len:0,drive=Math.sin(u*Math.PI),beast=b.style==='beast',abyss=b.style==='abyss',v=b.variant;
   const robe=b.flash?'#efe3bf':abyss?'#291f46':beast?'#472235':'#18172c';
   c.save();c.translate(b.x,b.y);c.scale(b.face*b.r/55,b.r/55);
@@ -974,7 +1240,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function renderExpedition(){
   const s=state;if(!s)return;
-  const b=s.boss,a=b.attack,t=s.frame-s.intro,col=b.loom?['#ffb488','#53dccb','#ffd775'][s.form]:({fire:'#ff995c',slam:'#ffcf75',rain:'#baabff',rush:'#78efec',knight:'#ffd383',beast:'#ff675d',abyss:s.kind==='raid'?'#56eada':'#c19bff'})[b.style];
+  const b=s.boss,a=b.attack,t=s.frame-s.intro,col=s.kind==='raid'?K.raidBosses[s.form].color:b.loom?['#ffb488','#53dccb','#ffd775'][s.form]:({fire:'#ff995c',slam:'#ffcf75',rain:'#baabff',rush:'#78efec',knight:'#ffd383',beast:'#ff675d',abyss:s.kind==='raid'?'#56eada':'#c19bff'})[b.style];
+  if(s.kind==='raid')followRaid(s);
   if(s.duel)draw(s.duel,c);
   else{
   scenery(s,col,t);
@@ -989,10 +1256,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     c.save();c.globalAlpha=.19/i;monarch(s,{...b,x,y:388-rise*4*f*(1-f)},col,t-i*2,true);c.restore()
    }
   }
-  monarch(s,b,col,t);
-  if(telegraph&&!royal)warning(b,a,t);
+  if(!s.tower)monarch(s,b,col,t);
+  const raidArt=s.kind==='raid'&&a&&K.raidArts[a.type];
+  if(telegraph&&!royal&&!raidArt)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
-  if(b.loom&&a?.age)loomStrike(b,a,t);
+  if(raidArt)raidStrike(b,a,col,t);
+  else if(b.loom&&a?.age)loomStrike(b,a,t);
   else if(royal)eldias.front(c,b,t);
   else if(a?.age&&K.techniques[a.type])drawArt(b,a,t,K.techniques[a.type]);
   else if(a?.age&&a.type==='slash'){
@@ -1029,12 +1298,14 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    else {c.scale(b.face,1);path('M-107 -36 Q43 -59 32 8 Q23 39 -104 42Q93 0 -107 -36Z',col+'bf',bone,2)}
    c.restore()
   }
-  for(const p of s.players){
+  const team=s.tower?s.players.slice().sort((a,b)=>Number(a.id===myId)-Number(b.id===myId)):s.players;
+  for(const p of team){
    if(p.down||p.dead)continue;
    for(const h of [p,p.twin]){
     if(!h||h.dead)continue;
     const f=h.f||FIGHTERS[p.fighter],fig={...h,f,i:0};c.save();
     if(h.inv%5>2)c.globalAlpha=.5;
+    if(s.tower&&p.id!==myId)c.globalAlpha=.45;
     avatar(c,fig,h.x,h.y,1,h.face,t,true);
     const fx=s.pairs?.[p.id]||s.effects?.find(e=>e.owner===p.id);
     arenaFX(c,fig,{frame:t,players:[fig,b],bolts:fx?.bolts,stage:fx?.stage});
@@ -1042,6 +1313,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     const strike=h.attack;
     if(strike?.r&&strike.t>=strike.start&&strike.t<strike.start+strike.active){const box=hitbox(fig,strike);glow(box.x,box.y,box.r*1.6,'#fff6b978');orb(box.x,box.y,box.r,null,'#fffce2aa',2)}
     c.restore()
+   }
+   if(s.tower){
+    if(p.id===myId){
+     c.save();c.translate(p.x,p.y-87);
+     path('M-10 -10L0 1 10 -10Z','#8fffe4',ink,2);c.restore()
+    }
+    continue
    }
    if(p.id===myId){
     const role=FIGHTERS[p.fighter].role,info=role==='command'?SPELLS[p.spell||0].name+' '+Math.floor(p.energy)+'MP':role==='resonance'?'♪ '+(p.notes||0)+'/3':p.anchorClock?'巻戻し '+(p.anchorClock.left/60).toFixed(1):p.wind===3?'全開 ×1.2':role==='automaton'?'巻 '+(p.wind||0)+'/3':p.revenge?'×'+p.revenge.toFixed(1):role==='relic'?(p.relicTimer?'回復 '+Math.ceil(p.relicTimer/60)+'秒':'遺物 '+p.relic):role==='trap'?'結晶 '+(p.stepsLeft??3):role==='harvest'?'鉱晶 '+p.ore:p.limit>=100?'臨界 ×1.2':role==='limitblade'?'月鋼 '+Math.floor(p.limit||0):'';
@@ -1056,17 +1334,26 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    for(const z of m.traps)orb(z.x,z.y,9,'#ee8e44',bone);
    for(const z of m.stage?.platforms.slice(1)||[]){if(resourcePlatform(c,z))continue;c.fillStyle=col;c.fillRect(z.x,z.y,z.w,6)}
   }
-  clash(b,t,col);
+  if(!s.tower)clash(b,t,col);
+  if(s.kind==='raid')raidIntro(s,col);
   royalEffects({frame:t,stage:{},players:s.players.filter(p=>!p.down).map(p=>({...p,f:p.f||FIGHTERS[p.fighter],attack:p.id!==myId&&p.attack?.wheel?null:p.attack}))},c,0,0);
   }
-  set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':'')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
   const squad=s.duel?.rule?s.duel.players:null;
+  if(s.tower&&s.tower.tick>=48){
+   set('expBossName','第七鐘楼　登頂戦');
+   set('expBossHP',Math.floor(s.tower.scroll/s.tower.summit*100)+'%');
+   n('expBossFill').style.width=s.tower.scroll/s.tower.summit*100+'%'
+  }else{
+  set('expBossName',(s.kind==='story'?(chapter+1)+'/8　':(s.form+1)+'/3　')+b.name+(s.chapter===1&&s.kind==='story'?'  '+['Ⅰ','Ⅱ','Ⅲ'][s.form]:''));
   set('expBossHP',s.encounter==='horde'?'撃破 '+(20-b.lives)+' / 20':s.encounter==='pair'?squad.filter(p=>p.team===1).map(p=>'P'+(p.i+1)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):b.stock?'◆×'+b.lives+'  '+Math.floor(b.damage)+'%':Math.ceil(b.hp)+' / '+b.maxHp+' HP');
   n('expBossFill').style.width=(100*(b.stock?b.lives/(b.maxLives||(s.hard?5:3)):b.hp/b.maxHp))+'%';
+  }
   let sec=Math.ceil(s.remaining/60);set('expTime',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
   set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
-  const call=a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
-  set('expEvent',s.event||(b.stagger&&b.cut?'断糸　与ダメージ ×1.35':b.stagger?'体勢崩し　与ダメージ ×1.35':call));
+  const info=s.kind==='raid'&&a&&K.raidArts[a.type];
+  const rage=s.kind==='raid'&&!s.tower&&s.frame-b.roarAt<150;
+  const call=info?(a.target===myId?'▶ ':'')+info[0]+'　'+info[1]:a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
+  set('expEvent',s.kind==='raid'&&s.intro?'':s.event||(rage&&!a?'暴走　／　最終段階':b.stagger&&b.cut?'断糸　与ダメージ ×1.35':b.stagger?'体勢崩し　与ダメージ ×1.35':call));
  if(!finished&&s.status!=='running'&&expMusicStage!==null)stopSong();
  if(kind==='story'&&!finished){
    if(s.status==='running')capture(s,performance.now());
@@ -1074,7 +1361,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    if(s.status!=='running')frames=[]
   }
  if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won&&kind==='story')victoryTheme(s.players[0].fighter,false,'./victory/clear.mp3');else if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
-   set('expReturn',won?'終幕を見る':'部屋へ戻る');set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'仲間と王骸を討ち果たした。':'再び立ち上がれ。');
+   set('expReturn',won?'終幕を見る':'部屋へ戻る');set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'塔の頂上にたどり着き、第七の鐘を取り戻した。':s.tower?'鐘楼が崩れ落ちた。再び頂上へ。':'第'+(s.form+1)+'戦　'+s.boss.name+'　残りHP '+Math.ceil(s.boss.hp));
    show('expNext',false);show('expRetry',false);return
   }
   if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　3ストック／0％で再挑戦');return}
@@ -1206,7 +1493,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function loop(now){
   const running=scene==='expedition-game'&&state&&!waiting;
   crowns.show(2,running&&!film&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
-  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;send({type:'input',input:input()})}renderExpedition()}}
+  if(running){if(now-checkMusic>2000){checkMusic=now;resumeSong()}if(film){movie(now);return}let d=last?Math.min(100,now-last):0;last=now;if(kind==='story'){acc+=d;while(acc>=1000/60){const previous=state.form;K.step(state,{solo:input()},cpu);if(state.form!==previous){startFilm(now);movie(now);return}acc-=1000/60}}else if(now-sent>33){sent=now;const controls=input();if(jumpTap){controls.jump=true;jumpTap=false}send({type:'input',input:controls})}renderExpedition()}}
  pageFrames.add((now,reset)=>{
   if(reset){acc=0;last=now;checkMusic=0}
   loop(now)

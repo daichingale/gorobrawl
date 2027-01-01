@@ -135,6 +135,5 @@ export function addChronicle(html,names){
   .replace('<h3 id="expRouteName">',bookButton+'<h3 id="expRouteName">')
   .replace('<dialog id="arenaFighterDialog"',bookDialog+'<dialog id="arenaFighterDialog"')
   .replace('各戦の開始時と王の変身時','各戦の開始時と決戦の形態変化時')
-  .replace('最大4人で王骸のHPを削れ。','第七の鐘に宿った王の残像が、赤い糸から姿を現す。最大4人で王骸のHPを削れ。')
   .replace('</head>','<style>'+style+bookStyle+'</style></head>')
 }

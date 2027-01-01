@@ -18,9 +18,9 @@ export class RaidRoom{
   const room={roster,code:this.meta.code,host:this.host,hard:!!this.meta.hard,bossHp:this.running()?this.state.boss.maxHp:K.raidHealth(this.members.size,this.meta.hard),running:this.running(),reserved:this.held.size,members:[...this.members.values()].map(({id,label,fighter,ready})=>({id,label,fighter,ready:!!ready}))};for(const p of this.members.values()){p.ws.serializeAttachment({account:p.account,allowed:p.allowed,crowns:p.crowns,id:p.id,label:p.label,fighter:p.fighter,outfit:p.outfit,ready:!!p.ready,token:p.token,host:p.id===this.host});this.send(p,{type:'room',room})}}
  snapshot(target=null){if(!this.state)return;for(const p of target?[target]:this.members.values())this.send(p,{type:'snapshot',state:K.snapshot(this.state)})}
  prune(now=Date.now()){let changed=false;for(const [token,v] of this.held){if(v.until>now)continue;this.held.delete(token);if(this.state)delete this.state.pairs[v.id];if(this.state)this.state.players=this.state.players.filter(p=>p.id!==v.id);changed=true}if(!this.members.size&&!this.held.size){this.state=null;this.stop()}return changed}
- resumePlayer(p){const a=this.state?.players.find(v=>v.id===p.id);if(!a)return;delete a.disconnected;a.down=a.lives<=0;a.inv=Math.max(a.inv,45);a.prev=K.blank()}
- addPlayer(p){this.state.outfits??={};this.state.outfits[p.id]=p.outfit||0;const a=(this.meta.ness?K:Goro).join(this.state,p,this.state.players.length);const b=this.state.boss;a.x=b.x>480?140:820;a.face=b.x>a.x?1:-1;a.inv=90;this.state.pairs[p.id].players[1].f={...this.state.pairs[p.id].players[1].f,size:b.r/33,weight:2};
- const scale=this.state.players.length;if(scale>this.raidScale){const previous=b.maxHp,next=K.raidHealth(scale,this.state.hard);b.hp=Math.max(1,Math.round(b.hp*next/previous));b.maxHp=next;this.raidScale=scale}}
+ resumePlayer(p){const a=this.state?.players.find(v=>v.id===p.id);if(!a)return;delete a.disconnected;if(this.state.tower&&a.lives>0)K.towerSpawn(this.state,a);a.down=a.lives<=0;a.inv=Math.max(a.inv,45);a.prev=K.blank()}
+ addPlayer(p){this.state.outfits??={};this.state.outfits[p.id]=p.outfit||0;const a=(this.meta.ness?K:Goro).join(this.state,p,this.state.players.length);if(this.state.tower){a.twin=null;K.towerSpawn(this.state,a);return}const b=this.state.boss;a.x=b.x>480?140:820;a.face=b.x>a.x?1:-1;a.inv=90;this.state.pairs[p.id].players[1].f={...this.state.pairs[p.id].players[1].f,size:b.r/33,weight:2};
+ const scale=this.state.players.length;if(scale>this.raidScale){const previous=b.maxHp,next=K.raidHealth(scale,this.state.hard,this.state.form);b.hp=Math.max(1,Math.round(b.hp*next/previous));b.maxHp=next;this.raidScale=scale}}
  startTimer(){if(this.timer===null&&this.running()&&this.members.size)this.timer=setInterval(()=>this.tick(),1000/30)}
  async fetch(req){const u=new URL(req.url),path=u.pathname;if(path==='/init'&&req.method==='POST'){if(this.meta)return new Response('Exists',{status:409});const {code,party,ness,goro}=await req.json();if(!/^[A-F0-9]{12}$/.test(code))return new Response('Invalid',{status:400});if(party)this.party=new PartyRoom(this.ctx,code,ness);this.meta={code,party,ness,goro,created:Date.now(),emptySince:Date.now(),hard:false};await this.ctx.storage.put('meta',this.meta);return Response.json({ok:true})}
  if(path!=='/connect'||!this.meta||Date.now()-(this.meta.emptySince??this.meta.created)>TTL&&!this.members.size)return new Response('Not found',{status:404});if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return new Response('WebSocket required',{status:426});
@@ -46,10 +46,13 @@ export class RaidRoom{
   p.ready=m.ready!==false;
   if(![...this.members.values()].every(v=>v.ready)){this.announce();return}
   for(const v of this.members.values())v.ready=false;
-  this.held.clear();this.state=(this.meta.ness?K:Goro).make([...this.members.values()],'raid',0,this.meta.hard,Core.FIGHTERS);this.state.outfits=Object.fromEntries([...this.members.values()].map(v=>[v.id,v.outfit||0]));this.state.eventId=crypto.randomUUID();this.raidScale=this.state.players.length;await this.ctx.storage.put('meta',this.meta);this.announce();this.snapshot();this.startTimer();return}
+  this.held.clear();this.state=(this.meta.ness?K:Goro).make([...this.members.values()],'raid',0,this.meta.hard,Core.FIGHTERS);this.state.outfits=Object.fromEntries([...this.members.values()].map(v=>[v.id,v.outfit||0]));this.state.eventId=crypto.randomUUID();this.state.raidSeed=parseInt(this.state.eventId.slice(0,8),16);this.raidScale=this.state.players.length;await this.ctx.storage.put('meta',this.meta);this.announce();this.snapshot();this.startTimer();return}
  if(m.type==='return'&&!running){this.announce();return}}
  tick(){if(!this.running()){this.stop();return}if(this.prune())this.announce();if(!this.running()||!this.members.size){this.stop();return}if(this.held.size&&this.state.players.every(p=>p.down)&&this.state.players.some(p=>p.disconnected&&p.lives>0))return;
- const inputs={};for(const p of this.members.values())inputs[p.id]=Date.now()-p.last<350?p.input:K.blank();K.step(this.state,inputs);K.step(this.state,inputs);this.snapshot();if(!this.running()){if(!this.meta.ness)this.awardRaid();this.held.clear();this.stop();this.announce()}}
+ const inputs={};for(const p of this.members.values())inputs[p.id]=Date.now()-p.last<350?p.input:K.blank();const previous=this.state.form,kernel=this.meta.ness?K:Goro;
+ kernel.step(this.state,inputs);kernel.step(this.state,inputs);
+ if(previous!==this.state.form)this.raidScale=this.state.players.length;
+ this.snapshot();if(!this.running()){if(!this.meta.ness)this.awardRaid();this.held.clear();this.stop();this.announce()}}
  awardRaid(){
   const state=this.state;
   for(const member of this.members.values()){
