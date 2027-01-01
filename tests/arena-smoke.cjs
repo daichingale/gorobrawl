@@ -1,6 +1,9 @@
 const {fs,vm,assert,no,ctx,el,touchButtons,listeners,IDs,win,context,E}=require('./arena-harness.cjs');
 vm.runInContext('profileRefreshLocks()',context);
 assert.equal(E.FIGHTERS.length,50);assert.equal(E.HIDDEN_FIGHTERS.length,0);assert.equal(IDs.start.disabled,false);assert.equal(IDs.quickStart.disabled,false);assert.equal(IDs.arenaFighterDialog.open,false);
+const pageSource=fs.readFileSync(process.argv[2],'utf8');
+assert(pageSource.includes(E.FIGHTERS.length+'の誓い、永夜の巡礼'));
+assert(pageSource.includes(E.FIGHTERS.length+'体のファイターから'));
 // The standalone title is a navigation layer; legacy battle and room paths remain intact.
 assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
 IDs.arenaTitleBattle.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.menu.hidden,false);
