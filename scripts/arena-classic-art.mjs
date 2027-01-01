@@ -230,6 +230,10 @@ export function applyClassicArt(html){
 // Composite portraits for multi-form / twin fighters. Single in-world avatars are unchanged.
 function arenaPortrait(c,id,w=130,h=120,face=1){
  const f=FIGHTERS[id];if(!f)return;
+ if(f.banner&&!c.canvas?.outfit){
+  const paint=()=>travellerPortrait(c,f,w,h,face);
+  if(travellerPortrait(c,f,w,h,face,paint))return
+ }
  const fit=Math.min(w/132,h/109),base=h-6;
  const draw=(data,x,y,z,extra={})=>avatar(c,{f:data,face,type:id,...extra},x*w,y,z*fit/Math.max(.83,data.size||1),face,0,false);
  if(f.role==='morph'){draw(f,.27,base,.71);draw(NOVA_BEAST,.72,base,.70);}

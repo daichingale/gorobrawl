@@ -166,7 +166,7 @@ assert.equal((await arenaAccount('/arena/account',{action:'get',key:arenaProfile
 pass('Arena room and account isolation, all fighters available for guests');
 
 // New IDs must be usable by actual authoritative Arena room seats and avatars.
-for(let i=25;i<42;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
+for(let i=25;i<50;i++){await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:i,avatar:i});assert.equal(arenaRoom.seats[0].fighter,i);assert.equal(arenaRoom.seats[0].avatar,i)}
 await send(arenaRoom,arenaA,{type:'seat',seat:0,fighter:35,avatar:35});
 await send(arenaRoom,arenaB,{type:'seat',seat:1,fighter:25,avatar:25});
 await send(arenaRoom,arenaA,{type:'start'});assert(!arenaRoom.running());await send(arenaRoom,arenaB,{type:'start'});assert(arenaRoom.running());arenaRoom.stopTimer();assert.equal(arenaRoom.match.players[0].type,35);assert.equal(arenaRoom.match.players[1].type,25);assert.equal(arenaRoom.match.s.arena,true);
@@ -588,7 +588,7 @@ for(const edition of ['arena','goro']){
  const guest=await request('code='+code),viewer=await request('code='+code);
  await send(room,viewer,{type:'watch'});
  await send(room,host,{type:'rules',stocks:4,multi:true});
- await send(room,host,{type:'seat',seat:0,fighter:0,random:true,outfits:'2'.repeat(42)});
+ await send(room,host,{type:'seat',seat:0,fighter:0,random:true,outfits:'2'.repeat(50)});
  await send(room,guest,{type:'seat',seat:1,fighter:0});
  await send(room,host,{type:'bot',action:'add',seat:2,fighter:-1});
  await send(room,host,{type:'start'});
@@ -599,7 +599,7 @@ for(const edition of ['arena','goro']){
  const ids=room.match.players.map(p=>p.type);
  assert.equal(ids[1],0);assert.equal(new Set(ids).size,3);
  assert.equal(room.match.s.outfits[0][ids[0]],2);
- assert(room.match.players.every(p=>p.lives===4&&p.type>=0&&p.type<(edition==='arena'?42:16)));
+ assert(room.match.players.every(p=>p.lives===4&&p.type>=0&&p.type<(edition==='arena'?50:16)));
  for(const client of [host,guest,viewer]){
   const m=last(client,'snapshot').match;
   assert.equal(m.count,270);assert.deepEqual(m.players.map(p=>p.type),ids)
@@ -623,23 +623,23 @@ for(const edition of ['arena','goro'])for(const draw of ['draft','random','squad
   await send(room,s,{type:'start'});
   if(draw!=='random'){
    const {hand}=last(s,'draftHand');
-   assert.equal(new Set(hand).size,draw==='draft'?5:edition==='arena'?42:16);
-   assert(hand.every(i=>i>=0&&i<(edition==='arena'?42:16)));
+   assert.equal(new Set(hand).size,draw==='draft'?5:edition==='arena'?50:16);
+   assert(hand.every(i=>i>=0&&i<(edition==='arena'?50:16)));
    const order=hand.slice(0,draw==='squad5'?5:3);
    orders.push(order);hands.push(hand);
-   for(const bad of [[...order.slice(1),edition==='arena'?42:35],order.map(()=>order[0])]){
+   for(const bad of [[...order.slice(1),edition==='arena'?50:35],order.map(()=>order[0])]){
     await send(room,s,{type:'start',order:bad});
     assert.deepEqual(last(s,'draftHand').hand,hand);
     assert(!room.seats[seat].ready);
    }
-   assert(!room.running());await send(room,s,{type:'start',order,outfits:String(seat+3).repeat(42)});
+   assert(!room.running());await send(room,s,{type:'start',order,outfits:String(seat+3).repeat(50)});
   }
   if(!seat)assert(!room.running());
  }
  room.stopTimer();
  assert(room.running(),draw);
  const m=room.match;
- if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<(edition==='arena'?42:16)));
+ if(draw==='random')assert(m.players.every(p=>p.type>=0&&p.type<(edition==='arena'?50:16)));
  else{
   assert.deepEqual(m.squad||m.draft.teams,orders);
   for(const [i,order] of orders.entries())for(const id of order)assert.equal(m.s.outfits[i][id],i+3);

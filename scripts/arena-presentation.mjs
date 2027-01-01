@@ -32,16 +32,35 @@ export function applyArenaPresentation(html,{online=true}={}){
  replace('selected=i;if($(\'onlineFighter\').options?.length)',"selected=i;refreshArenaPreview(i);if($('onlineFighter').options?.length)");
  replace("function endToMenu(){closeArenaFighter();","function endToMenu(){setArenaTitle(false);closeArenaFighter();");
  replace("function begin(reuse=false){","function begin(reuse=false){setArenaTitle(false);");
- replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
+ replace('</script></body></html>','\n'+arenaPresentationClient.toString()+'\narenaPresentationClient();\n'+travellerPortrait.toString()+'\n'+refreshArenaPreview.toString()+'\n'+setArenaTitle.toString()+'\n</script></body></html>');
  replace('</style>',`\n${presentationCSS}\n</style>`);
  return h;
+}
+// One atlas for the entire squad. Never wait for a network image to start a fight.
+function travellerPortrait(ctx,f,w,h,face=1,refresh){
+ if(!f.banner||typeof Image==='undefined')return false;
+ const img=travellerPortrait.image??=new Image();
+ if(!img.src)img.src='/eldias/banner-eight.webp';
+ if(!img.complete||!img.naturalWidth){
+  if(refresh&&img.addEventListener&&!img.complete)img.addEventListener('load',refresh,{once:true});
+  return false
+ }
+ ctx.clearRect(0,0,w,h);
+ const index=f.banner-1,s=img.naturalWidth/4,size=Math.min(w,h),flip=face*(index===1||index===5?-1:1);
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(flip,1);
+ ctx.drawImage(img,index%4*s+2,Math.floor(index/4)*s+2,s-4,s-4,-size/2,-size/2,size,size);
+ ctx.globalCompositeOperation='destination-in';
+ const fade=ctx.createRadialGradient(0,0,size*.29,0,0,size*.5);
+ fade.addColorStop(0,'#fff');fade.addColorStop(1,'transparent');
+ ctx.fillStyle=fade;ctx.fillRect(-size/2,-size/2,size,size);ctx.restore();
+ return true
 }
 function refreshArenaPreview(i){
  const f=FIGHTERS[i],art=$('arenaPreviewArt');if(!f||!art)return;
  const name=brawlDisplayName(f),record=typeof arenaLore==='undefined'?null:arenaLore[name];
  $('arenaPreviewNumber').textContent=String(i+1).padStart(2,'0')+' / '+FIGHTERS.length;
  $('arenaPreviewName').textContent=name;$('arenaPreviewType').textContent=f.type;$('arenaPreviewLore').textContent=record?.[0]||'';$('arenaPreviewQuote').textContent=record?.[3]||'';
- const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);if(['morph','relay','dual'].includes(f.role))arenaPortrait(ctx,i,320,256);else avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
+ const ctx=art.getContext('2d');if(ctx){ctx.clearRect(0,0,320,300);if(!art.outfit&&travellerPortrait(ctx,f,320,300,1,()=>{if(selected===i)refreshArenaPreview(i)}))return;if(['morph','relay','dual'].includes(f.role))arenaPortrait(ctx,i,320,256);else avatar(ctx,{f,face:1},160,246,2.65,1,0,false)}
 }
 function setArenaTitle(open){
  const title=$('arenaTitle');if(!title)return;

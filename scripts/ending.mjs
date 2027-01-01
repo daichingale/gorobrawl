@@ -41,7 +41,15 @@ export const memories=[
  ['夜空の返し方','星の名を教えたあの子の家から、真っ先に灯りが消えた。','夜を怖がっていた子が、今では一番星を探している。'],
  ['母の手の温度','母の声を尋ねられて、少女は小さく首を振った。','赤い襟巻きを巻いた少女の鼻歌は、母と同じ節回しだった。'],
  ['帰りの風','見送った群れの数だけ、湖面に雪が積もった。','先頭を飛んでいるのは、あの冬に背負った雛だった。'],
- ['初めての朝','最後の鐘が鳴り終わる前に、街じゅうの時計が止まった。','「朝は何色だった？」　広場から、いくつもの違う答えが返った。']
+ ['初めての朝','最後の鐘が鳴り終わる前に、街じゅうの時計が止まった。','「朝は何色だった？」　広場から、いくつもの違う答えが返った。'],
+ ["槍の穂先に残った傷","青い外套の裾には、逃げた子が握った小さな手の跡があった。","勝負はまだ、ついていない。"],
+ ["地下牢の壁の落書き","天井の割れ目から、槍を叩く懐かしい剣の音がした。","空には、こんなに青が要るのか。"],
+ ["巡礼の道標","二つの足跡が、一本の桜の下で途切れていた。","次の角は、君が決めてくれ。"],
+ ["墨のついた黒羽","友の名を消した黒い羽根が、川面を逆向きに流れていく。","二人なら、渡し賃は半分でいい。"],
+ ["吹雪の中の点呼","白い稜線に一本だけ赤い糸が引っかかっていた。","一番、ここにいるよ。"],
+ ["傷だらけの盾","氷に刻まれた五人目の足跡だけが、川の中から始まっている。","もう一枚、パンを焼こう。"],
+ ["鏡のない矢","弦を弾くと木々の間で一つだけ遅れて音が返ってきた。","風が吹けば、いつでも帰れる。"],
+ ["消した灯り","雲の底に灯台が二つ。どちらにも番人の影はない。","灯さなくても、星は光るのね。"]
 ];
 
 // A negative frame selects one of the four private stills, positive numbers the shared reel.
@@ -93,7 +101,7 @@ export function storyReel(name,rival,lore,memory,vow,form){
 export function mountReel(page,roll,id,reduced){
  const screen=document.createElement('div');
  screen.className='epScreen';
- const paths=['./victory/epilogue/world.webp','./victory/epilogue/'+id+'.webp'];
+ const paths=['./victory/epilogue/world.webp',id>=42?'/eldias/banner-eight.webp':'./victory/epilogue/'+id+'.webp'];
  if(roll.some(cue=>cue[6]!=null))paths.push('./victory/epilogue/loom.webp');
  const sources=paths.map(path=>{const img=new Image();img.src=path;return img});
  const layers=[0,1].map(()=>{
@@ -117,9 +125,14 @@ export function mountReel(page,roll,id,reduced){
   const u=clamp((t-start)/length);
   if(box.dataset.frame!==String(k)){
    box.dataset.frame=k;
+   const portrait=hero&&id>=42;
+   picture.style.width=portrait?'min(100vw,100vh)':'';
+   picture.style.height=portrait?'min(100vw,100vh)':'';
+   picture.style.margin=portrait?'auto':'';
+   picture.style.maskImage=portrait?'radial-gradient(closest-side,#000 55%,transparent)':'';
    picture.style.backgroundImage='url("'+source.src+'")';
-   picture.style.backgroundSize=hero?'400% 100%':'300% 300%';
-   picture.style.backgroundPosition=hero?(slot*100/3)+'% center':(slot%3*50)+'% '+Math.floor(slot/3)*50+'%';
+   picture.style.backgroundSize=portrait?'400% 200%':hero?'400% 100%':'300% 300%';
+   picture.style.backgroundPosition=portrait?((id-42)%4*100/3)+'% '+(id<46?0:100)+'%':hero?(slot*100/3)+'% center':(slot%3*50)+'% '+Math.floor(slot/3)*50+'%';
   }
   const detail=k===5||k===8||k===12||k===18;
   const move=reduced.matches ? 0.5 : k%2 ? 1-u : u;

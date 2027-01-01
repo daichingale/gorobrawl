@@ -20,7 +20,7 @@ assert.match(text(page),/第七鐘の王骸/);
 assert.match(text(page),/ネオン環状線/);
 assert.match(text(page),/湾岸スカイライン/);
 IDs.threadindex.onclick();
-assert.equal(page.children[1].children.length,21);
+assert.equal(page.children[1].children.length,25);
 assert.doesNotMatch(text(page),/はじめての日暮れ/);
 if(!arena){
  const sealed=page.children[1].children[12];
@@ -57,7 +57,7 @@ if(!arena){
   }
   assert.ok(page.children[2].children[1].textContent.length>35)
  }
- assert.equal(names.size,42);
+ assert.equal(names.size,50);
 }
 IDs.threadClose.onclick();
 IDs.expStoryStart.onclick();

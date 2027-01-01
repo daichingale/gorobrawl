@@ -161,8 +161,11 @@ function install(pcm,total){
   const ctx=canvas.getContext('2d');
   if(!ctx||ctx.isContextLost?.())return null;
   ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(p.f.banner&&!p.outfit&&travellerPortrait(ctx,p.f,600,460,face)){
+   art[i]={key,canvas};return canvas
+  }
   avatar(ctx,{...p,attack:null,face},300,418,4.15/(p.f.size||1),face,0,false);
-  art[i]={key,canvas};return canvas
+  if(!p.f.banner||p.outfit)art[i]={key,canvas};else art[i]={key:null,canvas};return canvas
  }
  // All of the streaks and sparks are sampled from the match clock. The
  // network can skip snapshots without changing the final composition.

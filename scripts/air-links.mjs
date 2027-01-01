@@ -28,8 +28,8 @@ function tuneAir(p,a){
   a.linkFrames=clamp(a.end-a.start+(n?11:10)+(swift?3:float?2:0),n?24:22,n?31:29);
   a.linkAngle=n?(float?82:swift?72:77):(swift?61:float?71:65);
  }
- if(role==='rush'&&['front','back','up','neutral'].includes(a.airMove))a.edge='tip';
- if(['power','grappler','bear','tiger','automaton'].includes(role)&&(front||n||a.airMove==='back'))a.edge='base';
+ if(['rush','azure'].includes(role)&&['front','back','up','neutral'].includes(a.airMove))a.edge='tip';
+ if(['power','grappler','bear','tiger','automaton','cinder','bulwark'].includes(role)&&(front||n||a.airMove==='back'))a.edge='base';
  if(n&&['phase','glider','threshold','command','resonance','relic'].includes(role)){
   a.area=true;a.r*=1.28
  }

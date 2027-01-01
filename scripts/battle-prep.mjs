@@ -106,7 +106,10 @@ export function battlePrep(el){
   if(!f)return el('i','mystery','?');
   const cv=el('canvas','prep-art');cv.width=130;cv.height=120;
   cv.setAttribute('aria-hidden','true');
-  const redraw=()=>lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit);
+  const redraw=()=>{
+   if(f.banner&&!outfit&&travellerPortrait(cv.getContext('2d'),f,130,120,slot?-1:1,redraw))return;
+   lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit)
+  };
   cv.addEventListener('contextrestored',redraw);redraw();
   return cv
  }

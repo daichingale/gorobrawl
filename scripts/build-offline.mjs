@@ -17,6 +17,7 @@ html=html.replace("'/arena/victory/'+String(id).padStart(2,'0')+'.mp3'","OFFLINE
  .replaceAll('/arena/victory/journey.webp',embed('assets/victory/journey.webp'))
  .replaceAll("'/arena/victory/epilogue/'+id+'.webp'","OFFLINE_ENDINGS[id]")
  .replaceAll(/'\/arena\/victory\/epilogue\/(world|loom)\.webp'/g,(_,key)=>'OFFLINE_ENDINGS.'+key);
+html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eight.webp'));
 const endings=Object.fromEntries(fs.readdirSync(new URL('assets/victory/epilogue/',root)).filter(f=>f.endsWith('.webp')).map(f=>[f.slice(0,-5),embed('assets/victory/epilogue/'+f)]));
 for(const file of ['eternal-night','gathering-hall']){
  const path='/arena/'+file+'.webp';
