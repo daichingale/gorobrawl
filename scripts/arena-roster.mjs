@@ -94,6 +94,7 @@ const list=[
   up('星階浮遊',34,7.5,6.3,.96,4.9,{recoverMode:'float',active:15,end:40}),b('極星の井戸',20,7,46,51,9.5,7.5,{pull:168,radial:true,angle:-1.34})]]
 ];
 export const ARENA_LEGACY_COUNT=25;
+export const arenaCount=ARENA_LEGACY_COUNT+list.length;
 export const newArenaNames=list.map(x=>x[0]);
 export function expandedArenaEngine(source){
  const marker='const RELAY_FORMS=';

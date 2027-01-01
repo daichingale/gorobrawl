@@ -1,3 +1,4 @@
+import {arenaCount} from './arena-roster.mjs';
 import {goroNames} from '../src/arena-names.mjs';
 export function arenaEdition(page,enhance){
  const base=page.replaceAll('./eternal-night.webp','/arena/eternal-night.webp')
@@ -23,7 +24,7 @@ export function arenaEdition(page,enhance){
 
 const root='https://gorobrawl.trombonedaidai.workers.dev/arena/';
 const title='BRAWL ARENA — 永夜の巡礼';
-const description='36人のファイターから、最初の一戦は誰を選ぶ？ 友だちと最大4人で大乱闘。ひとりで永夜の王に挑む物語も、仲間と巨大ボスを倒すレイドも、ブラウザですぐに遊べます。';
+const description=arenaCount+'体のファイターから、最初の一戦は誰を選ぶ？ 友だちと最大4人で大乱闘。ひとりで永夜の王に挑む物語も、仲間と巨大ボスを倒すレイドも、ブラウザですぐに遊べます。';
 const alt='青い月に浮かぶ古城と、剣と斧を構えて対峙する二人の戦士';
 const branding=`<title>${title}</title>
 <link rel="canonical" href="${root}">

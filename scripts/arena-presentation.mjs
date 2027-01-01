@@ -1,3 +1,4 @@
+import {arenaCount} from './arena-roster.mjs';
 // Arena-only front-end. No battle-engine or combat-HUD rules are changed.
 export function applyArenaPresentation(html,{online=true}={}){
  let h=html;
@@ -14,7 +15,7 @@ export function applyArenaPresentation(html,{online=true}={}){
   </div>
   <nav class="title-nav" aria-label="ゲームモード">
    <button class="title-route" id="arenaTitleBattle" type="button"><span>対戦</span><small>CPU・2人対戦・練習</small><i aria-hidden="true"></i></button>
-   <button class="title-route" id="arenaTitleStory" type="button"><span>ストーリーモード</span><small>36人の誓い、永夜の巡礼</small><i aria-hidden="true"></i></button>
+   <button class="title-route" id="arenaTitleStory" type="button"><span>ストーリーモード</span><small>${arenaCount}の誓い、永夜の巡礼</small><i aria-hidden="true"></i></button>
    <button class="title-route" id="arenaTitleOnline" type="button"${online?'':' hidden'}><span>オンライン対戦</span><small>対戦・観戦・交流</small><i aria-hidden="true"></i></button>
    <button class="title-route" id="arenaTitleRaid" type="button"${online?'':' hidden'}><span>レイドバトル</span><small>最大4人で巨大なボスに挑む</small><i aria-hidden="true"></i></button>
   </nav>
