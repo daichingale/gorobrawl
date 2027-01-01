@@ -1,12 +1,13 @@
 // Keep a short sequence of render poses, not a second simulation. Network
 // snapshots can skip ticks, so replay using their actual frame numbers.
 function finalBurst(){
- let clip=null,screen=null,raf=0;
+ let clip=null,buffer=null,raf=0,session=0;
  const quiet=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
  function reset(){
   clip=null;
   if(raf)cancelAnimationFrame(raf);
-  raf=0;screen?.remove();screen=null;
+  raf=0;session++;buffer?.remove();
+  $('finishSkip').onclick=null;
   $('arena').classList.remove('finishing')
  }
  const copy=p=>({...p});
@@ -44,15 +45,19 @@ function finalBurst(){
   const p=m.players[seq.seat];
   if(p?.type!==seq.type||p.lives!==0||m.course||m.draft?.pending)return;
   const frames=seq.frames,first=frames[0],last=frames[frames.length-1];
-  const arena=$('arena'),canvas=document.createElement('canvas');
-  canvas.width=W;canvas.height=H;canvas.id='lastBurst';canvas.setAttribute('aria-hidden','true');
-  const ctx=canvas.getContext('2d');if(!ctx)return;
-  screen=canvas;arena.appendChild(canvas);arena.classList.add('finishing');
+  if(!buffer){
+   buffer=document.createElement('canvas');buffer.width=W;buffer.height=H;
+   buffer.id='lastBurst';buffer.setAttribute('aria-hidden','true')
+  }
+  const arena=$('arena'),canvas=buffer;
+  const ctx=canvas.getContext('2d');if(!ctx||ctx.isContextLost?.())return;
+  ctx.reset?.();ctx.clearRect(0,0,W,H);
+  const current=++session;arena.appendChild(canvas);arena.classList.add('finishing');
   $('finishSkip').onclick=reset;
   const start=performance.now();
   let index=0;
   function replay(now){
-   if(screen!==canvas)return;
+   if(current!==session)return;
    const t=Math.max(0,(now-start)/1500);
    if(t>=1||scene!=='game'||quiet?.matches||!$('overlay').classList.contains('show')){reset();return}
    const progress=Math.min(1,Math.max(0,(t-.09)/.83));
@@ -102,17 +107,22 @@ function finalBurst(){
 function victoryPortraits(m){
  const box=$('victoryArt');
  box.dataset.sparks=String(typeof gameUI==='undefined'||gameUI.prefs.Particles!==false);
+ const previous=Array.from(box.children||[]);
  box.textContent='';
  const winners=m.players.filter(p=>(m.rule==='team'?p.team:p.i)===m.winner);
  if(m.winner<0||m.course||m.squad||m.draft?.round||!winners.length){box.hidden=true;return}
  box.hidden=false;
  for(const [i,p] of winners.entries()){
-  const canvas=document.createElement('canvas');
-  canvas.width=300;canvas.height=240;canvas.outfit=p.outfit??m.s.outfits?.[p.i]?.[p.type]??0;
+  const canvas=previous[i]||document.createElement('canvas');
+  if(!previous[i]){canvas.width=300;canvas.height=240}
+  canvas.outfit=p.outfit??m.s.outfits?.[p.i]?.[p.type]??0;
   canvas.setAttribute('role','img');canvas.setAttribute('aria-label',brawlDisplayName(p.f));
   box.appendChild(canvas);
   const ctx=canvas.getContext('2d');
-  if(ctx)arenaPortrait(ctx,p.type,canvas.width,canvas.height,i===0?1:-1)
+  if(ctx){
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   arenaPortrait(ctx,p.type,canvas.width,canvas.height,i===0?1:-1)
+  }
  }
 }
 
@@ -179,7 +189,7 @@ export function duelLayout(html){
   .replace('<div id="overlay" class="overlay">','<button id="finishSkip" type="button" aria-label="フィニッシュ演出をスキップ">スキップ　»</button><div id="overlay" class="overlay">')
   .replace('<h2 id="overlayTitle">','<div id="victoryArt" hidden></div><h2 id="overlayTitle">')
   .replace(capture,capture+'if(scene==="game"&&m===match)finishCamera.sample(m,c);')
-  .replace('function resetResult(){','function resetResult(){finishCamera.reset();')
+  .replace('function resetResult(){',"function resetResult(){finishCamera.reset();$('overlay').classList.remove('show');$('victoryArt').hidden=true;" )
   .replace("if(result)resultShown=true;","if(result){resultShown=true;victoryPortraits(match);finishCamera.play(match)}else $('victoryArt').hidden=true;")
   .replace(label,"duelLabel($('n'+i),i?(mode==='cpu'?'CPU':mode==='training'?'DUMMY':'P2'):'P1',mode==='online'&&match.s.names?.[i],brawlDisplayName(p.f));")
   .replace('function showOverlay(result){',()=>[finalBurst,victoryPortraits,duelLabel,duelScore].join('\n')+'\nconst finishCamera=finalBurst();\nfunction showOverlay(result){')
