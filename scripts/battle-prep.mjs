@@ -52,7 +52,7 @@ export function battlePrep(el){
  const group=(cls,...children)=>{const g=el('div',cls);g.append(...children.filter(Boolean));return g};
  // Balance full rows without changing DOM order or the permanent fighter IDs.
  function pack(container){
-  const tiles=Array.from(container.children).filter(t=>!t.hidden&&!t.classList.contains('locked')&&!(t.classList.contains('arena-picker-card')&&t.disabled));
+  const tiles=Array.from(container.children).filter(t=>!t.hidden&&(!t.classList.contains('locked')||t.classList.contains('traveller'))&&!(t.classList.contains('arena-picker-card')&&t.disabled));
   const n=tiles.length,width=container.clientWidth;if(!n||!width)return;
   const maximum=innerWidth<360?6:innerWidth<560?7:n>36?Math.max(14,Math.ceil(n/3)):12;
   const rows=Math.ceil(n/Math.min(maximum,Math.max(1,Math.floor(width/38))));
@@ -470,7 +470,18 @@ export function battlePrep(el){
   close.onclick=()=>{focus(target);selectors[target].focus({preventScroll:true})};
   window.pickDuelSlot=i=>{
    if(i===-1&&!standard())return;
-   if(i!==-1&&!unlockedFighter(i)){openProfile();return}
+   if(i!==-1&&!unlockedFighter(i)){
+    openProfile();
+    if(FIGHTERS[i]?.banner){
+     gameUI.select(1);
+     const row=$('prefPanel1').querySelector('[data-challenge="'+i+'"]');
+     if(row){
+      row.tabIndex=-1;row.focus({preventScroll:true});
+      row.scrollIntoView({block:'center',behavior:'instant'})
+     }
+    }
+    return
+   }
    if(opp.disabled&&mode!=='athletic')return;
    const duel=standard();
    // After auto-advance, a second tap on the same portrait still belongs to
@@ -546,24 +557,29 @@ export function battlePrep(el){
   function restoreCard(card){
    const online=card.dataset.fighter!=null,id=Number(online?card.dataset.fighter:card.dataset.slot);
    const f=FIGHTERS[id];
-   if(!f||card.disabled||card.dataset.locked==='true')return;
+   if(!f||card.disabled||card.dataset.locked==='true'&&(online||!f.banner))return;
    fighterLabel(card.querySelector(online?'strong':'span'),brawlDisplayName(f),true);
    const cv=card.querySelector('canvas');
    if(!cv)return;
    if(online)return lobbyAvatarPaint(cv,id,1,true);
-   const ctx=cv.getContext('2d');
-   if(!ctx||ctx.isContextLost?.())return;
-   ctx.clearRect(0,0,cv.width,cv.height);
-   arenaPortrait(ctx,id,cv.width,cv.height)
+   rosterPortrait(card,cv,id)
   }
   for(const board of [grid,picker])board.addEventListener('contextrestored',e=>{
    const card=e.target.closest('.fighter,.arena-picker-card');
    if(card)restoreCard(card)
   },true);
+  // Retry once per visit or foreground restoration, never on every paint.
+  function retryAtlas(){
+   const img=travellerPortrait.image;
+   if(img?.complete&&!img.naturalWidth){
+    travellerPortrait.image=null;
+    grid.querySelectorAll('.traveller').forEach(restoreCard)
+   }
+  }
   let stale=false;
   function restoreGrid(){
    if(!stale||$('menu').hidden)return;
-   stale=false;
+   stale=false;retryAtlas();
    grid.querySelectorAll('.fighter').forEach(restoreCard);
    pack(grid);
    for(const slot of slots)delete slot.dataset.art;
@@ -591,6 +607,7 @@ export function battlePrep(el){
    editing=false;autoFrom=null;target=0;local();remember()
   });
   $('arenaTitleBattle').addEventListener('click',()=>{
+   retryAtlas();
    if(owner!==storageKey())restore();
    silent=true;editing=false;
    if(mode!==duelMode)changeMode(duelMode);
@@ -797,8 +814,19 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
  flex:1 0 calc(100% / var(--row-size,7) - .1px);margin:0;
  padding:0;overflow:hidden;min-width:0;min-height:43px;border-radius:0;
  background:transparent;box-shadow:none;border:0;border-right:1px solid #cddced42;border-bottom:1px solid #cddced42}
-#menu .match-layout #roster .fighter.locked,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:disabled{display:none}
+#menu .match-layout #roster .fighter.locked:not(.traveller),#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:disabled{display:none}
 #menu .match-layout #roster .fighter:before,#arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card:before{display:none}
+#menu .match-layout #roster .traveller.illustrated canvas{visibility:hidden}
+#menu .match-layout #roster .traveller.illustrated:before{
+ content:'';display:block;position:absolute;inset:0 0 15px;margin:auto;height:calc(100% - 15px);width:auto;
+ aspect-ratio:1;transform:scaleX(var(--flip));opacity:1;z-index:1;pointer-events:none;
+ background:var(--sheet) var(--crop)/400% 200% no-repeat;
+ mask-image:radial-gradient(circle,#000 42%,transparent 71%)}
+#menu .match-layout #roster .traveller.locked canvas{filter:none}
+#menu .match-layout #roster .traveller.locked:is(.fighter):after{
+ content:'未解放';display:block;position:absolute;inset:0 auto auto 0;background:#101826e6;color:#f3dba3;
+ font:600 8px/1.6 system-ui;letter-spacing:0;padding:0 3px;z-index:2}
+#profileSheet .challenge-row:focus{outline:2px solid #f4d694;outline-offset:-2px;background:#403626}
 #menu .match-layout #roster .random-slot,#arenaOnlinePicker #arenaOnlinePickerGrid .random-slot{
  flex-direction:column;gap:0;color:#ffe1a0;background:radial-gradient(ellipse,#eab95619,transparent 74%)}
 :is(#roster,#arenaOnlinePickerGrid) .random-slot i{

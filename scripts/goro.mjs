@@ -77,7 +77,7 @@ export function goroClient(html){
  patch("if(!unlockedFighter(selected))choose(0);", "syncArenaOnlinePicker();if(!unlockedFighter(selected))choose(0);");
  patch("String(lobbyAvatarManual);lobbyAvatarPaint", "String(id);lobbyAvatarPaint");
  patch('</style>',`
- #menu #roster .fighter.locked > *,#arenaOnlinePicker .arena-picker-card:disabled > *{visibility:hidden!important}
+ #menu #roster .fighter.locked:not(.traveller) > *,#arenaOnlinePicker .arena-picker-card:disabled > *{visibility:hidden!important}
  #menu #roster .fighter.locked:before,#arenaOnlinePicker .arena-picker-card:disabled:before{inset:10%;aspect-ratio:auto;opacity:1}
  #arenaOnlinePicker .arena-picker-card:disabled{opacity:.9;filter:none}
  .challenge-row .secret-seal{display:block;width:44px;height:44px;background:var(--seal) center/contain no-repeat}
@@ -87,7 +87,7 @@ export function goroClient(html){
  .title-filters select{min-width:0;flex:1}
  </style>`);
  patch("card.appendChild(makeProfileNode('b',done?brawlDisplayName(FIGHTERS[a.id])+' 解放済み':'？？？'));",
- "if(done)card.appendChild(makeProfileNode('b',brawlDisplayName(FIGHTERS[a.id])+' 解放済み'));else{const seal=makeProfileNode('b',null,'secret-seal');insignia(seal,a.id);seal.setAttribute('aria-label','未解放');card.appendChild(seal)}");
+ "card.dataset.challenge=String(a.id);if(done||FIGHTERS[a.id].banner)card.appendChild(makeProfileNode('b',brawlDisplayName(FIGHTERS[a.id])+(done?' 解放済み':'')));else{const seal=makeProfileNode('b',null,'secret-seal');insignia(seal,a.id);seal.setAttribute('aria-label','未解放');card.appendChild(seal)}");
  patch("' 参戦！！！':'影より来たる挑戦者'","'参戦！！':'挑戦者が現れました。'");
  h=h.replaceAll('挑戦者が現れた！','挑戦者が現れました。');
  patch('<div id="profileAchievements"',`<div class="title-filters">

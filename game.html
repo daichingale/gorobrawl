@@ -1405,11 +1405,26 @@ const pageFrames=(()=>{
  // Menus and dialogs own their animations. Only keep the simulation pump
  // running while a match is on screen. Older hosts keep continuous frames.
  const watch=typeof MutationObserver==='function'&&document.body;
- let parked=false;
+ let parked=false,heartbeat=0;
+ function disarm(){
+  if(heartbeat)clearTimeout(heartbeat);
+  heartbeat=0
+ }
+ // A WebView can drop a single request even after the first VS frame.
+ // Keep one low frequency check only while playing, never one timer per frame.
+ function monitor(){
+  heartbeat=0;
+  if(asleep||document.hidden||park())return;
+  if(Date.now()-stamp>=240){
+   restore(false);
+   return
+  }
+  heartbeat=setTimeout(monitor,250)
+ }
  function playing(){return scene==='game'||scene==='expedition-game'}
  function park(){
   if(!watch||playing())return false;
-  parked=true;
+  parked=true;disarm();
   if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
   id=null;
   if(check)clearTimeout(check);
@@ -1426,13 +1441,14 @@ const pageFrames=(()=>{
   function render(now){
    if(ticket!==epoch||asleep)return;
    if(check){clearTimeout(check);check=0}
+   if(watch&&!heartbeat&&playing())heartbeat=setTimeout(monitor,250);
    try{draw(now)}
    finally{if(ticket===epoch&&!park())id=requestAnimationFrame(render)}
   }
   id=requestAnimationFrame(render)
  }
  function stop(){
-  asleep=true;epoch++;
+  asleep=true;epoch++;disarm();
   if(id!=null&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(id);
   if(check)clearTimeout(check);
   check=0;id=null
@@ -1445,14 +1461,14 @@ const pageFrames=(()=>{
   let ticket=epoch,retry=0;
   check=setTimeout(function fallback(){
    if(ticket!==epoch||asleep||document.hidden)return;
-   if(retry++%30===0){
+   if(retry++%8===0){
     cancelAnimationFrame(id);
     ticket=++epoch;schedule()
    }
    check=setTimeout(fallback,33);
    draw(performance.now(),false);
    if(ticket===epoch&&park())epoch++
-  },300);
+  },250);
   if(notify)for(const fn of wake){
    try{fn()}catch(e){console.error(e)}
   }
@@ -1477,7 +1493,10 @@ const pageFrames=(()=>{
  window.addEventListener('pageshow',e=>{if(asleep||e.persisted)restore()});
  window.addEventListener('focus',stale);
  for(const type of ['pointerdown','keydown'])window.addEventListener(type,stale,{capture:true,passive:true});
- return {wake,restore,add(frame){
+ return {wake,restore,start(){
+  // Do not depend on a class mutation: rematches can reuse the same screen.
+  if(watch&&playing()&&!document.hidden)restore(false)
+ },add(frame){
   frames.push(frame);
   if(frames.length===1){stamp=Date.now();schedule()}
  }}
@@ -2064,7 +2083,7 @@ function renderHomeProgress(){
  $('lobbyProfileButton').textContent=guest?'ログイン / プロフィール':'プロフィール';
 }
 function profileRefreshLocks(){
- document.querySelectorAll('.fighter').forEach((b,i)=>{let locked=!unlockedFighter(i);b.classList.toggle('locked',locked);b.setAttribute('aria-label',locked?'未解放のファイター・解放条件を確認':brawlDisplayName(FIGHTERS[i])+' '+FIGHTERS[i].type);b.dataset.locked=String(locked);b.querySelector('span').textContent=locked?'？？？':brawlDisplayName(FIGHTERS[i]);b.querySelector('small').textContent=locked?'未解放':FIGHTERS[i].type});
+ document.querySelectorAll('.fighter').forEach((b,i)=>{let locked=!unlockedFighter(i);b.classList.toggle('locked',locked);b.setAttribute('aria-label',locked?(FIGHTERS[i].banner?brawlDisplayName(FIGHTERS[i]):'未解放のファイター')+'・解放条件を確認':brawlDisplayName(FIGHTERS[i])+' '+FIGHTERS[i].type);b.dataset.locked=String(locked);b.querySelector('span').textContent=locked?'？？？':brawlDisplayName(FIGHTERS[i]);b.querySelector('small').textContent=locked?'未解放':FIGHTERS[i].type});
  for(let id of ['opponent','onlineFighter','practiceFighter','botFighter','lobbyAvatar']){let sel=$(id),canUse=i=>['onlineFighter','botFighter','lobbyAvatar'].includes(id)?(!HIDDEN_FIGHTERS.some(a=>a.id===i)||!!profileData?.unlocked.includes(i)):unlockedFighter(i);if(!sel?.options)continue;for(let opt of sel.options){let i=+opt.value;if(i>=0){let locked=!canUse(i);opt.disabled=locked;opt.hidden=false;opt.textContent=locked?'？？？':brawlDisplayName(FIGHTERS[i])+(['opponent','onlineFighter'].includes(id)?' / '+FIGHTERS[i].type:'')}}if(!canUse(+sel.value))sel.value='0'}
  if(!unlockedFighter(selected))choose(0);if(HIDDEN_FIGHTERS.some(a=>a.id===lobbyAvatarChoice)&&!profileData?.unlocked.includes(lobbyAvatarChoice)){lobbyAvatarSet(0);$('lobbyAvatar').value='0'}renderHomeProgress()
 }
@@ -2277,7 +2296,7 @@ document.addEventListener('click',unlockSound,{capture:true});document.addEventL
 document.addEventListener('click',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('keydown',()=>syncBattleMusic(true),{capture:true});
 document.addEventListener('visibilitychange',()=>syncBattleMusic(true));
-function begin(reuse=false){if(scene==='game')trackAthletic();dismissCeremony();clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value,course:+$('athleticCourse').value}};unlockSound();match=mode==='athletic'?newAthleticMatch(settings):newMatch(settings);selectBattleTrack(match.s.stage);$('game').dataset.athletic=String(!!match.course);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.course?'アスレチック / '+match.stage.name:match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;if(c)draw(match,c);if(challengeId!==null)showCeremony(challengeId,'intro')}
+function begin(reuse=false){if(scene==='game')trackAthletic();dismissCeremony();clearRecoveryDrill();stopBattleMusic(true);$('toggleDanmaku').hidden=!roomPractice;resetResult();document.body.classList.remove('online-watch','online-playing');$('rematch').textContent='再戦';$('back').textContent='選択へ';$('startupError').hidden=true;if(!reuse){challengeId=null;settings={mode,p1:selected,p2:+$('opponent').value,stage:+$('stage').value,gimmicks:$('stageGimmicks').value==='on',stocks:+$('stocks').value,level:+$('difficulty').value,course:+$('athleticCourse').value}};unlockSound();match=mode==='athletic'?newAthleticMatch(settings):newMatch(settings);selectBattleTrack(match.s.stage);$('game').dataset.athletic=String(!!match.course);localKoSeen=0;if(settings.challenge!==undefined){challengeId=settings.challenge;challengeFinished=false;match.players[1].lives=1;match.left=180*60}else challengeId=null;if(mode==='training')match.players.forEach(p=>p.inv=0);$('trainingTools').hidden=mode!=='training';$('dummy').value=roomPractice?settings.dummy||'cpu':'idle';if(roomPractice)match.training.dummy=$('dummy').value;$('trainDamage').value='0';$('hitboxes').textContent='判定 OFF';$('hitboxes').setAttribute('aria-pressed','false');$('trajectory').textContent='軌道 ON';$('trajectory').setAttribute('aria-pressed','true');$('frameInfo').textContent='技を当てるとデータ表示';scene='game';paused=false;clearInput();clearNativeSelection();$('menu').hidden=true;$('game').classList.add('show');document.body.classList.add('playing');$('overlay').classList.remove('show');$('help').classList.remove('show');$('arenaName').textContent=(roomPractice?'個人練習室 / ':'')+(challengeId!==null?'挑戦者が現れた！':match.course?'アスレチック / '+match.stage.name:match.stage.name);$('pause').textContent='一時停止';$('pause').disabled=false;hud();try{try{window.scrollTo(0,0)}catch{}}catch{}acc=0;last=0;pageFrames.start();if(c)draw(match,c);if(challengeId!==null)showCeremony(challengeId,'intro')}
 function endToMenu(){if(scene==='game')trackAthletic();dismissCeremony();stopBattleMusic(true);challengeId=null;clearDanmaku();$('toggleDanmaku').hidden=true;resetResult();document.body.classList.remove('online-watch','online-playing');$('onlineLobby').hidden=true;scene='menu';paused=false;clearInput();$('game').dataset.athletic='false';$('menu').hidden=false;renderHomeProgress();refreshCourseRecord();$('game').classList.remove('show');document.body.classList.remove('playing');$('overlay').classList.remove('show');window.scrollTo(0,0)}
 function showOverlay(result){stopBattleMusic(result);if(result&&resultShown)return;if(result)resultShown=true;$('overlay').dataset.result=String(result);$('overlay').classList.add('show');$('resume').hidden=result;$('rematch').hidden=result&&mode==='online';$('rematch').textContent='再戦';$('back').hidden=false;$('back').textContent=mode==='online'||roomPractice?'ルームへ':'選択へ';$('overlayTitle').textContent=result&&match.course?(match.course.finished?'COURSE CLEAR!':'TRY AGAIN'):result?brawlWinnerLabel(match):'PAUSED';$('overlayText').textContent=result?match.reason:'対戦を一時停止しています';$('resultStats').hidden=!result;if(result){$('danmaku').textContent='';if(!match.course||match.course.finished)playResultMusic();if(match.course){const elapsed=(match.frame/60).toFixed(2)+'秒',course=match.course.index,fighter=match.players[0].type;let best=readCourseRecord(course,fighter),updated=false;if(match.course.finished&&(best===null||match.frame<best)){try{localStorage.setItem(courseRecordKey(course,fighter),String(match.frame));best=match.frame;updated=true}catch{}}$('resultStats').textContent=(match.course.targets?'的 ':'足場 ')+Math.min(match.course.next-1,match.course.total)+'/'+match.course.total+' · '+elapsed+(updated?' · 自己ベスト更新':best!==null?' · BEST '+(best/60).toFixed(2)+'秒':'');$('rematch').textContent='再挑戦'}else $('resultStats').textContent=match.players.map(p=>(p.i?'P2':'P1')+' '+brawlDisplayName(p.f)+'　'+p.stats.ko+' 撃墜 / '+Math.round(p.stats.damage)+'% 与ダメージ / 最大 '+p.stats.maxCombo+' HIT').join('　｜　')}$('pause').textContent=result?'結果':'再開';$('pause').disabled=result;clearInput()}
 function togglePause(){if(!$('ceremony').hidden||mode==='online'||match.over)return;paused=!paused;if(paused)showOverlay(false);else{$('overlay').classList.remove('show');$('pause').textContent='一時停止';clearInput();acc=0}}
