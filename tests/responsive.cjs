@@ -40,12 +40,16 @@ assert(await evaluate(`(()=>{
  return ok&&panel.hidden
 })()`));
 await evaluate("document.querySelector('.finish-rules').click();true");
-for(const [w,h,columns] of [[393,852,7],[844,390,14],[1280,900,14]]){
+for(const [w,h,columns] of [[393,852,7],[844,390,15],[1280,900,15]]){
  await size(w,h);await delay(80);
  assert.deepEqual(await evaluate(`(()=>{
   const tiles=Array.from($('roster').children);
-  return [tiles.length,tiles.filter(b=>b.offsetTop===tiles[0].offsetTop).length,document.documentElement.scrollWidth<=innerWidth]
- })()`),[42,columns,true]);
+  const sizes=new Set(tiles.filter(b=>b.matches('.fighter')).map(b=>{
+   const c=b.querySelector('canvas');return [c.offsetWidth,c.offsetHeight].join('x')
+  }));
+  return [tiles.length,tiles.filter(b=>b.offsetTop===tiles[0].offsetTop).length,
+   document.documentElement.scrollWidth<=innerWidth,sizes.size,tiles.at(-1).matches('.random-slot'),$('startupError').hidden]
+ })()`),[43,columns,true,1,true,true]);
  if(h===390)assert(await evaluate("document.querySelector('.board-tabs #quickStart')&&$('roster').getBoundingClientRect().bottom<=innerHeight"));
 }
 await size(393,852);
@@ -60,9 +64,11 @@ assert.deepEqual(await evaluate(`(()=>{
  for(const t of $('roster').children){
   if(t.offsetWidth)rows.set(t.offsetTop,(rows.get(t.offsetTop)||0)+1);
  }
+ const portraits=[...$('roster').querySelectorAll('.fighter:not(.locked) canvas')];
+ const sizes=new Set(portraits.map(c=>[c.offsetWidth,c.offsetHeight].join('x')));
  for(const t of $('roster').children)t.classList.remove('locked');
- return [...rows.values()]
-})()`),[7,6,6,6,6,6]);
+ return [[...rows.values()],portraits.length,sizes.size]
+})()`),[[7,7,6,6,6,6],37,1]);
 assert.deepEqual(await evaluate(`(()=>{
  muted=true;
  const calls=[],original=window.selectionCue;
@@ -85,6 +91,22 @@ assert.deepEqual(await evaluate(`(()=>{
  }finally{window.selectionCue=original}
 })()`),[true,true,true,true,true,'-1',['pick','ready','pick','pick','ready']]);
 console.log('PASS 37 visible fighters, unselected P1, cue order, random CPU and separate local picks');
+assert.deepEqual(await evaluate(`(()=>{
+ const tap=q=>document.querySelector(q).click(),roll=()=>tap('#roster .random-slot');
+ const both=()=>[settings.p1,settings.p2].every((v,i)=>unlockedFighter(v)&&match.players[i].type===v);
+ roll();$('quickStart').click();
+ const cpu=settings.p1Random&&settings.cpuRandom&&both();
+ $('rematch').click();
+ const again=settings.p1Random&&settings.cpuRandom&&both();
+ endToMenu();tap('[data-mode="local"]');tap('.board-tabs button:nth-child(2)');roll();
+ $('start').click();
+ const pair=settings.p1Random&&settings.p2Random&&both();
+ endToMenu();tap('.board-tabs button:first-child');tap('#roster [data-slot="2"]');$('start').click();
+ const fixed=!settings.p1Random&&settings.p1===2&&settings.p2Random&&both();
+ endToMenu();tap('[data-mode="cpu"]');
+ return [cpu,again,pair,fixed]
+})()`),[true,true,true,true]);
+console.log('PASS Independent random P1 and P2, CPU rematch and return to a fixed pick');
 assert(await evaluate(`(()=>{
  const tap=q=>document.querySelector(q).click();
  tap('#roster [data-slot="1"]');tap('.board-tabs button:nth-child(2)');tap('#roster [data-slot="4"]');
@@ -104,7 +126,7 @@ assert.deepEqual(await evaluate(`(()=>{
  const result=[match.s.p1,match.s.p2,match.players[1].lives,match.left,match.s.gimmicks];
  endToMenu();return result
 })()`),[1,4,4,420*60,false]);
-console.log('PASS 42-tile pick board, independent CPU targeting, live/frozen stage and timed four-stock duel');
+console.log('PASS 42 fighters plus a random tile, independent CPU targeting, live/frozen stage and timed four-stock duel');
 await evaluate(`(()=>{
  muted=true;setArenaTitle(false);onlineSeat=0;roomState={seats:[]};
  const m=newMatch({mode:'online',arena:true,p1:37,p2:38,stage:0,stocks:3,gimmicks:false,seed:123});
@@ -193,6 +215,16 @@ for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  })()`);
  assert.deepEqual(overflow,[],'Room rules overflow at '+w);
 }
+await evaluate("openArenaOnlinePicker('onlineFighter');true");
+await delay(80);
+assert(await evaluate(`(()=>{
+ const g=$('arenaOnlinePickerGrid'),b=g.querySelector('.random-slot');
+ if(!b?.offsetWidth||!$('arenaOnlinePicker').open)return false;
+ const allowed=[...g.querySelectorAll('.arena-picker-card:enabled')].map(c=>c.dataset.fighter);
+ b.click();
+ return !$('arenaOnlinePicker').open&&allowed.includes($('onlineFighter').value)
+})()`));
+console.log('PASS Online random pick resolves to a valid room fighter');
 await evaluate("$('seat3').click();true");
 for(const [w,h] of [[320,640],[393,852],[844,390],[1024,768]]){
  await size(w,h);await delay(100);
