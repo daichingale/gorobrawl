@@ -16,20 +16,30 @@ for(const [stage,s] of E.STAGES.entries()){
  assert.equal(run('battleTrack.stage'),s.base??stage);
  run('syncBattleMusic(true)');assert.equal(created,1);
 }
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[7,0,0,0]);musicOdds.weights('menu')")),[7,0,0,0,0,0,0,0,0]);
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,7,0]);musicOdds.weights('menu')")),[0,5,5,5,5,5,5,5,5]);
-assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0,0,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[7,0,0,0]);musicOdds.weights('menu')")),[7,0,0,0,0,0,0,0,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,7,0]);musicOdds.weights('menu')")),[0,5,5,5,5,5,5,5,5,5,5]);
+assert.deepEqual(Array.from(run("musicOdds.set('8',[1,0,0]);musicOdds.weights('8')")),[1,0,0,0,0,0,0,0,0,0,0]);
 assert.equal(run("selectBattleTrack(8,.99).name"),'citadel-1');
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,0,0,8]);musicOdds.weights('menu')")),[0,0,0,0,8,0,0,0,0]);
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[4,4,4,4,4]);musicOdds.weights('menu')")),Array(9).fill(4));
-assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,0,0,0,0,9]);musicOdds.weights('menu')")),[0,0,0,0,0,0,9,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,0,0,8]);musicOdds.weights('menu')")),[0,0,0,0,8,0,0,0,0,0,0]);
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[4,4,4,4,4]);musicOdds.weights('menu')")),Array(11).fill(4));
+assert.deepEqual(Array.from(run("musicOdds.set('menu',[0,0,0,0,0,0,9]);musicOdds.weights('menu')")),[0,0,0,0,0,0,9,0,0,0,0]);
 const additions=run('musicOdds.additions');
-assert.equal(new Set(additions.map(row=>row[0])).size,12);
+assert.equal(new Set(additions.map(row=>row[0])).size,30);
+const breaks=additions.filter(row=>row[6]);
+assert.equal(breaks.length,18);
+assert.equal(breaks.filter(row=>row[6].snare).length,5);
+for(const [key,,,,bpm,scenes,{meters,ratio,odd,poly}] of breaks){
+ assert.equal(meters.reduce((a,b)=>a+b),32,key);
+ assert(new Set(meters).size>1 && Math.abs(odd-poly)>=4,key);
+ assert(/^\d+:\d+$/.test(ratio)&&bpm>0,key);
+ assert(scenes.every(name=>name==='menu'||E.STAGES.some(s=>s.name===name)),key);
+ assert(require('node:fs').existsSync('public/arena/victory/'+key+'.mp3'),key)
+}
 for(const [i,stage] of E.STAGES.entries()){
  const pool=Array.from(run('musicOdds.pool('+i+')'));
  const extra=additions.filter(row=>row[5].includes(stage.name));
- assert.equal(extra.length,2,stage.name);
- assert.deepEqual(pool.slice(-2),Array.from(extra,row=>row[0]));
+ assert(extra.length>=5,stage.name);
+ assert.deepEqual(pool.slice(-extra.length),Array.from(extra,row=>row[0]));
  assert.equal(new Set(pool).size,pool.length)
 }
 context.screen={drawImage(){}};

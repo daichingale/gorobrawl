@@ -60,7 +60,7 @@ const expire=()=>{for(const fn of [...timers.keys()])fn()};
  IDs.soundTest.open=true;media.at(-1).onplaying();
  assert(jingle.stopped&&media.every(a=>a.paused));assert.equal(timers.size,0);
  IDs.soundTest.open=false;
- for(const [key,bpm] of [['kickoff',156],['hyperdrive',150]]){
+ for(const [key,bpm] of [['kickoff',156],['hyperdrive',150],['hotstick',156],['spinup',160]]){
   mix.play(key,.4);media.at(-1).onplaying();media.at(-1).currentTime=.11;
   mix.play('versus',.4);media.at(-1).onplaying();
   assert(Math.abs(delays.at(-1).value-(60/bpm-.11-.025))<.001,key);
