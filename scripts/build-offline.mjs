@@ -18,6 +18,7 @@ html=html.replace("'/arena/victory/'+String(id).padStart(2,'0')+'.mp3'","OFFLINE
  .replaceAll("'/arena/victory/epilogue/'+id+'.webp'","OFFLINE_ENDINGS[id]")
  .replaceAll(/'\/arena\/victory\/epilogue\/(world|loom)\.webp'/g,(_,key)=>'OFFLINE_ENDINGS.'+key);
 html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eight.webp'));
+html=html.replaceAll('/eldias/barrage.webp',embed('assets/eldias/barrage.webp'));
 const travellers=Array.from({length:8},(_,i)=>embed('assets/eldias/travellers/'+(i+1)+'.webp'));
 html=html.replace("root+'travellers/'+id+'.webp'",()=>JSON.stringify(travellers)+'[id-1]');
 const rivals=Array.from({length:50},(_,i)=>embed('assets/eldias/rivals/'+i+'.webp'));

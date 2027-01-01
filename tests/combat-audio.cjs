@@ -65,6 +65,12 @@ const run=code=>vm.runInContext(code,context);
  assert.equal(starts.filter(k=>k==='kingB3').length,3);
  fx.frame(s,true);assert.equal(starts.filter(k=>k==='kingB3').length,3);
  boss.attack.age=38;fx.frame(s,true);assert.equal(starts.at(-1),'boom2');
+ // Parallel shots fire one cue, including when a missed frame spans launch.
+ device.currentTime+=2;boss.serial++;
+ const cuesBefore=starts.length;
+ boss.attack={type:'volley9',shots:[{kind:2,start:1,sx:300},{kind:2,start:1,sx:300},{kind:2,start:32,sx:300}]};
+ for(const t of [2,2,31,34,34]){device.currentTime+=.2;boss.attack.age=t;fx.frame(s,true)}
+ assert.deepEqual(starts.slice(cuesBefore),['boom2','boom2']);
  s.status='won';fx.frame(s,true);fx.frame(s,true);
  assert.equal(starts.at(-1),'king6');assert.equal(starts.filter(k=>k==='king6').length,3);
  const count=starts.length;run('muted=true');boss.serial++;fx.frame(s,true);

@@ -1,5 +1,5 @@
 
-export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups){
+export function setupExpedition(K,online,renderKing,renderRival,memories,storyReel,mountReel,createEldias,createAurelia,mountBook,groups,createBarrage){
  const n=id=>document.getElementById(id),show=(id,v)=>setHudHidden(n(id),!v),set=(id,v)=>setText(n(id),String(v));
  const hero=n('expHero'),hard=n('expHard'),canvas=n('expCanvas');let c=canvas.getContext('2d');
  let kind='story',chapter=0,state=null,socket=null,room=null,myId='solo',keys={},touch=K.blank(),pointer=null,last=0,acc=0,sent=0,finished=false;
@@ -92,6 +92,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function leave(){rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
  function start(s){stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   rivalPreview++;
+  if(s.encounter==='rival'||s.encounter==='king')barrage.warm();
   if(s.encounter==='rival')renderRival.warm(s.boss.variant);
   else renderRival.release();
   if(s.boss.loom)loadRoyalArt(true,s.form);
@@ -121,6 +122,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  let road=[],waiting=false;
  let tally=[],retries=0,frames=[],cursor=0,recorded=0,replay=0;
  const quiet=typeof matchMedia==='undefined'?{matches:true}:matchMedia('(prefers-reduced-motion: reduce)');
+ const barrage=createBarrage(K,quiet);
  const eldias=createEldias(K,quiet),aurelia=createAurelia();
  const fmt=v=>v.toLocaleString('ja-JP');
  function releaseShots(){
@@ -1295,7 +1297,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   scenery(s,col,t);
   const royal=s.kind==='story'&&!b.stock&&!b.loom;
   const telegraph=a&&(!a.age||a.type==='torrent');
-  if(royal)eldias.behind(c,b,t,sheets);
+  if(a?.shots)barrage.behind(c,a,t);
+  else if(royal)eldias.behind(c,b,t,sheets);
   else if(a?.age&&['pounce','rush','dive'].includes(a.type)){
    for(let i=quiet.matches&&s.encounter==='rival'?0:b.style==="abyss"?1:3;i>0;i--){
     const f=Math.max(0,(a.age-i*2)/a.len),rise=a.type==='rush'?0:a.type==='dive'?170:104;
@@ -1304,11 +1307,19 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     c.save();c.globalAlpha=.19/i;monarch(s,{...b,x,y:388-rise*4*f*(1-f),attack:s.encounter==='rival'?{...a,age:Math.max(1,a.age-i*2)}:a},col,t-i*2,true);c.restore()
    }
   }
-  if(!s.tower)monarch(s,b,col,t);
+  const depth=K.distanceCast(a);
+  if(depth){
+   c.save();
+   const scale=1-depth*.55;
+   c.translate(b.x+(480-b.x)*depth,b.y-175*depth);c.scale(scale,scale);c.translate(-b.x,-b.y);
+   c.globalAlpha=1-depth*.32;
+   monarch(s,{...b,inv:0},col,t);c.restore()
+  }else if(!s.tower)monarch(s,b,col,t);
   const raidArt=s.kind==='raid'&&a&&K.raidArts[a.type];
-  if(telegraph&&!royal&&!raidArt)warning(b,a,t);
+  if(telegraph&&!royal&&!raidArt&&!a.shots)warning(b,a,t);
   for(const fx of b.effects||[])tacticalFX(c,{...fx,x:b.x,y:b.y-b.r*.7},t);
-  if(raidArt)raidStrike(b,a,col,t);
+  if(a?.shots)barrage.front(c,a,t);
+  else if(raidArt)raidStrike(b,a,col,t);
   else if(b.loom&&a?.age)loomStrike(b,a,t);
   else if(royal)eldias.front(c,b,t);
   else if(a?.age&&K.techniques[a.type])drawArt(b,a,t,K.techniques[a.type]);
@@ -1401,7 +1412,10 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expPartyHP',squad?squad.filter(p=>p.team===0).map(p=>(p.i?'P'+(p.i+1):'自分 ◆×'+p.lives)+' '+(p.lives?Math.floor(p.damage)+'%':'×')).join('　'):s.players.map(p=>(p.id===myId?'自分':p.label)+' ◆×'+p.lives+' '+Math.floor(p.damage)+'%'+(p.disconnected?' (再接続待ち)':'')).join('　'));const names={slash:'断罪の剣',rush:'疾駆',wave:'地を裂く波',fall:'天槍',wheel:'双輪',dive:'墜星',pounce:'牙襲',torrent:'流星雨'};
   const info=s.kind==='raid'&&a&&K.raidArts[a.type];
   const rage=s.kind==='raid'&&!s.tower&&s.frame-b.roarAt<150;
-  const call=info?(a.target===myId?'▶ ':'')+info[0]+'　'+info[1]:a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
+  const volley=K.volleys[a?.volley];
+  const role=volley?.role;
+  const call=b.recover?'反撃の好機':volley?
+   (a.refuge?'奥義':role==='multi'?'連撃':role==='crush'?'盾削り':'吹き飛ばし')+'　'+volley.name+'　'+volley.hint:info?(a.target===myId?'▶ ':'')+info[0]+'　'+info[1]:a&&!a.age?(K.techniques[a.type]?.name||names[a.type]||'')+(s.kind==='raid'&&a.target===myId?'　狙われています':''):'';
   set('expEvent',s.kind==='raid'&&s.intro?'':s.event||(rage&&!a?'暴走　／　最終段階':b.stagger&&b.cut?'断糸　与ダメージ ×1.35':b.stagger?'体勢崩し　与ダメージ ×1.35':call));
  if(!finished&&s.status!=='running'&&expMusicStage!==null)stopSong();
  if(kind==='story'&&!finished){

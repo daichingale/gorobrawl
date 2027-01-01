@@ -245,7 +245,7 @@ export function createEldias(K,quiet){
  const keys=[1,2,3].flatMap(i=>['flight'+i,'art'+i,'break'+i]);
  const airborne=['dive','bound','pounce','rush'];
  function sample(b){
-  const form=index[b.style],a=b.attack,move=a?.type||b.follow?.type;
+  const form=index[b.style],a=b.attack,move=a?.cast||a?.type||b.follow?.type;
   if(b.collapse||b.reveal>.05||!form)return null;
   const wind=a&&!a.age?clamp(1-a.t/a.total):0;
   const u=a?.age?a.age/a.len:0,back=!a&&b.follow?1-b.follow.left/b.follow.duration:0;

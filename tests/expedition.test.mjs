@@ -350,7 +350,7 @@ console.log('PASS miniature and giant launch speeds relative to normal');
   const s=K.make(party,'story',1,false);
   for(let j=0;j<form;j++){s.intro=0;s.boss.hp=0;K.step(s)}
   s.intro=0;
-  for(let j=0;j<1050;j++){
+  for(let j=0;j<2650;j++){
    s.players[0].inv=300;K.step(s);
    const b=s.boss,a=b.attack;
    if(!a||!K.techniques[a.type]||!a.age)continue;
@@ -441,12 +441,12 @@ console.log('PASS miniature and giant launch speeds relative to normal');
     }
     s.intro=0;s.freeze=0;b.cd=1;s.players[0].inv=4000;
     const seen=new Set();
-    for(let j=0;j<1500&&seen.size<3;j++){
+    for(let j=0;j<2200&&seen.size<3;j++){
      K.step(s);const a=b.attack;
      if(a?.age){
       assert.deepEqual(a.points,K.royalPath(a,b.face,a.age));
       for(const pt of a.points)assert(pt.every(Number.isFinite));
-      if(a.age===a.len){moves.add(a.type);seen.add(a.type)}
+      if(!a.shots&&a.age===a.len){moves.add(a.type);seen.add(a.type)}
      }
     }
     assert.equal(seen.size,3);
