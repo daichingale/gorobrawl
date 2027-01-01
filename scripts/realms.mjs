@@ -18,8 +18,8 @@ function releaseRealm(){
  }
 }
 // Both atlases have four full-bleed quadrants. Inset sampling prevents colour bleed.
-function realm(c,id,t){
- if(typeof Image==='undefined'||id<0)return false;
+function warmRealm(id){
+ if(typeof Image==='undefined'||!(id>=0))return;
  const bank=id>=9?3:id>>2;
  if(realm.expire){clearTimeout(realm.expire);realm.expire=0}
  realm.bank=bank;
@@ -27,7 +27,10 @@ function realm(c,id,t){
  if(!realm.images[bank]){
   const image=new Image();image.decoding='async';image.src=bank===2?'/skies/sakura.webp':bank===3?'/skies/cities.webp':'/arena/realm-'+bank+'.webp';realm.images[bank]=image
  }
- const img=realm.images[bank];if(!img.naturalWidth)return false;
+ return realm.images[bank]
+}
+function realm(c,id,t){
+ const img=warmRealm(id),bank=realm.bank;if(!img?.naturalWidth)return false;
  if(sceneryCache.size)discardFallback();
  // Only the currently displayed realm is retained. The sky tint and atlas
  // crop never change during a match, unlike the rain and embers.
@@ -165,7 +168,7 @@ function ornament(c,p,s){
 export function addRealms(h){
  const start='function backdrop(c,s,frame,cover=false){',end="line(c,x,y,x+w,y,s.trim,p.main?4:2.7);";
  if(!h.includes(start)||!h.includes(end))throw Error('landscape hook');
- return h.replace(start,()=>discardFallback+'\n'+releaseRealm+'\n'+realm+'\n'+ornament+'\n'+start+'if(realm(c,s.realmId??STAGES.findIndex(v=>v.theme===s.theme),frame))return;')
+ return h.replace(start,()=>[discardFallback,releaseRealm,warmRealm,realm,ornament,start].join('\n')+'if(realm(c,s.realmId??STAGES.findIndex(v=>v.theme===s.theme),frame))return;')
   .replace('sceneryCache.set(s.name||s.theme,cache)','discardFallback();sceneryCache.set(s.name||s.theme,cache)')
   .replace(end,end+'ornament(c,p,s);')
 }
