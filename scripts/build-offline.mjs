@@ -21,6 +21,10 @@ html=html.replaceAll('/eldias/banner-eight.webp',embed('assets/eldias/banner-eig
 html=html.replaceAll('/eldias/royal-six.webp',embed('assets/eldias/royal-six.webp'));
 html=html.replaceAll('/eldias/barrage.webp',embed('assets/eldias/barrage.webp'));
 html=html.replaceAll('/eldias/arcana.webp',embed('assets/eldias/arcana.webp'));
+for(const file of fs.readdirSync(new URL('assets/eldias/world/',root))){
+ const path='/eldias/world/'+file;
+ html=html.replaceAll(path,embed('assets'+path))
+}
 const travellers=Array.from({length:8},(_,i)=>embed('assets/eldias/travellers/'+(i+1)+'.webp'));
 html=html.replace("root+'travellers/'+id+'.webp'",()=>JSON.stringify(travellers)+'[id-1]');
 const rivals=Array.from({length:50},(_,i)=>embed('assets/eldias/rivals/'+i+'.webp'));
