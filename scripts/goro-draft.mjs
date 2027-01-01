@@ -296,11 +296,6 @@ export function drawModes(h){
  .seriesRow .boutTarget b{color:#fff;text-decoration:none;white-space:nowrap}
  .seriesRow .boutTarget em{font:10px system-ui;color:#ffdb8d;white-space:nowrap}
  .boutTotal{padding:10px 0;color:#dfd7c6}
- #cupBoard .cupPair span{display:flex;align-items:center;flex-wrap:wrap}
- #cupBoard .cupPair small{width:100%;color:#f3d698}
- #cupBoard .cupPair [data-state=out]{opacity:.84}
- #cupBoard .cupPair img{width:28px;height:28px}
- #cupBoard .cupPair small img{vertical-align:middle}
 
  #draftResult{box-sizing:border-box;text-align:center;color:#f6efdf;width:min(94vw,490px);max-height:94dvh;overflow:auto;background:linear-gradient(135deg,#202332,#0c101a 68%);border:1px solid #c5a46a;padding:clamp(12px,3vh,24px);box-shadow:inset 0 0 0 4px #10141d,inset 0 0 0 5px #a9905b61}
  #draftResult::backdrop{background:#04060adc}
