@@ -1388,10 +1388,10 @@ const keymaps=[{x:['KeyA','KeyD'],y:['KeyW','KeyS'],jump:'KeyF',attack:'KeyG',he
 const pageFrames=(()=>{
  const frames=[],wake=new Set();
  let id=null,epoch=0,asleep=false,stamp=0,check=0,first=true;
- function draw(now){
+ function draw(now,native=true){
   stamp=Date.now();
   const reset=first;first=false;
-  for(const frame of frames)frame(now,reset)
+  for(const frame of frames)frame(now,reset,native)
  }
  function schedule(){
   const ticket=epoch;
@@ -1422,7 +1422,7 @@ const pageFrames=(()=>{
     ticket=++epoch;schedule()
    }
    check=setTimeout(fallback,33);
-   draw(performance.now())
+   draw(performance.now(),false)
   },300);
   for(const fn of wake){
    try{fn()}catch(e){console.error(e)}
@@ -1438,7 +1438,7 @@ const pageFrames=(()=>{
  window.addEventListener('pageshow',e=>{if(asleep||e.persisted)restore()});
  window.addEventListener('focus',stale);
  for(const type of ['pointerdown','keydown'])window.addEventListener(type,stale,{capture:true,passive:true});
- return {wake,add(frame){
+ return {wake,restore,add(frame){
   frames.push(frame);
   if(frames.length===1){stamp=Date.now();schedule()}
  }}
@@ -2295,9 +2295,9 @@ $('switchRecoverySide').onclick=()=>{
 };
 function safeBegin(reuse){try{if(!c)throw new Error('Canvasが使用できません');begin(reuse)}catch(e){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦を開始できませんでした：'+(e?.message||String(e));console.error(e)}}
 $('start').onclick=()=>safeBegin(false);$('rematch').onclick=()=>mode==='online'?returnOnline():safeBegin(true);$('pause').onclick=togglePause;$('resume').onclick=togglePause;$('back').onclick=()=>mode==='online'||roomPractice?returnOnline():endToMenu();$('exit').onclick=()=>mode==='online'||roomPractice?returnOnline():endToMenu();$('manual').onclick=()=>{$('help').classList.toggle('show');if(!paused&&!match.over&&$('help').classList.contains('show'))togglePause()};
-let c=$('battle').getContext('2d');function loop(now){try{let elapsed=Math.min(.08,(now-last)/1000||0);last=now;if(scene==='game'&&match){if(mode==='online'){onlineTick(now);paintMatchFrame();return}if(!paused&&!match.over){acc+=elapsed;for(let i=0;acc>=dt&&i<5;i++,acc-=dt){let p=match.players;step(match,[inputFor(0),mode==='athletic'?blank():mode==='local'?inputFor(1):challengeId!==null?challengeCpu(match,p[1],p[0]):cpu(match,p[1],p[0],settings.level)]);updateRecoveryDrill();tapQueue.clear();touchDirs={};keyQueue.clear()}if(match.over)showOverlay(true);trackLocalProgress()}paintMatchFrame()}}catch(e){if(scene==='game'){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦中のエラー：'+(e?.message||String(e));console.error(e)}}}pageFrames.add((now,reset)=>{
+let c=$('battle').getContext('2d');function loop(now){try{let elapsed=Math.min(.08,(now-last)/1000||0);last=now;if(scene==='game'&&match){if(mode==='online'){onlineTick(now);paintMatchFrame();return}if(!paused&&!match.over){acc+=elapsed;for(let i=0;acc>=dt&&i<5;i++,acc-=dt){let p=match.players;step(match,[inputFor(0),mode==='athletic'?blank():mode==='local'?inputFor(1):challengeId!==null?challengeCpu(match,p[1],p[0]):cpu(match,p[1],p[0],settings.level)]);updateRecoveryDrill();tapQueue.clear();touchDirs={};keyQueue.clear()}if(match.over)showOverlay(true);trackLocalProgress()}paintMatchFrame()}}catch(e){if(scene==='game'){endToMenu();let a=$('startupError');a.hidden=false;a.textContent='対戦中のエラー：'+(e?.message||String(e));console.error(e)}}}pageFrames.add((now,reset,native)=>{
  if(reset){acc=0;last=now;resultFramePainted=false}
- loop(now)
+ loop(now,native)
 });
 // Dedicated server is optional. Offline file remains fully functional.
 let roomPractice=false,readyKey='',watchPending=false,lastRoomCode='';

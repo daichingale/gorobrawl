@@ -23,6 +23,10 @@ export function duelEntrance(html){
   .replace('other?.fighter===v.fighter','!other?.random&&other?.fighter===v.fighter')
   .replace('start(newMatch({...config,seats}),0)','start(Object.assign(newMatch({...config,seats}),{count:'+openingFrames+'}),0)');
  patch('function resetResult(){','function resetResult(){window.duelOpening?.reset();');
+ patch('if(c)draw(match,c);',"if(c&&!window.duelOpening?.prepare(match))draw(match,c);");
+ patch('function loop(now){try{','function loop(now,native=true){try{');
+ patch("last=now;if(scene==='game'&&match){","last=now;if(scene==='game'&&match){if(window.duelOpening?.hold(match,native))return;");
+ patch('function syncBattleMusic(gesture=false){','function syncBattleMusic(gesture=false){if(window.duelOpening?.pending(match))return;');
  patch('muted=!muted;', 'muted=!muted;if(muted)window.duelOpening?.stop();');
  patch('paused=!paused;', 'paused=!paused;if(paused)window.duelOpening?.stop();');
  const start=html.indexOf(' if(m.count>0){let number='),end=html.indexOf(' if(m.eventTimer>0){',start);
@@ -42,9 +46,14 @@ export function duelEntrance(html){
 function install(pcm,total){
  const buffers={},names=['impact','three','two','one','go'];
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- let last=-1,playing=null,art=[];
+ let last=-1,playing=null,entry=null;
+ const art=[];
  const seals=new Map();
- pageFrames.wake.add(()=>{art=[];seals.clear()});
+ pageFrames.wake.add(()=>{
+  seals.clear();
+  for(const item of art)if(item)item.key=null;
+  if(entry)entry.painted=false
+ });
  function drawSeal(c,id,w){
   if(!SEALS[id]||typeof Image==='undefined')return;
   if(!seals.has(id)){
@@ -61,7 +70,60 @@ function install(pcm,total){
   const {gain,source}=playing;playing=null;
   gain.gain.setTargetAtTime(0,sound.currentTime,.009);source.stop(sound.currentTime+.04)
  }
- function reset(){stop();last=-1;art=[]}
+ function clearEntry(){
+  if(entry)clearTimeout(entry.timeout);
+  entry=null
+ }
+ function reset(){clearEntry();stop();last=-1}
+ // Local duels own their clock. Leave remote snapshots, draft reveals and
+ // the separate challenger ceremony on their respective timelines.
+ function pending(m){return !!entry&&entry.match===m&&!m.over&&m.count===total}
+ function prepare(m){
+  if(!document.elementFromPoint||!['cpu','local'].includes(mode)||m.count!==total||m.draft||challengeId!==null)return false;
+  const gate=entry={match:m,painted:false,retried:false};
+  // A tab can lose the entire frame request. Never start the match on a
+  // timer. Re-arm rendering once and allow a clean retry on persistent loss.
+  function check(){
+   if(entry!==gate||scene!=='game'||!pending(match))return;
+   if(!paused&&!document.hidden){
+    if(gate.retried){
+     $('exit').onclick();
+     const error=$('startupError');
+     error.textContent='対戦画面を表示できませんでした。もう一度開始してください。';
+     error.hidden=false;return
+    }
+    gate.retried=true;pageFrames.restore()
+   }
+   gate.timeout=setTimeout(check,1500)
+  }
+  gate.timeout=setTimeout(check,1500);
+  return true
+ }
+ function visible(){
+  const canvas=c.canvas;
+  if(document.hidden||!$('menu').hidden||$('overlay').classList.contains('show')||
+     $('arena').classList.contains('finishing')||c.isContextLost?.())return false;
+  const r=canvas.getBoundingClientRect();
+  if(!r.width||!r.height||canvas.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})===false)return false;
+  const front=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return front===canvas||!!front?.closest('#game .touch,#game .hud')
+ }
+ function hold(m,native){
+  if(!entry)return false;
+  if(!pending(m)){clearEntry();return false}
+  acc=0;
+  if(!native||paused||!visible()){entry.painted=false;return true}
+  if(!entry.painted){
+   // Paint the first VS frame only after the previous view has gone away.
+   c.reset?.();draw(m,c,true);
+   entry.painted=true;
+   return true
+  }
+  // The opener survived a browser paint opportunity. Start the audio and
+  // advance the clock on subsequent frames, without accumulated elapsed time.
+  clearEntry();cue(0,0);syncBattleMusic(true);
+  return true
+ }
  function cue(index,age){
   if(index<=last||scene!=='game')return;
   last=index;
@@ -94,8 +156,11 @@ function install(pcm,total){
  function portrait(p,i,face){
   const key=p.type+':'+p.outfit+':'+face;
   if(art[i]?.key===key)return art[i].canvas;
-  const canvas=document.createElement('canvas');canvas.width=600;canvas.height=460;
+  const canvas=art[i]?.canvas||document.createElement('canvas');
+  if(!art[i]){canvas.width=600;canvas.height=460}
   const ctx=canvas.getContext('2d');
+  if(!ctx||ctx.isContextLost?.())return null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
   avatar(ctx,{...p,attack:null,face},300,418,4.15/(p.f.size||1),face,0,false);
   art[i]={key,canvas};return canvas
  }
@@ -152,7 +217,7 @@ function install(pcm,total){
   const particles=typeof gameUI==='undefined'||gameUI.prefs.Particles!==false;
   const exit=quiet?0:unit((age-(total-190))/10)**2;
   const rest=quiet?0:(1-unit(age/16))**3+exit;
-  cue(0,age);
+  if(!pending(m))cue(0,age);
   const count=m.players.length,w=W/count,duel=count===2,slant=duel?54:19;
   c.save();c.textAlign='center';c.textBaseline='alphabetic';
   c.globalAlpha=1-exit;
@@ -170,7 +235,10 @@ function install(pcm,total){
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
    c.scale(k,k);c.shadowColor='#020612bb';c.shadowBlur=17;c.shadowOffsetY=10;
-   c.drawImage(portrait(p,i,side),-300,-230);c.restore();
+   const image=portrait(p,i,side);
+   if(image)c.drawImage(image,-300,-230);
+   else avatar(c,{...p,attack:null,face:side},0,188,4.15/(p.f.size||1),side,0,false);
+   c.restore();
   }
   c.save();c.beginPath();c.rect(0,0,W,436);c.clip();
   for(let i=1;i<count;i++){
@@ -217,7 +285,6 @@ function install(pcm,total){
   const quiet=motion?.matches;
   const number=Math.ceil(m.count/60),go=!number,age=go?m.frame:number*60-m.count;
   cue(4-number,age);
-  if(art.length)art=[];
   const t=unit(age/(go?36:60)),strike=quiet?0:(1-unit(age/13))**3;
   c.save();c.translate(W/2,go?143:168);
   c.globalAlpha=unit((1-t)*(go?2:5));
@@ -239,5 +306,5 @@ function install(pcm,total){
   c.scale(k,k);c.translate(0,44);lettering(c,go?'GO!':String(number),go?128:143);
   c.restore()
  }
- return {card,beat,stop,reset}
+ return {card,beat,stop,reset,prepare,hold,pending}
 }
