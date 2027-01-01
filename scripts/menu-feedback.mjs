@@ -1,0 +1,194 @@
+// Kept independent of the match clock. Native click covers touch, mouse and
+// keyboard activation; delegated programmatic clicks must not echo.
+export function menuFeedback(){
+ if(!document.addEventListener||!document.querySelector)return;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const levels=()=>typeof gameUI==='undefined' ? .65 : gameUI.prefs.Se*(gameUI.prefs.Ui??65)/10000;
+ // delay, initial Hz, final Hz, peak gain, decay end. These are short
+ // non-musical sweeps. The second partial fades out behind the first.
+ const tones={
+  confirm:[[0,720,1510,.068,.105],[.026,2130,2540,.018,.158]],
+  cancel:[[0,760,325,.057,.112],[.006,1180,570,.012,.086]],
+  travel:[[0,340,665,.049,.16],[.032,940,1230,.021,.19]],
+  tick:[[0,1140,870,.038,.051]]
+ };
+ let previous=-Infinity,live=[];
+ function hush(){
+  for(const {gain,osc} of live){
+   const t=gain.context.currentTime;
+   if(gain.gain.cancelAndHoldAtTime)gain.gain.cancelAndHoldAtTime(t);
+   else gain.gain.cancelScheduledValues(t);
+   gain.gain.setTargetAtTime(0,t,.004);
+   osc.stop(t+.018)
+  }
+  live=[]
+ }
+ function ping(kind){
+  try{
+   const level=levels();
+   if(muted||!level||document.hidden){hush();return}
+   const now=performance.now();
+   if(now-previous<(kind==='tick'?105:75))return;
+   if(!sound||sound.state!=='running')unlockSound();
+   if(!sound?.createOscillator)return;
+   hush();previous=now;
+   const t=sound.currentTime;
+   for(const [delay,from,to,peak,end] of tones[kind]){
+    const osc=sound.createOscillator(),gain=sound.createGain(),start=t+delay;
+    osc.frequency.setValueAtTime(from,start);
+    osc.frequency.exponentialRampToValueAtTime(to,start+Math.min(.065,end*.38));
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(peak*level,start+.006);
+    gain.gain.exponentialRampToValueAtTime(.00001,start+end);
+    osc.connect(gain).connect(sound.destination);
+    const part={osc,gain};live.push(part);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();live=live.filter(v=>v!==part)};
+    osc.start(start);osc.stop(start+end+.005)
+   }
+  }catch{} // An interrupted audio session never blocks the action.
+ }
+ const intent=new Map();
+ function bind(kind,ids){for(const id of ids.trim().split(/\s+/))intent.set(id,kind)}
+ bind('cancel',`arenaTitleHome skyDone onlineExit seekCancel closeRules stClose ptClose filmClose exit back
+  arenaCloseChat practiceClose expLeave expRaidBack expBattleLeave finalSkip expQrClose threadClose
+  outfitClose draftLeave cupClose drawCancel arenaFighterClose arenaFighterDone arenaOnlinePickerClose
+  padCancel padUndo profileClose profileLogout expReturn expSkip filmDelete`);
+ bind('travel',`arenaTitleBattle arenaTitleStory arenaTitleOnline arenaTitleRaid arenaTitleProfile skyOpen
+  stOpen stInGame profileButton lobbyProfileButton homeLoginButton openOnline openParty openPartyOnline
+  cupOpen expStoryOpen expRaidOpen seekOpen arenaLobbyChat ringRules practiceStart queueTrain viewMatch
+  watchRoom ptPick filmLast filmResult padEdit padPref manual arenaTraining practiceMoves
+  expHeroPick expShowQR threadOpen expReplay expBattleInvite scoreNext expNext ceremonyContinue`);
+ bind('confirm',`start quickStart homeChallengeStart arenaRecent arenaTitleRecent recentRoom joinRoom createRoom
+  seekGo copyRoom cpuApply evenSides onlineStart saveLobbyName ptCreate ptRecent ptJoin ptCopy ptStart
+  filmTry filmRetry resume rematch quickReady expStoryStart expCreate expJoin expRecent expRaidStart
+  expCopy expQrCopy expRetry draftGo cupGo drawConfirm padSave profileSaveTitle profileCreate profileLogin
+  arenaMessageSave sendLobbyChat sendGameChat sendLobbyPreset sendGamePreset resetTraining`);
+ function action(b){
+  const id=b.id;
+  if(b.tagName==='SUMMARY')return b.parentElement.open?'cancel':'travel';
+  if(b.matches('input[type=checkbox]'))return b.checked?'tick':'cancel';
+  if(b.matches('.choice-head button,.finish-rules'))return 'cancel';
+  if(b.hasAttribute('aria-expanded'))return b.getAttribute('aria-expanded')==='true'?'cancel':'travel';
+  if(id==='ptInvite')return $('ptQR').hidden?'travel':'cancel';
+  if((id==='ptStart'||id==='expRaidStart')&&b.textContent.includes('取り消'))return 'cancel';
+  if(id==='onlineStart'&&roomState?.seats[onlineSeat]?.ready)return 'cancel';
+  if(id==='joinQueue'||id==='battleQueue')return onlineSeat>=0||benchIndex()>=0?'cancel':'confirm';
+  if(/^bot[0-3]$/.test(id))return roomState?.seats[+id.slice(-1)]?.bot?'cancel':'confirm';
+  if(/^seat[0-3]$/.test(id))return roomState?.seats[+id.slice(-1)]?.bot?'travel':'confirm';
+  if(id==='pause')return paused?'confirm':'travel';
+  if(intent.has(id))return intent.get(id);
+  if(b.matches('.title-route,.edit-match,.other-modes,.ring-format,.ring-bots,.choice-trigger,[aria-haspopup=dialog],#profileNav button,.rule-tabs button,[data-mode]'))return 'travel';
+  if(b.matches('.colorButton,.fighter-info,#arenaOnlineFighterInfo,#arenaPracticeFighterInfo,#expHeroInfo,#outfitGrid button,#skyList button,#ptGrid button,.line-invite,#choicePanel .choice-item'))return 'confirm';
+  return b.classList.contains('primary')?'confirm':'tick'
+ }
+ const ink={confirm:'#ffe3a0',cancel:'#a4c9dc',travel:'#f3cd86',tick:'#e9dbb6'};
+ const glints=new WeakMap();
+ function shine(b,kind){
+  if(reduced?.matches||!b.animate)return;
+  const color=ink[kind];
+  glints.get(b)?.cancel();
+  const flash=b.animate([
+   {boxShadow:'inset 0 0 0 1px '+color+', inset 0 0 16px '+color+'55'},
+   {boxShadow:'inset 0 0 0 0 '+color+'00, inset 0 0 8px '+color+'00'}
+  ],{duration:kind==='tick'?130:195,easing:'ease-out'});
+  glints.set(b,flash)
+ }
+ document.addEventListener('click',e=>{
+  if(!e.isTrusted||e.defaultPrevented)return;
+  const b=e.target.closest?.('button,summary,.line-invite,input[type=checkbox]');
+  if(!b||b.matches(':disabled')||b.getAttribute('aria-disabled')==='true'||b.closest('[data-act],[data-exp-act],.crownActions,#padField'))return;
+  const picker=b.closest('#arenaOnlinePickerGrid');
+  if(picker&&e.detail&&picker.dataset.cancelled==='true')return;
+  const kind=action(b);
+  shine(b,kind);
+  // The roster, readiness, audio previews and game attacks already have
+  // dedicated sounds. Never play a generic chirp over a requested sample.
+  if(b.closest('#roster,.shuffle-foe,#stPads,#stList button:first-child,#stPlay,#stPrev,#stNext,#stOdd,#stPoly,#listenTheme,.outputMode,#audio'))return;
+  if(picker){
+   if(scene==='expedition-menu')ping('confirm');
+   return
+  }
+  ping(kind)
+ },true);
+ // Audio output buttons must use the new mute state, including the very
+ // first gesture that enables sound on mobile.
+ document.addEventListener('click',e=>{
+  if(e.isTrusted&&e.target.closest?.('.outputMode button,#audio'))ping('tick')
+ });
+ document.addEventListener('change',e=>{
+  if(e.isTrusted&&e.target.id==='prefUi')ping('confirm')
+ });
+ document.addEventListener('cancel',e=>{
+  if(e.isTrusted&&e.target.tagName==='DIALOG')ping('cancel')
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(!e.isTrusted||e.repeat||e.isComposing)return;
+  if(e.key==='Escape'&&e.target.closest?.('#profileDialog'))ping('cancel');
+  if(e.key==='Enter'&&e.target.id==='roomCodeInput'){shine($('joinRoom'),'confirm');ping('confirm')}
+ },true)
+}
+
+const glyphs={
+ arenaTitleBattle:'M5 3l5 2 15 17-3 3L5 10zM19 26l7-7M24 24l5 5M18 11l5-6 5-2-2 7-5 4M11 18l-4 4 3 3 4-4M6 19l7 7M8 24l-5 5',
+ arenaTitleStory:'M16 14Q11 9 3 10v15q7-1 13 3 6-4 13-3V10q-8-1-13 4v14M7 15l5 1.5M7 19l5 1.5M20 17l5-2M20 21l5-2M16 2l1.3 3.5L21 7l-3.7 1.2L16 12l-1.3-3.8L11 7l3.7-1.5z',
+ arenaTitleOnline:'M29 16a13 13 0 1 1-26 0 13 13 0 1 1 26 0ZM16 3c-9 7-9 19 0 26 9-7 9-19 0-26ZM5 9q11 6 22 0M5 23q11-6 22 0M3 16h26',
+ arenaTitleRaid:'M3 5l7 9 6-11 6 11 7-9-4 18-9 5-9-5zM8 20l4 1M24 20l-4 1M16 12l-2 5 2 5 2-5z',
+ arenaOnlineFighterInfo:'M6 4h16l4 4v20H6zM11 10h6M11 16h10M11 22h8',
+ colorRoom:'M16 3a13 13 0 1 0 0 26c4 0 1-4 1-6 0-4 5-2 8-3 7-2 4-17-9-17ZM9 16a1 1 0 1 1-2 0 1 1 0 1 1 2 0M14 10a1 1 0 1 1-2 0 1 1 0 1 1 2 0M22 11a1 1 0 1 1-2 0 1 1 0 1 1 2 0'
+};
+export function feedbackMarkup(html){
+ return html.replace(/<button [^>]*\bid="(\w+)"[^>]*>/g,(tag,id)=>{
+  if(!Object.hasOwn(glyphs,id))return tag;
+  return tag+'<svg class="menu-glyph" aria-hidden="true" focusable="false" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[id]+'"/></svg>'
+ }).replace('</svg>詳細</button>','</svg>技・詳細</button>')
+ .replace('</head>',()=>'<style>'+feedbackStyle+'</style></head>')
+}
+const feedbackStyle=`
+.menu-glyph{pointer-events:none;flex:none;width:18px;height:18px;color:#edce90}
+#arenaTitle .title-route{grid-template-columns:30px minmax(0,1fr) 12px;column-gap:12px;color:#fff4dd}
+#arenaTitle .title-route .menu-glyph{width:28px;height:28px;grid-column:1;grid-row:1/3}
+#arenaTitle .title-route :is(span,small){grid-column:2}
+#arenaTitle .title-route small{color:#c2c7c5}
+#arenaTitle .title-route i{grid-column:3}
+#arenaTitle .title-route:is(:focus-visible,:active) .menu-glyph{color:#fff4c3;filter:drop-shadow(0 0 5px #e2af68aa)}
+#arenaTitle .title-secondary button{color:#dfd7c7}
+@media(max-width:350px),(orientation:landscape) and (max-height:550px){
+ #arenaTitle .title-route{grid-template-columns:22px minmax(0,1fr) 9px;column-gap:7px}
+ #arenaTitle .title-route .menu-glyph{width:21px;height:21px}
+}
+#onlineLobby .ring-prep>div:first-child:has(#colorRoom){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
+#onlineLobby .ring-prep>div:has(#colorRoom) :is(label,#onlineFighterPick){grid-column:1/-1;margin-bottom:0}
+#onlineLobby .ring-prep>div:has(#colorRoom) .arena-fighter-select{display:contents}
+#onlineLobby .ring-prep>div:has(#colorRoom) :is(#arenaOnlineFighterInfo,#colorRoom){
+ display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;width:100%;padding:5px 2px;
+ font:600 13px system-ui;margin:0;background:linear-gradient(#242c36,#161f28);border-color:#9e855d
+}
+#onlineLobby #showInvite[aria-expanded=true]{color:#ffedc1;border-color:#ebcc87;background:#4a3924}
+#onlineLobby .online-top #onlineExit{min-width:40px;min-height:40px}
+@media(orientation:landscape) and (max-height:550px){
+ #arenaTitle .outputMode{grid-column:1;grid-row:2;justify-content:center;margin:6px 0 0}
+ #arenaTitle .title-secondary{grid-column:2;grid-row:2;justify-content:center;gap:4px 12px;margin-top:6px}
+ #arenaTitle .title-secondary button{padding:5px 0;min-height:32px}
+}
+@media(orientation:landscape) and (max-width:650px){
+ #arenaTitle .outputMode span{font-size:10px;margin-right:0}
+ body #arenaTitle .outputMode button{min-width:42px;padding:4px}
+}
+:is(button,summary,.line-invite,input[type=checkbox]):not([data-act],[data-exp-act],.crownActions button,#padField button){touch-action:manipulation}
+:is(button,summary,.line-invite,input[type=checkbox]):not(:disabled,[data-act],[data-exp-act],.crownActions button,#padField button):active{
+ filter:brightness(1.32);outline:1px solid #ffdfa1;outline-offset:-2px
+}
+:where(button,summary,.line-invite):focus-visible{outline:2px solid #ffe5ac;outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+ :is(#outfitDialog,#arenaFighterDialog,#arenaOnlinePicker,#partyDialog,#seekDialog,#cupDialog,#choicePanel)[open]::before{
+  content:'';position:absolute;top:0;left:0;width:100%;height:3px;pointer-events:none;z-index:6;
+  background:linear-gradient(90deg,transparent,#f4c476 30%,#fffcea,#f4c476 70%,transparent);
+  box-shadow:0 2px 12px #ffd97e80;animation:choiceGlint .34s ease-out both
+ }
+ @keyframes choiceGlint{0%{transform:scaleX(.08);opacity:1}48%{opacity:1}100%{transform:scaleX(1);opacity:0}}
+ #arenaTitle .title-nav,#menu .board-tabs,#onlineLobby .online-top,#roomPanel .lobby-toolbar,#profileDialog .profile-head{
+  animation:menuArrival .29s ease-out
+ }
+ @keyframes menuArrival{from{box-shadow:inset 0 2px #ffd886cc}to{box-shadow:inset 0 1px #ffd88600}}
+}
+`;
