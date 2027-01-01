@@ -13,13 +13,19 @@ function filmRoom(){
   const d=await db;if(!d)return;
   try{const t=d.transaction('clips','readwrite'),s=t.objectStore('clips');
    if(value)s.put(value,'last');else s.delete('last');
-   t.oncomplete=()=>{if(value===latest)$('filmNote').textContent=value?'この端末に保存済み':''};
-   t.onabort=()=>{$('filmNote').textContent='空き容量不足のため今回のみ再生できます'}
+   // Retain the in-memory fallback until the transaction actually commits.
+   // An open player has its own reference and can continue uninterrupted.
+   t.oncomplete=()=>{
+    if(value!==latest)return;
+    latest=null;
+    $('filmNote').textContent=value?'この端末に保存済み':''
+   };
+   t.onabort=()=>{if(value&&value===latest)$('filmNote').textContent='空き容量不足のため今回のみ再生できます'}
   }catch{}
  }
  // Only check the key on startup. A long fight can contain 900 snapshots.
  const previous=$('filmLast');
- let revision=0;
+ let revision=0,screen=0;
  db.then(d=>{
   if(!d||revision)return;
   try{
@@ -38,13 +44,21 @@ function filmRoom(){
    Number.isFinite(f?.frame)&&f.s&&f.stage&&Array.isArray(f.players)&&f.players.length===2&&
    f.players.every(p=>p?.f&&Number.isFinite(p.damage)&&Number.isFinite(p.lives)))
  }
+ function discardRecording(){
+  frames=[];best=[];stride=4;peak=-1;peakAt=0
+ }
+ function leaveMatch(){
+  id=undefined;completed=false;discardRecording()
+ }
  function sample(m,token){
   if(!m||lab||m.rule||m.course||m.squad||m.draft||m.count||m.players.length!==2||!['local','cpu','online'].includes(m.s.mode)||m.s.challenge!=null||m.s.lab)return;
   if(id===token&&completed)return;
-  if(id!==token){id=token;completed=false;frames=[];best=[];stride=4;peak=-1;peakAt=0;$('filmResult').hidden=true}
+  if(id!==token){id=token;completed=false;discardRecording();$('filmResult').hidden=true}
   if(!m.over&&m.frame-(frames.at(-1)?.frame??-stride)<stride)return;
   try{
-   const shot=structuredClone({...m,particles:[],launchTrace:null});
+   // Display names belong to the live room, not the device's saved replay.
+   const {names,...config}=m.s;
+   const shot=structuredClone({...m,s:config,particles:[],launchTrace:null});
    frames.push(shot);
    if(frames.length>900){frames=frames.filter((_,i)=>!(i%2));stride*=2}
    const score=Math.max(...m.players.map(p=>(p.stats?.maxCombo||0)*8+(p.stats?.ko||0)*50+(p.stats?.parries||0)*4));
@@ -53,9 +67,10 @@ function filmRoom(){
    if(!m.over)return;
    completed=true;revision++;
    latest={frames,best:peak>0?best:frames.filter(f=>f.frame>=m.frame-240),side:onlineSeat===1&&mode==='online'?1:0};
+   discardRecording();
    $('filmResult').hidden=false;$('filmLast').hidden=false;
    $('filmNote').textContent='このブラウザで再生可能';storeFilm(latest)
-  }catch{frames=[]}
+  }catch{discardRecording()}
  }
  function stop(){cancelAnimationFrame(raf);$('filmPlay').textContent='再生'}
  function seek(i){
@@ -82,22 +97,27 @@ function filmRoom(){
   $('filmAll').setAttribute('aria-pressed',String(!highlight));$('filmBest').setAttribute('aria-pressed',String(highlight));
   seek(0);play()
  }
- async function open(){
-  if(!latest){
-   if(previous.disabled)return;
-   const label=previous.textContent,version=revision;
-   previous.disabled=true;previous.textContent='読み込み中…';
+ let loading=false;
+ async function open(event){
+  if(loading||box.open||lab)return;
+  let clip=latest;
+  if(!clip){
+   const button=event.currentTarget,label=button.textContent,version=revision,view=screen;
+   const stale=()=>version!==revision||view!==screen||button.hidden||document.hidden||
+    document.querySelector('dialog[open]')||!$('profileDialog').hidden||
+    (button===previous?$('menu').hidden:!$('overlay').classList.contains('show'));
+   loading=true;button.disabled=true;button.textContent='読み込み中…';
    try{
-    const clip=await readClip(await db);
-    if(version!==revision||$('menu').hidden)return;
-    if(!validFrames(clip?.frames))throw Error('Invalid replay');
-    latest={frames:clip.frames,best:validFrames(clip.best)?clip.best:clip.frames,side:clip.side===1?1:0}
+    const data=await readClip(await db);
+    if(stale())return;
+    if(!validFrames(data?.frames))throw Error('Invalid replay');
+    clip={frames:data.frames,best:validFrames(data.best)?data.best:data.frames,side:data.side===1?1:0}
    }catch{
-    if(version===revision)previous.hidden=true;
+    if(!stale()){$('filmResult').hidden=previous.hidden=true}
     return
-   }finally{previous.disabled=false;previous.textContent=label}
+   }finally{loading=false;button.disabled=false;button.textContent=label}
   }
-  active=latest;$('filmSide').value=String(active.side);box.showModal();select(false)
+  active=clip;$('filmSide').value=String(active.side);box.showModal();select(false)
  }
  $('filmLast').onclick=$('filmResult').onclick=open;
  $('filmAll').onclick=()=>select(false);$('filmBest').onclick=()=>select(true);
@@ -124,8 +144,9 @@ function filmRoom(){
   $('overlay').classList.remove('show');$('filmRetry').hidden=false;$('pause').disabled=false;resultFramePainted=false;last=performance.now()
  }
  $('filmTry').onclick=$('filmRetry').onclick=tryScene;
- function leave(){
+ function leave(reopen=false){
   if(!lab)return;
+  if(!reopen){list=[];active=null}
   $('filmRetry').hidden=true;lab=null;mode='cpu';if(roomState)returnOnline(false);else{endToMenu();changeMode('cpu')}
  }
  function tick(elapsed){
@@ -137,12 +158,12 @@ function filmRoom(){
     b[side]=inputFor(0);b[1-side]=cpu(match,p[1-side],p[side],3);
     step(match,b);tapQueue.clear();touchDirs={};keyQueue.clear()
    }
-   if(match.over){leave();box.showModal();seek(slot);return true}
+   if(match.over){leave(true);box.showModal();seek(slot);return true}
   }
   paintMatchFrame();return true
  }
  for(const name of ['exit','back','rematch'])$(name).addEventListener('click',e=>{if(lab){e.stopImmediatePropagation();if(name==='rematch')tryScene();else leave()}},true);
- window.duelFilm={sample,tick,leave,interrupt(){if(box.open)box.close();leave()},get playing(){return !!lab}}
+ window.duelFilm={sample,tick,leave,leaveMatch,changeScreen(){screen++},interrupt(){if(box.open)box.close();leave()},get playing(){return !!lab}}
 }
 export function withFilm(h){
  return h.replace('<button id="quickReady"', '<button id="filmResult" hidden>リプレイ</button><button id="quickReady"')
@@ -160,7 +181,9 @@ export function withFilm(h){
  #filmTime,#filmBox small{font-size:11px}#filmResult[hidden],#filmRetry[hidden],#filmLast[hidden]{display:none!important}
  #overlay .actions{flex-wrap:wrap}#filmDelete{background:transparent;border:0;color:#df9d9d}
  </style></head>`)
- .replace("function resetResult(){","function resetResult(){$('filmResult').hidden=true;")
+ .replace("function setArenaTitle(open){","function setArenaTitle(open){if(open)window.duelFilm?.changeScreen();")
+ .replace("function endToMenu(){","function endToMenu(){window.duelFilm?.leaveMatch();")
+ .replace("function resetResult(){","function resetResult(){window.duelFilm?.changeScreen();$('filmResult').hidden=true;")
  .replace("if(match.squad)rotateStock(match,newMatch);","window.duelFilm?.sample(match,match);if(match.squad)rotateStock(match,newMatch);")
  .replace("onlineLatest=msg.match;","onlineLatest=msg.match;if(onlineSeat>=0)window.duelFilm?.sample(msg.match,msg.matchId);")
  .replace("function enterOnlineMatch(){","function enterOnlineMatch(){window.duelFilm?.interrupt();")

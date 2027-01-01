@@ -414,21 +414,26 @@ export function battlePrep(el){
   }
   random.onclick=clearRival;
   const role=()=>mode==='local'?'P2':mode==='training'?'練習相手':'CPU';
+  function attr(node,key,value){
+   const text=String(value);
+   if(node.getAttribute(key)!==text)node.setAttribute(key,text)
+  }
   function syncBoard(){
    const course=mode==='athletic';
    if(course){target=0;editing=false}
    if(opp.disabled)target=0;
-   switcher.hidden=selectors[1].hidden=course;
-   switcher.setAttribute('aria-expanded',String(editing));
+   setHudHidden(switcher,course);setHudHidden(selectors[1],course);
+   attr(switcher,'aria-expanded',editing);
    setText(caption,editing?'戻る　×':'ルール　›');
-   layout.classList.toggle('editing',editing);configs.hidden=!editing;
+   layout.classList.toggle('editing',editing);setHudHidden(configs,!editing);
    for(const [i,b] of selectors.entries()){
     setText(b,i?(mode==='cpu'&&standard()&&rivals.cpu===-1?'⚄ CPU':role()):'P1');
-    b.disabled=!!i&&opp.disabled;
-    b.setAttribute('aria-pressed',String(!editing&&target===i));
-    slots[i].setAttribute('aria-pressed',String(!editing&&target===i));
-    slots[i].setAttribute('aria-controls','roster');
-    slots[i].setAttribute('aria-label',(i?role():'P1')+'を選ぶ　'+slots[i].textContent);
+    const disabled=!!i&&opp.disabled;
+    if(b.disabled!==disabled)b.disabled=disabled;
+    attr(b,'aria-pressed',!editing&&target===i);
+    attr(slots[i],'aria-pressed',!editing&&target===i);
+    attr(slots[i],'aria-controls','roster');
+    attr(slots[i],'aria-label',(i?role():'P1')+'を選ぶ　'+slots[i].textContent);
     slots[i].removeAttribute('aria-haspopup')
    }
    if(lucky.hidden!==!standard())lucky.hidden=!standard();
@@ -495,9 +500,9 @@ export function battlePrep(el){
    const i=+$('stage').value,stage=i<0?localPool.read()[0]??0:i;
    if(stage!==lastStage){map.replaceChildren(terrain(stage).box);lastStage=stage}
    map.classList.toggle('random-map',i<0);
-   summary.textContent=(mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分');
-   switcher.title=(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent;
-   switcher.setAttribute('aria-label',caption.textContent+' '+switcher.title)
+   setText(summary,mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分');
+   attr(switcher,'title',(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent);
+   attr(switcher,'aria-label',caption.textContent+' '+switcher.title)
   }
   function local(){
    const changed=owner!==storageKey();
@@ -511,8 +516,8 @@ export function battlePrep(el){
     rivals[mode]=mode==='training'?0:mode==='cpu'?-1:null;
    if(mode in rivals&&+opp.value!==(rivals[mode]??-1))opp.value=String(rivals[mode]??-1);
    const empty=standard()&&confirmed===null,rolling=standard()&&confirmed===-1;
-   opp.dataset.waiting=String(standard()&&rivals[mode]===null);
-   opp.dataset.noLead=String(empty||rolling);
+   attr(opp,'data-waiting',standard()&&rivals[mode]===null);
+   attr(opp,'data-no-lead',empty||rolling);
    const leadKey=empty?'empty':rolling?'random':automatic?'auto/'+$('localDraw')?.value:selected+'/'+wardrobe.get(selected);
    if(lead.disabled!==automatic)lead.disabled=automatic;
    if(lead.dataset.art!==leadKey){
@@ -524,12 +529,12 @@ export function battlePrep(el){
    }
    sync(opp);
    setText(right.firstElementChild,role());
-   right.querySelector('.fighter-info').setAttribute('aria-label',role()+'の技・詳細');
-   left.querySelector('.fighter-info').setAttribute('aria-label','P1の技・詳細');
-   left.querySelector('.side-actions').hidden=automatic||empty||rolling;
-   right.querySelector('.side-actions').hidden=automatic||+opp.value===-1;
-   random.hidden=automatic||mode!=='cpu'||rivals.cpu===-1||rivals.cpu===null;
-   difficulty.hidden=mode==='local';row.hidden=mode==='training';
+   attr(right.querySelector('.fighter-info'),'aria-label',role()+'の技・詳細');
+   attr(left.querySelector('.fighter-info'),'aria-label','P1の技・詳細');
+   setHudHidden(left.querySelector('.side-actions'),automatic||empty||rolling);
+   setHudHidden(right.querySelector('.side-actions'),automatic||+opp.value===-1);
+   setHudHidden(random,automatic||mode!=='cpu'||rivals.cpu===-1||rivals.cpu===null);
+   setHudHidden(difficulty,mode==='local');setHudHidden(row,mode==='training');
    if($('colorMain'))setText($('colorMain'),'カラー');
    if($('colorOther'))setText($('colorOther'),'カラー');
    syncBoard();digest();if(changed)silent=false
