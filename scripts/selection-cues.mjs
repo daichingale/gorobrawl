@@ -10,20 +10,20 @@ function sample(name){
  return wav.subarray(data+8,data+8+wav.readUInt32LE(data+4)).toString('base64')
 }
 export function selectionCues(html){
- const samples=JSON.stringify({pick:sample('lock'),ready:sample('ready')});
+ const samples=JSON.stringify({pick:sample('lock'),ready:sample('ready'),release:sample('release')});
  return html.replace('</script></body>',()=>';('+installCues+')('+samples+');</script></body>')
  .replace('select.value=String(i);closeArenaOnlinePicker();',"select.value=String(i);if(scene==='lobby')window.selectionCue?.('pick');closeArenaOnlinePicker();")
  .replace("d.botDraft.fighter=i;paintBotDraft();","if(d.botDraft.fighter!==i)window.selectionCue?.('pick');d.botDraft.fighter=i;paintBotDraft();")
  .replace("if(key!==readyKey){$('readyStrip')","if(key!==readyKey){if(key&&!readyKey&&onlineSeat>=0&&scene==='lobby')window.selectionCue?.('ready');$('readyStrip')")
 }
 function installCues(pcm){
- const buffers={},last={pick:-Infinity,ready:-Infinity};
+ const buffers={},last={pick:-Infinity,ready:-Infinity,release:-Infinity};
  let playing=null;
  window.selectionCue=kind=>{
   const volume=typeof gameUI==='undefined'?100:gameUI.prefs.Se;
   if(typeof document==='undefined'||document.hidden||muted||!volume||!['menu','lobby'].includes(scene))return;
   const now=globalThis.performance?.now()??Date.now();
-  if(now-last[kind]<(kind==='pick'?85:900))return;
+  if(now-last[kind]<(kind==='ready'?900:85))return;
   try{
    unlockSound();
    if(!sound?.createBufferSource)return;
@@ -42,7 +42,7 @@ function installCues(pcm){
    }
    const source=sound.createBufferSource(),gain=sound.createGain();
    source.buffer=buffers[kind];
-   gain.gain.value=(kind==='pick'?.54:.31)*Math.min(1,volume/100);
+   gain.gain.value=({pick:.54,ready:.31,release:.23})[kind]*Math.min(1,volume/100);
    source.connect(gain).connect(sound.destination);
    source.onended=()=>{source.disconnect();gain.disconnect();if(playing?.source===source)playing=null};
    source.start(at);last[kind]=now;playing={source,gain}
