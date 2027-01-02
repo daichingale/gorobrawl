@@ -1,6 +1,10 @@
 // Stable fighter indices are shared by match snapshots and the roster.
-function victorySource(id){
+function victoryId(id){
  if(id>=42)id=[9,17,12,16,4,2,15,8][id-42];
+ return id
+}
+function victorySource(id){
+ id=victoryId(id);
  return './victory/'+String(id).padStart(2,'0')+'.mp3'
 }
 // Keep the sound test and the random draw in sync. Each file is a 16-bar loop.
@@ -19,6 +23,7 @@ function resultJoin(buf){
  return Math.max(0,i/rate-.45)
 }
 function victoryTheme(id,preview=false,trackUrl,follow=true){
+ if(preview&&musicOdds.collection&&!musicOdds.collection.victory(id))return;
  if($('soundTest').open||!Number.isInteger(id)||!FIGHTERS[id])return;
  stopResultMusic();
  const volume=typeof gameUI==='undefined' ? .78 : gameUI.prefs.Victory/100;
@@ -150,9 +155,10 @@ export function addVictory(h){
    if(transition&&musicDirector&&old.release)old.release();
    else old.stop()
   }
-  const b=$('listenTheme');b.dataset.active='';b.textContent='♫ 勝利曲を聴く'
+  const b=$('listenTheme');b.dataset.active='';b.textContent=b.disabled?'勝利で解放':'♫ 勝利曲を聴く'
  }
  ${reset}
+ ${victoryId}
  ${victorySource}
  const resultLoops=${JSON.stringify(resultLoops)};
  ${resultJoin}
@@ -167,7 +173,7 @@ export function addVictory(h){
  `+h.slice(end);
  return h.replace('id="fighterDetail" class="fighter-detail"','id="fighterDetail" class="fighter-detail"')
  .replace('<div id="fighterDetail"', '<div class="flightStrip"><span id="airStats"></span><button type="button" id="listenTheme">♫ 勝利曲を聴く</button></div><div id="fighterDetail"')
- .replace("$('arenaFighterTitle').textContent=brawlDisplayName(f);","$('listenTheme').dataset.id=i;$('airStats').textContent=airGuide(i);$('arenaFighterTitle').textContent=brawlDisplayName(f);")
+ .replace("$('arenaFighterTitle').textContent=brawlDisplayName(f);","$('listenTheme').dataset.id=i;if(musicOdds.collection){const b=$('listenTheme');b.disabled=!musicOdds.collection.victory(i);b.textContent=b.disabled?'勝利で解放':'♫ 勝利曲を聴く'}$('airStats').textContent=airGuide(i);$('arenaFighterTitle').textContent=brawlDisplayName(f);")
  .replace('musicEnabled=!musicEnabled;','musicEnabled=!musicEnabled;if(!musicEnabled)stopResultMusic();')
  .replace('<h3>操作ガイド</h3>','<h3>操作ガイド</h3><p>ジャンプと攻撃の同時押しで空中攻撃。降下中は下入力で急降下。オレンジの矢印が出る瞬間に相手を捉えるとメテオ。各技のタイミングはキャラ詳細で確認できます。</p>')
  .replace('</style>',`.flightStrip{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:10px 0;color:#dfc590;font-size:12px;line-height:1.7}.flightStrip button#listenTheme{background:#101821;border:1px solid #b89963;color:#f6dda9;flex:none;padding:8px;font:13px Georgia,"Yu Mincho",serif;min-height:42px}.flightStrip #listenTheme[data-active=yes]{box-shadow:inset 0 0 17px #d8ad6444}@media(max-width:360px){.flightStrip{flex-wrap:wrap}}</style>`)

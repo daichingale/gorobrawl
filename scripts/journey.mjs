@@ -87,7 +87,7 @@ function resultRewards(shared){
   const me=mode==='online'?onlineSeat:mode==='party'?m.seat:0;
   const scored=m.players.map(p=>{const data=counters(m,p);return {...battleScore(data),data}});
   const mine=scored[me];
-  let caption='';
+  let caption='',music;
   if(mine&&!m.players[me].bot){
    // A ring may resend its final snapshot after reconnecting. The durable
    // match ID is independent of the local object identity.
@@ -100,7 +100,10 @@ function resultRewards(shared){
      if(!duplicate)localStorage.setItem(key,JSON.stringify([...ids.slice(-63),onlineMatchId]))
     }catch{}
    }
-   if(!duplicate)caption=award(m,'battle',mine.points,mine.data)
+   if(!duplicate&&!seen.has(m)){
+    caption=award(m,'battle',mine.points,mine.data);
+    music=musicOdds.collection?.battle(m,m.players[me],mine.points,mine.data.win);
+   }
   }
   const node=document.createElement('details');node.className='pointBoard';
   const active=mine?me:0;
@@ -120,14 +123,16 @@ function resultRewards(shared){
    header.appendChild(text);
    if(caption)header.appendChild(node.querySelector('.pointProgress'))
   }
-  box.hidden=false;box.appendChild(node)
+  box.hidden=false;box.appendChild(node);musicOdds.collection?.present?.(box,music)
  }
  function story(s,points,stage){
   if(s.kind!=='story'||s.status!=='won')return;
+  if(seen.has(s))return;
   const caption=award(s,'story',points,{stage});
+  const songs=musicOdds.collection?.story(stage,s.players[0].fighter);
   if(!caption)return;
   const n=document.createElement('div');n.className='journeyStory';n.textContent=caption;
-  $('expScore').querySelector('footer')?.after?.(n)
+  $('expScore').querySelector('footer')?.after?.(n);musicOdds.collection?.present?.(n,songs)
  }
  return {sync,battle,story,practice}
 }
