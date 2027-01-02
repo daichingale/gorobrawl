@@ -3,7 +3,7 @@
 // of taking the fighter's body away.
 export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
  function route(hero,available){
-  const pool=available.filter(i=>i!==hero).slice(0,15);
+  const pool=available.filter(i=>i!==hero&&FIGHTERS[i]&&!FIGHTERS[i].regalia).slice(0,15);
   const foe=i=>pool[(hero*7+i)%pool.length];
   return [
    {id:foe(0),stage:0,name:'借りた声',
