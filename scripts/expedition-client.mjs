@@ -93,14 +93,14 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  const book=mountBook(groups,hero,K,memories);
  const souls=soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone);
- let second=false,branch='',pendingChapter=0,borrow=false;
+ let second=false,branch='',pendingChapter=0,borrow=0;
  function bodyLabel(){
-  const name=brawlDisplayName(FIGHTERS[borrow?road[pendingChapter].id:Number(hero.value)]);
-  set('soulBody','操作　'+name+'（'+(borrow?'相手':'自分')+'）　⇄');
-  n('soulBody').setAttribute('aria-pressed',String(borrow))
+  const labels=['守護の魂印','追撃の魂印','転位の魂印'];
+  set('soulBody','開戦前の魂印　'+labels[borrow]+'　↻');
+  n('soulBody').setAttribute('aria-pressed','false');n('soulBody').dataset.aspect=String(borrow)
  }
  n('soulBody').onclick=()=>{
-  if(second&&waiting&&!n('soulBody').hidden){borrow=!borrow;bodyLabel()}
+  if(second&&waiting&&!n('soulBody').hidden){borrow=(borrow+1)%3;bodyLabel()}
  };
  function soulKey(difficulty){
   return GUEST_KEY+'.soul.v1.'+(profileKey?.slice(0,16)||'guest')+'.'+hero.value+'.'+difficulty
@@ -376,7 +376,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?(musicOdds.collection?.pending?'タイトルへ':'物語を閉じる'):'選択に戻る');
   if(second){
    pendingChapter=index;
-   if(!loss)borrow=index===0;
+   if(!loss&&index===0)borrow=0;
    show('soulBody',index>0&&!win);
    if(index>0&&!win)bodyLabel();
    const fork=index===2&&!win&&!loss;

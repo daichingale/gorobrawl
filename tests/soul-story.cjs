@@ -66,26 +66,28 @@ const gamePage=require('./game-page.cjs');
    }
    for(const tie of [false,true]){
     await tap('soulStart');
-    assert.match(await label('expResultText'),/相手の身体/);
+    assert.match(await label('expResultText'),/自分の身体のまま戦う/);
     await shot('intro');
     await play();
-    assert.match(await label('expPartyHP'),/P2.*◆×3/);
+    assert.match(await label('expPartyHP'),/P1.*◆×3/);
     await shot('duel');
     if(!tie){
-     await end(0);
+     await end(1);
      assert.match(await label('expResultTitle'),/途切れ/);
      await play('expRetry');
     }
-    await end(1);
+    await end(0);
     assert.match(await label('expStage'),/傷の記憶/);
     await tap('expReturn');
     await tap('soulContinue');
     assert.match(await label('expStage'),/傷の記憶/);
     if(tie){
      await tap('soulBody');
-     assert.match(await label('soulBody'),/相手/);
-     await play();assert.match(await label('expPartyHP'),/P2.*◆×3/);
-     await end(1)
+     assert.match(await label('soulBody'),/魂印/);
+     await tap('soulBody');
+     assert.match(await label('soulBody'),/転位の魂印/);
+     await play();assert.match(await label('expPartyHP'),/P1.*◆×3/);
+     await end(0)
     }else{await play();await end(0)}
     await shot('choice');
     if(tie)assert(await page.locator('#soulTie').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
