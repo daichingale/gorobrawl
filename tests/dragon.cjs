@@ -30,6 +30,24 @@ const gamePage=require('./game-page.cjs');
  assert.equal(s.shots.length,4);
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});
  try{
+  // Mouse and keyboard focus the start button before the overlay is hidden.
+  const desktop=await browser.newPage();
+  desktop.setDefaultTimeout(3000);
+  await desktop.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill(gamePage('arena/')):r.abort());
+  await desktop.goto('https://localhost/arena/');
+  await desktop.click('#dragonOpen');
+  await desktop.click('#drakeStart');
+  await desktop.waitForTimeout(200);
+  assert(await desktop.isVisible('#drakePause'),'start button blur must not pause the duel');
+  await desktop.keyboard.press('KeyP');
+  await desktop.focus('#drakeStart');
+  await desktop.keyboard.press('Enter');
+  await desktop.keyboard.press('KeyX');
+  await desktop.waitForFunction(()=>document.querySelector('[data-key=X] small').textContent.includes('秒'));
+  await desktop.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  assert.equal(await desktop.textContent('#drakeStart'),'再開');
+  assert(await desktop.isVisible('#drakeStart'));
+  await desktop.close();
   for(const edition of ['arena/','','ness/']){
    const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
    page.setDefaultTimeout(5000);
