@@ -249,6 +249,20 @@ for(let hero=0;hero<52;hero++){
 }
 assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.id!=null).map(r=>r.id),[1,2,3,4,5]);
 console.log('PASS 52 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
+// Every unlocked royal form remains playable, but none can be drawn
+// as a regular opponent, horde, giant or ally even with the full roster.
+for(const hero of [0,36,37,38,39,40,41,51]){
+ for(const random of [()=>0,()=>.5,()=>.74,()=>.99999]){
+  const road=K.route(hero,Core.FIGHTERS.map((_,i)=>i),random);
+  for(const node of road){
+   for(const id of [node.id,node.second,...(node.allies||[])].filter(Number.isInteger)){
+    assert(!Core.FIGHTERS[id].regalia,'Royal form in regular route: '+id);
+    assert.notEqual(id,hero)
+   }
+  }
+  assert.equal(road[7].type,'king')
+ }
+}
 const road=K.route(0,undefined,()=>0);
 for(const i of [2,4,5]){
  const s=K.battle(party[0],road[i],false,2),m=s.duel;
