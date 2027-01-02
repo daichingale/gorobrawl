@@ -53,7 +53,7 @@ export const homuraCSS=`<style>
 export function homuraEffects(){
  let sheet,retry=0;
  const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
- const rich=()=>!quiet?.matches&&gameUI.prefs.Particles!==false;
+ const rich=()=>!quiet?.matches&&(typeof gameUI==='undefined'||gameUI.prefs.Particles!==false);
  function warm(){
   if(sheet||typeof Image==='undefined'||Date.now()<retry)return;
   sheet=new Image();sheet.decoding='async';sheet.crossOrigin='anonymous';

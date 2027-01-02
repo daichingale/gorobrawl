@@ -25,18 +25,22 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
   step=function(m,b){
    const p=m.players[0],prev=p.attack;
    advance(m,b);
-   if(prev!==p.attack&&p.attack?.homura)fired.push(p.attack.label)
+   if(prev!==p.attack&&(p.attack?.homura||p.attack?.crestStrike))fired.push(p.attack.label)
   }
  });
+   const steer=(event,n)=>page.locator("#stick").evaluate((el,[event,n])=>{
+    const rect=el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent(event,{pointerId:31,pointerType:"touch",isPrimary:true,bubbles:true,cancelable:true,buttons:event==="pointerup"?0:1,clientX:rect.x+rect.width*({2:.5,6:.82,4:.18})[n],clientY:rect.y+rect.height*(n==="2"?.82:.5)}))
+   },[event,n]);
  for(const [width,height] of [[390,844],[844,390],[320,568],[667,375]]){
   await page.setViewportSize({width,height});
-  const hud=page.locator('.fireMarks').first();
-  await hud.waitFor({state:'visible',timeout:3000});
-  assert.equal(await page.locator('.homuraPad button,.fireMarks button').count(),0);
   await page.evaluate(()=>{
    match=newMatch({...settings,mode:'training',arena:true,p1:19,p2:1});match.count=0;match.frame=40;
    fired.length=0
   });
+  const hud=page.locator('.fireMarks').first();
+  await hud.waitFor({state:'visible',timeout:3000});
+  assert.equal(await page.locator('.homuraPad button,.fireMarks button').count(),0);
   for(const [seq,button,gap,expected] of [
    ['26','special',125,'秘伝・火紋弾'],
    ['62','attack',44,'秘伝・焔閃拳'],
@@ -48,10 +52,6 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
     match.freeze=0;match.bolts=[];
     for(const [i,f] of [p,o].entries())Object.assign(f,{x:340+i*gap,y:match.stage.platforms[0].y,ground:true,face:i?-1:1,inv:0,attack:null,damage:0,stun:0,launch:null,vx:0,vy:0,cmdHistory:[],cmdLast:5,flameHit:null});
    },gap);
-   const steer=(event,n)=>page.locator("#stick").evaluate((el,[event,n])=>{
-    const rect=el.getBoundingClientRect();
-    el.dispatchEvent(new PointerEvent(event,{pointerId:31,pointerType:"touch",isPrimary:true,bubbles:true,cancelable:true,buttons:event==="pointerup"?0:1,clientX:rect.x+rect.width*({2:.5,6:.82,4:.18})[n],clientY:rect.y+rect.height*(n==="2"?.82:.5)}))
-   },[event,n]);
    let down=false;
    for(const n of seq){
     await steer(down?"pointermove":"pointerdown",n);down=true;
@@ -68,7 +68,20 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
    }
   }
   assert.equal(await page.evaluate(()=>match.players[0].fireMarks),0);
-  console.log(engine.name(),width,'awakened through touch and landed Dragon Gate')
+  await page.evaluate(()=>{
+   match=newMatch({...settings,mode:'training',arena:true,p1:22,p2:1});match.count=0;match.frame=40;
+   fired.length=0;
+   const [p,o]=match.players;
+   for(const [i,f] of [p,o].entries())Object.assign(f,{x:480+i*43,y:match.stage.platforms[0].y,ground:true,face:i?-1:1,inv:0,damage:i?0:105})
+  });
+  await page.waitForFunction(()=>match.players[0].crest?.left,null,{timeout:2000});
+  const tap=()=>page.locator('#touchButtons [data-act=special]').tap({timeout:2000});
+  await steer('pointerdown','2');await tap();await steer('pointerup','2');
+  await page.waitForFunction(()=>match.players[0].crest?.link,null,{timeout:2000});
+  await steer('pointerdown','6');await tap();await steer('pointerup','6');
+  await page.waitForFunction(()=>fired.length>0,null,{timeout:1400});
+  assert.equal(await page.evaluate(()=>fired[0]),'奈落返し');
+  console.log(engine.name(),width,'landed Dragon Gate and triggered Naraku through touch')
  }
  await page.evaluate(()=>{match=newMatch({...settings,mode:'training',arena:true,p1:3,p2:1});match.count=0;match.frame=40});
  await page.waitForFunction(()=>document.querySelector('.fireMarks').hidden,null,{timeout:1500});
