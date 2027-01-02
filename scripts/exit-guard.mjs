@@ -20,12 +20,11 @@ function install(){
  dlg.addEventListener('cancel',e=>{e.preventDefault();finish(false)});
  dlg.addEventListener('close',()=>{if(!dlg.open&&pending)finish(false)});
  const guard={ask,get open(){return pending!==null},get confirming(){return confirming},get holdBattle(){return holdBattle}};
- // Capture before mode-specific click handlers. Confirmation replays the
- // original button action exactly once, including menu/audio cleanup.
- document.addEventListener('click',e=>{
+ // Listen only on exit controls, never on roster or attack clicks.
+ // Confirmation replays the original click including menu/audio cleanup.
+ function request(e){
   if(confirming||scene!=='game'||!match||match.over)return;
-  const button=e.target.closest?.('#exit,#back,#rematch,#draftLeave');
-  if(!button)return;
+  const button=e.currentTarget;
   e.preventDefault();e.stopImmediatePropagation();
   if(pending)return;
   const current=match,wasPaused=paused,live=mode==='online'||mode==='party'&&window.partyLive;
@@ -43,7 +42,8 @@ function install(){
    resume:()=>{release();if(!live&&!paused&&scene==='game'&&match===current)syncBattleMusic(true)},
    exit:()=>{release();button.click()}
   })
- },true);
+ }
+ for(const id of ['exit','back','rematch','draftLeave'])$(id).addEventListener('click',request,true);
  return guard
 }
 export function exitGuard(html){
