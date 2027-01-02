@@ -117,6 +117,7 @@ export async function accountAction(ctx,req){
  if(action==='create'){if(p)return reply({error:'既に登録済み'},409);p={...(v.ness?{ness:true}:{}),name:cleanName(v.name)||'PLAYER',title:'',stats:stats(),unlocked:[],recent:[]};await tx.put('profile',p);return reply(view(p))}
  if(!p)return reply({error:'ログインキーが見つかりません'},404);
  p.stats={...stats(),...p.stats}; // migrate old profiles without resetting existing counters
+ if(action==='guildProof')return reply({name:p.name,matches:p.stats.matches});
  // One-use grants keep durable login keys out of WebSocket URLs.
  if(action==='pass'||action==='redeem'){
   const now=Date.now(),passes=(await tx.get('passes')||[]).filter(t=>t.until>now);

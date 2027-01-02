@@ -159,12 +159,18 @@ export function menuFeedback(){
  let gesture=null,activating=null,lastTap=null,blocked=false;
  function overlaps(target,point){
   return lastTap&&performance.now()-lastTap.time<300&&
-   !lastTap.layer.matches(layers)&&target.closest(layers)!==lastTap.layer&&
+   (!lastTap.layer||!lastTap.layer.matches(layers)&&target.closest(layers)!==lastTap.layer)&&
    Math.hypot(point.clientX-lastTap.x,point.clientY-lastTap.y)<34
+ }
+ // Transient dialogs release the touch guard's reference on close. Keeping
+ // this listener on the ephemeral dialog avoids any permanent global handler.
+ function releaseTransientTap(e){
+  if(lastTap?.layer===e.currentTarget)lastTap.layer=null
  }
  function rememberTap(target,point){
   const layer=target.closest(layers);
-  lastTap=layer?{layer,time:performance.now(),x:point.clientX,y:point.clientY}:null
+  lastTap=layer?{layer,time:performance.now(),x:point.clientX,y:point.clientY}:null;
+  if(layer?.hasAttribute('data-ephemeral-dialog'))layer.addEventListener('close',releaseTransientTap,{once:true})
  }
  const passive={capture:true,passive:true};
  const active={capture:true,passive:false};

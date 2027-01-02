@@ -389,14 +389,42 @@ export function battlePrep(el){
   // roll actual match IDs, neither of which should overwrite the pick board.
   const storageKey=()=>GUEST_KEY+'.duel.v1.'+(profileData?'player.'+profileData.name:'guest');
   let owner,duelMode='cpu',silent=false,autoFrom=null;
+  // The two local choice preferences are not combat state. Coalesce writes
+  // after the selection has painted, and flush before switching profiles or
+  // leaving the page. A blocked storage device still cannot block gameplay.
+  const choiceWrites=new Map();
+  let saveDelay=null,saveIdle=null;
+  function cancelChoiceSave(){
+   if(saveDelay!==null){clearTimeout(saveDelay);saveDelay=null}
+   if(saveIdle!==null){cancelIdleCallback(saveIdle);saveIdle=null}
+  }
+  function flushChoices(){
+   cancelChoiceSave();
+   for(const [key,value] of choiceWrites)try{localStorage.setItem(key,value)}catch{}
+   choiceWrites.clear()
+  }
+  window.deferDuelSave=(key,value)=>{
+   choiceWrites.set(key,value);cancelChoiceSave();
+   // Wait until rapid picks have stopped. An immediate idle callback can
+   // run just after the first paint and delay the next touch task on phones.
+   saveDelay=setTimeout(()=>{
+    saveDelay=null;
+    if(typeof requestIdleCallback==='function'&&typeof cancelIdleCallback==='function')
+     saveIdle=requestIdleCallback(()=>{saveIdle=null;flushChoices()},{timeout:400});
+    else flushChoices()
+   },180)
+  };
+  window.flushDuelSave=flushChoices;
+  window.addEventListener('pagehide',flushChoices);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flushChoices()});
   function remember(){
    if(!standard()||owner!==storageKey())return;
    duelMode=mode;
    const state={mode,p1:confirmed,cpu:rivals.cpu,p2:rivals.local,target,autoFrom};
-   try{localStorage.setItem(owner,JSON.stringify(state))}catch{}
+   window.deferDuelSave(owner,JSON.stringify(state))
   }
   function restore(){
-   owner=storageKey();
+   flushChoices();owner=storageKey();
    let saved;
    try{saved=JSON.parse(localStorage.getItem(owner))}catch{}
    function valid(i,fallback=null){
