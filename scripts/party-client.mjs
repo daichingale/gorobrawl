@@ -10,7 +10,8 @@ export function partyClient(h){
  <div id="ptRoom" hidden><div class="ptRow"><b id="ptNumber"></b><a id="ptLine" class="line-invite" target="_blank" rel="noopener noreferrer">LINEで招待</a><button id="ptInvite">招待QR</button><button id="ptCopy">URLコピー</button></div>
  <canvas id="ptQR" hidden></canvas><div id="ptSeats"></div><button id="ptTeam">所属を変更</button></div>
  <fieldset id="ptRules"><legend>対戦ルール</legend>
- <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option></select>
+ <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option><option value="hunt">魔獣狩猟戦　1対3</option></select>
+ <div id="ptHunt" hidden></div>
  <select id="ptContract" aria-label="禁忌の契約"><option value="none" selected>契約なし</option><option value="berserker">狂戦士　ガード不可・与ダメージ＋18%・被ダメージ＋12%</option><option value="sky">天空の誓い　地上威力−22%・空中ジャンプ無制限</option></select>
  <select id="ptStage" aria-label="ステージ"><option value="-1">ランダム</option></select><select id="ptGimmicks" aria-label="ステージギミック"><option value="on">ギミック ON</option><option value="off" selected>OFF</option></select>
  <select id="ptStocks" aria-label="ストック"></select><p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
@@ -33,13 +34,25 @@ export function partyClient(h){
 }
 function setupParty(){
  const modal=$('partyDialog'),key='brawlarena.party',colors=['#79e7ff','#ff8994','#ffe27e','#b8ff9a'];
+ const beastType=FIGHTERS.findIndex(f=>f.regalia===2);
+ let giant;
  let ws=null,room=null,hero=0,invite='',playing=false,nextSend=0,oldMode='cpu';
  const status=t=>$('ptStatus').textContent=t,send=data=>{if(ws?.readyState===1)ws.send(JSON.stringify(data))};
  stageOptions('ptStage');const pool=randomPanel('ptStage');
- const rules=()=>({contract:contractId($('ptContract').value),stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,stocks:+$('ptStocks').value||3,gimmicks:$('ptGimmicks').value==='on',seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
+ function rolePicker(){
+  const box=$('ptHunt');
+  if(!box.firstChild)box.innerHTML='<label for="ptBeast">魔獣を操る席</label><select id="ptBeast"><option value="0">P1</option><option value="1">P2</option><option value="2">P3</option><option value="3">P4</option></select>';
+  return $('ptBeast')
+ }
+ const rules=()=>({contract:contractId($('ptContract').value),stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,stocks:+$('ptStocks').value||3,gimmicks:$('ptGimmicks').value==='on',seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked,
+  ...($('ptRule').value==='hunt'?{beast:+rolePicker().value,size:4,friendly:false,stocks:2,contract:'none'}:{})});
  function describe(){
   const r=rules();$('ptStocks').hidden=!['stock','team'].includes(r.party);
-  $('ptHint').textContent={stock:'各'+r.stocks+'ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各'+r.stocks+'ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
+  const hunt=r.party==='hunt',monster=hunt&&r.beast===(room?.seat??0);
+  $('ptPick').hidden=monster;
+  if($('colorParty'))$('colorParty').hidden=monster;
+  $('ptHunt').hidden=!hunt;$('ptSize').hidden=hunt;$('ptContract').hidden=hunt;
+  $('ptHint').textContent={hunt:'P'+(r.beast+1)+' が三頭獣王（空席はCPU）。魔獣は3機、狩人は各2機。80％で咆哮、160％か場外で魔獣は1機失います。時間切れは魔獣の勝利。',stock:'各'+r.stocks+'ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各'+r.stocks+'ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
   $('ptFriendlyRow').hidden=$('ptTeam').hidden=r.party!=='team'
  }
  function pick(id){
@@ -54,7 +67,7 @@ function setupParty(){
  function disconnect(){
   const s=ws;ws=room=null;s?.close();$('ptRoom').hidden=$('ptQR').hidden=true;$('ptOffline').hidden=false;
   $('ptRules').disabled=$('ptStart').disabled=false;$('ptStart').textContent='CPUと遊ぶ';$('ptPick').disabled=false;
-  $('ptCreate').disabled=$('ptJoin').disabled=false
+  $('ptCreate').disabled=$('ptJoin').disabled=false;describe()
  }
  $('openParty').onclick=open;$('openPartyOnline').onclick=()=>{leaveOnlineRoom();open()};
  $('ptClose').onclick=()=>{if(!$('ptGrid').hidden)pick(hero);else modal.close()};
@@ -70,14 +83,24 @@ function setupParty(){
  function render(r){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
-  $('ptContract').value=contractId(rule.contract);$('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptStocks').value=rule.stocks??3;$('ptGimmicks').value=rule.gimmicks?'on':'off';$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
+  if(rule.party==='hunt'){
+   rolePicker().value=String(rule.beast);
+   if(rule.beast===r.seat&&!$('ptGrid').hidden)pick(hero)
+  }
+  if(rule.party!=='hunt'){
+   $('ptContract').value=contractId(rule.contract);$('ptStocks').value=rule.stocks??3;
+   $('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly
+  }
+  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;
+  $('ptTime').value=rule.seconds;$('ptGimmicks').value=rule.gimmicks?'on':'off';
   $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
   $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();
   r.members.forEach((p,i)=>{
    const item=document.createElement('div'),art=document.createElement('canvas');art.width=130;art.height=120;
-   const team=rule.party==='team';if(team)item.dataset.side=p.team;else item.style.color=colors[i];lobbyAvatarPaint(art,p.type,1,true);
-   item.append(art,'P'+(i+1)+' '+(team?['蒼組','紅組'][p.team]+'　':'')+p.label+(i===r.seat?'（自分）':''),document.createElement('br'),r.running?'対戦中':p.ready?'✓ 準備完了':'○ 未準備');seats.append(item)
+   const hunt=rule.party==='hunt',team=rule.party==='team';
+   if(hunt)item.dataset.side=String(+(i===rule.beast));else if(team)item.dataset.side=p.team;else item.style.color=colors[i];lobbyAvatarPaint(art,hunt&&i===rule.beast?beastType:p.type,1,true);
+   item.append(art,'P'+(i+1)+' '+(hunt?(i===rule.beast?'魔獣　':'狩人　'):team?['蒼組','紅組'][p.team]+'　':'')+p.label+(i===r.seat?'（自分）':''),document.createElement('br'),r.running?'対戦中':p.ready?'✓ 準備完了':'○ 未準備');seats.append(item)
   });if(!r.running){const waiting=r.members.flatMap((p,i)=>p.ready?[]:['P'+(i+1)+' '+p.label]);status('あと'+waiting.length+'人　'+waiting.join('・')+'　／　CPU '+Math.max(0,rule.size-r.members.length)+'人')}
  }
  function connect(code){
@@ -99,6 +122,10 @@ function setupParty(){
     for(const p of m.players){
      p.f=p.form==='beast'?NOVA_BEAST:FIGHTERS[p.type].role==='relay'?RELAY_FORMS[p.relay]:FIGHTERS[p.type];
      if(p.twin)p.twin.f={...p.f,color:'#f3b4c2',dark:'#734b62'}
+    }
+    if(m.hunt){
+     const b=m.players[m.hunt.beast];
+     b.f=giant??=beastForm(b.f)
     }
     if(!playing||match.over&&!m.over)start(m,room.seat);else bind(m,match.seat)
    }else if(data.type==='error')status(data.message)
@@ -139,7 +166,7 @@ function setupParty(){
  window.partyCleanup=()=>{playing=false;window.partyLive=false;mode=oldMode;$('game').classList.remove('partyGame');$('pause').disabled=false};
  function back(){
   if(playing&&ws&&!match.over){disconnect();status('退室しました。残りの対戦はCPUが引き継ぎます。')}
-  endToMenu();match=null;pick(hero);modal.showModal();modal.scrollTop=0
+  endToMenu();match=null;pick(hero);describe();modal.showModal();modal.scrollTop=0
  }
  for(const id of ['back','exit','rematch']){
   const original=$(id).onclick;$(id).onclick=()=>playing?(id==='rematch'&&!ws?$('ptStart').onclick():back()):original()
@@ -170,7 +197,7 @@ function setupParty(){
    const team=m.rule==='team',out=(team||m.rule==='stock')&&p.lives<=0;
    const pts=m.rule==='coins'?'金 '+p.score:m.rule==='throne'?(p.score/60).toFixed(1)+'秒':out?'':p.lives>3?'●×'+p.lives:'●'.repeat(p.lives);
    const number=Math.round(p.damage),level=Math.floor(p.powerMeter||0);
-   const id=(team?(p.team?'紅':'蒼'):'')+'P'+(p.i+1);
+   const id=(m.hunt?(p.team?'獣':'狩'):team?(p.team?'紅':'蒼'):'')+'P'+(p.i+1);
    setText(tag,(self?'▼':'')+id);setText(stock,pts);setText(damage,out?'脱落':number+'%');
    setText(name,brawlDisplayName(p.f));
    if(team){
@@ -205,6 +232,11 @@ function setupParty(){
   const m=match,local=m.players[m.seat],dual=!!local?.twin&&!local.twin.dead;
   setHudHidden($('twinButtons'),!dual);setHudHidden($('twinStick'),!dual);$('game').classList.toggle('dual-controls',dual);
   draw(m,c,true);c.save();if(m.stage.width)c.scale(960/m.stage.width,960/m.stage.width);
+  if(m.hunt?.roar){
+   const b=m.players[m.hunt.beast],k=m.hunt.roar/54;
+   circle(c,b.x,b.y-24,155,'#ff482520','#ff9948',3);
+   circle(c,b.x,b.y-24,155*(1-k),null,'#ffefac',4)
+  }
   if(m.zone){
    const floor=m.stage.platforms[0].y;const col=m.crown>=0?m.players[m.crown].tint:'#ffda79';
    c.fillStyle=col+'33';c.fillRect(m.zone-80,floor-88,160,88);line(c,m.zone-80,floor-2,m.zone+80,floor-2,col,5);

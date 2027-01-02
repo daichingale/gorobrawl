@@ -2,7 +2,7 @@ import {prepMarkup,battlePrep} from './battle-prep.mjs';
 // The engine owns the original controls, including live room state and tournament entries.
 function choices(){
  if(typeof HTMLSelectElement==='undefined'||!document.body?.querySelectorAll)return;
- const direct=new Set(['expHard','cupSize','difficulty','botLevel','ptSize','ringMode','ringFriendly','ptGimmicks','stageGimmicks','onlineGimmicks']);
+ const direct=new Set(['expHard','cupSize','difficulty','botLevel','ptSize','ptBeast','ringMode','ringFriendly','ptGimmicks','stageGimmicks','onlineGimmicks']);
  const names={ptRule:'対戦ルール',opponent:'対戦相手',lobbyAvatar:'アバター',botFighter:'CPUファイター',practicePick:'練習相手',profileTitleSelect:'称号',trainDamage:'相手の％',trainSelfDamage:'自分の％',onlineDraw:'選出ルール',localDraw:'選出ルール'};
  const el=(tag,cls,txt='')=>{const a=document.createElement(tag);a.className=cls;a.textContent=txt;if(tag==='button')a.type='button';return a};
  const prep=battlePrep(el),syncs=new WeakMap();

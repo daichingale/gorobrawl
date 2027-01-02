@@ -132,8 +132,8 @@ function duelScore(m){
  const stats=$('resultStats'),title=$('overlayTitle');
  const person=mode==='online'&&m.s.names?.[m.winner];
  if(m.rule==='team'){
-  title.textContent=m.winner<0?'DRAW':(m.winner?'紅組':'蒼組')+' WIN!';
-  $('overlayText').textContent=[0,1].map(t=>(t?'紅組':'蒼組')+'　残り '+m.players.filter(p=>p.team===t).reduce((n,p)=>n+p.lives,0)+'機').join('　／　')
+  title.textContent=m.hunt?m.reason:m.winner<0?'DRAW':(m.winner?'紅組':'蒼組')+' WIN!';
+  $('overlayText').textContent=[0,1].map(t=>(m.hunt?(t?'魔獣':'狩猟隊'):t?'紅組':'蒼組')+'　残り '+m.players.filter(p=>p.team===t).reduce((n,p)=>n+p.lives,0)+'機').join('　／　')
  }else if(person&&title.textContent.startsWith(person+' / ')){
   title.textContent=title.textContent.slice(person.length+3);
   const player=document.createElement('small');
@@ -159,7 +159,7 @@ function duelScore(m){
   table.appendChild(tr)
  }
  row(['ファイター','撃墜','与ダメージ','最大HIT']);
- for(const p of m.players)row([(m.rule==='team'?(p.team?'紅 ':'蒼 '):'')+'P'+(p.i+1)+'　'+brawlDisplayName(p.f),p.stats.ko,Math.round(p.stats.damage)+'%',p.stats.maxCombo],p.i);
+ for(const p of m.players)row([(m.hunt?(p.team?'獣 ':'狩 '):m.rule==='team'?(p.team?'紅 ':'蒼 '):'')+'P'+(p.i+1)+'　'+brawlDisplayName(p.f),p.stats.ko,Math.round(p.stats.damage)+'%',p.stats.maxCombo],p.i);
  stats.textContent='';
  stats.appendChild(table)
 }
