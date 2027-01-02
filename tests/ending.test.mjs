@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {lore} from '../scripts/arena-lore.mjs';
+import {seals} from '../scripts/arena-crests.mjs';
 import {memories,storyReel,cinemaCSS} from '../scripts/ending.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes,lastEnemy}=createExpeditionKernel({});
@@ -17,6 +19,13 @@ for(const [name,[stage,place,memory]] of Object.entries(paths)){
 }
 assert.equal(new Set(Object.values(paths).map(p=>p[2])).size,foes.length);
 assert.equal(memories.length,foes.length);
+assert.equal(foes[22][0],'轟');
+assert.match(foes[22][2],/三眼の異界の住人/);
+assert.match(lore['轟'][1],/三つの眼と苔色の硬い外殻/);
+assert.equal(seals[22][0],'三眼の誓い');
+assert.equal(memories[22][0],'三つの眼、ひとつの朝');
+assert.match(paths['轟'][2],/三つの眼/);
+assert.doesNotMatch(JSON.stringify([lore['轟'],memories[22],paths['轟']]),/角笛|奏者/);
 assert.match(cinemaCSS,/orientation:portrait/);
 assert.match(cinemaCSS,/aspect-ratio:4\/3/);
 assert.match(cinemaCSS,/height:min\(92dvh,760px\)/);
@@ -43,5 +52,13 @@ for(const i of [...foes.keys(),'world','loom']){
  const data=fs.readFileSync(new URL(i>=50?'../assets/eldias/coast-pair.webp':i>=42?'../assets/eldias/banner-eight.webp':'../assets/victory/epilogue/'+i+'.webp',import.meta.url));
  assert.equal(data.toString('ascii',8,12),'WEBP');
  assert.ok(data.length<400000);
+}
+const digests=new Set();
+for(const i of foes.keys()){
+ const data=fs.readFileSync(new URL('../assets/eldias/honors/'+i+'.webp',import.meta.url));
+ assert.equal(data.toString('ascii',8,12),'WEBP');
+ const digest=createHash('sha256').update(data).digest('hex');
+ assert.ok(!digests.has(digest),'Repeated honor artwork at fighter '+i);
+ digests.add(digest)
 }
 console.log('PASS 52 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');
