@@ -52,12 +52,68 @@ export const crestBook=[
  ["星座完成","雷雲を置いて極星の井戸を当てる","天球落雷","星雷崩し","↓弱","pillar",17,3,22,12,-0.55,7,"爆発地点を三度貫く雷撃"]
 ];
 
+// Duration in seconds, run/air control, jump impulse and a single approach.
+// Movement bonuses only apply while free to move. Never scale launch, dodges,
+// special-move velocity or the fighter definition shared by mirror players.
+export const crestAid={
+ 2:{seconds:10,run:1.32,jump:1.18,dir:'neutral',safe:6,move:'城門割り',title:'鉄壁歩'},
+ 4:{seconds:10,run:1.22,jump:1.16,dir:'side',safe:4,move:'金剛返し',title:'金剛身'},
+ 22:{seconds:9,run:1.23,jump:1,title:'背水の疾走'},
+ 28:{seconds:10,run:1.42,jump:1.16,dir:'side',safe:6,move:'岩盤落とし',title:'山駆け'},
+ 30:{seconds:10,run:1.25,jump:1,dir:'side',blink:200,move:'蔓引き',title:'根渡り'},
+ 34:{seconds:8,run:1,jump:1.14,title:'爆風跳び'},
+ 43:{seconds:9,run:1.26,jump:1.19,title:'火山跳び'},
+ 47:{seconds:9,run:1.2,jump:1.16,dir:'side',safe:5,move:'灰狼の進軍',title:'狼の先陣'}
+};
+function crestApproach(m,p,a){
+ const c=p.crest,b=crestAid[p.type];
+ if(!b?.dir||c.used||c.link||a.dir!==b.dir||!a.label?.includes(b.move)||p.secondary||m.course)return;
+ if(b.safe){
+  c.used=true;
+  p.inv=Math.max(p.inv,b.safe);
+  a.crestProtection=b.safe;
+  burst(m,p.x,p.y-24,'#ffde93',8);
+  return
+ }
+ // Root-step only between supported feet. Stop short of the opponent, keep
+ // the normal wind-up and never follow once the opponent starts moving.
+ if(!b.blink||!p.ground||p.drop>0)return;
+ const f=p.face;
+ let destination,best=Infinity;
+ for(const o of rivals(m,p,true)){
+  if(!o?.ground||o.dead||!o.lives||o.ledge||o.down||o.inv||o.heldBy!=null)continue;
+  const ahead=(o.x-p.x)*f;
+  if(ahead>0&&ahead<=112&&Math.abs(o.y-p.y)<50)return;
+  if(ahead<=112||ahead>76+b.blink||ahead>=best||Math.abs(o.y-p.y)>125)continue;
+  const floor=m.stage.platforms.find(z=>!z.disabled&&!z.warning&&z.tempOwner==null&&
+   Math.abs(z.y-o.y)<2&&o.x>=z.x&&o.x<=z.x+z.w&&z.w>=66);
+  if(!floor)continue;
+  const x=clamp(o.x-76*f,floor.x+22,floor.x+floor.w-22),y=floor.y;
+  if((x-p.x)*f<34||(x-p.x)*f>b.blink||(o.x-x)*f<39)continue;
+  // Sweep the fighter's entire body against solid walls and placed blocks.
+  if(m.stage.platforms.some(z=>!z.disabled&&(z.solid||z.oreBlock)&&z!==floor&&
+   z.x<Math.max(x,p.x)+12&&z.x+z.w>Math.min(x,p.x)-12&&
+   z.y<Math.max(p.y,y)&&z.y+z.h>Math.min(p.y,y)-44))continue;
+  if(floor.solid&&floor.y<p.y)continue;
+  if(m.players.some(q=>q!==p&&q.lives&&!q.dead&&Math.abs(q.x-x)<26&&Math.abs(q.y-y)<46))continue;
+  destination={x,y,floor};best=ahead
+ }
+ if(!destination)return;
+ c.used=true;
+ a.rootStep={x:p.x,y:p.y};
+ burst(m,p.x,p.y-21,p.f.color,10);
+ p.x=destination.x;p.y=destination.y;p.groundOn=destination.floor;
+ p.vx=p.vy=0;
+ burst(m,p.x,p.y-21,p.f.color,12)
+}
+
 // Only accepted hits and simulation events can advance a crest. The client
 // transmits the ordinary stick and buttons, never a move number or a timer.
 function crestWake(m,p){
  const c=p.crest;
  if(!c||c.left||c.cool||p.dead||p.lives<=0)return;
- c.left=p.f.regalia?p.drawCharge:480;
+ c.left=p.f.regalia?p.drawCharge:(crestAid[p.type]?.seconds??8)*60;
+ c.used=false;
  c.bits=c.chain=c.link=c.boss=0;c.caught=false;
  if(!p.f.regalia){
   burst(m,p.x,p.y-26,p.f.color,14);
@@ -362,30 +418,50 @@ function crestFX(c,p,m){
    c.restore()
   }
  }
+ const aid=crestAid[idx];
+ if(vivid&&!cast&&aid){
+  if(a?.rootStep&&a.t<12){
+   const from=a.rootStep;
+   c.save();c.globalAlpha=1-a.t/12;
+   line(c,from.x,from.y-18,x,y+9,col,3);
+   arcana.stamp(c,4,from.x,from.y-26,82,85,-a.t*.1,.85,p.face);
+   arcana.stamp(c,4,x,y,84,92,a.t*.1,.95,-p.face);
+   c.restore()
+  }else if(a?.crestProtection&&a.t<=a.crestProtection&&p.inv){
+   circle(c,x,y,38,null,'#ffedb2',3);
+   arcana.stamp(c,28,x+p.face*24,y,48,62,0,.73,p.face)
+  }else if(!a&&!p.stun&&(Math.abs(p.vx)>p.f.speed||p.vy<-p.f.jump)){
+   for(let j=0;j<3;j++)line(c,x,y+9*j,x-p.vx*(j+3),y+9*j-p.vy*2,col,1.6)
+  }
+ }
  const hint=s?.face<0?key.replace(/[←→]/,d=>d==='←'?'→':'←'):key;
- const label=cast?name:s.link?name+' '+hint.replace('必','＋必殺').replace('弱','＋弱'):wake+' '+Math.ceil(s.left/60)+'秒 ｜ '+starter;
+ const label=cast?name:s.link?name+' '+hint.replace('必','＋必殺').replace('弱','＋弱'):(aid&&(!aid.dir||!s.used)?aid.title:wake)+' '+Math.ceil(s.left/60)+'秒 ｜ '+starter;
  const w=clamp(label.length*22+18,120,324);
  c.save();c.translate(clamp(x,w/2,960-w/2),Math.max(23,y-85));
  c.fillStyle='#0c1020ec';c.fillRect(-w/2,-18,w,36);
- c.fillStyle=cast||s.link?'#ffe092':col;c.fillRect(-w/2,15,w*(cast?1:s.link?Math.min(s.left,s.link)/90:s.left/480),3);
+ c.fillStyle=cast||s.link?'#ffe092':col;c.fillRect(-w/2,15,w*(cast?1:s.link?Math.min(s.left,s.link)/90:s.left/((aid?.seconds??8)*60)),3);
  c.font='bold 23px sans-serif';c.textAlign='center';c.textBaseline='middle';
  c.fillStyle=cast||s.link?'#ffdb8a':'#fff';c.fillText(label,0,-1,w-8);c.restore()
 }
 
 export function installCrests(hook,client){
- const code=[crestWake,finishCrest,crestStarter,crestHit,crestGuard,crestTick,crestPress,crestInput,crestPath,crestCombat,crestMotion];
+ const code=[crestApproach,crestWake,finishCrest,crestStarter,crestHit,crestGuard,crestTick,crestPress,crestInput,crestPath,crestCombat,crestMotion];
  // Only fresh matching presses may survive airborne hitstop.
  hook("if(k==='attack'&&!p.legacyArena&&!p.ground&&(p.attack",`const follow=crestPress(p,k,input.dirs?.[k]||input);
   if(!follow&&k==='attack'&&!p.legacyArena&&!p.ground&&(p.attack`);
  hook("if(['martial','flameform'].includes(p.f.role)&&['special','attack'].includes(k)",`if(follow)q.crest=true;
   if(['martial','flameform'].includes(p.f.role)&&['special','attack'].includes(k)`);
  hook('if(!p.ground)delete p.buffer.attack;', 'if(!p.ground&&!p.buffer.attack?.crest)delete p.buffer.attack;');
- hook('function arenaStart(m,p,a){','const crestBook='+JSON.stringify(crestBook)+';\n'+code.join('\n')+`
+ hook('function arenaStart(m,p,a){','const crestBook='+JSON.stringify(crestBook)+';\nconst crestAid='+JSON.stringify(crestAid)+';\n'+code.join('\n')+`
 function arenaStart(m,p,a){
+ if(p.crest?.left)crestApproach(m,p,a);
  if(p.type===9&&a.wingReturn)a.crestCast=m.frame;
  if(p.type===11)a.crestForm=p.relay;
  if(p.type===14&&a.advance)(p.crest??={}).chain=120;
  if(p.type===24&&p.groundOn?.tempOwner===p.i)a.crestPlatform=true;`);
+ hook('fromGround?p.f.jump:p.f.airJump)*','fromGround?p.f.jump:p.f.airJump)*(p.crest?.left?crestAid[p.type]?.jump??1:1)*');
+ hook('let speed=(p.ground?p.f.speed:p.f.air)', `if(!p.attack&&p.crest?.left)mul*=crestAid[p.type]?.run??1;
+  let speed=(p.ground?p.f.speed:p.f.air)`);
  hook('function respawn(m,p){','function respawn(m,p){delete p.crest;');
  hook('function statusTick(m,p){','function statusTick(m,p){crestTick(m,p);');
  hook('function inflict(m,att,def,a){','function inflict(m,att,def,a){crestHit(m,att,def,a);');
@@ -405,7 +481,7 @@ function arenaStart(m,p,a){
   hook('function arenaMeter(p){',`function arenaMeter(p){
  if(p.f.role==='threshold'&&p.crest?.left){
   const c=p.crest;
-  return c.link?['奈落返し '+(c.face<0?'←':'→')+'＋必殺',Math.min(c.left,c.link)*100/90]:['死境 '+Math.ceil(c.left/60)+'秒',c.left*100/480]
+  return c.link?['奈落返し '+(c.face<0?'←':'→')+'＋必殺',Math.min(c.left,c.link)*100/90]:['死境 '+Math.ceil(c.left/60)+'秒',c.left*100/(crestAid[p.type].seconds*60)]
  }`);
   hook('function arenaFX(c,p,m){',crestFX.toString()+"\ncrestFX.quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');\nfunction arenaFX(c,p,m){if(p.crest?.left||p.attack?.crestStrike)crestFX(c,p,m);");
  }

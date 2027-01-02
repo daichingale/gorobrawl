@@ -141,3 +141,72 @@ for(const id of [2,4,7,17,23,28,29,47]){
  hit();frame(button());assert(p.attack?.crestStrike,'boss branch '+id)
 }
 console.log('PASS HP boss alternatives including converted throws')
+// Compare motion with and without the crest on the same stage and fighter.
+// The actual goal for every slot is covered in the loop above.
+const aids=vm.runInContext('crestAid',c);
+function lineUp(id,awake=true,face=1,dist=250){
+ init(id,face);
+ const floor=m.stage.platforms[0];
+ Object.assign(p,{x:480-170*face,y:floor.y,ground:true,groundOn:floor,vy:0,vx:0});
+ reset(dist);o.groundOn=floor;
+ if(awake){p.crest={};c.crestWake(m,p)}
+}
+function motionSample(id,awake,jump){
+ lineUp(id,awake);
+ const {x,y}=p;let height=0;
+ for(let t=0;t<30;t++){frame(jump?{jump:true}:{x:1});height=Math.max(height,y-p.y)}
+ return jump?height:p.x-x
+}
+for(const [id,seconds] of [[2,10],[4,10],[22,9],[28,10],[30,10],[34,8],[43,9],[47,9],[0,8]]){
+ lineUp(id);assert.equal(p.crest.left,seconds*60);
+ const notes=[];c.guideRows(i,vm.runInContext('goroArts',c),notes);const guide=JSON.stringify(notes);
+ assert(guide.includes(seconds+'秒間だけ派生可能'));
+ if(aids[id])assert(guide.includes(aids[id].title));
+ for(const jump of [false,true]){
+  const base=motionSample(id,false,jump),buff=motionSample(id,true,jump);
+  if(aids[id]?.[jump?'jump':'run']>1)assert(buff>base+10,id+' mobility');
+  else assert.equal(base,buff)
+ }
+ lineUp(id);for(let t=0;t<seconds*60-1;t++)frame();
+ assert.equal(p.crest.left,1);frame();assert.equal(p.crest.left,0);
+ assert.equal(p.crest.cool,239)
+}
+for(const [id,frames] of [[2,6],[4,4],[28,6],[47,5]]){
+ lineUp(id);
+ const input={x:id===2?0:1,special:true};
+ frame(input);assert.equal(p.inv,frames);assert(p.crest.used);
+ c.arenaFX(ctx,p,m);
+ for(let t=0;t<frames;t++){assert(!c.eligible(p));frame()}
+ assert(c.eligible(p));until(()=>!p.attack);
+ frame(input);assert(p.attack);assert.equal(p.inv,0);
+ lineUp(id,false);frame(input);assert.equal(p.inv,0)
+}
+for(const face of [1,-1]){
+ lineUp(30,true,face);
+ const x=p.x;
+ frame({x:face,special:true});assert(p.attack.rootStep);assert(p.crest.used);
+ assert((p.x-x)*face>160&&(o.x-p.x)*face>70);
+ c.arenaFX(ctx,p,m);
+ until(()=>p.crest.link);frame(button());until(()=>p.attack?.crestStrike);
+ assert.equal(p.crest.left,0)
+}
+// Blink onto a raised platform, but the opponent can still dodge during startup.
+lineUp(30);const upper=m.stage.platforms[2];
+Object.assign(o,{x:650,y:upper.y,groundOn:upper});p.x=410;
+frame({x:1,special:true});assert(p.attack.rootStep);assert.equal(p.groundOn,upper);
+o.inv=30;for(let t=0;t<22;t++)frame();assert(!p.crest.link&&p.crest.used);
+for(const blocked of ['air','behind','edge','far','wall','broken','close','spent']){
+ lineUp(30);
+ if(blocked==='air')o.ground=false;
+ if(blocked==='behind')o.x=p.x-160;
+ if(blocked==='edge')o.x=780;
+ if(blocked==='far')o.x=p.x+310;
+ if(blocked==='wall')m.stage.platforms.push({x:392,y:301,w:25,h:80,solid:true});
+ if(blocked==='broken')m.stage.platforms[0].disabled=true;
+ if(blocked==='close')o.x=p.x+72;
+ if(blocked==='spent')p.crest.used=true;
+ const x=p.x;frame({x:1,special:true});
+ assert(!p.attack.rootStep&&Math.abs(p.x-x)<3,blocked);
+ if(blocked!=='spent')assert(!p.crest.used,blocked)
+}
+console.log('PASS variable durations, buff isolation, single-use invulnerability, mirrored blink, wall and edge checks')

@@ -287,7 +287,16 @@ function guideRows(i,book,notes=[],list){
   const [wake,goal,name,starter,key,shape,sprite,n,dmg,k,angle,start,tip]=spec;
   heading('覚醒派生 ／ '+wake);
   const boss=[2,4,7,17,23,28,29,47].includes(i)?' HPボスには弱→横必殺の命中でも覚醒し、弱でも派生可能。':'';
-  row(wake,'覚醒条件',{},goal+'。8秒間だけ派生可能。'+(base.regalia?'専用ボタンと選択制。':'使用・時間切れ後は4秒間再覚醒不可。')+boss);
+  const aid=crestAid[i];
+  row(wake,'覚醒条件',{},goal+'。'+(aid?.seconds??8)+'秒間だけ派生可能。'+(base.regalia?'専用ボタンと選択制。':'使用・時間切れ後は4秒間再覚醒不可。')+boss);
+  if(aid){
+   const traits=[];
+   if(aid.run>1)traits.push('走りと空中移動の速度・加速＋'+Math.round((aid.run-1)*100)+'％');
+   if(aid.jump>1)traits.push('ジャンプ初速＋'+Math.round((aid.jump-1)*100)+'％');
+   if(aid.safe)traits.push('派生受付前の最初の'+aid.move+'は出始め'+aid.safe+'フレーム無敵。空振りでも消費');
+   if(aid.blink)traits.push('地上で前方の敵が遠いとき、派生受付前の蔓引きで一度だけ敵の手前に転移。壁越し・空中の敵は対象外');
+   row(aid.title,'覚醒中',{},traits.join('。')+'。')
+  }
   row(name,starter+'命中 → '+key.replace('必','＋必殺').replace('弱','＋弱'),{dmg,k,angle,start,end:start+(n-1)*(shape==='pulse'?10:shape==='quake'?8:shape==='rush'?4:6)+4+(n===1?27:19)},
    tip+'。'+n+'段合計の基本威力。命中後1.5秒以内、左向きは左右反転。'+(i===8?'魔力10消費。':'')+'外しても覚醒終了。')
  }
