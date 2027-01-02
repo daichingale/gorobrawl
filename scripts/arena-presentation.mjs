@@ -210,7 +210,15 @@ body.arena-title-open .app>header{display:none}
 #arenaTitle .title-mode-head i{grid-column:2;grid-row:1/3;width:8px;height:8px;border-right:1px solid #d8bd83;border-bottom:1px solid #d8bd83;transform:rotate(45deg);transition:transform .15s}
 #arenaTitle .title-mode-head[aria-expanded=true] i{transform:rotate(225deg)}
 #arenaTitle .title-mode-head:is(:hover,:focus-visible){background:linear-gradient(90deg,#a383493d,transparent);outline:none}
-#arenaTitle .title-mode-items{padding-left:12px}
+#arenaTitle .title-mode-items{padding-left:12px;display:grid;grid-template-columns:minmax(0,1fr)}
+#arenaTitle .title-mode-head[aria-expanded=true] small{display:none}
+#arenaTitle .title-mode-head[aria-expanded=true]{min-height:42px;padding-block:7px}
+.profile-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.profile-places button{min-height:44px}
+#arenaTitle .outputMode:last-child{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.dictionary-link{margin:6px 0;color:#dfc58b;font-size:14px}
+.dictionary-link summary{cursor:pointer;padding:10px 0}
+.dictionary-link .quote-sync{padding-bottom:8px}
 #arenaTitle .title-mode-items[hidden]{display:none}
 #arenaTitle .title-mode-items .title-route{min-height:56px;padding-block:9px}
 .title-secondary{display:flex;flex-wrap:wrap;gap:11px 20px;margin-top:21px}

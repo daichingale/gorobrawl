@@ -137,7 +137,23 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   show('soulContinue',can);
   if(can)set('soulContinue','第二部　第'+(save.index+1)+'章から再開　›')
  }
- function refresh(){if(kind==='story')soulMenu();heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologue(id));let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
+ function refresh(){
+  const story=kind==='story',abyss=n('expAbyss');
+  show('expEasyHint',story);
+  if(story){
+   abyss.disabled=!royalRoster.beaten(Number(hero.value),'hard');
+   if(abyss.disabled&&hard.value==='abyss')hard.value='hard';
+   const hints={
+    easy:'敵の攻撃はゆっくり。各戦と王の変身時に全回復します。',
+    normal:'敵の攻撃は控えめ。各戦と王の変身時に全回復します。',
+    hard:'敵は復帰技も使います。クリアでエルディアス・獣を解放。',
+    abyss:'最強の敵に挑む腕試し。クリア報酬は称号「深淵を踏破せし者」。'
+   };
+   set('expEasyHint',hints[hard.value]+(abyss.disabled?' この戦士でHARDをクリアすると深淵に挑めます。':''));
+   soulMenu()
+  }
+  heroArt();if(story)book.update();
+  let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologue(id));let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;n('expGame').dataset.cinema='';stopBattleMusic(true)}
  function setup(){second=false;show('soulTie',false);show('soulBody',false);releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
@@ -146,6 +162,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   else raidDifficulty=hard.value;
   const easy=n('expEasy');
   easy.disabled=easy.hidden=k==='raid';
+  n('expAbyss').hidden=k==='raid';
+  n('expStoryHard').textContent=k==='raid'?'深淵 / ABYSS':'試練 / HARD';
   hard.value=k==='story'?storyDifficulty:raidDifficulty
  }
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
@@ -237,7 +255,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const unlockSoul=end&&!soulUnlocked();
   if(end&&s.kind==='story'&&s.status==='won'){
    const before=royalRoster.mask;
-   royalRoster.clear(s.players[0].fighter,s.easy?'easy':s.hard?'hard':'normal');
+   royalRoster.clear(s.players[0].fighter,s.difficulty);
    const gained=royalRoster.mask&~before;
    if(gained)FIGHTERS.forEach((f,i)=>{if(f.regalia&&(gained&(1<<(f.regalia-1))))newcomers.push(i)})
   }
@@ -248,12 +266,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   try{best=Number(localStorage.getItem(key))||0;if(end&&total>best)localStorage.setItem(key,String(total))}catch{}
   const rows=items=>items.map(([k,v])=>'<div><span>'+k+'</span><b>+'+fmt(v)+'</b></div>').join('');
   const special=r.bonus.length?rows(r.bonus):'<small>今回はボーナスなし</small>';
-  board.innerHTML='<header>STAGE 0'+(chapter+1)+'　／　'+(s.easy?'EASY':s.hard?'HARD':'NORMAL')+'</header>'+
+  board.innerHTML='<header>STAGE 0'+(chapter+1)+'　／　'+s.difficulty.toUpperCase()+'</header>'+
    '<strong>'+(end?'ALL CLEAR':'STAGE CLEAR')+'</strong><section><article><h3>戦績</h3>'+rows(r.base)+
    '</article><article><h3>特別ボーナス　'+r.bonus.length+'件</h3>'+special+'</article></section>'+
    '<footer><span>今回の得点<b>+'+fmt(r.points)+'</b></span><span>巡礼スコア<b id="expTotal">'+fmt(total)+'</b></span></footer>'+
    (end?'<details><summary>'+(total>best?'自己ベスト更新':'自己ベスト　'+fmt(best))+'　·　全8戦の記録</summary>'+rows(tally.map((v,i)=>['第'+(i+1)+'戦',v]))+'</details>':'')+
-   (end?'<p class="threadNote">'+(unlockSoul?'第二部「魂交換」解放！　':'')+book.finish(s.players[0].fighter)+'</p>':'')+
+   (end?'<p class="threadNote">'+(unlockSoul?'第二部「魂印共鳴」解放！　':'')+book.finish(s.players[0].fighter)+'</p>':'')+
    '<button type="button" id="scoreNext">'+(end?'エンディングを見る':'次の対戦を見る')+'　›</button>';
   n('expResult').dataset.route='yes';n('expResult').scrollTop=0;show('expScore',true);
   const counter=n('expTotal'),start=performance.now();
@@ -397,6 +415,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function begin(partTwo=false,resume=false){
   if(partTwo&&!soulUnlocked())return;
+  if(hard.value==='abyss'&&!royalRoster.beaten(Number(hero.value),'hard'))return;
   second=partTwo;branch='';
   stopSong();
   const id=Number(hero.value)||0;
@@ -1652,7 +1671,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(s.link){
    if(!won)preview(chapter,'loss');
    else if(chapter===3)preview(3,'end','終幕');
-   else preview(chapter+1,'next','魂交換');
+   else preview(chapter+1,'next','魂印共鳴');
    return
   }
   if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　3ストック／0％で再挑戦');return}

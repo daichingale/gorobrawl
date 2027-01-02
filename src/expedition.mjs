@@ -79,7 +79,7 @@ export function createExpeditionKernel(E){
   const [p,q]=m.players;
   Object.assign(p,{id:v.id,label:v.label||names[fighter],fighter,x:(s.kind==='raid'?210:290)+78*i,y:388,inv:0,down:false});
   if(p.twin)Object.assign(p.twin,{x:p.x-35,y:388,inv:0});
-  Object.assign(q,{x:s.kind==='raid'?728:670,y:388,inv:0,lives:s.easy?2:s.hard?5:3});
+  Object.assign(q,{x:s.kind==='raid'?728:670,y:388,inv:0,lives:s.beginner?1:s.easy?2:s.hard?5:3});
   if(E.startFeats){
    E.startFeats(m);
    m.bossBook={late:s.frame>0,multi:i>0,bonus:0,breaks:0,dealt:0,combo:0,parries:0};
@@ -453,8 +453,8 @@ export function createExpeditionKernel(E){
   const final=lastEnemy(i),loom=!!final.vow&&!stock&&!raidMode;
   const boss=raidBosses[s.form];
   const [name,style,base,r]=raidMode?[boss.name,boss.style,0,boss.r]:stock?[f[1],f[3],0,48]:final.forms[s.form];
-  const hp=raidMode?raidHealth(s.players.length,s.hard,s.form):Math.round(base*(s.easy ? 0.6 : s.hard ? 4.5 : 1));
-  s.boss={loom,name:raidMode||stock?name:final.name+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.easy?2:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:s.easy?64:96,attack:null,serial:0,flash:0,variant:i};
+  const hp=raidMode?raidHealth(s.players.length,s.hard,s.form):Math.round(base*(s.beginner ? 0.35 : s.easy ? 0.6 : s.hard ? 4.5 : 1));
+  s.boss={loom,name:raidMode||stock?name:final.name+' / '+name,style,stock,hp,maxHp:hp,r,x:s.kind==='raid'?728:670,y:388,face:-1,lives:s.beginner?1:s.easy?2:s.hard?5:3,damage:0,phase:1,cd:42,stagger:0,poise:0,limit:raidMode?85+38*s.players.length:s.easy?64:96,attack:null,serial:0,flash:0,variant:i};
   if(s.easy&&stock)s.boss.maxLives=s.boss.lives;
   for(const p of s.players){
    // Remember scoring conditions before clearing damage and replenishing stocks.
@@ -475,9 +475,16 @@ export function createExpeditionKernel(E){
   }
   s.intro=s.form?45:84;s.event=loom?(s.form?name:'赤い糸をジャストガードで断て'):name;s.freeze=0
  }
+ // Combat flags are independent of the save key. Boolean callers retain
+ // their original presets, including raid rooms using the wire hard flag.
+ function storyRules(difficulty){
+  return {difficulty,beginner:difficulty==='easy',easy:difficulty==='easy'||difficulty==='normal',
+   hard:difficulty===true||difficulty==='abyss'}
+ }
  function make(fighters,kind='story',chapter=0,difficulty=false){
-  const easy=kind==='story'&&difficulty==='easy',hard=difficulty===true||difficulty==='hard';
-  const s={kind,chapter,hard,easy,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
+  const rules=kind==='story'?storyRules(difficulty):{easy:false,hard:difficulty===true||difficulty==='hard'};
+  const {hard}=rules;
+  const s={kind,chapter,...rules,form:0,players:[],pairs:{},frame:0,remaining:60*(hard?540:360),status:'running',freeze:0};
   fighters.slice(0,4).forEach((v,i)=>join(s,v,i));spawn(s);return s
  }
  // Story routes stay fixed through retries. Boss chapters retain their save and award IDs.
@@ -509,7 +516,8 @@ export function createExpeditionKernel(E){
   road.push({type:'rival',name:foes[hero][1]},{type:'king',name:lastEnemy(hero).name});
   return road
  }
- function squad(player,node,hard,easy,lives){
+ function squad(player,node,rules,lives){
+  const {easy,hard,beginner}=rules;
   const horde=node.type==='horde',pair=node.type==='pair';
   const seat=(type,team)=>({type,bot:true,team,label:names[type],level:team===0?2:easy?1:hard?4:node.level});
   const seats=[{...seat(player.fighter,0),bot:false},seat(node.id,1)];
@@ -525,7 +533,7 @@ export function createExpeditionKernel(E){
   Object.assign(hero,{id:player.id,fighter:player.fighter,label:player.label,lives});
   for(const p of m.players){
    p.tint=p.team?'#ff8994':p.i?'#83dfff':'#aaffeb';
-   if(easy&&p.team===1)p.f={...p.f,power:p.f.power*.8};
+   if(easy&&p.team===1)p.f={...p.f,power:p.f.power*(beginner?.5:.8)};
    if(p.team===1&&!pair){
     p.f=horde?{...p.f,size:.60,weight:.28,speed:p.f.speed*(hard?.83:.68),acc:p.f.acc*.8,power:p.f.power*(hard?.5:.4),reach:p.f.reach*.78}:
       {...p.f,size:2.1,weight:2.15,power:p.f.power*1.25,reach:p.f.reach*1.38};
@@ -533,14 +541,14 @@ export function createExpeditionKernel(E){
    }
   }
   const count=horde?20:pair?2:1;
-  return {encounter:node.type,kind:'story',chapter:0,form:0,hard,easy,players:[hero],pairs:{[player.id]:m},duel:m,
+  return {encounter:node.type,kind:'story',chapter:0,form:0,...rules,players:[hero],pairs:{[player.id]:m},duel:m,
    frame:0,intro:0,event:'',remaining:m.left,status:'running',level:easy?1:hard?4:node.level,
    boss:{name:node.name,stock:true,lives:count,maxLives:count,damage:0}}
  }
  function battle(player,node,difficulty,lives=3){
-  const easy=difficulty==='easy',hard=difficulty===true||difficulty==='hard';
+  const rules=storyRules(difficulty),{easy,hard,beginner}=rules;
   if(easy)lives=3;
-  if(['horde','pair','giant'].includes(node.type))return squad(player,node,hard,easy,lives);
+  if(['horde','pair','giant'].includes(node.type))return squad(player,node,rules,lives);
   const s=make([player],'story',node.type==='king'?1:0,difficulty);
   s.encounter=node.type;
   if(node.type==='duel'){
@@ -548,7 +556,7 @@ export function createExpeditionKernel(E){
    const [p,q]=m.players;
    Object.assign(p,{id:player.id,fighter:player.fighter,label:player.label});
    q.lives=1;
-   if(easy)q.f={...q.f,power:q.f.power*.8};
+   if(easy)q.f={...q.f,power:q.f.power*(beginner?.5:.8),weight:q.f.weight*(beginner?.75:1)};
    s.players=[p];s.pairs[player.id]=m;s.duel=m;s.level=easy?1:hard?4:node.level;
    s.intro=0;s.event='';s.remaining=m.left;
    s.boss={name:node.name,stock:true,lives:q.lives,damage:0,maxLives:q.lives}
@@ -805,7 +813,7 @@ export function createExpeditionKernel(E){
    const id=far?(b.stock?24+b.variant%3:b.loom?26:24):pool[index%pool.length],move=volleys[id];
    if(far)b.finaleUsed=true;
    const x=Math.max(231,Math.min(729,target.x)),d=target.x>=b.x?1:-1;
-   const lead=move.start+(s.easy?30:s.hard?-10:0)-3*(b.phase-1);
+   const lead=move.start+(s.beginner?54:s.easy?30:s.hard?-10:0)-3*(b.phase-1);
    const high=id<4||[6,11,14,15,16,18,19,21,23].includes(id);
    const cast=b.stock?(high?'fall':'wave'):b.loom?loomArts[s.form][index%3]:
     [['lance','rise'],['ember','howl'],['palm','void']][s.form][+high];
@@ -825,7 +833,7 @@ export function createExpeditionKernel(E){
   if(b.phase>=2&&type==='fall')type='torrent';
   if(b.phase===3&&type==='wave')type='wheel';
   const art=techniques[type];
-  const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0)+(s.easy?30:0),dir=target.x>=b.x?1:-1;
+  const t=(art?art.start-(s.hard?10:0):s.hard?31:47)-4*(b.phase-1)+(type==='torrent'?10:type==='pounce'?-5:0)+(s.beginner?54:s.easy?30:0),dir=target.x>=b.x?1:-1;
   const edge=231,clamp=x=>Math.max(edge,Math.min(960-edge,x));
   let x=clamp(target.x+(type==='rush'?dir*76:0));
   if(type==='glide')x=clamp(target.x+dir*105);
@@ -976,7 +984,7 @@ export function createExpeditionKernel(E){
     if(m.horde&&p.damage>before){
      const chained=m.frame-(m.lastWound??-999)<90;
      m.lastWound=m.frame;
-     m.hordeRest=m.frame+(s.hard?25:50);
+     m.hordeRest=m.frame+(s.beginner?115:s.hard?25:50);
      if(chained){
       m.hordeRest+=s.hard?15:32;
       p.inv=Math.max(p.inv,s.hard?22:42)
@@ -997,7 +1005,7 @@ export function createExpeditionKernel(E){
    }
    // Allow time to approach and recover between hits without interrupting offstage recovery.
    const rest=s.level===1&&q.ground&&!q.attack&&!q.hold&&q.heldBy==null&&
-    (m.frame<40||q.stats.hits>0&&m.frame-q.lastHit<60);
+    (m.frame<(s.beginner?128:40)||q.stats.hits>0&&m.frame-q.lastHit<(s.beginner?165:60));
    E.step(m,[cleanInput(inputs[p.id]),rest?blank():botInput(m,q,p,s.level)]);
    s.frame=m.frame;s.remaining=m.left;s.boss.damage=q.damage;s.boss.lives=q.lives;
    if(m.over)s.status=m.winner===0?'won':'lost';
@@ -1040,7 +1048,7 @@ export function createExpeditionKernel(E){
      const duration=a.type==='slash'?18:12;
      b.follow={type:a.cast||a.type,left:duration,duration}
     }
-    b.attack=null;b.cd=s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
+    b.attack=null;b.cd=s.beginner?112:s.easy?72:(s.hard?24:48)-4*b.phase;b.y=388;
     if(!s.easy&&(b.style==='beast'||b.style==='rush'||b.phase>1)&&b.serial%3!==0)b.cd=s.hard?6:13;
     if(a.type==='cleave'&&s.form===0)b.axeAt=s.frame;
     if(a.type==='sever')b.fracture=20;
@@ -1129,7 +1137,7 @@ export function createExpeditionKernel(E){
      const fatal=a.type==='sever'||a.type==='singularity';
      if(fatal&&!victim.inv&&!victim.dodge)victim.guard=false;
      if(E.applyHit(m,q,victim,{kind:'special',dir:'side',face:dir,
-      dmg:s.easy?damage*.65:damage,k:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,
+      dmg:s.beginner?damage*.38:s.easy?damage*.65:damage,k:s.beginner?power*.55:s.easy?power*.8:power,growth:s.easy ? 0.078 : 0.099,
       angle:art?.angle??(a.type==='dive'?-.99:-.55),label:art?.name||b.name,
       shock:a.type==='permafrost'?33:a.type==='plasma'&&!finisher?13:0,
       burn:a.type==='wildfire',crush:volley?.role==='crush',remote:!!shot,stopper:!!volley?.finish&&!finisher},{x:victim.x,y:victim.y-27})){
@@ -1227,7 +1235,7 @@ export function createExpeditionKernel(E){
    if(!retries)add('不屈 · 再挑戦なし',12000)
   }
   const base=[['勝利',5000],['残り時間　'+seconds+'秒',seconds*30],['与ダメージ　'+damage,damage*50]];
-  if(s.hard)add('難しい · 基礎点＋50%',base.reduce((a,r)=>a+r[1],0)/2);
+  if(s.hard||s.difficulty==='hard')add('難しい · 基礎点＋50%',base.reduce((a,r)=>a+r[1],0)/2);
   return {base,bonus,points:[...base,...bonus].reduce((a,r)=>a+r[1],0)}
  }
  function step(s,...args){

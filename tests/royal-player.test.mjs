@@ -33,6 +33,10 @@ assert.deepEqual(created.slice(46),[37,36,40]);
 assert.equal(roster.slot(36),47);
 assert.deepEqual(seen(load()),[36,37]);
 data.clear();
+data.set(prefix+'8.hard','1');
+assert.deepEqual(seen(load()),[37]);
+assert(load().beaten(8,'hard')&&!load().beaten(7,'hard'));
+data.clear();
 data.set('story.best./.21.normal','9200');
 assert.deepEqual(seen(load()),[36]);
 for(const mode of ['easy','normal','hard','mixed']){

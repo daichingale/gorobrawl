@@ -37,13 +37,13 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  function scan(){
   for(const i of [...base,...extra]){
    const w=wins[i]??={};
-   for(const d of ['easy','normal','hard'])w[d]||=read(i,d)
+   for(const d of ['easy','normal','hard','abyss'])w[d]||=read(i,d)
   }
   refresh()
  }
  scan();
  function clear(i,d){
-  if(!wins[i]||!['easy','normal','hard'].includes(d))return;
+  if(!wins[i]||!['easy','normal','hard','abyss'].includes(d))return;
   wins[i][d]=true;
   try{localStorage.setItem(prefix+i+'.'+d,'1')}catch{}
   refresh()
@@ -57,6 +57,8 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  function option(select,i){return select.options?.[slot(i)]}
  function random(){return allOpen?Math.floor(Math.random()*fighters.length):base[Math.floor(Math.random()*base.length)]}
  return {register,each,clear,visible,slot,option,random,scan,
+  // Pre-4.5.4 Abyss clears used "hard" and still grant the beast and access to Abyss.
+  beaten(i,d){return !!wins[i]?.[d]},
   cleared(i){return !!(wins[i]?.easy||wins[i]?.normal||wins[i]?.hard)},
   get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
   get count(){return base.length+shown.length}}

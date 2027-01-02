@@ -190,7 +190,7 @@ body #expedition #expSetup{display:grid;gap:14px;max-width:760px;margin:auto;pad
 #expedition #expSetup #expHeroInfo:only-of-type,#expedition #expSetup #expHeroPick+#expHeroInfo{grid-column:1/-1}
 #expedition #expSetup .exp-pick label{display:grid;gap:8px;letter-spacing:.14em;font:600 14px var(--serif,serif);color:#e6ce9d}
 #expedition #expSetup .choice-inline{gap:8px}
-#expedition #expSetup .choice-inline button{font-size:17px;letter-spacing:.12em;flex:1;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 4px}
+#expedition #expSetup .choice-inline button{font-size:17px;letter-spacing:.12em;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 2px}
 #expedition #expSetup .choice-inline small{font:11px Georgia;letter-spacing:.09em;color:#dabb84}
 #expedition #expSetup .exp-chapter{margin:0;padding:clamp(14px,4vw,24px);display:grid;gap:12px;border:1px solid #6c5b40;background:linear-gradient(115deg,#161e29f5,#0c131de6),var(--dais) center/cover}
 #expedition #expSetup .exp-chapter h3{font:600 23px/1.35 var(--serif,serif);letter-spacing:.07em;color:var(--ivory)}

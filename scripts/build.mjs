@@ -90,7 +90,18 @@ const shareTitle='GORO BRAWL — 暁の継承者';
 const shareRoot='https://gorobrawl.trombonedaidai.workers.dev/';
 const shareArt='goro-brawl-dawn.jpg';
 const shareAlt='暁の空と廃城を背景に輝く聖剣と、GORO BRAWL 暁の継承者のロゴ';
-const goroPage=communityLogo(enhance(mainHtml,false),'goro');
+// Keep the community return link in the Ness edition only.
+function publicTitle(html){
+ const sync=html.match(/<div class="quote-sync"><span id="dictionaryQuoteStatus".*?<\/div>/)?.[0];
+ if(!sync)throw Error('Missing dictionary link');
+ return html.replace(/<a class="goroku-return"[^>]+>身内語録へ戻る<\/a>/,'<span></span>')
+  .replace(sync,'')
+  .replace('<div id="profileStatus"', '<details class="dictionary-link"><summary>外部サービス連携</summary>'+sync+'</details>$&')
+  .replace('<div class="quote-sync"><span id="gameQuoteStatus"','<div hidden><span id="gameQuoteStatus"')
+  .replaceAll('<details class="quote-picker"','<details class="quote-picker" hidden')
+  .replace('function quoteConnectionUI(){',"$&\n $('lobbyQuotePicker').hidden=$('gameQuotePicker').hidden=!dictionaryPresets.length;")
+}
+const goroPage=communityLogo(enhance(publicTitle(mainHtml),false),'goro');
 fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 <meta name="description" content="${shareDescription}">
 <meta property="og:type" content="website">

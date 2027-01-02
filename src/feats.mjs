@@ -241,6 +241,7 @@ const modeRules={
  ['rival','因縁に幕を','宿敵を倒す',x=>x.win&&!x.king],
  ['hard','修羅の旅路','難モードで宿敵を倒す',x=>x.win&&!x.king&&x.hard],
  ['crown','夜を終わらせた者','永夜の王を倒す',x=>x.win&&x.king],
+ ['abyss','深淵を踏破せし者','深淵（ABYSS）で最終決戦に勝つ',x=>x.win&&x.king&&x.abyss],
  ['sun','太陽の奪還者','難モードで王を倒す',x=>x.win&&x.king&&x.hard],
  ['phase','砕かれた仮面','王の第2形態まで進む',x=>x.king&&x.form>=1],
  ['final','深淵の目撃者','王の最終形態まで進む',x=>x.king&&x.form===2],
@@ -332,7 +333,7 @@ export function bossAwards(s,p){
   for(const k of r.finish.keys)if(Object.hasOwn(moves,k)){keys.add(k);keys.add('end-'+k)}
   if(r.finish.hero&&epithets[p.fighter])keys.add('hero-'+p.fighter);
  }
- return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard,fighter:p.fighter,
+ return modeAwards(s.kind,{win,loss:!win,keys,king,form:s.form,hard:s.hard||s.difficulty==='hard',abyss:s.difficulty==='abyss',fighter:p.fighter,
   lives:p.lives,damage:p.damage,combo:Math.max(r.combo,p.stats.maxCombo),parries:r.parries+p.stats.parries,
   time:s.frame/60,breaks:r.breaks,bonus:r.bonus,final:r.final,end,exposed:r.exposed,late:r.late,
   size:group.length,solo:!r.multi&&!r.late,usedStock:r.usedStock,share:r.dealt/(s.boss.maxHp+(s.clearedHp||0)),

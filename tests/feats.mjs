@@ -42,7 +42,7 @@ async function act(action,data={}){
  return r.json();
 }
 const initial=await act('create');
-assert.equal(initial.achievements.length,429+4*STAGES.length);
+assert.equal(initial.achievements.length,430+4*STAGES.length);
 assert.equal(initial.achievements.find(a=>a.id==='feat-hero-25').title,'？？？の称号');
 assert((await act('title',{title:'feat-three'})).error);
 await act('match',{id:'a',win:true,feats:earned,cpu:true});
@@ -57,8 +57,8 @@ console.log('PASS 126 special titles, active launches, self-KO, defeat, comeback
 import {modeCatalog,cpuAwards,bossAwards} from '../src/feats.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const modes=modeCatalog(FIGHTERS);
-assert.equal(new Set(modes.map(a=>a.title)).size,106);
-for(const label of ['CPU戦','ストーリー','レイド'])assert.equal(modes.filter(a=>a.group===label).length,20);
+assert.equal(new Set(modes.map(a=>a.title)).size,107);
+for(const label of ['CPU戦','ストーリー','レイド'])assert.equal(modes.filter(a=>a.group===label).length,label==='ストーリー'?21:20);
 const cpuMatch=duel();Object.assign(cpuMatch.s,{mode:'cpu',level:4});cpuMatch.players[1].lives=1;
 strike(cpuMatch);cpuMatch.players[1].x=1100;tick(cpuMatch);
 const got=cpuAwards(cpuMatch);
@@ -72,6 +72,13 @@ K.step(story);
 assert.equal(story.status,'won');
 const book=bossAwards(story,story.players[0]);
 assert(book.includes('story-rival')&&book.includes('end-air-back')&&!book.includes('story-crown'));
+for(const tier of ['normal','hard','abyss']){
+ const s=K.make([{id:'solo',fighter:0}],'story',1,tier);
+ s.status='won';
+ const got=bossAwards(s,s.players[0]);
+ assert.equal(got.includes('story-sun'),tier!=='normal');
+ assert.equal(got.includes('story-abyss'),tier==='abyss')
+}
 const raid=K.make([{id:'one',fighter:0},{id:'two',fighter:1}],'raid');
 for(let round=0;round<3;round++){
  raid.intro=0;raid.boss.hp=1;raid.boss.x=250;K.step(raid);
@@ -91,7 +98,7 @@ const prize=bossAwards(raid,raid.players[0]);
 for(const k of ['raid-first','raid-finish','raid-duo','raid-hero-0'])assert(prize.includes(k),k);
 assert.deepEqual(bossAwards(raid,raid.players[1]),[]);
 assert(!JSON.stringify(K.snapshot(raid)).includes('bossBook'));
-console.log('PASS CPU, rival, co-op raid damage and last hit, 60 mode titles and 46 shared victories');
+console.log('PASS CPU, rival, co-op raid damage and last hit, 61 mode titles and 46 shared victories');
 const aliases=initial.achievements.filter(a=>a.id.startsWith('alias-'));
 assert.equal(aliases.length,48);
 assert.equal(new Set(aliases.map(a=>a.title)).size,48);

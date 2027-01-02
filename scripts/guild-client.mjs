@@ -229,7 +229,7 @@ function openGuild(css,entry){
 }
 export function guildClient(html,ness=false){
  const media=source=>ness?source.replaceAll('url(/eldias/','url(https://gorobrawl.trombonedaidai.workers.dev/eldias/'):source;
- const marker='<button id="arenaTitleProfile"';
+ const marker='<button type="button" id="atelierOpen">';
  if(html.split(marker).length!==2)throw Error('Guild entry marker');
  return html.replace(marker,'<button id="guildOpen" type="button" aria-haspopup="dialog">騎士団</button>'+marker)
   .replace('</script>',"\ndocument.getElementById('guildOpen').addEventListener('click',function(){("+media(openGuild.toString())+')('+JSON.stringify(media(css))+",this)});\n</script>")

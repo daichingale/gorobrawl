@@ -46,7 +46,7 @@ for(const aspect of [0,1,2]){
  if(aspect===2)assert(p.inv>=10||p.vx!==0)
 }
 for(const aspect of [0,1,2]){
- const node=route[3],game=souls.bind(K.battle({id:'solo',fighter:0,label:'A'},node,'normal',3),3,node,'cut',aspect);
+ const node=route[3],game=souls.bind(K.battle({id:'solo',fighter:0,label:'A'},node,'hard',3),3,node,'cut',aspect);
  const m=game.duel,p=game.players[0],q=m.players[1];
  m.count=0;
  for(let life=3;life>0;life--){

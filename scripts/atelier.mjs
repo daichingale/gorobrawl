@@ -672,7 +672,7 @@ export function atelier(html,edition='arena'){
  }
  @media(max-width:760px){#atelierList .scene-card{max-width:clamp(62px,10dvh,92px)}#atelierView{height:clamp(220px,29dvh,266px)}#atelierNote{padding:4px 0;min-height:28px}}
  </style>`;
- return html.replace('</head>',style+'</head>').replace('<div class="title-secondary">','$&<button type="button" id="atelierOpen">装飾工房</button>')
+ return html.replace('</head>',style+'</head>').replace('<div id="profileStatus"','<div class="profile-places"><button type="button" id="atelierOpen">装飾工房</button></div>$&')
   .replace('<section id="game"',markup+'<section id="game"')
   .replace('<div id="victoryArt" hidden></div>','$&<span class="atelierFrame" aria-hidden="true"></span>')
   .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')('+JSON.stringify(MATERIALS)+','+inventoryId+','+inventoryKind+','+inventoryGem+','+drawAtelierAura+','+JSON.stringify(root)+');\nfunction readyChallenges(){')

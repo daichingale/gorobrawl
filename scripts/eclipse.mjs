@@ -548,7 +548,7 @@ export const addEclipse=(html,arena=false)=>html
 #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-scene{background-position:center,center,77% center,center}
 #skyList small{display:block;font:11px/1.5 system-ui;letter-spacing:0;color:#d6c39e}
 @media(orientation:portrait) and (max-width:700px){
- #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-heading{margin-inline:0;width:min(61%,31svh);margin-bottom:clamp(52px,15svh,160px)}
+ #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-heading{margin-inline:0;width:min(61%,31svh);margin-bottom:clamp(14px,4svh,52px)}
  #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-scene{background-position:center,center,70% center,center}
  #arenaTitle[data-sky] .title-chapter{font-size:11px;letter-spacing:.24em}
 }
