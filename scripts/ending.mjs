@@ -195,15 +195,19 @@ export const cinemaCSS=`
 #expReplay{border:1px solid #a68b59;color:#f9e4bc;background:#161810;font-family:inherit}
 @media(max-width:660px) and (orientation:portrait){
  #expFinale.cinema{width:min(94vw,430px);height:min(92dvh,760px);max-height:92dvh;overflow:hidden}
- #expFinale.cinema #finalPage{height:calc(100% - 56px);min-height:0;aspect-ratio:auto;padding:0 5% 14px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0}
- .cinema #finalScene,.cinema .epScreen{top:0;right:0;bottom:auto;left:0;width:100%;height:min(48dvh,390px);aspect-ratio:4/3;mask-image:none}
+ #expFinale.cinema[open]{display:flex;flex-direction:column}
+ #expFinale.cinema #finalPage{flex:1 1 auto;height:auto;min-height:0;aspect-ratio:auto;padding:0 5% 14px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:0}
+ .cinema #finalScene,.cinema .epScreen{top:0;right:0;bottom:auto;left:0;width:100%;height:min(58%,390px);aspect-ratio:4/3;mask-image:none}
  .cinema #finalPage:before,.cinema #finalPage:not([data-style="scene"]):before{background:linear-gradient(0deg,#04070b 23%,#04070bd9 39%,transparent 72%)}
- #expFinale.cinema #finalPage #finalWords{align-self:stretch;max-width:none;min-height:180px;margin-top:auto;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+ #expFinale.cinema #finalPage #finalWords{align-self:stretch;max-width:none;min-height:0;margin-top:auto;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
  #expFinale.cinema #finalPage #finalHeading{font-size:clamp(21px,6vw,31px);margin:.25em 0}
  #expFinale.cinema #finalPage #finalLine{margin:0;font-size:14px;line-height:1.65}
  #expFinale.cinema #finalPage #finalChapter{font-size:11px}
- #expFinale.cinema footer{padding:5px 10px 8px;gap:4px 7px}
- #expFinale.cinema footer button{min-height:38px;padding:7px 10px}
+ #expFinale.cinema footer{flex:none;padding:5px 10px 8px;gap:4px 7px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+ #expFinale.cinema #finalSeek{grid-column:1/-1}
+ #expFinale.cinema #finalTitle{width:auto;min-width:0;overflow-wrap:anywhere;margin:0}
+ #expFinale.cinema #finalTime{margin:0;white-space:nowrap}
+ #expFinale.cinema footer button{min-height:44px;padding:7px 10px}
 }
 @media(max-height:540px) and (orientation:landscape){
  #expFinale.cinema{width:min(98vw,calc((96dvh - 76px)*1.7778))}
