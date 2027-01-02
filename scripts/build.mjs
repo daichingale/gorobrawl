@@ -1,3 +1,4 @@
+import {journey} from './journey.mjs';
 import {netplay} from "./netplay.mjs";
 import {withSearch} from './search.mjs';
 import {playTools} from "./play-tools.mjs";
@@ -117,7 +118,8 @@ for(const file of editions){
  const page=fighterLayout(ness?built.replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/"):built);
  const shared=duelLayout(file==='public/arena/index.html'?page:shareFighters(page));
  const tools=playTools(combatAudio(shared,ness),file);
- fs.writeFileSync(file,duelEntrance(selectionCues(netplay(withSearch(padLayout(ringTools(tools)),file)))));
+ const ready=duelEntrance(selectionCues(netplay(withSearch(padLayout(ringTools(tools)),file))));
+ fs.writeFileSync(file,journey(ready,ness?'ness':file.includes('/arena/')?'arena':'goro'));
 }
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));

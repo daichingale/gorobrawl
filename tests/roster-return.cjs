@@ -30,6 +30,8 @@ const gamePage=require('./game-page.cjs');
     const items=[...document.querySelectorAll('#roster .fighter')].filter(b=>b.offsetWidth>0);
     const absent=items.filter(b=>{
      if(!b.querySelector('span').textContent)return true;
+     if(b.classList.contains('locked'))return b.classList.contains('illustrated')||
+      !getComputedStyle(b,'::before').backgroundImage.includes('data:image/svg')||getComputedStyle(b.querySelector('canvas')).visibility!=='hidden';
      if(b.classList.contains('illustrated')){
       const css=getComputedStyle(b,'::before');
       return !b.readyAtlas?.naturalWidth||css.display==='none'||!css.backgroundImage.includes(b.readyAtlas.src)
@@ -38,7 +40,8 @@ const gamePage=require('./game-page.cjs');
     });
     return {visible:items.length,missing:absent.map(b=>+b.dataset.slot),slots:[...document.querySelectorAll('.duel-side .prep-art')].map(hasPixels)}
    });
-   await page.waitForFunction(()=>document.querySelectorAll('#roster .traveller.illustrated').length===8);
+   if(edition)await page.waitForFunction(()=>document.querySelectorAll('#roster .traveller.illustrated').length===8);
+   else assert.equal(await page.locator('#roster .traveller.locked').count(),8);
    if(edition){
     await page.waitForFunction(()=>document.querySelectorAll('#roster .base-portrait.illustrated').length===36);
     assert.equal(await page.evaluate(()=>new Set([...document.querySelectorAll('#roster .base-portrait')].map(b=>

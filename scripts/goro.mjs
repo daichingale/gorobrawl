@@ -1,3 +1,4 @@
+import {journeyGates,journeyReady} from '../src/journey.mjs';
 import {names,goroNames} from '../src/arena-names.mjs';
 import {lore} from './arena-lore.mjs';
 // Restrict substitutions to authored story references. Preserve 硝晶, 結晶,
@@ -30,19 +31,7 @@ export function goroRoster(s){
 export function goroSource(source){
  return source
  .replace(/(?:ガニメデ|やめろお前|チャオスよ)由来。/g,'')
- .replace(/const HIDDEN_FIGHTERS=(.*);\n/,(_,base)=>{
-  const extra=[85,90,95,100,110,120,130].map((ko,i)=>({id:18+i,ko,level:1,
-   comments:[115,120,125,135,145,155,165][i],likes:[53,56,60,64,68,72,76][i],athletic:[19,20,21,22,24,26,28][i]}));
-  // Interleave new challengers with old milestones; each route works alone.
-  const milestones=[
-   [5,8,5,1],[11,16,9,3],[19,28,15,4],[32,44,21,6],[44,60,27,9],
-   [52,70,32,11],[60,80,38,13],[68,90,43,15],[76,102,48,17],
-   [105,140,66,23],[125,160,74,27]
-  ];
-  milestones.forEach(([ko,comments,likes,athletic],i)=>extra.push({id:25+i,level:1,ko,comments,likes,athletic}));
-  [3,7,12,17,23,29,37,46].forEach((ko,i)=>extra.push({id:42+i,level:1,ko,comments:ko*2,likes:ko,athletic:i*2+2}));
-  return 'const HIDDEN_FIGHTERS='+base+'.concat('+JSON.stringify(extra)+').filter(a=>a.id>=16).sort((a,b)=>a.ko-b.ko);\n'
- });
+ .replace(/const HIDDEN_FIGHTERS=.*\nfunction challengeReady.*\n/,()=>journeyReady.toString()+'\nconst HIDDEN_FIGHTERS='+JSON.stringify(journeyGates.filter(a=>a.id>=16))+';\nfunction challengeReady(ch,stats){return journeyReady(ch,stats)}\n');
 }
 export function goroClient(html){
  let h=html
@@ -55,6 +44,11 @@ export function goroClient(html){
   if(!h.includes(from))throw Error('Goro marker missing '+from);
   h=h.replace(from,to);
  }
+ patch("(FIGHTERS[i].banner?brawlDisplayName(FIGHTERS[i]):'未解放のファイター')","'未解放のファイター'");
+ patch("b.dataset.locked=String(locked);",`const wasLocked=b.dataset.locked==='true';b.dataset.locked=String(locked);
+ if(locked){b.pendingAtlas=b.readyAtlas=null;b.classList.remove('illustrated');b.style?.removeProperty?.('--sheet')}
+ else if(wasLocked)rosterPortrait(b,b.querySelector('canvas'),i);`);
+ patch('rosterPortrait(b,portrait,i);',"if(unlockedFighter(i))rosterPortrait(b,portrait,i);else{b.dataset.locked='true';b.classList.add('locked')}");
  patch('const names=foes.map(f=>f[0])', 'for(const f of foes){f[0]=('+JSON.stringify(goroNames)+')[f[0]]||f[0]}const names=foes.map(f=>f[0])');
  patch("function openArenaFighter(value){const i=arenaFighterId(value);","function openArenaFighter(value){const i=arenaFighterId(value);if(i!==null&&!unlockedFighter(i)){openProfile();return}");
  patch("card.appendChild(art);card.appendChild(name);","if(card.disabled){name.textContent='？？？';type.textContent='未解放';card.setAttribute('aria-label','未解放');art.style.visibility='hidden'}card.appendChild(art);card.appendChild(name);");
@@ -77,7 +71,7 @@ export function goroClient(html){
  patch("if(!unlockedFighter(selected))choose(0);", "syncArenaOnlinePicker();if(!unlockedFighter(selected))choose(0);");
  patch("String(lobbyAvatarManual);lobbyAvatarPaint", "String(id);lobbyAvatarPaint");
  patch('</style>',`
- #menu #roster .fighter.locked:not(.traveller) > *,#arenaOnlinePicker .arena-picker-card:disabled > *{visibility:hidden!important}
+ #menu #roster .fighter.locked > *,#arenaOnlinePicker .arena-picker-card:disabled > *{visibility:hidden!important}
  #menu #roster .fighter.locked:before,#arenaOnlinePicker .arena-picker-card:disabled:before{inset:10%;aspect-ratio:auto;opacity:1}
  #arenaOnlinePicker .arena-picker-card:disabled{opacity:.9;filter:none}
  .challenge-row .secret-seal{display:block;width:44px;height:44px;background:var(--seal) center/contain no-repeat}
@@ -87,7 +81,7 @@ export function goroClient(html){
  .title-filters select{min-width:0;flex:1}
  </style>`);
  patch("card.appendChild(makeProfileNode('b',done?brawlDisplayName(FIGHTERS[a.id])+' 解放済み':'？？？'));",
- "card.dataset.challenge=String(a.id);if(done||FIGHTERS[a.id].banner)card.appendChild(makeProfileNode('b',brawlDisplayName(FIGHTERS[a.id])+(done?' 解放済み':'')));else{const seal=makeProfileNode('b',null,'secret-seal');insignia(seal,a.id);seal.setAttribute('aria-label','未解放');card.appendChild(seal)}");
+ "card.dataset.challenge=String(a.id);if(done)card.appendChild(makeProfileNode('b',brawlDisplayName(FIGHTERS[a.id])+' 解放済み'));else{const seal=makeProfileNode('b',null,'secret-seal');insignia(seal,a.id);seal.setAttribute('aria-label','未解放');card.appendChild(seal)}");
  patch("' 参戦！！！':'影より来たる挑戦者'","'参戦！！':'挑戦者が現れました。'");
  h=h.replaceAll('挑戦者が現れた！','挑戦者が現れました。');
  patch('<div id="profileAchievements"',`<div class="title-filters">

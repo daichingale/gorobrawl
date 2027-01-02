@@ -16,16 +16,16 @@ assert(text(17).includes(name(23)+'に'));
 assert(text(19).includes(name(1)+'の'));
 assert(text(12).includes(name(12)+'は'));
 assert.equal(new Set(E.FIGHTERS.map(f=>f.name)).size,50);
-for(const f of E.FIGHTERS.filter(f=>!f.regalia))assert.match(f.name,/^\p{Script=Han}{1,5}$/u);
+for(const f of E.FIGHTERS.filter(f=>!f.regalia&&!f.banner))assert.match(f.name,/^\p{Script=Han}{1,5}$/u);
 for(const ch of E.HIDDEN_FIGHTERS){
- for(const k of ['rounds','quotes','totalKo']){
-  for(const n of [ch.target-1,ch.target])assert.equal(run('challengeReady('+JSON.stringify(ch)+','+JSON.stringify({[k]:n})+')'),k===ch.event&&n===ch.target);
- }
+ const trial='challengeReady('+JSON.stringify(ch)+',';
+ assert(!run(trial+'{totalKo:999,rounds:999,quotes:999,comments:999,likes:999,athletic:999,battlePoints:9999999,storyPoints:9999999})'));
+ assert(run(trial+'{trials:{'+ch.id+':true}})'));
 }
-assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[0])'),/対戦/);
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[0])'),/練習モード/);
 assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/隣/);
-run('guestProgress.unlocked=[8]');
-assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/語録/);
+run('guestProgress.unlocked=[HIDDEN_FIGHTERS[2].id]');
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/アスレチック/);
 run('guestProgress.unlocked=[]');
 const opts=()=>E.FIGHTERS.map((_,i)=>({value:String(i)}));
 IDs.onlineFighter.options=opts();IDs.expHero.options=opts();
@@ -33,7 +33,7 @@ run('profileRefreshLocks()');
 assert.equal(IDs.onlineFighter.options[12].textContent,'？？？');
 IDs.arenaTitleStory.onclick();assert.equal(IDs.expHero.options[12].disabled,true);
 IDs.arenaTitleHome.onclick();IDs.arenaTitleBattle.onclick();
-run("guestProgress.ko=6;profileRefreshLocks();startChallenge(12)");
+run("guestProgress.trials={12:true};profileRefreshLocks();startChallenge(12)");
 assert.equal(run('match.players[1].lives'),1);
 assert.equal(run('match.players[0].lives'),3);
 assert.equal(IDs.ceremonyTitle.textContent,'挑戦者が現れました。');assert(run('paused'));
