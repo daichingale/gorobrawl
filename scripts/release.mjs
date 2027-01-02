@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
 
-// 3.3 starts at the next release PR after the published 3.2 line. Read only HEAD so shallow Cloudflare checkouts
+// 3.4 starts with the local evolution duel. Read only HEAD so shallow Cloudflare checkouts
 // and full local clones agree, even if public/ contains an old generated page.
-const series='3.3', firstPR=155;
+const series='3.4', firstPR=156;
 export function headSubject(){
  try {
   return execFileSync('git',['log','-1','--format=%s'],{
@@ -13,6 +13,7 @@ export function headSubject(){
 export function releaseFor(subject,fingerprint){
  const pr=subject.match(/\(#(\d+)\)$/)?.[1]??subject.match(/^Merge pull request #(\d+)\b/)?.[1];
  if(pr&&Number(pr)>=firstPR)return series+'.'+(Number(pr)-firstPR);
+ if(pr&&Number(pr)>=155)return '3.3.'+(Number(pr)-155);
  if(pr&&Number(pr)>=147)return '3.2.'+(Number(pr)-147);
  if(pr&&Number(pr)>=52)return '3.1.'+(Number(pr)-52);
  // Direct commits and source archives still get a visible, reproducible build ID.

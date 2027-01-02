@@ -1,10 +1,11 @@
+import {growthMarkup} from './battle-growth.mjs';
 import {stocks,durations,openingFrames} from '../src/match-rules.mjs';
 
 // Applied to all shipped editions after their individual roster and lobby hooks.
 export function prepMarkup(html){
  const options=(values,selected,format)=>values.map(v=>'<option value="'+v+'"'+(v===selected?' selected':'')+'>'+format(v)+'</option>').join('');
  const lives=options(stocks,3,v=>v+' 機'),time=minutes=>options(durations,minutes*60,v=>v/60+' 分');
- return html.replaceAll('あり（カジュアル）','ON').replaceAll('なし（固定足場）','OFF')
+ return growthMarkup(html).replaceAll('あり（カジュアル）','ON').replaceAll('なし（固定足場）','OFF')
  .replace(/(<select id="(stocks|onlineStocks|ptStocks|onlineSeconds|ptTime)"[^>]*>).*?<\/select>/g,
   (_,tag,id)=>tag+(id==='ptTime'?time(3):id==='onlineSeconds'?time(5):lives)+'</select>'+
   (id==='stocks'?'<label for="localSeconds">制限時間</label><select id="localSeconds">'+time(5)+'</select>':''))
@@ -36,6 +37,7 @@ export function prepMarkup(html){
  if(mode==='cpu'||mode==='local'){
   if(match?.players?.length!==2||match.players.some(p=>!p?.f||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.lives)||p.lives<1||p.dead))
    throw Error('ファイターを配置できませんでした。もう一度選択してください');
+  chooseGrowth(match,$('localDraw')?.value);
   if(!match.draft)match.count=${openingFrames}
  }`)
  // The mounted board owns both pressed states. Keep the original preview
@@ -547,7 +549,14 @@ export function battlePrep(el){
    map.classList.toggle('random-map',i<0);
    const pact=contractId($('localContract')?.value);
    const base=mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分';
-   setText(summary,pact==='none'?base:contractName(pact));
+   const growth=(mode==='cpu'||mode==='local')&&$('localDraw')?.value==='growth';
+   const hint=$('drawHint');
+   if(hint){
+    if(growth){setText(hint,hint.dataset.growth);setHudHidden(hint,false)}
+    else if(hint.textContent===hint.dataset.growth){setText(hint,'');setHudHidden(hint,true)}
+    if(!$('onlineDraw'))setHudHidden($('drawSettings'),mode!=='cpu'&&mode!=='local')
+   }
+   setText(summary,growth?'進化戦'+(pact==='none'?'':'・'+contractName(pact)):pact==='none'?base:contractName(pact));
    attr(switcher,'title',(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent);
    attr(switcher,'aria-label',caption.textContent+' '+switcher.title)
   }

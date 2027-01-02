@@ -23,6 +23,7 @@
     "test:session-memory": "node scripts/build.mjs && node scripts/test-browser.mjs --expose-gc tests/session-memory.cjs",
     "test:stage-cost": "node scripts/build.mjs && node scripts/test-browser.mjs tests/stage-cost.cjs",
     "test:room-quality": "node scripts/build.mjs && node scripts/test-browser.mjs tests/room-quality.mjs",
+    "test:growth": "node scripts/build.mjs && node scripts/test-browser.mjs tests/growth-mobile.cjs",
     "test:mastery-mobile": "node scripts/build.mjs && node scripts/test-browser.mjs tests/mastery-mobile.cjs"
   },
   "devDependencies": {
