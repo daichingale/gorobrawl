@@ -5,7 +5,7 @@ export function polishHall(html){
  <circle cx="80" cy="43" r="29"/><circle cx="80" cy="43" r="25" stroke-dasharray="1 3"/>
  <path d="M80 2l8 26 19 15-19 15-8 26-8-26-19-15 19-15zM51 14l58 58m0-58L51 72"/>
  <path d="M80 25l9 18-9 18-9-18Z" fill="currentColor"/></svg>`;
- html=html.replace('<div id="onlineEntry">','<div id="onlineEntry"><div class="hall-scene">'+crest+'<span>ONLINE ARENA</span><strong>永夜の闘技場</strong></div>')
+ html=html.replace('<div id="onlineEntry">','<div id="onlineEntry"><div class="hall-scene">'+crest+'<span>みんなで対戦</span><strong>永夜の闘技場</strong></div>')
  .replace('<span>選択中のファイター</span>','<span aria-label="選択中のファイター">◆　FIGHTER SELECT</span>')
  .replace('満タン時の通常・横・上必殺で一回使い切る。','満タン中は移動・ジャンプ・攻撃が1.2倍。下必殺で全消費し月蝕を放つ。')
  .replace('残数はストックで回復、復帰は無料。','使い切ると10秒後に全回復。復帰は無料。');

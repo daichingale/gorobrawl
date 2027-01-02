@@ -14,10 +14,20 @@ export function applyArenaPresentation(html,{online=true}={}){
    <p class="title-chapter">永夜の巡礼</p>
   </div>
   <nav class="title-nav" aria-label="ゲームモード">
-   <button class="title-route" id="arenaTitleBattle" type="button"><span>対戦</span><small>CPU・2人対戦・練習</small><i aria-hidden="true"></i></button>
-   <button class="title-route" id="arenaTitleStory" type="button"><span>ストーリーモード</span><small>${arenaCount}の誓い、永夜の巡礼</small><i aria-hidden="true"></i></button>
-   <button class="title-route" id="arenaTitleOnline" type="button"${online?'':' hidden'}><span>オンライン対戦</span><small>対戦・観戦・交流</small><i aria-hidden="true"></i></button>
-   <button class="title-route" id="arenaTitleRaid" type="button"${online?'':' hidden'}><span>レイドバトル</span><small>最大4人で巨大なボスに挑む</small><i aria-hidden="true"></i></button>
+   <section class="title-mode" id="soloMode">
+    <button class="title-mode-head" id="arenaTitleSolo" type="button" aria-expanded="true" aria-controls="soloModeItems"><span>ひとり用モード</span><small>CPU対戦・ストーリーモード</small><i aria-hidden="true"></i></button>
+    <div class="title-mode-items" id="soloModeItems">
+     <button class="title-route" id="arenaTitleBattle" type="button"><span>CPU対戦</span><small>練習・ルール対戦・ひとりで遊ぶ</small><i aria-hidden="true"></i></button>
+     <button class="title-route" id="arenaTitleStory" type="button"><span>ストーリーモード</span><small>${arenaCount}の誓い、永夜の巡礼</small><i aria-hidden="true"></i></button>
+    </div>
+   </section>
+   <section class="title-mode" id="partyMode"${online?'':' hidden'}>
+    <button class="title-mode-head" id="arenaTitleParty" type="button" aria-expanded="true" aria-controls="partyModeItems"><span>みんな用モード</span><small>友だちと部屋で遊ぶ・協力する</small><i aria-hidden="true"></i></button>
+    <div class="title-mode-items" id="partyModeItems">
+     <button class="title-route" id="arenaTitleOnline" type="button"><span>みんなで対戦</span><small>部屋を作る・友だちと参加・観戦</small><i aria-hidden="true"></i></button>
+     <button class="title-route" id="arenaTitleRaid" type="button"><span>レイドバトル</span><small>最大4人で巨大なボスに挑む</small><i aria-hidden="true"></i></button>
+    </div>
+   </section>
   </nav>
   <div class="title-secondary"><button id="arenaTitleProfile" type="button">プロフィール</button><button id="arenaTitleRecent" type="button" hidden>前回の部屋に戻る</button></div>
  </div>
@@ -138,6 +148,11 @@ function setArenaTitle(open){
  else if(scene==='menu')$('menu').hidden=false;
 }
 function arenaPresentationClient(){
+ [['arenaTitleSolo','soloModeItems'],['arenaTitleParty','partyModeItems']].forEach(([headId,itemsId])=>{
+  const head=$(headId),items=$(itemsId);if(!head||!items)return;
+  items.hidden=false;head._titleOpen=true;
+  head.onclick=()=>{const open=head._titleOpen===false;head._titleOpen=open;head.setAttribute?.('aria-expanded',String(open));items.hidden=!open}
+ });
  $('arenaTitleBattle').onclick=()=>{setArenaTitle(false);window.scrollTo?.(0,0)};
  $('arenaTitleStory').onclick=()=>{setArenaTitle(false);$('expStoryOpen').onclick();window.scrollTo?.(0,0)};
  $('arenaTitleOnline').onclick=()=>{setArenaTitle(false);openOnline();window.scrollTo?.(0,0)};
@@ -188,6 +203,16 @@ body.arena-title-open .app>header{display:none}
 #arenaTitle .title-route i{grid-column:2;grid-row:1/3;display:block;width:7px;height:7px;transform:rotate(45deg);border-top:1px solid #bda97f;border-right:1px solid #bda97f}
 #arenaTitle .title-route:is(:hover,:focus-visible,:active){background:linear-gradient(90deg,#8a714141,#25252640 75%,transparent);border-left-color:#e3c890;outline:none;color:#fff8e6}
 #arenaTitle .title-route:focus-visible{box-shadow:inset 0 0 0 1px #cbb17e}
+#arenaTitle .title-mode{border-top:1px solid #b3a07b68;width:min(100%,390px)}
+#arenaTitle .title-mode-head{position:relative;display:grid;grid-template-columns:1fr 14px;grid-template-rows:auto auto;align-items:center;text-align:left;gap:3px 12px;width:100%;min-height:58px;padding:10px 17px 9px 15px;border:0;border-bottom:1px solid #b3a07b38;border-left:2px solid #d4b875;background:linear-gradient(90deg,#80683a30,transparent);color:#f4dfb5}
+#arenaTitle .title-mode-head span{font:700 18px/1.15 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.1em}
+#arenaTitle .title-mode-head small{font-size:11px;color:#bdb39e;grid-column:1;line-height:1.25}
+#arenaTitle .title-mode-head i{grid-column:2;grid-row:1/3;width:8px;height:8px;border-right:1px solid #d8bd83;border-bottom:1px solid #d8bd83;transform:rotate(45deg);transition:transform .15s}
+#arenaTitle .title-mode-head[aria-expanded=true] i{transform:rotate(225deg)}
+#arenaTitle .title-mode-head:is(:hover,:focus-visible){background:linear-gradient(90deg,#a383493d,transparent);outline:none}
+#arenaTitle .title-mode-items{padding-left:12px}
+#arenaTitle .title-mode-items[hidden]{display:none}
+#arenaTitle .title-mode-items .title-route{min-height:56px;padding-block:9px}
 .title-secondary{display:flex;flex-wrap:wrap;gap:11px 20px;margin-top:21px}
 #arenaTitle .title-secondary button{color:#c4c0b4;font-size:12px;font-weight:500;padding:8px 0;background:none;border:0;border-radius:0;border-bottom:1px solid #93836360}
 #arenaTitle .title-secondary button:hover{color:#e5c99b;border-color:#cbb17e}
