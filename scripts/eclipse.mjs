@@ -565,6 +565,12 @@ export const addEclipse=(html,arena=false)=>html
 @media(max-width:700px){#arenaTitle[data-sky=stars] .title-scene::after{background:linear-gradient(180deg,#0a0d1380,#0a0d1350 30%,#0a0d13ce 59%,#0a0d13f5 100%),linear-gradient(90deg,#0a0d1380,transparent 95%)}}
 #arenaTitle.portrait-art[data-sky] .title-scene{background-image:linear-gradient(90deg,#070e1ee8,transparent 67%),linear-gradient(0deg,#080e19e6,transparent 40%),var(--sky),none}
 #arenaTitle.portrait-art .title-scene::after{display:none}
+@media(orientation:landscape){#arenaTitle.portrait-art:is([data-sky=ice],[data-sky=sakura]) .title-scene{background-position:center,center,70% 15%,center}}
+@media(orientation:landscape) and (max-height:550px){
+ #arenaTitle.portrait-art:is([data-sky=ice],[data-sky=sakura]) .title-nav{grid-area:1/1}
+ #arenaTitle.portrait-art:is([data-sky=ice],[data-sky=sakura]) .title-heading{grid-area:1/2;align-self:end;justify-self:center;position:relative;right:9%;width:min(56%,36svh);filter:drop-shadow(0 2px 5px black)}
+ #arenaTitle.portrait-art:is([data-sky=ice],[data-sky=sakura]) .title-chapter{display:none}
+}
 #arenaTitle.portrait-art[data-sky=dawn] .title-heading{bottom:auto}
 #skyList h3{grid-column:1/-1;margin:8px 0 0;color:#ead29d;font:500 15px serif}
 #skyList button:disabled{min-height:92px;background:#111620;color:#b9ac97}
@@ -578,8 +584,8 @@ export const addEclipse=(html,arena=false)=>html
  }
  #arenaTitle[data-sky=dawn]{--focus:73%}
  #arenaTitle:is([data-sky=dawn],[data-sky=stars]) .title-heading{background:radial-gradient(ellipse,#080e19a6,transparent 75%)}
- #arenaTitle[data-sky=sakura]{--focus:83%}
- #arenaTitle[data-sky=ice]{--focus:78%}
+ #arenaTitle[data-sky=sakura]{--focus:72%}
+ #arenaTitle[data-sky=ice]{--focus:55%}
  #arenaTitle[data-sky=lava]{--focus:60%}
  #arenaTitle.portrait-art[data-sky] .title-heading{width:min(40%,22svh);margin-inline:0;filter:drop-shadow(0 2px 5px #000)}
 }
