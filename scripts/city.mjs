@@ -204,9 +204,14 @@ export function cityClient(){
     c.fillStyle=color;
     for(let j=0;j<6;j++)c.fillRect(u+23*Math.cos(j*1.047)-2,v+10*Math.sin(j*1.047)-2,4,4)
    }
-   if(moving||!art){
-    const fighter=FIGHTERS[person?.avatar]||FIGHTERS[0],dir=self?face:motion.get(id)?.dir||1;
-    avatar(c,{f:fighter,ground:true,vx:moving?3:0,face:dir},u,v,.61,dir,now*.06,true)
+   const fid=person?.avatar??(self?lobbyAvatarChoice:0);
+   const fighter=FIGHTERS[fid]||FIGHTERS[0],dir=self?face:motion.get(id)?.dir||1;
+   const traveller=fighter.coast||fighter.banner;
+   const outfit=self?wardrobe.get(fid):art?.outfit||0;
+   if(traveller&&drawTravellerPlayer.town(c,fighter,u,v,.65,dir,moving?now*.06:null,outfit,redraw)){
+    // The same town sheet supplies both idle and walking frames.
+   }else if((moving&&!traveller)||!art){
+    avatar(c,{f:fighter,ground:true,vx:moving?3:0,face:dir,outfit},u,v,.61,dir,now*.06,!traveller)
    }else{
     c.save();c.translate(u,v);c.scale(self?face:1,1);c.drawImage(art,-36,-61,72,67);c.restore()
    }

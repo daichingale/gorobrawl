@@ -8,15 +8,21 @@ const assert=require('node:assert/strict');
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill(require('./game-page.cjs')('arena/')):
-   r.request().url().includes('asteria-')?r.fulfill({path:'public'+new URL(r.request().url()).pathname}):r.abort());
+   /asteria-|town-walk/.test(r.request().url())?r.fulfill({path:'public'+new URL(r.request().url()).pathname}):r.abort());
   await page.goto('https://localhost/arena/');
   await page.evaluate(()=>{
+   window.__townFrames=[];
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
+    if(img.src?.endsWith('town-walk.webp'))window.__townFrames.push([this.canvas.id,args[0],args[1]]);
+    return draw.call(this,img,...args)
+   };
    window.__cityMessages=[];
    roomSocket={readyState:1,send:s=>window.__cityMessages.push(JSON.parse(s))};
    onlineId='city-self';onlineSeat=-1;scene='lobby';
    roomState={code:'CITYTEST123456',running:false,hostId:'city-self',queue:[],seats:[null,null],members:[
-    {id:'city-self',label:'団長',zone:'watch',x:.5,y:.65,avatar:0,fighter:0,seat:-1,title:''},
-    {id:'city-guest',label:'旅人A',zone:'lounge',x:.68,y:.52,avatar:1,fighter:1,seat:-1,title:''}
+    {id:'city-self',label:'団長',zone:'watch',x:.5,y:.65,avatar:50,fighter:50,seat:-1,title:''},
+    {id:'city-guest',label:'旅人A',zone:'lounge',x:.68,y:.52,avatar:51,fighter:51,seat:-1,title:''}
    ],multi:false,team:false,rotation:'loser',stage:0,gimmicks:true,stocks:3,seconds:300};
    $('menu').hidden=true;$('arenaTitle').hidden=true;$('onlineLobby').hidden=false;$('onlineEntry').hidden=true;$('roomPanel').hidden=false;
    renderRoom();
@@ -27,12 +33,15 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#cityMinimap').count(),1);
   assert.equal(await page.locator('#roomPanel').getAttribute('data-city'),'true');
   await page.waitForTimeout(400);
+  await page.waitForFunction(()=>__townFrames.some(([id,x,y])=>id==='cityCanvas'&&!x&&y===8*96));
+  assert(await page.evaluate(()=>__townFrames.some(([,x,y])=>!x&&y===9*96)));
   if(process.env.SHOT)await page.screenshot({path:'/tmp/asteria.png'});
   await page.keyboard.press('g');
   assert.match(await page.locator('#cityNPC').textContent(),/泉守/);
   await page.locator('#cityDismiss').tap();
   await page.locator('[data-city-dir=".08,0"]').tap();
   await page.waitForTimeout(560);
+  assert(await page.evaluate(()=>__townFrames.some(([id,x,y])=>id==='cityCanvas'&&x>0&&y===8*96)));
   const movement=await page.evaluate(()=>({x:roomState.members.find(p=>p.id===onlineId).x,messages:window.__cityMessages}));
   assert.equal(movement.x,.5);
   assert(movement.messages.some(m=>m.type==='zone'&&m.zone==='lounge'));

@@ -4,6 +4,8 @@ function installAtelier(){
  const types=['戦士の光','選択枠','戦績枠'];
  const materials=[['蒼星','#77eaff'],['紅蓮','#ff986c'],['月華','#dcb1ff']];
  const prices=[3000,2000,4000];
+ const rate=1000;
+ const cost=owned=>owned.reduce((sum,id)=>sum+prices[Math.floor(id/3)],0);
  const shelf=$('atelier');
  let owner='',equipped=[0,0,0];
  const key=()=>GUEST_KEY+'.atelier.1.'+(profileKey?.slice(0,16)||'guest');
@@ -14,11 +16,15 @@ function installAtelier(){
    const j=v.items?.[i];return [1,2,3].includes(j)&&owned.includes(i*3+j-1)?j:0
   });
   const total=Number.isSafeInteger(v.total)?v.total:0;
-  return {owned,items,total}
+  // Old purchases were paid for in battle points. Keep that debit frozen
+  // so they neither use new currency nor become exchangeable again.
+  const legacy=v.legacy??cost(owned),converted=v.converted??0;
+  if(!Number.isSafeInteger(legacy)||legacy<0||legacy>cost(owned)||
+     !Number.isSafeInteger(converted)||converted<0||converted>Math.floor(Math.max(0,total-legacy)/rate))throw Error('Invalid balance');
+  return {owned,items,total,legacy,converted}
  }
- function funds(v){
-  return Math.max(0,v.total-v.owned.reduce((sum,id)=>sum+prices[Math.floor(id/3)],0))
- }
+ const unspent=v=>Math.max(0,v.total-v.legacy-v.converted*rate);
+ const funds=v=>Math.max(0,v.converted-(cost(v.owned)-v.legacy));
  function apply(v){
   owner=key();equipped=v.items;
   const b=document.body;
@@ -43,8 +49,8 @@ function installAtelier(){
    v.total=Math.max(v.total,past)+points;
    if(!Number.isSafeInteger(v.total))return '';
    localStorage.setItem(key(),JSON.stringify(v));
-   return '　装飾残高 '+funds(v).toLocaleString('ja-JP')+' pt'
-  }catch{return '　装飾残高を保存できませんでした'}
+   return '　交換可能な対戦ポイント '+money(unspent(v))
+  }catch{return '　交換用ポイントを保存できませんでした'}
  }
  let kind=0,gem=0,model=0;
  const lines=['夜明けまで消えない、北の星のかけらさ。','炉の一番熱いところから、火をひとつ。','三日月はね、欠けてるから光が映えるのさ。'];
@@ -111,8 +117,51 @@ function installAtelier(){
    }
   }catch{msg.textContent='保存領域が使用できません。'}
  }
+ function exchange(){
+  const account=key(),shop=$('atelierShop'),desk=$('atelierDesk');
+  const amount=$('atelierAmount'),accept=$('atelierConvert'),status=$('atelierPreview');
+  const exit=note=>{
+   desk.hidden=true;shop.hidden=false;$('atelierExchange').hidden=false;
+   render(note);$('atelierExchange').focus({preventScroll:true})
+  };
+  $('atelierReturn').onclick=()=>exit('');
+  try{
+   const v=read(),available=unspent(v),limit=Math.floor(available/rate);
+   shop.hidden=true;desk.hidden=false;$('atelierExchange').hidden=true;
+   $('atelierSource').textContent=money(available);
+   $('atelierLine').textContent='端数は預かっておくよ。次の一戦でまたおいで。';
+   const need=prices[kind]-funds(v);
+   amount.value=String(Math.min(limit,need>0?need:1));
+   amount.max=String(limit);
+   amount.disabled=$('atelierMax').disabled=!limit;
+   const preview=()=>{
+    const n=amount.valueAsNumber;
+    accept.disabled=!Number.isSafeInteger(n)||n<1||n>limit;
+    status.textContent=!limit?'次の交換まで対戦ポイントがあと '+money(rate-available):
+     accept.disabled?'1〜'+limit.toLocaleString('ja-JP')+' の整数を入力':
+     '交換後　対戦 '+money(available-n*rate)+' ／ 装飾 '+money(funds(v)+n);
+    accept.textContent=accept.disabled?'交換する':'対戦 '+money(n*rate)+' を交換する'
+   };
+   amount.oninput=preview;
+   $('atelierMax').onclick=()=>{amount.value=String(limit);preview()};
+   accept.onclick=()=>{
+    preview();
+    if(accept.disabled||desk.hidden)return;
+    try{
+     if(key()!==account)return exit('プロフィールが変わりました。');
+     const current=read(),n=amount.valueAsNumber;
+     if(unspent(current)!==available||funds(current)!==funds(v))return exit('残高が変わりました。もう一度ご確認ください。');
+     current.converted+=n;
+     localStorage.setItem(account,JSON.stringify(current));
+     exit('装飾ポイントを '+money(n)+' 受け取りました。')
+    }catch{exit('保存できなかったため、交換は確定していません。')}
+   };
+   preview();$('atelierReturn').focus({preventScroll:true})
+  }catch{exit('保存領域が使用できません。')}
+ }
  function setup(){
   shelf.replaceChildren($('atelierTemplate').content.cloneNode(true));
+  $('atelierExchange').onclick=exchange;
   $('atelierClose').onclick=()=>shelf.close();
   $('atelierCancel').onclick=()=>render();
   $('atelierPrev').onclick=()=>cycle(-1);$('atelierNext').onclick=()=>cycle(1);
@@ -134,6 +183,7 @@ function installAtelier(){
   if(!shelf.firstElementChild)setup();
   model=roomState?lobbyAvatarChoice:selected;
   if(!FIGHTERS[model]||!unlockedFighter(model))model=0;
+  $('atelierDesk').hidden=true;$('atelierShop').hidden=false;$('atelierExchange').hidden=false;
   kind=0;gem=0;
   const cv=document.createElement('canvas');cv.id='atelierModel';cv.width=130;cv.height=120;
   $('atelierModel')?.remove();$('atelierMark').after(cv);
@@ -144,7 +194,7 @@ function installAtelier(){
   shelf.onclose=()=>{
    if(shelf.open)return;
    $('atelierModel')?.remove();
-   $('atelierAction').onclick=null
+   $('atelierAction').onclick=$('atelierConvert').onclick=$('atelierAmount').oninput=$('atelierMax').onclick=null
   };
   restore()
  }
@@ -166,10 +216,35 @@ function installAtelier(){
  return {open,restore,credit,effect}
 }
 
+// Nine-slice frames keep the gems round at both card and screen sizes.
+function filigree(){
+ const colors=['#65e6ff','#ff743c','#d497ff'];
+ const cuts=[
+  'M0-11 2-3 8-7 4-1 11 0 3 2 6 7 1 4 0 11-2 3-8 7-4 0-9-5-2-3Z',
+  'M-1-11Q8-6 5 0L8-3Q11 8 0 10Q-11 7-7-4L-4 0Q0-3-1-11Z',
+  'M5-9A10 10 0 1 0 10 4Q-4 6 5-9Z'
+ ];
+ return colors.map((color,i)=>{
+  const corner='<path d="M0 0H40L27 5H15L5 15V27L0 40Z" fill="url(#gold)"/>'+
+   '<path d="M4 38Q7 16 18 18T38 4M10 36Q6 10 36 10M3 26L9 28 12 22M26 3L28 9 22 12" stroke="url(#gold)" stroke-width="2" fill="none"/>'+
+   '<path d="M1 11 11 1 22 11 11 22Z" fill="#08152a" stroke="url(#gold)" stroke-width="2"/>'+
+   '<path d="'+cuts[i]+'" transform="translate(11 11) scale(.84)" fill="url(#gem)"/>'+
+   '<path d="M22 4 31 5 22 8 18 6ZM4 22 5 31 8 22 6 18Z" fill="'+color+'"/>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">'+
+   '<defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff6bc"/><stop offset=".3" stop-color="#b17530"/><stop offset=".56" stop-color="#fff2b8"/><stop offset="1" stop-color="#91612b"/></linearGradient>'+
+   '<radialGradient id="gem"><stop stop-color="white"/><stop offset="1" stop-color="'+color+'"/></radialGradient></defs>'+
+   [0,90,180,270].map(a=>'<g transform="rotate('+a+' 60 60)">'+corner+
+   '<path stroke="#e5b56d" fill="#111423" d="M36 2H84V5H36"/><path stroke="'+color+'" d="M38 7H82"/>'+
+   '<path fill="url(#gold)" d="M40 4 54 1H66L80 4 67 7 60 13 53 7Z"/><path fill="'+color+'" stroke="#482417" d="M53 5 60 1 67 5 60 10Z"/></g>').join('')+'</svg>';
+  const url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+  return 'body[data-pick-trim="'+(i+1)+'"]{--pickArt:'+url+'}body[data-result-trim="'+(i+1)+'"]{--resultArt:'+url+'}#atelierView[data-gem="'+i+'"]{--sampleArt:'+url+'}'
+ }).join('')
+}
+
 export function atelier(html){
  const markup=`<dialog id="atelier" aria-labelledby="atelierTitle"></dialog>
  <template id="atelierTemplate">
- <header><h2 id="atelierTitle">星飾りの工房</h2><strong id="atelierFunds"></strong><button id="atelierClose" aria-label="工房を閉じる">×</button></header>
+ <header><h2 id="atelierTitle">星飾りの工房</h2><button id="atelierClose" aria-label="工房を閉じる">×</button></header>
  <div class="forge">
  <div id="atelierView">
  <div class="mirror">
@@ -179,10 +254,22 @@ export function atelier(html){
  <div class="smith"><b>鍛冶師　ゼナ</b><div id="atelierLine"></div></div>
  </div>
  <div class="catalog">
+ <div class="purse"><span>装飾ポイント　<strong id="atelierFunds"></strong></span><button id="atelierExchange">交換所 ›</button></div>
+ <div id="atelierShop">
  <div id="atelierTypes"></div><div id="atelierList"></div>
  <div id="atelierNote" role="status"></div>
  <div class="checkout"><button id="atelierCancel" hidden>戻る</button><button id="atelierAction"></button></div>
- <footer>対戦で獲得したポイントを使用　·　端末のプロフィール別に保存</footer>
+ </div>
+ <div id="atelierDesk" hidden>
+ <h3>王都の交換所</h3>
+ <div class="rate">対戦 1,000 pt　→　装飾 1 pt</div>
+ <p>交換できる対戦ポイント　<b id="atelierSource"></b></p>
+ <div class="checkout"><label for="atelierAmount">受取額（pt）</label><input type="number" min="1" step="1" inputmode="numeric" id="atelierAmount"><button id="atelierMax">最大</button></div>
+ <p id="atelierPreview" role="status"></p>
+ <div class="checkout"><button id="atelierReturn">戻る</button><button id="atelierConvert"></button></div>
+ <footer>交換は取り消せません。累計戦績と解放条件には影響しません。</footer>
+ </div>
+ <footer>この端末のプロフィール別に保存</footer>
  </div></div></template>`;
  const style=`<style>
  #atelier{width:min(900px,96vw);max-width:none;max-height:94dvh;border:1px solid #af8953;border-radius:6px;background:#080f1b;color:#fff1d8;padding:0;overflow:auto;overscroll-behavior:contain;font-family:serif;contain:layout paint}
@@ -190,6 +277,15 @@ export function atelier(html){
  #atelier header,#atelier .switch,#atelier .checkout{display:flex;align-items:center;gap:8px}
  #atelier header{background:linear-gradient(115deg,#30271f,#101721 50%);padding:5px 9px 5px 16px;border-bottom:1px solid #806039;margin:0}
  #atelier h2{font:600 clamp(16px,4vw,22px) serif;letter-spacing:.06em;margin:0 auto 0 0}
+ #atelier .purse{display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid #947144;padding:4px 0}
+ #atelier #atelierExchange{border:1px solid #af8d57;background:#312617;color:#ffde9f;padding:0 12px;height:40px}
+ #atelierDesk{font-size:14px;text-align:center}
+ #atelierDesk h3{margin:12px 0}
+ #atelierDesk .rate{padding:9px;background:linear-gradient(90deg,transparent,#423421,transparent);color:#ffda91;font-size:16px}
+ #atelierDesk p{margin:10px 0;line-height:1.5}
+ #atelier #atelierAmount{width:38%;min-width:0;background:#080f1b;border:1px solid #92744d;color:white;font:16px Georgia;height:44px;text-align:center}
+ #atelier #atelierConvert{flex:3;background:#f2d39c;color:#19131a}
+ #atelier #atelierConvert:disabled{opacity:.55}
  #atelierFunds{font:600 16px Georgia,serif;color:#ffdc95}
  #atelierFunds:before{content:"◈ ";color:#ffc459}
  #atelier button{min-width:0;min-height:0;margin:0;padding:0;background:none;border:1px solid transparent;color:inherit;font:inherit;box-shadow:none;touch-action:manipulation}
@@ -251,7 +347,11 @@ export function atelier(html){
  @media(min-width:761px) and (max-height:510px){
   #atelierView{min-height:280px}
   #atelierList i{max-width:70px}
-  #atelier .catalog{padding:0 10px 6px}
+  #atelier .catalog{padding:0 10px 3px}
+  #atelier .purse{padding:0}
+  #atelierTypes button{height:38px}
+  #atelierDesk p,#atelierDesk h3{margin:2px 0}
+  #atelierList i{height:58px;width:58px}
   #atelierTypes{margin-bottom:6px}
   #atelierNote{padding:6px 0;min-height:34px}
   #atelier footer{margin-top:4px}
@@ -263,17 +363,23 @@ export function atelier(html){
  body[data-result-trim]:not([data-result-trim="0"]) #game #overlay[data-result=true]{
   outline:4px double var(--resultTrim);outline-offset:-6px;box-shadow:inset 0 0 24px color-mix(in srgb,var(--resultTrim) 40%,transparent)}
  .atelierFrame{display:none}
+ ${filigree()}
+ #atelierView:not([data-kind="0"]) .model:before,
+ body[data-pick-trim]:not([data-pick-trim="0"]) #menu .duel-side:first-child .choice-trigger:after,
+ body[data-pick-trim]:not([data-pick-trim="0"]) #onlineFighterPick:before{
+  display:block;content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border:0 solid transparent;border-image:var(--pickArt) 40 / 21px stretch;background:none;width:auto;height:auto}
+ body[data-pick-trim]:not([data-pick-trim="0"]) #onlineFighterPick{position:relative}
+ body[data-pick-trim]:not([data-pick-trim="0"]) #menu .match-layout #roster .fighter[data-pick=P1],
+ body[data-pick-trim]:not([data-pick-trim="0"]) #arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card[aria-pressed=true]{border-image:var(--pickArt) 40 / 14px stretch}
+ #atelierView:not([data-kind="0"]) .model:before{border-image:var(--sampleArt) 40 / 30px stretch}
+ #atelierView:not([data-kind="0"]) #atelierMark{display:none}
  body[data-result-trim]:not([data-result-trim="0"]) #game #overlay[data-result=true] .atelierFrame{
-  display:block;position:absolute;inset:9px;pointer-events:none;z-index:4;color:var(--resultTrim)}
- .atelierFrame i{position:absolute;top:0;left:0;border:solid;border-width:2px 0 0 2px;width:42px;height:42px;clip-path:polygon(0 0,100% 0,0 100%);text-align:left;line-height:1}
- .atelierFrame i:before{content:var(--resultGem);font:normal 20px/1 serif;margin-left:2px}
- .atelierFrame i:nth-child(2){left:auto;right:0;transform:scaleX(-1)}
- .atelierFrame i:nth-child(3){top:auto;bottom:0;transform:scaleY(-1)}
- .atelierFrame i:nth-child(4){inset:auto 0 0 auto;transform:rotate(180deg)}
+  display:block;position:absolute;inset:3px;pointer-events:none;z-index:4;border:0 solid transparent;
+  border-image:var(--resultArt) 40 / clamp(35px,8vmin,78px) stretch}
  </style>`;
  return html.replace('</head>',style+'</head>').replace('<div class="title-secondary">','$&<button type="button" id="atelierOpen">装飾工房</button>')
   .replace('<section id="game"',markup+'<section id="game"')
-  .replace('<div id="victoryArt" hidden></div>','$&<span class="atelierFrame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>')
+  .replace('<div id="victoryArt" hidden></div>','$&<span class="atelierFrame" aria-hidden="true"></span>')
   .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')();\nfunction readyChallenges(){')
   .replace('function storeProfileKey(key){profileKey=key;','$&atelier.restore();')
   .replace('avatar(c,p,p.x,p.y,.92,p.face,m.frame);','atelier.effect(c,p,m);$&')
