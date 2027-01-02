@@ -129,6 +129,7 @@ function finishCrest(p){
 function crestStarter(i,a){
  const light=a.kind==='attack',special=a.kind==='special';
  switch(i){
+ case 4:return a.style==='kong'||a.label?.includes('金剛返し');
  case 3:return light&&a.dir==='neutral';
  case 8:return special&&a.dir==='neutral'&&a.cost>0;
  case 11:return special&&a.dir==='side';
@@ -236,7 +237,8 @@ function crestHit(m,owner,o,a){
    L.power=Math.hypot(o.vx,o.vy);
    L.stun=o.stun=clamp(o.stun,15,24)
   }
-  c.link=90;c.face=p.face;c.target=o.i;
+  c.link=90;c.face=i===0?a.face||p.face:p.face;c.target=o.i;
+  if(i===0)c.flick=0;
   c.x=o.x;c.y=o.y-27;
  }
 }
@@ -282,6 +284,9 @@ function crestTick(m,p){
 function crestPress(p,k,d){
  if(!p.crest?.link||p.legacyArena)return false;
  const key=crestBook[p.type][4],f=p.crest.face||p.face;
+ if(p.type===0&&k==='attack'){
+  return d.x*f<-.25||d.y>.3||(p.crest.flick>0&&Math.abs(d.x)<.28&&Math.abs(d.y)<.28)
+ }
  return k===(key.endsWith('弱')?'attack':'special')&&
   (key[0]==='↑'?d.y<-.32:key[0]==='↓'?d.y>.32:d.x*f*(key[0]==='←'?-1:1)>.32)
 }
@@ -434,7 +439,7 @@ function crestFX(c,p,m){
    for(let j=0;j<3;j++)line(c,x,y+9*j,x-p.vx*(j+3),y+9*j-p.vy*2,col,1.6)
   }
  }
- const hint=s?.face<0?key.replace(/[←→]/,d=>d==='←'?'→':'←'):key;
+ const hint=idx===0?'↓弱':s?.face<0?key.replace(/[←→]/,d=>d==='←'?'→':'←'):key;
  const label=cast?name:s.link?name+' '+hint.replace('必','＋必殺').replace('弱','＋弱'):(aid&&(!aid.dir||!s.used)?aid.title:wake)+' '+Math.ceil(s.left/60)+'秒 ｜ '+starter;
  const w=clamp(label.length*22+18,120,324);
  c.save();c.translate(clamp(x,w/2,960-w/2),Math.max(23,y-85));
@@ -446,6 +451,15 @@ function crestFX(c,p,m){
 
 export function installCrests(hook,client){
  const code=[crestApproach,crestWake,finishCrest,crestStarter,crestHit,crestGuard,crestTick,crestPress,crestInput,crestPath,crestCombat,crestMotion];
+ // The second slash fixes facing. A short flick can finish just before
+ // the button press, including during hitstop. Forward or up cancels it.
+ hook('function captureInput(p,input){',`function captureInput(p,input){
+ if(!p.legacyArena&&p.type===0&&p.crest?.link){
+  const s=p.crest,x=input.x*s.face;
+  if(x<-.25||input.y>.3)s.flick=25;
+  else if(x>.28||input.y<-.28)s.flick=0;
+  else if(s.flick>0)s.flick--
+ }`);
  // Only fresh matching presses may survive airborne hitstop.
  hook("if(k==='attack'&&!p.legacyArena&&!p.ground&&(p.attack",`const follow=crestPress(p,k,input.dirs?.[k]||input);
   if(!follow&&k==='attack'&&!p.legacyArena&&!p.ground&&(p.attack`);

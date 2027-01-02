@@ -1,10 +1,50 @@
 import {motion} from './arena-motion.mjs';
 import {installCPU} from './cpu.mjs';
+// The caught fighter can be thrown in four ways. All trajectories end in
+// applyHit, so normal DI, stock loss, team rules and crest tracking apply.
+const kongArts={
+ forward:['砲丸送り',13,14,11.7,.135,-.24,'drive',18,'#ffc977','前','前方へ低く射出。崖を背負わせて撃墜を狙う。'],
+ back:['逆落とし',18,19,10.9,.155,-.56,'arc',26,'#ff875e','後','背中から地面に叩きつけて後方へ飛ばす。威力が高く、投げ終わりの隙も大きい。'],
+ up:['天柱昇',14,12,9.4,.151,-1.51,'lift',17,'#a1eaff','上','真上に放る。高い台からの撃墜に向く。'],
+ down:['地鳴らし',12,10,8.5,.046,1.44,'bounce',6,'#ecd481','下','足元へ叩き落とす。地上の跳ね返りに追撃、崖の外では下へ飛ばす。']
+};
+function kongRelease(dir,side){
+ const [label,frames,dmg,k,growth,angle,flight,lag,color]=kongArts[dir];
+ return {kind:'throw',style:'kong',dir,label,frames,dmg,k,growth,angle,flight,lag,color,face:dir==='back'?-side:side}
+}
+function kongBranch(p,h){
+ // A fresh button press is required. Keeping the initiating side special
+ // held or simply moving the stick must still yield the regular throw.
+ const q=p.buffer.special||p.buffer.grab;
+ if(!q)return;
+ const dir=throwDirection(q.x,q.y,p.face)||(h.age-h.stickAge<=12?h.stickDir:null);
+ if(!dir)return;
+ const u=(h.age-1)/h.finish.frames;
+ const a=h.finish=kongRelease(dir,p.face);
+ a.fromX=42*Math.cos(Math.PI*u);a.fromY=-8-54*Math.sin(Math.PI*u);
+ h.throwDir=dir;h.age=1
+}
+function kongArc(a,u){
+ const t=u*u*(3-2*u),lift=Math.sin(Math.PI*u);
+ let x,y;
+ switch(a.dir){
+  case 'forward':x=58-42*lift;y=-20-17*lift;break;
+  case 'back':x=-43;y=-5-73*lift;break;
+  case 'up':x=15;y=-84+48*lift;break;
+  case 'down':x=28;y=-6-74*lift;break
+ }
+ return [a.fromX+(x-a.fromX)*t,a.fromY*(1-t)+y*t-lift*(a.dir==='back'?30:a.dir==='down'?34:0)]
+}
 function autoThrow(m,p,v,h){
+ if(h.finish.style==='wheel'&&p.f.role==='grappler'&&!p.legacyArena)kongBranch(p,h);
  const a=h.finish,u=Math.min(1,h.age/a.frames),arc=Math.sin(Math.PI*u);
  const side=p.face;
  v.buffer={};p.buffer={};
  switch(a.style){
+  case 'kong':{
+   const [dx,dy]=kongArc(a,u);
+   v.x=p.x+side*dx;v.y=p.y+dy;break
+  }
   case 'wheel':v.x=p.x+side*42*Math.cos(Math.PI*u);v.y=p.y-8-arc*54;break;
   case 'crush':v.x=p.x+side*(27+10*u);v.y=p.y-9-arc*68;break;
   case 'spit':v.x=p.x+side*(34-28*arc);v.y=p.y-5-arc*13;break;
@@ -18,7 +58,7 @@ function autoThrow(m,p,v,h){
 function grabArt(p,a){
  const r=p.f.role;
  const data={
-  grappler:['金剛返し','wheel',16,15,12.4,.118,-.54,'back','arc',20,'#ffc068'],
+  grappler:['金剛返し','wheel',a.air?20:24,15,12.4,.118,-.54,'back','arc',20,'#ffc068'],
   bear:['岩盤落とし','crush',19,18,13,.087,1.25,'down','bounce',24,'#ffb083'],
   threshold:['深淵の咆哮','spit',14,12,11.7,.125,-.21,'forward','drive',18,'#a9f778'],
   anteater:['舌の投石機','sling',13,10,8.4,.078,-1.43,'up','lift',12,'#ffa5cb']
@@ -70,6 +110,24 @@ function flameArt(a,command){
  if(command==='heel')Object.assign(a,{angle:-.44,angleHigh:-.32,flight:'arc'});
  if(command==='electric')Object.assign(a,{angle:-.93,angleHigh:-.77})
 }
+// The initial down input owns facing. Convert history back to the physical
+// stick before testing the arc. The player may already have turned mid-swipe.
+function heelFacing(history,face,end){
+ const last=history.length-1;
+ for(let j=last;j>=0&&j>=last-8;j--){
+  const v=history[j],f=v.f||face;
+  const relative=n=>f===face?n:({1:3,3:1,4:6,6:4}[n]??n);
+  const start=relative(v.n);
+  if(start!==2&&start!==1)continue;
+  let tail='';
+  for(let k=j+1;k<=last;k++)tail+=relative(history[k].n);
+  if(end!==5)tail+=relative(end);
+  // Allow the thumb to finish on the lower diagonal, or to begin
+  // there and continue horizontally. A stationary diagonal never counts.
+  if(start===2&&/^2*[14]+$/.test(tail)||start===1&&/^1*4[14]*$/.test(tail))return f
+ }
+ return 0
+}
 function motionCode(p,k,q){
  // Keep the pre-motion facing direction even if the stick crosses behind.
  const history=p.cmdHistory,face=p.cmdFace;
@@ -79,13 +137,14 @@ function motionCode(p,k,q){
  if(p.cmdFrame-history.at(-1).t>(p.f.role==='flameform'?24:16))return;
  seq=seq.replace(/(.)\1+/g,'$1');
  const flame=p.f.role==='flameform',special=k==='special';
+ const heel=flame&&!special?heelFacing(history,face,end):0;
  let command;
  if(special&&flame&&/2[23]*6[63]*2[23]*6$/.test(seq))command='double';
- else if(special&&/4[41]*2[23]*6$/.test(seq))command='ember';
- else if(!special&&flame&&/2[21]*4$/.test(seq))command='heel';
+ else if(special&&(/4[41]*2[23]*6$/.test(seq)||flame&&/4(?:1+2*|2+)[23]*[36]$/.test(seq)))command='ember';
+ else if(heel)command='heel';
  else if(/6[63]*2[23]*$/.test(seq))command=special?'rise':'electric';
  else if(special&&/2[23]*6$/.test(seq))command='orb';
- if(command){q.command=command;q.commandFace=face}
+ if(command){q.command=command;q.commandFace=heel||face}
  p.cmdHistory=[]
 }
 function choiceFX(c,p,t){
@@ -93,10 +152,23 @@ function choiceFX(c,p,t){
  if(h?.finish){
   const f=h.finish,u=h.age/f.frames;
   c.save();c.translate(x,y);c.scale(p.face,1);
-  if(f.style==='sling')line(c,0,0,h.reach*(1-u)+26*u,-34*u*u,f.color,7);
+  if(f.style==='kong'){
+   for(let j=3;j>=0;j--){
+    const [dx,dy]=kongArc(f,Math.max(0,u-j*.07));
+    circle(c,dx,dy+5,24-j*4,null,f.color,4-j)
+   }
+  }else if(f.style==='sling')line(c,0,0,h.reach*(1-u)+26*u,-34*u*u,f.color,7);
   else if(f.style==='spit')for(let j=0;j<3;j++)circle(c,16,0,6+(u*60+j*12)%36,null,f.color,2);
   else{c.beginPath();c.arc(0,0,53,-Math.PI*u-.7,-Math.PI*u+.7);c.strokeStyle=f.color;c.lineWidth=6;c.stroke()}
-  c.restore()
+  c.restore();
+  if(f.style==='kong'||f.style==='wheel'&&p.f.role==='grappler'){
+   c.save();c.translate(clamp(x,154,806),y<154?y+78:y-122);
+   c.fillStyle='#100e1ce8';c.fillRect(-149,-17,298,34);
+   c.fillStyle=f.color||'#ffdb96';c.fillRect(-149,14,298*(1-u),3);
+   c.font='bold 21px sans-serif';c.textAlign='center';c.textBaseline='middle';
+   const preview=h.age-h.stickAge<=12?kongArts[h.stickDir]:null;
+   c.fillText(f.style==='kong'?f.label:preview?preview[0]+'  ＋必殺':'投げ分け  方向＋必殺',0,0,284);c.restore()
+  }
  }
  if(a?.mound&&a.t>=4&&a.t<a.start+a.active){
   const j=Math.max(0,Math.floor((a.t-a.start)/7)),X=x+a.face*(40+j*57),Y=p.y;
@@ -348,7 +420,7 @@ const tips={
  ranged:'通常必殺は着弾・地形接触・時間切れで爆発する火球。横必殺は高速光線。下必殺で弾を補充。通常必殺を長押しし、上で高い放物線の爆弾、下で地を走る炎を選び、離して発射。',
  power:'通常必殺を長押しして斧を溜め、離して振り下ろす。溜め12F以降はつかみ以外の攻撃に耐える。ダメージは受ける。',
  trap:'通常必殺で飛び道具を反射（3〜26F、失敗後30F硬直）。下必殺で感応罠を2基まで設置し、横必殺で起爆。空中下必殺は2Fで結晶足場を展開。最大3回、1.5秒で1回分回復。すぐにジャンプして追撃できる。',
- grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。空中横必殺は掴み判定が終わるか投げるまで落下停止。地上・空中とも相手を頭上で回し、背後へ投げる「金剛返し」（15％）。',
+ grappler:'通常必殺で両腕を広げて回転。前後を巻き込み、最後に吹き飛ばす。空中横必殺は掴み判定が終わるか投げるまで落下停止。横必殺でつかんだら方向＋必殺を押し直して四方向に投げ分ける。追加入力なしで金剛返し（15％）。',
  phase:'通常必殺で前方の相手を吸い寄せて打ち上げる。ガードで吸引を防げる。横必殺は重力柱。下必殺で重力切替。',
  morph:'通常形態の横必殺は前方220以内の相手を追尾。圏外では短い踏み込み。変身後は獣の突進。下必殺はゲージ60%以上で変身。',
  wing:'通常必殺のブーメランは貫通し、行きと帰りで各1回ヒット。横必殺は回転攻撃。空中ジャンプ7回。',
@@ -375,7 +447,7 @@ Object.assign(tips,{
  martial:tips.martial+' 弱攻撃命中後15F以内に横必殺で強ゲージ20を消費して踏み込む。',
  glider:tips.glider+' 横必殺中は上下で飛行角度を調節。空中発動は着地まで1回。',
  blood:tips.blood+' 横必殺を当てると7％回復。',
- flameform:'同じストックで異なる秘伝3種を命中させると8秒間覚醒。ガード・反射は対象外。覚醒中の双焔陣は一度だけ龍門に変化。斜めは省略可。下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・焔昇拳・灼熱晶弾・双焔陣。↓←＋弱で反転蹴り、→↓＋弱で焔閃拳。左向きは左右反転。',
+ flameform:'同じストックで異なる秘伝3種を命中させると8秒間覚醒。ガード・反射は対象外。覚醒中の双焔陣は一度だけ龍門に変化。斜めは省略可。下必殺で左右に炎を放つ。炎上中に横必殺を当てれば残り火を消費して蹴り上げる。早いほど強力。炎上はガード継続で消火。右向きで↓→、→↓、←↓→、↓→↓→＋必殺で火紋弾・焔昇拳・灼熱晶弾・双焔陣。↓←または↓↙＋弱で反転蹴り（下入力時の向きが基準）、→↓＋弱で焔閃拳。左向きは左右反転。',
  limitblade:'攻撃を当てる、攻撃を受ける、下必殺で臨界を蓄積。満タン中は移動・ジャンプ・与ダメージが1.2倍。下必殺で全消費し、周囲を吹き飛ばす「月蝕」を放つ。',
  relic:'遺物は6個。使い切ると10秒後に全回復。通常必殺長押し中に左で前後同時撃ち、右で高速の銀槍を選び、離して発射。通常必殺で銀片（1）、横必殺で爆弾（2）、下必殺で飛び道具を2発まで防ぐ石壁（1）。上必殺は消費なし。',
  harvest:'地上下必殺で採取。鉱晶2個で通常必殺の鍛造か横必殺のトロッコ。乗車中にジャンプすると車体だけ飛ばせる。空中下必殺は鉱晶1個で足場を作る。相手の横移動を阻むブロックは4秒間残る。',
@@ -431,6 +503,7 @@ function arenaMove(p,a,command){
  return tactics(p,a,d,set)
 }
 function arenaStart(m,p,a){
+ if(a.homura===6&&p.vx*a.face<0)p.vx=0;
  // Spend only on move startup, never on input buffering or preview.
  if(a.homura){
   a.sealCycle=p.sealCycle||0;
@@ -648,7 +721,7 @@ export function specials(source){
  let h=source;
  function hook(from,to){if(!h.includes(from))throw Error('special hook '+from);h=h.replace(from,()=>to)}
  motion(hook,h.includes('function avatar('));
- const library="const FLAME_KEYS=['orb','ember','double','rise','electric','heel'];\n"+[dragonGate,flameArt,defenseWindow,autoThrow,grabArt,pickMove,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
+ const library="const kongArts="+JSON.stringify(kongArts)+";\nconst FLAME_KEYS=['orb','ember','double','rise','electric','heel'];\n"+[dragonGate,flameArt,defenseWindow,kongRelease,kongBranch,kongArc,autoThrow,grabArt,pickMove,heelFacing,motionCode,sailStep,tactics,inflict,statusTick,rideStep,arenaMove,arenaStart,arenaTick,arenaIntercept,arenaEcho].map(f=>f.toString()).join('\n');
  hook('function move(p,kind,dir,face,command){',library+'\nfunction move(p,kind,dir,face,command){');
  hook(" if(kind==='attack'&&air){"," if(kind==='attack'&&air&&(p.legacyArena||role!=='flameform'||!command)){");
  hook(' return a\n}\nfunction hitbox(p,a){',` if(!p.legacyArena&&role==='flameform'&&command)flameArt(a,command);
@@ -719,13 +792,21 @@ function hitbox(p,a){
  hook("def.shield-a.dmg*1.55","def.shield-a.dmg*(a.crush?4.5:1.55)");
  hook(' if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){',` if(p.linkWindow&&p.attack?.kind==='attack'&&p.powerMeter>=20&&p.buffer.special&&!p.buffer.special.command&&direction(p.buffer.special.x,p.buffer.special.y)==='side'&&!p.guard)p.attack=null;
  if(!p.stun&&!p.attack&&!p.dodge&&!p.landing){`);
- hook("p.hold={target:o.i,age:0,", "p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),");
+ hook("p.hold={target:o.i,age:0,", "if(a.finish?.style==='wheel'){delete p.buffer.special;delete p.buffer.grab}p.hold={target:o.i,age:0,airClamp:!!a.airClamp,finish:a.finish,reach:Math.abs(p.x-o.x),");
  hook("  if(h.phase==='throw'){if(++h.throwT", "  if(h.finish){autoThrow(m,p,v,h);continue}\n  if(h.phase==='throw'){if(++h.throwT");
  hook("notify(m,'GRAB!');return true","notify(m,a.finish?.label||'GRAB!');return true");
  hook(" if(a.kind==='grab')return startGrab", " if(a.finish&&def.hpBoss)return applyHit(m,att,def,a.finish,point);\n if(a.kind==='grab')return startGrab");
  hook("p.relay=(p.relay+1)%3;", "p.relay=a.choice??((p.relay+1)%3);");
  hook("p.cmdFrame-v.t<=29","p.cmdFrame-v.t<=(p.legacyArena?29:p.f.role==='flameform'?78:52)");
  hook("  if(!p.cmdHistory.length)p.cmdFace=p.face;", "  if(!p.legacyArena&&p.cmdHistory.length&&p.cmdFrame-p.cmdHistory.at(-1).t>(p.f.role==='flameform'?32:24))p.cmdHistory=[];\n  if(!p.cmdHistory.length)p.cmdFace=p.face;");
+ hook('function captureInput(p,input){',`function captureInput(p,input){
+ if(!p.legacyArena&&p.f.role==='grappler'&&p.hold?.finish?.style==='wheel'){
+  const stick=throwDirection(input.x,input.y,p.face);
+  if(stick){p.hold.stickDir=stick;p.hold.stickAge=p.hold.age+1}
+ }`);
+ hook('if(n!==p.cmdLast&&n!==5)p.cmdHistory.push({n,t:p.cmdFrame});',`if(!p.legacyArena&&p.f.role==='flameform'){
+   if(n!==5&&(n!==p.cmdLast||n===2&&!p.cmdHistory.length))p.cmdHistory.push({n,t:p.cmdFrame,f:p.face})
+  }else if(n!==p.cmdLast&&n!==5)p.cmdHistory.push({n,t:p.cmdFrame});`);
  hook('   if(age<=5){q.command=', '   if(!p.legacyArena)motionCode(p,k,q);else if(age<=5){q.command=');
  hook('function launchVector(att,def,a){',`function launchVector(att,def,a){
  if(((a.spin||a.chord||a.vortex||a.cyclone)&&!a.finalSpin)||a.series&&a.series<3){

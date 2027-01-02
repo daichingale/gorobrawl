@@ -34,6 +34,13 @@ export function sampleRig(p,frame,pose){
   q.step=6*fade;q.lean=(back?-.22:.16)*(h?2*u-1:1)*fade;
   aim(back?34*Math.cos(Math.PI*(h?u:1)):34+(h?.pummel>8?7:0),
    -34-34*arc+(dir==='up'?-29:dir==='down'?22:0)*(h?u:1),0,fade)
+  if(h?.finish?.style==='kong'){
+   const [dx,dy]=kongArc(h.finish,h.age/h.finish.frames);
+   q.step=7+5*arc;
+   q.lean=dir==='forward'?.42*u-.23*arc:dir==='back'?-.52*u:dir==='down'?.52*u-.13*arc:-.21*u;
+   q.lift=dir==='up'?8*arc-7*u:dir==='down'?7*u:3*arc;
+   aim(dx*.78,Math.max(-81,dy-24),dir==='up'?-1.45*u:dir==='down'?1.32*u:0)
+  }
  }else if(p.guard||p.dodge){
   q.step=5;q.lift=3;q.lean=p.dodge?-.19:.06;aim(23,-51,-1.18)
  }else if(a){

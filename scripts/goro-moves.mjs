@@ -246,7 +246,7 @@ function guideRows(i,book,notes=[],list){
    }
    for(const cmd of role==='martial'?['electric']:['electric','heel']){
     const a=move(p,'attack','side',1,cmd);
-    row(a.label,cmd==='electric'?'→↓↘＋弱':'↓↙←＋弱',a)
+    row(a.label,cmd==='electric'?'→↓↘＋弱':'↓↙＋弱 ／ ↓←＋弱',a,cmd==='heel'?'下を入れた瞬間の向きが基準。斜め後ろで止めて、指を離してから弱でも出せる。':'')
    }
   }
   heading(prefix+'つかみ・投げ');
@@ -259,6 +259,16 @@ function guideRows(i,book,notes=[],list){
    row(sky.label,'空中つかみ',sky,(sky.wire?'ワイヤーで引き寄せる。':'正面の相手を捕まえる。')+
     '方向入力なしで'+aim+'。つかんだ直後に上下左右で投げ分ける。着地か崖つかまりまで1回。');
    if(sky.wire)row('ワイヤー復帰','崖の外で内側へ＋つかみ',{},'相手に当たらなければ、近くの崖に引っ掛けて戻る。下入力で崖つかまりを見送れる。空中つかみと回数を共有。')
+  }
+  if(role==='grappler'){
+   heading('金剛返し ／ 横必殺でつかんだ後');
+   row('金剛返し','追加入力なし',move(p,'special','side',1).finish, '頭上を通して背後に投げる。投げ分けはつかみ成立後、地上24フレーム・空中20フレームまで。');
+   for(const [dir,entry] of Object.entries(kongArts)){
+    const art=kongRelease(dir,1);
+    row(art.label,entry[9]+'＋必殺を押し直す',{...art,start:art.frames,end:art.frames+art.lag},
+     entry[10]+' 横必殺でつかんだ後、方向＋必殺か方向＋つかみ。指を離して0.2秒以内も可。空中でも使用可。HPボスには通常の金剛返しが直接命中。')
+   }
+   heading('通常のつかみ・投げ')
   }
   const t=role==='grappler';
   row(grab[1],'つかみ中に弱',{dmg:(t?2.4:1.8)*p.f.power});
@@ -297,8 +307,9 @@ function guideRows(i,book,notes=[],list){
    if(aid.blink)traits.push('地上で前方の敵が遠いとき、派生受付前の蔓引きで一度だけ敵の手前に転移。壁越し・空中の敵は対象外');
    row(aid.title,'覚醒中',{},traits.join('。')+'。')
   }
-  row(name,starter+'命中 → '+key.replace('必','＋必殺').replace('弱','＋弱'),{dmg,k,angle,start,end:start+(n-1)*(shape==='pulse'?10:shape==='quake'?8:shape==='rush'?4:6)+4+(n===1?27:19)},
-   tip+'。'+n+'段合計の基本威力。命中後1.5秒以内、左向きは左右反転。'+(i===8?'魔力10消費。':'')+'外しても覚醒終了。')
+  const route=i===0?'二段命中後 ↓＋弱 ／ 後ろ＋弱':(i===4?'金剛返し・投げ分け':starter)+'命中 → '+key.replace('必','＋必殺').replace('弱','＋弱');
+  row(name,route,{dmg,k,angle,start,end:start+(n-1)*(shape==='pulse'?10:shape==='quake'?8:shape==='rush'?4:6)+4+(n===1?27:19)},
+   (i===0?'二段目の向きが基準。下か後ろに弾き、指を離してから0.4秒以内に弱でも可。':'')+tip+'。'+n+'段合計の基本威力。命中後1.5秒以内、左向きは左右反転。'+(i===8?'魔力10消費。':'')+'外しても覚醒終了。')
  }
  return rows
 }

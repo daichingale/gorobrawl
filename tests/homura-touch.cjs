@@ -30,7 +30,7 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
  });
    const steer=(event,n)=>page.locator("#stick").evaluate((el,[event,n])=>{
     const rect=el.getBoundingClientRect();
-    el.dispatchEvent(new PointerEvent(event,{pointerId:31,pointerType:"touch",isPrimary:true,bubbles:true,cancelable:true,buttons:event==="pointerup"?0:1,clientX:rect.x+rect.width*({2:.5,6:.82,4:.18})[n],clientY:rect.y+rect.height*(n==="2"?.82:.5)}))
+    el.dispatchEvent(new PointerEvent(event,{pointerId:31,pointerType:"touch",isPrimary:true,bubbles:true,cancelable:true,buttons:event==="pointerup"?0:1,clientX:rect.x+rect.width*({2:.5,6:.82,4:.18,1:.24,3:.76})[n],clientY:rect.y+rect.height*("123".includes(n)?.82:.5)}))
    },[event,n]);
  for(const [width,height] of [[390,844],[844,390],[320,568],[667,375]]){
   await page.setViewportSize({width,height});
@@ -81,7 +81,38 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
   await steer('pointerdown','6');await tap();await steer('pointerup','6');
   await page.waitForFunction(()=>fired.length>0,null,{timeout:1400});
   assert.equal(await page.evaluate(()=>fired[0]),'奈落返し');
-  console.log(engine.name(),width,'landed Dragon Gate and triggered Naraku through touch')
+  const weak=()=>page.locator('#touchButtons [data-act=attack]').tap({timeout:2000});
+  const face=width>height?-1:1,front=face===1?'6':'4',diag=face===1?'1':'3';
+  const prepare=id=>page.evaluate(([id,f])=>{
+   match=newMatch({...settings,mode:'training',arena:true,p1:id,p2:1});match.count=0;match.frame=40;
+   fired.length=0;
+   const [p,o]=match.players;
+   for(const [i,who] of [p,o].entries())Object.assign(who,{x:480+i*f*(id===19?37:48),y:match.stage.platforms[0].y,ground:true,face:i?-f:f,inv:0});
+   if(id===0){p.crest={};crestWake(match,p)}
+  },[id,face]);
+  await prepare(19);
+  await steer('pointerdown','2');
+  await page.waitForFunction(()=>match.players[0].cmdLast===2,null,{timeout:900});
+  await steer('pointermove',diag);
+  await page.waitForFunction(()=>match.players[0].cmdLast===1,null,{timeout:900});
+  await steer('pointerup',diag);await weak();
+  await page.waitForFunction(()=>match.players[1].damage===17,null,{timeout:1500});
+  assert.equal(await page.evaluate(()=>fired[0]),'秘伝・反転蹴');
+  await prepare(0);
+  await steer('pointerdown',front);await tap();await steer('pointerup',front);
+  await page.waitForFunction(()=>match.players[0].attack?.series===1&&match.players[0].attack.t>=5,null,{timeout:1100});
+  await tap();await page.waitForFunction(()=>match.players[0].crest?.link,null,{timeout:1500});
+  await steer('pointerdown','2');
+  await page.waitForFunction(()=>match.players[0].crest?.flick>0,null,{timeout:800});
+  await steer('pointerup','2');await weak();
+  await page.waitForFunction(()=>fired.includes('四ノ太刀・風断'),null,{timeout:1200});
+  await prepare(4);
+  await steer('pointerdown',front);await tap();await steer('pointerup',front);
+  await page.waitForFunction(()=>match.players[0].hold,null,{timeout:1200});
+  await steer('pointerdown','2');await tap();await steer('pointerup','2');
+  await page.waitForFunction(()=>match.lastHitInfo?.label==='地鳴らし',null,{timeout:1500});
+  console.log(engine.name(),width,'touch PASS Dragon Gate / Naraku / heel / Hayate / Kongo')
+
  }
  await page.evaluate(()=>{match=newMatch({...settings,mode:'training',arena:true,p1:3,p2:1});match.count=0;match.frame=40});
  await page.waitForFunction(()=>document.querySelector('.fireMarks').hidden,null,{timeout:1500});
