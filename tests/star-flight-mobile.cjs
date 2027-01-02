@@ -38,7 +38,7 @@ const pageContent=require('./game-page.cjs');
    await p.tap('#drakeStart');await p.tap('[data-key=C]');
    await p.waitForFunction(()=>document.querySelector('[data-key=C] small').textContent.includes('秒'));
    await check();await shot('active');
-   await p.tap('#drakeClose');await p.waitForSelector('#dragonDialog',{state:'detached'});
+   await p.tap('#drakeClose');if(await p.isVisible('#battleExitGuard'))await p.tap('#battleExitQuit');await p.waitForSelector('#dragonDialog',{state:'detached'});
    assert.equal(await p.locator('canvas').count(),initial);
    if(edition==='arena/'){
     const epoch=Date.now();
@@ -62,7 +62,7 @@ const pageContent=require('./game-page.cjs');
     assert.match(await p.textContent('#drakeHint'),/自己ベスト/);
     await p.tap('#drakeLevel');assert.doesNotMatch(await p.textContent('#drakeHint'),/自己ベスト/);
     await p.tap('#drakeLevel');await p.tap('#drakeStart');await p.clock.runFor(2200);
-    await shot('ghost');await p.tap('#drakeClose');
+    await shot('ghost');await p.tap('#drakeClose');if(await p.isVisible('#battleExitGuard'))await p.tap('#battleExitQuit');
     await p.waitForSelector('#dragonDialog',{state:'detached'});
     assert.equal(await p.locator('canvas').count(),initial)
    }
