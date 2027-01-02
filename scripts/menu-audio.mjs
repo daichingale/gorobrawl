@@ -118,7 +118,7 @@ function installMenuAudio(createDirector){
  let engaged=!mobile;
  const key='brawl.output.'+location.pathname;
  const test=$('soundTest'),toggle=$('audio'),bars=[];
- let mode='auto',away=false,screen='',choice='';
+ let mode='auto',away=false,screen='',choice='',exitCheck;
  try{const saved=localStorage.getItem(key);if(saved==='off'||saved==='on')mode=saved}catch{}
  // Leave the ringer decision to iOS. No audio probes or inferred switch state.
  function session(type){
@@ -139,6 +139,7 @@ function installMenuAudio(createDirector){
   const next=scene==='expedition-menu'&&!$('expFinale')?.open?'story':scene==='lobby'?'lobby':scene==='menu'?(!$('arenaTitle').hidden?'title':!$('menu').hidden?'menu':''):'';
   // Resuming a hidden tab, a sound test or a muted menu must not reroll.
   if(next!==screen){
+   clearTimeout(exitCheck);
    screen=next;
    choice=!next?'':next==='title'?'anthem':next==='story'?'haven':musicOdds.menu[musicOdds.pick('menu')]
   }
@@ -192,6 +193,21 @@ function installMenuAudio(createDirector){
   changeMusic();sync()
  };
  apply(mode,true);
+ // Run after the exit handler, still in the tap that returned to the roster.
+ // One check per exit covers a failed request or a stalled mobile decoder
+ // without polling during play or changing the player's selected track.
+ $('exit').addEventListener('click',()=>{
+  if(scene!=='menu'||$('menu').hidden||away||document.hidden||muted||!musicEnabled||test.open)return;
+  restoreOutput();
+  sync();
+  if(!choice||typeof gameUI!=='undefined'&&!gameUI.prefs.Bgm)return;
+  clearTimeout(exitCheck);
+  exitCheck=setTimeout(()=>{
+   if(scene!=='menu'||screen!=='menu'||away||document.hidden||muted||!musicEnabled||test.open)return;
+   musicDirector.discardStalled(choice);
+   sync()
+  },1200)
+ });
  const observer=new MutationObserver(sync);
  for(const node of [$('arenaTitle'),$('menu'),$('onlineLobby'),$('game'),$('expedition'),$('expSetup'),$('expFinale'),test,$('listenTheme')]){
   if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','open','data-active']})

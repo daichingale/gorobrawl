@@ -1,3 +1,4 @@
+import {cityAction} from './city.mjs';
 import {stocks as stockCounts,durations,openingFrames} from './match-rules.mjs';
 import {searchRoom,searchTick} from './matchmaker.mjs';
 import {guildAction,guildStub} from './guild.mjs';
@@ -142,8 +143,8 @@ export class GameRoom{
  }
  cpuName(fighter){const name=this.meta?.ness?nessNames[FIGHTERS[fighter].role]:FIGHTERS[fighter].name;return 'CPU '+(this.publicArena()?arenaText(name):name)}
  electHost(){if([...this.members.values()].some(c=>c.id===this.hostId))return;this.hostId=this.members.values().next().value?.id??null;for(const c of this.members.values())this.persist(c)}
- makeClient(ws,a){return {ws,stream:a.stream===true,duels:a.duels||[],resume:a.resume||crypto.randomUUID(),crowns:a.crowns,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,random:a.random===true,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
- persist(c){c.ws.serializeAttachment({stream:c.stream,duels:c.duels,resume:c.resume,crowns:c.crowns,outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,random:c.random,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
+ makeClient(ws,a){return {ws,city:a.city,stream:a.stream===true,duels:a.duels||[],resume:a.resume||crypto.randomUUID(),crowns:a.crowns,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,random:a.random===true,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
+ persist(c){c.ws.serializeAttachment({city:c.city,stream:c.stream,duels:c.duels,resume:c.resume,crowns:c.crowns,outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,random:c.random,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
  send(c,msg){try{if(c.ws.readyState===1)c.ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{}}
  error(c,message){this.send(c,{type:'error',message})}
  publicArena(){return !!this.meta?.arena&&!this.meta.goro}
@@ -301,6 +302,7 @@ export class GameRoom{
   if(msg.type==='start')msg={type:'start',ready:msg.ready}
  }
  if(msg.type==='oracle')return oracleVote(this,c,msg);
+ if(msg.type==='city')return cityAction(this,c,msg,now);
  if(msg.type==='stream'){if(c.stream!==(msg.v===1)){c.stream=msg.v===1;this.persist(c)}c.base=null;return}
  if(msg.type==='probe'){
   if(now-(c.probe?.time||0)<900)return;
@@ -353,6 +355,7 @@ export class GameRoom{
   this.persist(c);this.fill();this.announce();return
  }
  if(msg.type==='watch'||msg.type==='zone'){
+ if(msg.keepSeat===true&&(c.seat>=0||c.wait))return;
  const z=msg.type==='watch'?'watch':msg.zone;if(!['watch','lounge','practice'].includes(z))return;
  if(this.starting||this.running()&&c.seat>=0&&(msg.type==='zone'||'x' in msg||'y' in msg))return this.error(c,'試合中はリングから移動できません');
  if(c.wait&&z==='watch'&&msg.type==='watch'&&!('x' in msg)){if(this.running())this.snapshot(c);return}
@@ -536,6 +539,7 @@ export class GameRoom{
  this.rush=false}if(!this.running()){this.stopTimer();this.rotate();this.announce()}
  }catch{this.finish(-1,'通信サーバーのエラー')}}
  async webSocketClose(ws,code,reason){const c=this.members.get(ws);if(c){
+ if(c.city)cityAction(this,c,{action:'leave'},Date.now());
  const seat=c.seat;
  this.stand(c);
  if(this.running()&&this.match.rule&&this.seats[seat]?.standin&&code!==1000)

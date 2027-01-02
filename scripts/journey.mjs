@@ -1,4 +1,5 @@
 import {battleScore,addPoints,collectTrials} from '../src/journey.mjs';
+import {atelier} from './atelier.mjs';
 
 function journeyCondition(a){
  const i=HIDDEN_FIGHTERS.findIndex(ch=>ch.id===a.id);
@@ -120,7 +121,8 @@ function resultRewards(shared){
     }catch{}
    }
    if(!duplicate&&!seen.has(m)){
-    caption=award(m,'battle',mine.points,mine.data);
+    const balance=typeof atelier!=='undefined'?atelier.credit(mine.points,shared):'';
+    caption=award(m,'battle',mine.points,mine.data)+balance;
     seen.add(m);
     mastery=fighterMastery(m.players[me].type,mine.data.win?2:1);
     music=musicOdds.collection?.battle(m,m.players[me],mine.points,mine.data.win);
@@ -216,5 +218,5 @@ export function journey(html,edition){
  #game #overlay:has(.pointBoard){min-height:0;overflow-y:auto;touch-action:pan-y}
  @media(max-height:500px){.pointBoard summary{padding:4px 7px}.pointBoard{margin-top:3px}#game #overlay:has(.pointBoard){gap:4px;padding-block:6px}}
  </style></head>`);
- return html
+ return edition==='offline'?html:atelier(html)
 }

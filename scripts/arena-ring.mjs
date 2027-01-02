@@ -1,3 +1,6 @@
+import {cityClient,cityStyle,cityMarkup} from './city.mjs';
+import {citySites,nearestCitySite} from '../src/city.mjs';
+
 const ui=`<div class="ringModes"><label>対戦形式<select id="ringMode"><option value="duel">1対1</option><option value="multi">乱闘</option><option value="team">チーム戦</option></select></label>
 <small id="ringModeHint"></small>
 <div id="ringTeams" hidden>
@@ -104,40 +107,7 @@ const css=`#hostTools #oracleRule{display:flex;align-items:center;gap:7px;min-he
 #queueActors{position:absolute;inset:0 0 22px}
 #queueActors .actor-label{max-width:112px;overflow:hidden;text-overflow:ellipsis}
 #queueFloor:focus-visible{outline:2px solid #eed39d}
-#onlineLobby #cityOpen{min-height:36px;padding:6px 10px;font-size:12px;white-space:nowrap}
-#onlineLobby #cityDistrict{margin:10px 0 14px;border:1px solid #9f8558;background:linear-gradient(150deg,#111c24,#0b1118);box-shadow:0 10px 24px #0006}
-#onlineLobby #cityDistrict[hidden]{display:none!important}
-#onlineLobby #roomPanel[data-city=true] #readyStrip,#onlineLobby #roomPanel[data-city=true] .lobby-layout{display:none!important}
-#onlineLobby .city-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid #806a47;background:#151e26}
-#onlineLobby .city-head strong{font:600 17px/1.2 var(--serif,Georgia,serif);letter-spacing:.08em;color:#f0d79f}
-#onlineLobby .city-head small{display:block;color:#aeb8bc;font-size:11px;margin-top:3px}
-#onlineLobby #cityMap{position:relative;min-height:clamp(300px,58vw,460px);overflow:hidden;background:#0a1118;isolation:isolate;touch-action:none;cursor:crosshair}
-#onlineLobby #cityCanvas{display:block;width:100%;height:100%;min-height:300px;image-rendering:auto}
-#onlineLobby #cityMap:after{content:'王都アステリア　／　交流区';position:absolute;top:10px;left:12px;color:#f0d39a99;font:600 11px var(--serif,serif);letter-spacing:.15em;pointer-events:none;text-shadow:0 1px 5px #000}
-#onlineLobby .city-hud{position:absolute;inset:0;pointer-events:none}
-#onlineLobby .city-hud>*{pointer-events:auto}
-#onlineLobby .city-sign{position:absolute;left:12px;bottom:10px;max-width:min(420px,70%);padding:7px 10px;background:#0b1119d9;border:1px solid #a889575c;color:#f0dec0;font-size:12px;line-height:1.4;box-shadow:0 4px 16px #0007}
-#onlineLobby .city-sign b{display:block;color:#f5d993;font:600 14px var(--serif,serif);margin-bottom:2px}
-#onlineLobby .city-minimap{position:absolute;right:11px;top:10px;width:120px;height:74px;border:1px solid #b08f5d99;background:#0a1119dd;box-shadow:0 4px 14px #0008}
-#onlineLobby #cityMinimap{display:block;width:100%;height:100%}
-#onlineLobby .city-coords{position:absolute;right:11px;bottom:10px;color:#c4d0ceaa;font:10px system-ui;letter-spacing:.06em}
-#onlineLobby .city-grid{display:none}
-#onlineLobby .city-portal{position:absolute;z-index:2;min-width:94px;min-height:43px;padding:5px 8px;border:1px solid #b99a61;background:#111b24dd;color:#f0dbac;box-shadow:0 4px 12px #0008;font:600 12px var(--serif,serif);line-height:1.2}
-#onlineLobby .city-portal small{display:block;color:#aebfc0;font:10px system-ui;margin-top:2px}
-#onlineLobby .city-portal[data-city-portal=arena]{left:8%;top:18%}#onlineLobby .city-portal[data-city-portal=raid]{right:8%;top:18%}#onlineLobby .city-portal[data-city-portal=guild]{left:8%;bottom:17%}#onlineLobby .city-portal[data-city-portal=practice]{right:8%;bottom:17%}
-#onlineLobby .city-portal:active,#onlineLobby .city-portal:focus-visible{background:#5b472b;color:#fff1ca;outline:2px solid #e7c98c;outline-offset:2px}
-#onlineLobby #cityActors{position:absolute;inset:0;z-index:3;pointer-events:none}
-#onlineLobby .city-actor{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;transition:left .12s linear,top .12s linear;filter:drop-shadow(0 3px 3px #000b)}
-#onlineLobby .city-actor i{display:grid;place-items:center;width:31px;height:31px;border:1px solid #d4b776;border-radius:50%;background:radial-gradient(circle at 36% 29%,#fff3c4,#a77b37 44%,#23252a 75%);font-style:normal;font-size:14px;color:#161a1e}
-#onlineLobby .city-actor.self i{width:37px;height:37px;border-color:#fff1ba;box-shadow:0 0 0 3px #f2c76d33,0 0 18px #ffda7b66}
-#onlineLobby .city-actor b{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;background:#0b1119db;color:#e8d9b8;border:1px solid #947b52;font:10px system-ui}
-#onlineLobby .city-actor.self b{background:#e1c17b;color:#1b1711}
-#onlineLobby .city-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;background:#111a22;border-top:1px solid #735d3e}
-#onlineLobby .city-pad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:34px 34px;gap:3px}
-#onlineLobby .city-pad button{min-height:34px;padding:0;font-size:16px;border:1px solid #806c4d;background:#202d35;color:#f0d59d}
-#onlineLobby .city-pad button:first-child{grid-column:2}#onlineLobby .city-pad button:nth-child(2){grid-column:1;grid-row:2}#onlineLobby .city-pad button:nth-child(3){grid-column:2;grid-row:2}#onlineLobby .city-pad button:nth-child(4){grid-column:3;grid-row:2}
-#onlineLobby #cityStatus{flex:1;color:#c9d1cf;font-size:12px;line-height:1.45;min-height:34px}
-@media(max-width:520px){#onlineLobby .city-head strong{font-size:15px}.city-portal{transform:scale(.94);transform-origin:center}.city-controls{align-items:flex-start}}
+${cityStyle}
 #waitBench>div:first-child{display:flex;align-items:center;justify-content:space-between;color:#f2d9a9}
 #waitLine{font-size:13px;margin:6px 0;line-height:1.6}
 .ringModes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -246,51 +216,14 @@ function renderBench(r,host,ready){
  $('queueTip').textContent=me?'リングに参加中':my>=0?'床をタップして移動 ・ 順番は変わりません':r.running?'タップで対戦待ちへ ・ 試合後に入場':'タップで参加 ・ 空席があればリングへ';
  if(my>=0)$('myLocation').textContent='対戦待ち　'+(my+1)+'番目';
 }
-function cityClient(){
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- const member=()=>roomState?.members?.find(p=>p.id===onlineId);
- const root=$('cityDistrict');if(!root||typeof root.querySelectorAll!=='function'){cityClient.render=()=>{};return;}
- const districts=[
-  {id:'square',x:.50,y:.56,w:.25,h:.20,label:'交流区・噴水広場',sub:'旅人が集まる中央広場',color:'#b98d55'},
-  {id:'guild',x:.20,y:.30,w:.23,h:.20,label:'騎士団広間',sub:'共同任務と団員募集',color:'#5d86a1'},
-  {id:'raid',x:.80,y:.28,w:.22,h:.19,label:'王都大門',sub:'レイド遠征の出発所',color:'#a45b52'},
-  {id:'practice',x:.77,y:.78,w:.22,h:.18,label:'修練塔',sub:'個人練習と試し斬り',color:'#7b6ca5'}
- ];
- const roads=[[[.08,.56],[.92,.56]],[[.50,.12],[.50,.92]],[[.20,.40],[.50,.56]],[[.80,.38],[.50,.56]]];
- function canvasSize(c){const r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.max(320,Math.floor(r.width*d)),h=Math.max(220,Math.floor(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return [w,h,d]}
- function drawCity(r){
-  const c=$('cityCanvas'),mini=$('cityMinimap'),me=member();if(!c||!mini||!me)return;
-  const [w,h]=canvasSize(c),ctx=c.getContext('2d');if(!ctx)return;
-  const px=clamp(Number(me.x),.09,.91),py=clamp(Number(me.y),.32,.92),scale=Math.min(w/1.16,h/.76),ox=w/2-px*scale,oy=h/2-py*scale;
-  const sx=x=>ox+x*scale,sy=y=>oy+y*scale;
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#172c39');sky.addColorStop(.52,'#101b27');sky.addColorStop(1,'#090e16');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-  ctx.globalAlpha=.24;for(let i=0;i<18;i++){ctx.fillStyle=i%2?'#b8d4d5':'#d7b776';ctx.fillRect((i*97+31)%w,(i*53+17)%Math.max(40,h*.45),2+(i%3),2+(i%2))}ctx.globalAlpha=1;
-  for(const road of roads){ctx.lineCap='round';ctx.lineWidth=42;ctx.strokeStyle='#090f17cc';ctx.beginPath();ctx.moveTo(sx(road[0][0]),sy(road[0][1]));ctx.lineTo(sx(road[1][0]),sy(road[1][1]));ctx.stroke();ctx.lineWidth=34;ctx.strokeStyle='#39434a';ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle='#c5a66c45';ctx.setLineDash([9,11]);ctx.stroke();ctx.setLineDash([])}
-  for(let i=0;i<16;i++){const x=.04+(i%8)*.13,y=.08+Math.floor(i/8)*.86;ctx.fillStyle=i%2?'#1d3540':'#202d35';ctx.beginPath();ctx.arc(sx(x),sy(y),8+(i%4)*3,0,Math.PI*2);ctx.fill()}
-  for(const d of districts){const x=sx(d.x-d.w/2),y=sy(d.y-d.h/2),bw=d.w*scale,bh=d.h*scale;ctx.fillStyle='#0b1118cc';ctx.fillRect(x+7,y+10,bw,bh);ctx.fillStyle=d.color+'d8';ctx.fillRect(x,y,bw,bh);ctx.strokeStyle='#f0d596aa';ctx.lineWidth=1.5;ctx.strokeRect(x,y,bw,bh);ctx.fillStyle='#fff0c0';ctx.font='600 '+Math.max(11,Math.min(16,scale*.018))+'px system-ui';ctx.textAlign='center';ctx.fillText(d.label,x+bw/2,y+bh*.48);ctx.fillStyle='#fff0c088';ctx.font='10px system-ui';ctx.fillText(d.sub,x+bw/2,y+bh*.67);ctx.fillStyle='#0b1118aa';for(let j=0;j<4;j++)ctx.fillRect(x+12+j*(bw-24)/4,y+bh*.76,Math.max(5,bw*.08),Math.max(6,bh*.12))}
-  const people=(r.members||[]).filter(p=>p.zone==='lounge'||p.id===onlineId);
-  for(const p of people){const x=sx(clamp(Number(p.x),.09,.91)),y=sy(clamp(Number(p.y),.32,.92));ctx.beginPath();ctx.fillStyle=p.id===onlineId?'#f3d58b':'#9cc8d0';ctx.shadowColor='#000';ctx.shadowBlur=9;ctx.arc(x,y,p.id===onlineId?10:7,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#111923dd';ctx.fillRect(x-25,y+13,50,13);ctx.fillStyle=p.id===onlineId?'#ffe9b0':'#cfe3dc';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText((p.label||'旅人').slice(0,8),x,y+23)}
-  const mc=mini.getContext('2d');if(mc){const mw=mini.width,mh=mini.height;mc.fillStyle='#0a1118';mc.fillRect(0,0,mw,mh);mc.strokeStyle='#9f8759';mc.strokeRect(8,8,mw-16,mh-16);for(const road of roads){mc.strokeStyle='#53636a';mc.lineWidth=7;mc.beginPath();mc.moveTo(road[0][0]*mw,road[0][1]*mh);mc.lineTo(road[1][0]*mw,road[1][1]*mh);mc.stroke()}for(const d of districts){mc.fillStyle=d.color;mc.fillRect((d.x-d.w/2)*mw,(d.y-d.h/2)*mh,d.w*mw,d.h*mh)}for(const p of people){mc.fillStyle=p.id===onlineId?'#fff0a5':'#a7dbe0';mc.fillRect(Number(p.x)*mw-2,Number(p.y)*mh-2,4,4)}}
-  $('cityCoords').textContent='座標 '+Math.round(px*100)+' / '+Math.round(py*100)+'　参加者 '+people.length+'人';
-  const near=districts.find(d=>Math.hypot(px-d.x,py-d.y)<Math.max(d.w,d.h)*.7);if(near)$('cityStatus').innerHTML='<b>'+near.label+'</b>'+near.sub+'　近くで決定すると入口を開きます。';else $('cityStatus').innerHTML='<b>交流区・噴水広場</b>街を歩いて施設を探す。';
- }
- function visit(kind){$('cityClose').click();if(kind==='guild')$('guildOpen')?.click();else if(kind==='raid')$('expRaidOpen')?.click();else if(kind==='practice')$('practiceStart')?.click()}
- function move(dx,dy){const me=member();if(!me||!roomState||scene!=='lobby')return;const x=clamp(Number(me.x)+dx,.09,.91),y=clamp(Number(me.y)+dy,.32,.92);me.x=x;me.y=y;drawCity(roomState);const t=performance.now?.()||Date.now();if(t-(cityClient.last||0)>=140){cityClient.last=t;roomSend({type:'lobbyMove',x,y})}else{clearTimeout(cityClient.timer);cityClient.timer=setTimeout(()=>{cityClient.last=performance.now?.()||Date.now();roomSend({type:'lobbyMove',x,y})},140-(t-(cityClient.last||0)))}}
- if(cityClient.bound)return;cityClient.bound=true;
- $('cityOpen').onclick=()=>{if(!roomState){$('onlineStatus').textContent='先に部屋へ参加すると、参加者と同じ街を歩けます。';return}const p=member();roomSend({type:'zone',zone:'lounge',x:p?.x??.5,y:p?.y??.65});$('roomPanel').dataset.city='true';$('cityDistrict').hidden=false;drawCity(roomState);$('cityMap').focus?.()};
- $('cityClose').onclick=()=>{$('roomPanel').dataset.city='false';$('cityDistrict').hidden=true;$('cityOpen').focus?.()};
- $('cityDistrict').querySelectorAll('[data-city-dir]').forEach(b=>b.onclick=()=>move(...b.dataset.cityDir.split(',').map(Number)));
- $('cityMap').onkeydown=e=>{const d={ArrowUp:[0,-.08],ArrowDown:[0,.08],ArrowLeft:[-.08,0],ArrowRight:[.08,0],w:[0,-.08],s:[0,.08],a:[-.08,0],d:[.08,0]}[e.key];if(!d)return;e.preventDefault();move(...d)};
- $('cityMap').onclick=e=>{const r=$('cityCanvas').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;const me=member();if(!me)return;const dX=(x-.5)*.55,dY=(y-.5)*.55;if(Math.abs(dX)+Math.abs(dY)<.12){const near=districts.find(d=>Math.hypot(Number(me.x)-d.x,Number(me.y)-d.y)<Math.max(d.w,d.h)*.7);if(near&&near.id!=='square')visit(near.id)}else move(clamp(dX,-.12,.12),clamp(dY,-.12,.12))};
- cityClient.render=drawCity;
-}
 export function ringLobby(h){
  const patch=(from,to)=>{if(!h.includes(from))throw Error('Ring hook '+from);h=h.replace(from,()=>to)};
  patch('</head>','<style>'+css+'</style></head>');
  patch('<div class="online-top"><h2>オンラインルーム</h2>', '<div class="online-top"><h2>オンラインルーム</h2><button id="cityOpen" type="button" aria-controls="cityDistrict">都市を歩く</button>');
- patch('<div id="roomPanel" hidden>', `<div id="roomPanel" hidden><section id="cityDistrict" hidden aria-labelledby="cityTitle">
- <div class="city-head"><div><strong id="cityTitle">王都アステリア・交流区</strong><small>部屋の参加者と同じ街を歩けます。対戦の席・順番は変わりません。</small></div><button id="cityClose" type="button">リングへ戻る</button></div>
- <div id="cityMap" role="application" aria-label="オンライン都市。矢印キーまたは画面の方向ボタンで移動"><canvas id="cityCanvas" width="960" height="540" aria-label="王都アステリアの街並み"></canvas><div class="city-hud"><div class="city-sign" id="cityStatus" role="status"><b>交流区・噴水広場</b>矢印キー、WASD、画面の方向ボタンで歩く。施設に近づくと入場できます。</div><div class="city-minimap"><canvas id="cityMinimap" width="240" height="148" aria-label="王都ミニマップ"></canvas></div><span class="city-coords" id="cityCoords"></span></div></div><div class="city-controls"><div class="city-pad" aria-label="移動"><button data-city-dir="0,-.08" aria-label="上">▲</button><button data-city-dir="-.08,0" aria-label="左">◀</button><button data-city-dir="0,.08" aria-label="下">▼</button><button data-city-dir=".08,0" aria-label="右">▶</button></div><p>施設は街の中で選択できます。対戦の席・順番は変わりません。</p></div></section>`);
+ patch('<div id="roomPanel" hidden>', '<div id="roomPanel" hidden>'+cityMarkup);
+ patch('function leaveOnlineRoom(){','function leaveOnlineRoom(){cityClient.close?.();');
+ patch('function enterOnlineMatch(){','function enterOnlineMatch(){cityClient.close?.();');
+ patch("if(msg.type==='room'){","if(msg.type==='city'){cityClient.receive?.(msg);return}if(msg.type==='room'){");
  patch('</small></details><div class="online-row"><button id="watchRoom">','</small><button type="button" id="closeRules">設定を閉じてリングへ</button></details><div class="online-row"><button id="watchRoom">');
  patch("$('ringRules').onclick=()=>{","$('closeRules').onclick=()=>{$('hostTools').open=false;$('ringRules').scrollIntoView?.({block:'center'})};$('ringRules').onclick=()=>{");
  patch("$('hostTools').scrollIntoView?.({block:'center'","$('hostTools').scrollIntoView?.({block:'start'");
@@ -315,12 +248,12 @@ export function ringLobby(h){
  patch("else roomSend({type:'zone',zone:'lounge'})}endToMenu()", "else if(benchIndex()<0)roomSend({type:'zone',zone:'lounge'})}endToMenu()");
  patch("$('watchRoom').onclick=()=>roomSend({type:'watch'})", "$('watchRoom').onclick=()=>benchIndex()>=0?joinBench(false):roomSend({type:'watch'})");
  patch("if(match?.rule)window.partyCleanup?.();", "if(renderOracle.bar)renderOracle(null);$('battleQueue').hidden=true;if(match?.rule&&mode==='party')window.partyCleanup?.();$('game').classList.remove('partyGame');");
- patch('function renderRoom(){',[renderOracle,benchIndex,joinBench,renderBench,cityClient].join('\n')+'\ncityClient();\nfunction renderRoom(){');
+ patch('function renderRoom(){',[renderOracle,benchIndex,joinBench,renderBench,nearestCitySite,cityClient].join('\n')+'\nconst citySites='+JSON.stringify(citySites)+';$("cityOpen").onclick=()=>{cityClient();cityClient.open?.()};\nfunction renderRoom(){');
  patch('for(let i=0;i<2;i++){let v=r.seats[i],b=$(\'seat\'', "for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'");
  patch("for(let i=0;i<2;i++)$('seat'+i).onclick=()=>arenaSeat(i);",
   "for(let i=0;i<4;i++)$('seat'+i).onclick=()=>roomState?.seats[i]?.bot?openArenaOnlinePicker('botFighter',i):arenaSeat(i);");
  patch("const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map", "const ready=!r.running&&r.seats.filter(Boolean).length>=(r.multi?3:2)&&(!r.team||new Set(r.seats.filter(Boolean).map(p=>r.sides[p.seat])).size===2),key=ready?r.seats.filter(Boolean).map");
- patch("$('practiceStart').disabled=r.running&&onlineSeat>=0;", "$('practiceStart').disabled=r.running&&onlineSeat>=0;renderBench(r,host,ready);cityClient.render(r);");
+ patch("$('practiceStart').disabled=r.running&&onlineSeat>=0;", "$('practiceStart').disabled=r.running&&onlineSeat>=0;renderBench(r,host,ready);cityClient.render?.(r);");
  patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value!=='duel',team:$('ringMode').value==='team',friendly:$('ringFriendly').value==='on',sides:Array.from({length:4},(_,i)=>Number($('side'+i).dataset.side??i%2)),rotation:$('rotation').value,oracle:$('ringOracle')?.checked,stage:");
  patch("])$(id).onchange=sendRules;","])$(id).onchange=sendRules;$('ringMode').onchange=$('rotation').onchange=sendRules;");
  patch("const sendRules=()=>{",`$('ringFriendly').onchange=()=>sendRules();
