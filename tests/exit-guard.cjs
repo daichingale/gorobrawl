@@ -7,14 +7,14 @@ const gamePage=require('./game-page.cjs');
   for(const edition of ['','arena/','ness/']){
    const page=await browser.newPage({viewport:{width:393,height:745},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
    page.setDefaultTimeout(9000);
-   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('page error',e.message)});
    await page.route('**/*',r=>{
     if(r.request().isNavigationRequest())return r.fulfill(gamePage(edition));
     const path='public'+new URL(r.request().url()).pathname;
     return fs.existsSync(path)&&fs.statSync(path).isFile()?r.fulfill({path}):r.abort()
    });
    await page.goto('https://brawl.test/'+edition);
-   const tap=id=>page.tap('#'+id),open=()=>page.waitForSelector('#battleExitGuard[open]');
+   const tap=id=>page.tap('#'+id),open=async()=>{try{await page.waitForSelector('#battleExitGuard[open]')}catch(e){console.error('guard state',edition,await page.evaluate(()=>({scene,expeditionPaused,guard:window.brawlExitGuard?.open,dialog:$('battleExitGuard').open,stage:$('expStage').textContent,frame:window.fight?.frame,paused})));throw e}};
    const closed=()=>page.waitForSelector('#battleExitGuard[open]',{state:'hidden'});
    await tap('arenaTitleBattle');await page.locator('#roster [data-slot="0"]').tap();await tap('start');
    await page.waitForFunction(()=>scene==='game'&&match.count<270);
