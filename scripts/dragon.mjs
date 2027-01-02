@@ -283,13 +283,16 @@ function install(duel,paint,base,markup){
   on(start,'click',()=>{
    if(run)return;
    if(match.s.result){status.textContent='蒼天の一騎討ち'}
-   if(!match.s.time||match.s.result)match=duel(level.value==='hard',freq=>tone(freq,.12));
+   if(!match.s.time||match.s.result){
+    match=duel(level.value==='hard',freq=>tone(freq,.12));
+    draw();
+   }
    canvas.style.backgroundImage='linear-gradient(#06132533,#06132570),url('+base+'view-'+(level.value==='hard'?'lava':'ice')+'.webp)';
    cover.hidden=true;pause.hidden=false;run=true;
    carry=0;then=performance.now();raf=requestAnimationFrame(frame);
   });
   on(pause,'click',()=>freeze('一時停止'));
-  on(window,'blur',()=>{if(run)freeze('一時停止')});
+  on(window,'blur',e=>{if(e.target===window&&run)freeze('一時停止')});
   on(document,'visibilitychange',()=>{if(document.hidden&&run)freeze('一時停止')});
   on(window,'keydown',e=>{
    if(!run||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyZ','KeyX','KeyC','KeyP'].includes(e.code))return;
