@@ -16,6 +16,12 @@ const gamePage=require('./game-page.cjs');
     }
    };
    window.testArt=id=>run.present(n('expResult'),id,brawlDisplayName(FIGHTERS[id]),'hard',1,memories[id][2]);
+   window.testMovieArt=id=>{
+    const reel=mountReel(n('finalPage'),[[0,-1,'','', '']],id,quiet);
+    reel.paint(0,0);
+    const style=n('finalPage').querySelector('.epShot>div').style;
+    const info=[style.backgroundImage,style.backgroundSize,style.backgroundPosition];reel.remove();return info
+   };
    window.endMovie=()=>Object.defineProperty(finale.audio,'ended',{value:true});
    function afterWin(s,newcomers){`);
   await page.route('**/*',r=>{
@@ -29,20 +35,23 @@ const gamePage=require('./game-page.cjs');
   const art=()=>page.waitForFunction(()=>document.querySelector('#expHonors img')?.naturalWidth>0);
   await tap('arenaTitleStory');
   await page.evaluate(()=>{
-   const hero=document.getElementById('expHero');hero.value='5';hero.dispatchEvent(new Event('change'))
+   const hero=document.getElementById('expHero');hero.value='22';hero.dispatchEvent(new Event('change'))
   });
   for(const delta of [0,-60]){
    await tap('expStoryStart');
    await page.evaluate(n=>simulateClear(n),delta);
    if(!delta)assert.equal(loads.length,0);
    await tap('scoreNext');await page.waitForSelector('#expFinale[open]');
+   assert.equal(await page.locator('#finalHeading').textContent(),'三つの眼、ひとつの朝');
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.epShot>div')).some(e=>e.style.backgroundImage.includes('/epilogue/22.webp')));
+   assert.ok((await page.locator('#finalLine').textContent()).includes('三眼の誓い'));
    if(delta)await tap('finalSkip');else await page.evaluate(()=>endMovie());
    await page.waitForSelector('#expFinale[open]',{state:'hidden'});
    await page.waitForSelector('#expHonors[data-celebrate]');
    await art();
    assert.equal(await page.isVisible('#expRoad'),false);
    assert.equal(await page.isVisible('#expNext'),false);
-   assert.match(loads.at(-1),/honors\/5.webp$/);
+   assert.match(loads.at(-1),/honors\/22.webp$/);
    assert.deepEqual(await page.locator('#expHonors em').allTextContents(),delta?['新記録','タイ記録','新記録']:['初記録','初記録','初記録']);
    const stats=await page.locator('#expHonors dd').allTextContents();
    assert.ok(stats[0].startsWith(delta?'01:12.00':'01:20.00'));assert.ok(stats[1].startsWith('164.0%'));
@@ -59,7 +68,11 @@ const gamePage=require('./game-page.cjs');
    await page.evaluate(id=>testArt(id),id);
    await art();
    assert.equal(await page.locator('#expHonors img').getAttribute('src'),'/eldias/honors/'+id+'.webp');
-   assert.equal(await page.locator('#expHonors').count(),1)
+   assert.equal(await page.locator('#expHonors').count(),1);
+   const [movie,size,position]=await page.evaluate(id=>testMovieArt(id),id);
+   if(id<42){assert.match(movie,new RegExp('/epilogue/'+id+'\\.webp'));assert.equal(size,'400% 100%');assert.equal(position,'0% center')}
+   else if(id<50){assert.match(movie,/banner-eight\.webp/);assert.equal(size,'400% 200%');assert.equal(position,`${Math.round((id-42)%4*100/3*10000)/10000}% ${id<46?0:100}%`)}
+   else{assert.match(movie,/coast-pair\.webp/);assert.equal(size,'200% 100%');assert.equal(position,`${(id-50)*100}% center`)}
   }
   await tap('expReturn');assert.equal(await page.locator('#expHonors').count(),0);
   assert.deepEqual(errors,[]);console.log('PASS 8 battles, end / skip, improvements, 52 individual images and cleanup')
