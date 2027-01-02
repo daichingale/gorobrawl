@@ -320,7 +320,16 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
     on(b,type,e=>{if(firePointer===e.pointerId)firePointer=null});
    on(b,'click',e=>{if(run&&!e.detail)action=i});
   });
-  on($('drakeClose'),'click',()=>dlg.close());
+  function requestClose(){
+   if((run||level.hidden)&&!match.s.result&&window.brawlExitGuard){
+    const wasRunning=run;
+    if(run)freeze('一時停止');
+    window.brawlExitGuard.ask({title:'飛行を中断',message:'再開すると現在の位置から飛行を続けます。終了すると今回の記録は破棄されます。',resume:()=>{if(wasRunning)start.click()},exit:()=>dlg.close()});return
+   }
+   dlg.close()
+  }
+  on($('drakeClose'),'click',requestClose);
+  on(dlg,'cancel',e=>{e.preventDefault();requestClose()});
   on(dlg,'close',()=>{
    run=false;cancelAnimationFrame(raf);events.abort();
    canvas.width=canvas.height=0;
