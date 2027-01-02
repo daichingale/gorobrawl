@@ -40,7 +40,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),gamePage=requir
     await tap('#start');
     await page.waitForFunction(()=>scene==='game'&&match.s.mode==='training'&&match.frame>15);
     fail=fault==='error'||fault==='mute';
-    await tap('#exit');await tap('#battleExitQuit');
+    await tap('#exit');
+    assert.equal(await page.locator('#battleExitGuard[open]').count(),0,'training exits without confirmation');
+    await page.waitForFunction(()=>scene==='menu');
     if(fault==='mute'){
      await page.waitForFunction(()=>scene==='menu'&&tracks.at(-1).paused);
      await tap('#menu .outputMode [value=off]');

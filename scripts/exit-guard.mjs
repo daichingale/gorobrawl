@@ -23,7 +23,8 @@ function install(){
  // Listen only on exit controls, never on roster or attack clicks.
  // Confirmation replays the original click including menu/audio cleanup.
  function request(e){
-  if(confirming||scene!=='game'||!match||match.over)return;
+  // Training has no match progression to lose: keep the original instant exit.
+  if(confirming||scene!=='game'||!match||match.over||mode==='training')return;
   const button=e.currentTarget;
   e.preventDefault();e.stopImmediatePropagation();
   if(pending)return;
