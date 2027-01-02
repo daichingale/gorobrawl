@@ -22,8 +22,18 @@ const gamePage=require('./game-page.cjs');
    await page.goto('https://brawl.test/'+edition);
    const tap=s=>page.locator(s).first().tap();
    await tap('#arenaTitleBattle');
+   if(edition)await page.waitForFunction(()=>travellerPortrait.base?.naturalWidth>0);
+   await page.evaluate(()=>{
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    window.portraitBlits=0;
+    CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
+     if(img===travellerPortrait.base&&this.canvas.classList.contains('prep-art'))portraitBlits++;
+     return draw.call(this,img,...args)
+    }
+   });
    await tap('#roster [data-slot="0"]');
    await page.waitForFunction(()=>document.querySelector('.duel-side .prep-art'));
+   assert.equal(await page.evaluate(()=>portraitBlits>0),!!edition);
    await page.evaluate(()=>{window.firstSlot=document.querySelector('.duel-side .prep-art')});
    const missing=()=>page.evaluate(()=>{
     const hasPixels=cv=>cv&&cv.getContext('2d')?.getImageData(0,0,cv.width,cv.height).data.some((v,i)=>i%4===3&&v);
@@ -40,8 +50,11 @@ const gamePage=require('./game-page.cjs');
     });
     return {visible:items.length,missing:absent.map(b=>+b.dataset.slot),slots:[...document.querySelectorAll('.duel-side .prep-art')].map(hasPixels)}
    });
-   if(edition)await page.waitForFunction(()=>document.querySelectorAll('#roster .traveller.illustrated').length===8);
-   else assert.equal(await page.locator('#roster .traveller.locked').count(),8);
+   const travellers=await page.evaluate(()=>FIGHTERS.filter(f=>f.banner||f.coast).length);
+   assert(travellers>=10,'Includes both coastal fighters');
+   assert.equal(await page.locator('#roster .traveller').count(),travellers);
+   if(edition)await page.waitForFunction(n=>document.querySelectorAll('#roster .traveller.illustrated').length===n,travellers);
+   else assert.equal(await page.locator('#roster .traveller.locked').count(),travellers);
    if(edition){
     await page.waitForFunction(()=>document.querySelectorAll('#roster .base-portrait.illustrated').length===36);
     assert.equal(await page.evaluate(()=>new Set([...document.querySelectorAll('#roster .base-portrait')].map(b=>

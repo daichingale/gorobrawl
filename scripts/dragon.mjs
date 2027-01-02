@@ -1,155 +1,6 @@
 import {flight,paintFlight} from './star-flight.mjs';
-// Fixed 60 Hz arena. No online rules, fighter data or progression state.
-export function duel(hard=false, sound=()=>{}){
- const rider=(x,stocks=3)=>({x,y:270,stocks,damage:0,vx:0,vy:0,stun:0,safe:0,
-  dash:0,guard:0,fire:0,charge:0,cd:[0,0,0]});
- const blue=rider(210),red=rider(750);
- const s={blue,red,shots:[],sparks:[],ring:null,rest:0,time:0,result:'',warn:null};
- const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
- const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
- const aim=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
- let plan=0,wait=85;
- function flash(p,color){
-  s.sparks.push({x:p.x,y:p.y,color,t:21});
- }
- function strike(p,angle,lance){
-  if(p.safe)return;
-  if(p.guard){
-   p.guard=0;
-   p.safe=18;
-   p.charge=210;
-   p.cd.fill(0);
-   flash(p,'#fff5aa');
-   sound(660);
-   return;
-  }
-  p.damage+=lance?28:15;
-  const speed=(lance?8:4)+p.damage*.17;
-  p.stun=16+Math.floor(p.damage*.08);
-  p.safe=p.stun+8;
-  p.vx=Math.cos(angle)*speed;
-  p.vy=Math.sin(angle)*speed;
-  p.dash=0;
-  if(p===red){s.warn=null;wait=32}
-  flash(p,'#ffb675');
-  sound(120);
- }
- function act(p,k,angle,spread=false){
-  if(p.stun||p.dash||p.guard||p.cd[k])return;
-  if(k!==2)p.safe=0;
-  const charged=p.charge>0;
-  p.cd[k]=[66,48,84][k];
-  if(k===2){p.guard=22;return}
-  p.charge=0;
-  if(k===0){
-   p.dash=charged?20:14;
-   p.angle=angle;
-   p.power=charged;
-  }else{
-   p.fire=12;
-   for(const d of spread||charged?[-.24,0,.24]:[0])
-    s.shots.push({x:p.x,y:p.y,owner:p,angle:angle+d,speed:p===blue?11:hard?9:7});
-  }
-  sound(k?410:380);
- }
- function fly(p,x,y){
-  const len=Math.max(1,Math.hypot(x,y));
-  if(p.stun){
-   p.x+=p.vx;p.y+=p.vy;
-   p.vx*=.95;p.vy*=.95;
-   if(p.x<0||p.x>960||p.y<0||p.y>540){
-    const n=p.stocks-1;
-    if(!n){p.stocks=0;s.result=p===blue?'敗北':'勝利';return}
-    flash(p,'#fff');
-    s.rest=48;s.down=p===blue?'自機 撃墜':'敵機 撃墜';
-    Object.assign(p,rider(p===blue?230:730,n),{safe:86});
-    s.shots.length=0;s.warn=null;wait=70;
-   }
-   return;
-  }
-  const speed=p.guard?2:5.5;
-  p.vx=p.dash?Math.cos(p.angle)*19:p.vx*.72+x/len*speed*.28;
-  p.vy=p.dash?Math.sin(p.angle)*19:p.vy*.72+y/len*speed*.28;
-  p.x=clamp(p.x+p.vx,61,899);
-  p.y=clamp(p.y+p.vy,66,474);
- }
- function ai(){
-  if(red.stun||red.dash||red.guard)return;
-  // The veteran can read a distant shot, but has to commit to the wind-up.
-  if(hard&&!s.warn&&!red.cd[2]&&s.shots.some(b=>b.owner===blue&&distance(red,b)<145)){
-   act(red,2,0);return;
-  }
-  if(s.warn){
-   if(!--s.warn.frames){
-    const w=s.warn;
-    act(red,w.kind===0?0:1,w.angle,w.kind===2);
-    s.warn=null;wait=hard?38:59;
-   }
-   return;
-  }
-  const delta=blue.x-red.x;
-  const x=blue.x-(Math.sign(delta)||1)*(plan%2?190:325);
-  const y=blue.y+Math.sin(s.time*.034)*108;
-  const goal=hard&&s.ring&&distance(red,s.ring)<260?s.ring:{x:clamp(x,130,830),y:clamp(y,110,430)};
-  fly(red,(goal.x-red.x)/64,(goal.y-red.y)/64);
-  if(--wait<=0){
-   const kind=[1,0,2,0][plan++%4];
-   s.warn={kind,angle:aim(red,blue),frames:hard?22:35};
-  }
- }
- function tick(x=0,y=0,button=-1){
-  if(s.result)return;
-  if(s.rest){s.rest--;return}
-  s.time++;
-  if(s.time%330===140)s.ring={x:480,y:s.time%660===140?140:400};
-  for(const p of [blue,red]){
-   for(const k of ['safe','guard','charge','fire'])if(p[k])p[k]--;
-   for(let i=0;i<3;i++)if(p.cd[i])p.cd[i]--;
-  }
-  if(button>=0)act(blue,button,aim(blue,red));
-  fly(blue,x,y);
-  if(s.result||s.rest)return;
-  ai();
-  if(red.stun)fly(red,0,0);
-  if(s.result||s.rest)return;
-  for(const p of [blue,red]){
-   const other=p===blue?red:blue;
-   if(s.ring&&distance(p,s.ring)<54&&!p.stun){
-    s.ring=null;p.charge=260;p.cd.fill(0);flash(p,'#fff1a6');sound(660);
-   }
-   if(p.stun)p.stun--;
-   if(p.dash){
-    if(p===red)fly(p,0,0);
-    if(distance(p,other)<93&&!other.safe){
-     p.dash=0;
-     if(other.guard){
-      strike(other,p.angle,true);
-      strike(p,p.angle+Math.PI,true);
-     }else{
-      if(p.power)other.damage+=18;
-      strike(other,p.angle,true);
-     }
-    }else p.dash--;
-   }
-  }
-  for(let i=s.shots.length-1;i>=0;i--){
-   const b=s.shots[i],target=b.owner===blue?red:blue;
-   b.x+=Math.cos(b.angle)*b.speed;b.y+=Math.sin(b.angle)*b.speed;
-   if(distance(b,target)<47){
-    if(target.guard){
-     strike(target,b.angle,false);
-     b.owner=target;b.angle=aim(target,target===blue?red:blue);b.speed=14;
-     continue;
-    }
-    strike(target,b.angle,false);
-   }else if(b.x>=0&&b.x<=960&&b.y>=0&&b.y<=540)continue;
-   s.shots.splice(i,1);
-  }
-  while(s.sparks.length&&s.sparks[0].t<=0)s.sparks.shift();
-  for(const f of s.sparks)f.t--;
- }
- return {s,tick}
-}
+import {duel} from './drake-combat.mjs';
+export {duel};
 
 function paint(c,s,atlas){
  const {blue,red,time:t}=s;
@@ -173,23 +24,76 @@ function paint(c,s,atlas){
   circle(x,y,10,gold);
  }
  c.font='bold 24px serif';c.textAlign='center';
+ const tau=Math.PI*2;
+ function gem(x,y,r,color){
+  c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.72,y);c.lineTo(x,y+r);c.lineTo(x-r*.72,y);c.closePath();
+  c.fillStyle=color;c.fill();c.strokeStyle='#fff7bc';c.lineWidth=2;c.stroke()
+ }
+ if(s.mark){
+  const {x,y,t:left}=s.mark;
+  circle(x,y,74,left>0?'#fc263342':'#fff4b6b5');
+  circle(x,y,74,'#ff616a',3);
+  if(left>0)circle(x,y,left*1.08,'#fff0cb',3);
+  for(let i=0;i<4;i++)ray(x,y,i*tau/4,83,'#ffb8a6',2)
+ }
+ for(const g of s.gates){
+  c.save();c.translate(g.x,g.y);c.rotate(g.angle);
+  c.globalAlpha=.55+.4*Math.cos(g.t*.32);
+  ray(0,0,0,62,'#ff9352ac',4);
+  for(let i=0;i<2;i++){
+   const x=21+i*15-g.t*.2;
+   ray(x,0,2.43,16,gold,6);ray(x,0,-2.43,16,gold,6)
+  }
+  c.restore()
+ }
  if(s.warn){
   const {kind,angle}=s.warn;
-  c.setLineDash([16,9]);
-  for(const d of kind===2?[-.24,0,.24]:[0]){
-   ray(red.x,red.y,angle+d,kind?1100:310,'#ff553f60',19);
-   ray(red.x,red.y,angle+d,kind?1100:310,'#ffbd82',3);
+  const n=[1,s.hard?9:7,s.hard?19:14,3][kind];
+  c.setLineDash([15,10]);
+  for(let i=0;i<n;i++){
+   const a=angle+(kind===1?(i-(n-1)/2)*.22:tau*i/n);
+   ray(red.x,red.y,a,kind?238:310,'#ff553f78',kind?6:26);
+   ray(red.x,red.y,a,kind?238:310,'#ffdaa8',3)
   }
-  c.setLineDash([]);
+  c.setLineDash([])
+ }
+ if(s.defense){
+  const {x,y,hp}=s.lamp;
+  circle(x,y,38,'#080d2fd9');circle(x,y,38,gold,3);
+  gem(x,y,24+Math.sin(t*.1)*4,'#29cce8');gem(x,y,12,'#fffede');
+  for(let i=0;i<6;i++)gem(x+39*Math.cos(i*tau/6),y+39*Math.sin(i*tau/6),8,i<hp?gold:'#482f38');
+  for(const f of s.foes){
+   c.save();c.translate(f.x,f.y);
+   if(f.t<32)circle(0,0,58-f.t,'#ffa583',3);
+   c.rotate(Math.atan2(y-f.y,x-f.x)-Math.PI/2);
+   for(const sign of [-1,1]){
+    c.save();c.scale(sign,1);c.rotate(.24*Math.sin(f.t*.21));
+    c.beginPath();c.moveTo(4,10);c.lineTo(41,-24);c.lineTo(27,6);c.lineTo(23,1);c.lineTo(14,16);
+    c.fillStyle=f.tank?'#972450':'#28112d';c.fill();c.strokeStyle='#ff9b63';c.lineWidth=3;c.stroke();c.restore()
+   }
+   gem(0,0,f.tank?26:19,'#c22446');gem(0,2,8,'#fff1b9');c.restore();
+   for(let j=0;j<f.hp;j++)circle(f.x+(j-(f.hp-1)/2)*8,f.y+30,3,flame)
+  }
  }
  for(const p of [red,blue]){
-  const own=p===blue,enemy=own?red:blue,col=own?cyan:flame;
+  if(s.defense&&p===red)continue;
+  const own=p===blue,enemy=own?(s.defense?s.target:red):blue,col=own?cyan:flame;
   const side=(p.dash?Math.cos(p.angle):enemy.x-p.x)>=0?1:-1;
   const frame=p.fire?5:p.dash?2:[0,1,2,3,2,4][Math.floor((t+(own?0:16))/6)%6];
   c.save();c.translate(t?p.x:own?98:862,p.y);
-  if(p.guard||p.charge){
-   circle(0,0,78,p.guard?'#89ebff56':'#fabc382e');
-   circle(0,0,78,p.guard?cyan:gold,4);
+  if(!own&&t){
+   if(p.armor){
+    circle(0,0,69,'#0e102a90',9);
+    c.beginPath();c.arc(0,0,69,-tau/4,tau*(p.armor/p.max-.25));c.strokeStyle='#dfaeff';c.lineWidth=6;c.stroke()
+   }else{
+    circle(0,0,71+4*Math.sin(t*.2),gold,5);
+    for(let i=0;i<4;i++)gem(Math.cos(i*tau/4)*73,Math.sin(i*tau/4)*73,11,gold)
+   }
+  }
+  if(own&&s.burst)circle(0,0,170-s.burst*8,cyan,4);
+  if(p.guard){
+   circle(0,0,64,'#89ebff56');
+   circle(0,0,64,cyan,4);
   }
   if(p.dash){
    ray(0,0,p.angle+Math.PI,172,col+'77',31);
@@ -202,15 +106,26 @@ function paint(c,s,atlas){
   else circle(0,0,32,col);
   c.restore();c.restore();
   if(!t)continue;
-  const label=p===red&&s.warn?['突撃','火球','散弾'][s.warn.kind]:own?'自機':'敵機';
-  const y=p.y<120?p.y+95:p.y-92;
-  c.fillStyle='#08121dea';c.fillRect(p.x-36,y-23,72,32);
-  c.fillStyle=p===red&&s.warn?gold:col;c.fillText(label,p.x,y+1);
+  if(own){
+   if(blue.charge)for(const k of [-1,1])gem(p.x+52*k*Math.cos(t*.05),p.y+52*k*Math.sin(t*.05),13,cyan);
+   circle(p.x,p.y,13,'#041737');circle(p.x,p.y,10,cyan);circle(p.x,p.y,7,'white')
+  }else if(s.warn||p.open){
+   const label=s.warn?['突撃','扇弾','花火','螺旋'][s.warn.kind]:'突撃可';
+   const y=p.y<120?p.y+95:p.y-92;
+   c.fillStyle='#08121dea';c.fillRect(p.x-48,y-23,96,32);
+   c.fillStyle=gold;c.fillText(label,p.x,y+1)
+  }
  }
  for(const b of s.shots){
-  const col=b.owner===blue?cyan:flame;
-  ray(b.x,b.y,b.angle+Math.PI,45,col+'92',13);
-  circle(b.x,b.y,24,col+'66');circle(b.x,b.y,15,col);circle(b.x,b.y,8,'white');
+  if(b.owner===blue){
+   ray(b.x,b.y,b.angle+Math.PI,32,b.kind==='counter'?'#abff90':cyan,9);
+   circle(b.x,b.y,6,'#fff')
+  }else{
+   circle(b.x,b.y,13,'#220c28');
+   if(b.kind==='shard')gem(b.x,b.y,12,'#ff8a10');
+   else circle(b.x,b.y,10,b.kind==='pulse'?'#ff489d':flame);
+   circle(b.x,b.y,5,'#fffad5')
+  }
  }
  for(const f of s.sparks){
   c.globalAlpha=f.t/21;
@@ -218,6 +133,11 @@ function paint(c,s,atlas){
   for(let i=0;i<13;i++)ray(f.x,f.y,i*.484,7*(21-f.t),f.color,4);
  }
  c.globalAlpha=1;
+ if(s.flash&&!s.rest){
+  const y=blue.y<120?510:34;
+  c.fillStyle='#08121dde';c.fillRect(348,y-25,264,35);
+  c.fillStyle=gold;c.fillText(s.caption,480,y)
+ }
  if(s.rest){
   c.fillStyle='#071327d9';c.fillRect(290,225,380,90);
   c.fillStyle=gold;c.font='bold 42px serif';c.fillText(s.down,480,285);
@@ -236,12 +156,14 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal,capture:true});
   const buttons=[...dlg.querySelectorAll('[data-skill]')],start=$('drakeStart'),pause=$('drakePause');
   const status=$('drakeStatus'),level=$('drakeLevel'),cover=$('drakeCover');
-  let match,run=false,raf=0,then=0,carry=0,stick=null,action=-1;
-  const tabs=[$('drakeDuel'),$('drakeRace')],hint=$('drakeHint'),guide=$('drakeGuide');
+  let match,run=false,raf=0,then=0,carry=0,stick=null,firePointer=null,action=-1;
+  const tabs=[$('drakeDuel'),$('drakeRace'),$('drakeDefense')],hint=$('drakeHint'),guide=$('drakeGuide');
   const duelGuide=guide.textContent,duelHint=hint.textContent;
   const seconds=n=>(n/60).toFixed(2)+' 秒';
   const today=()=>Math.floor((Date.now()+32400000)/86400000);
-  let race=false,daily=false;
+  let race=false,daily=false,defense=false;
+  const battleHint=()=>defense?'中央の灯火を守れ。連射で３波を迎撃！':duelHint;
+  const battle=()=>duel(level.value==='hard',freq=>tone(freq,.12),defense);
   const recordKey=()=>'brawl.star-flight.v1.'+edition+(daily?'.day':'.fixed');
   function readBest(day){
    try{
@@ -272,22 +194,22 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
    canvas.style.backgroundImage='linear-gradient(#06132533,#06132570),url('+base+'view-'+art+'.webp)'
   }
   function menu(){
-   match=race?course():duel();
+   match=race?course():battle();
    $('drakeRed').style.fontVariantNumeric='tabular-nums';
-   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===Number(race))));
+   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===(defense?2:Number(race)))));
    canvas.setAttribute('aria-label',race?'星環疾走　上下で飛行、左右で速度調整':'空中戦　ドラッグまたは矢印キーで飛行');
-   status.textContent=race?'星環疾走':'蒼天の一騎討ち';
-   hint.textContent=race?(match.s.best?'残影に挑戦　自己ベスト '+seconds(match.s.best.score):'青か金の輪を18個通過で記録成立'):duelHint;
+   status.textContent=race?'星環疾走':defense?'灯火防衛':'蒼天の一騎討ち';
+   hint.textContent=race?(match.s.best?'残影に挑戦　自己ベスト '+seconds(match.s.best.score):'青か金の輪を18個通過で記録成立'):battleHint();
    level.textContent=race?(daily?'‹　日替わり ・ 永夜の日食　›':'‹　固定 ・ 星詠みの塔　›'):
      (level.value==='hard'?'‹　紅蓮の城塞 ・ 上級　›':'‹　氷天の聖堂 ・ 通常　›');
-   guide.textContent=race?'上下に飛び、左右で速度を調整。白い点を輪に合わせよう。４連続で加速、金は即加速＋突進回復。赤い結晶を障壁で弾くと加速。衝突＋1.5秒、輪を逃すと＋2秒。記録と残影はこの端末に保存。日替わりは日本時間０時更新。':duelGuide;
-   buttons.forEach((b,i)=>b.firstChild.data=(race?['突進','減速','障壁']:['突撃','火球','反撃'])[i]);
+   guide.textContent=race?'上下に飛び、左右で速度を調整。白い点を輪に合わせよう。４連続で加速、金は即加速＋突進回復。赤い結晶を障壁で弾くと加速。衝突＋1.5秒、輪を逃すと＋2秒。記録と残影はこの端末に保存。日替わりは日本時間０時更新。':defense?'飛行しながら長押し連射。灯火に一番近い敵を狙う。突撃で重装機も一撃！　敵が６機到達するか自機が３回撃墜されると敗北。反撃で弾を返して双翼を呼ぼう。':duelGuide;
+   buttons.forEach((b,i)=>b.firstChild.data=(race?['突進','減速','障壁']:['突撃','連射','反撃'])[i]);
    start.textContent=race?'飛行開始':'出撃';
    backdrop();draw()
   }
   tabs.forEach((tab,i)=>on(tab,'click',()=>{
    if(run||level.hidden)return;
-   race=!!i;menu()
+   race=i===1;defense=i===2;menu()
   }));
   function draw(){
    const s=match.s;
@@ -299,7 +221,10 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
    }else{
     paint(c,s,atlas);
     for(const [p,id] of [[s.blue,'drakeBlue'],[s.red,'drakeRed']]){
-     const label='◆'.repeat(p.stocks)+'◇'.repeat(3-p.stocks)+'　'+p.damage+'%';
+     let label='◆'.repeat(p.stocks)+'◇'.repeat(3-p.stocks)+' '+p.damage+'%';
+     if(p===s.blue)label+=p.charge?' 双翼':' '+s.graze+'/6';
+     else if(defense)label='第'+s.wave+'波　灯火 '+s.lamp.hp+'/6';
+     else label='◆'.repeat(p.stocks)+(p.armor?' 装甲 '+p.armor:' 突撃 '+Math.ceil(p.open/60)+'秒');
      if($(id).textContent!==label)$(id).textContent=label;
     }
    }
@@ -314,13 +239,14 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
    $('drakePad').firstElementChild.style.transform='';
   }
   function freeze(label){
-   run=false;keys.clear();resetStick();action=-1;
+   run=false;keys.clear();resetStick();action=-1;firePointer=null;
    cancelAnimationFrame(raf);
    cover.hidden=false;pause.hidden=true;
    level.hidden=!match.s.result;
    for(const tab of tabs)tab.disabled=!match.s.result;
    status.textContent=label;
    if(race&&match.s.result)status.textContent=finishRace(match.s);
+   if(defense&&match.s.result)hint.textContent='第'+match.s.wave+'波　撃破 '+match.s.kills+'機　灯火 '+match.s.lamp.hp+'/6';
    start.textContent=match.s.result?'再戦':'再開';
   }
   function frame(now){
@@ -329,7 +255,8 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
    while(carry>=1000/60){
     const x=stick?stick.dx:keys.has('ArrowRight')-keys.has('ArrowLeft');
     const y=stick?stick.dy:keys.has('ArrowDown')-keys.has('ArrowUp');
-    match.tick(x,y,action);
+    const held=!race&&(firePointer!==null||keys.has('KeyX'));
+    match.tick(x,y,action<0&&held?1:action);
     action=-1;carry-=1000/60;
    }
    draw();
@@ -344,8 +271,8 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
   on(start,'click',()=>{
    if(run)return;
    if(!level.hidden){
-    match=race?course():duel(level.value==='hard',freq=>tone(freq,.12));
-    hint.textContent=race?'白い点を輪へ。赤い結晶は障壁で反射。':duelHint;
+    match=race?course():battle();
+    hint.textContent=race?'白い点を輪へ。赤い結晶は障壁で反射。':battleHint();
     draw()
    }
    for(const tab of tabs)tab.disabled=true;
@@ -360,6 +287,7 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
    e.stopImmediatePropagation();e.preventDefault();
    if(e.repeat)return;
    if(e.code==='KeyP')return freeze('一時停止');
+   if(e.code==='KeyX'&&!race)keys.add(e.code);
    if(e.code.startsWith('Arrow'))keys.add(e.code);
    else action=['KeyZ','KeyX','KeyC'].indexOf(e.code);
   });
@@ -383,7 +311,13 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
     on(el,type,e=>{if(stick?.id===e.pointerId)resetStick()});
   }
   buttons.forEach((b,i)=>{
-   on(b,'pointerdown',e=>{if(run){e.preventDefault();action=i}});
+   on(b,'pointerdown',e=>{
+    if(!run)return;
+    e.preventDefault();action=i;
+    if(i===1&&!race){firePointer=e.pointerId;b.setPointerCapture(e.pointerId)}
+   });
+   if(i===1)for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    on(b,type,e=>{if(firePointer===e.pointerId)firePointer=null});
    on(b,'click',e=>{if(run&&!e.detail)action=i});
   });
   on($('drakeClose'),'click',()=>dlg.close());
@@ -401,13 +335,13 @@ function install(duel,paint,flight,paintFlight,base,markup,edition){
 }
 
 const markup=`<dialog id="dragonDialog" aria-label="竜騎士戦">
- <div class="flightBar"><div class="drakeModes"><button id="drakeDuel">竜騎士戦</button><button id="drakeRace">星環疾走</button></div><button id="drakePause" hidden>一時停止</button><button id="drakeClose" aria-label="閉じる">×</button></div>
+ <div class="flightBar"><div class="drakeModes"><button id="drakeDuel">竜騎士戦</button><button id="drakeRace">星環疾走</button><button id="drakeDefense">灯火防衛</button></div><button id="drakePause" hidden>一時停止</button><button id="drakeClose" aria-label="閉じる">×</button></div>
  <div class="flightBar"><b id="drakeBlue"></b><b id="drakeRed"></b></div>
  <div class="skyField">
   <canvas id="drakeSky" width="960" height="540" aria-label="空中戦　ドラッグまたは矢印キーで飛行"></canvas>
   <div id="drakeCover">
    <strong id="drakeStatus" role="status">蒼天の一騎討ち</strong>
-   <span id="drakeHint">敵を３回、空域の外へ吹き飛ばせ</span>
+   <span id="drakeHint">長押し連射で装甲を割り、突撃で３機撃墜！</span>
    <button id="drakeLevel" value="normal" title="コースを切り替え">‹　氷天の聖堂 ・ 通常　›</button>
    <button id="drakeStart">出撃</button>
   </div>
@@ -415,10 +349,10 @@ const markup=`<dialog id="dragonDialog" aria-label="竜騎士戦">
  <div class="flightBar">
   <div id="drakePad" aria-label="飛行パッド"><span>✥</span></div>
   <button data-skill data-key="Z">突撃<small></small></button>
-  <button data-skill data-key="X">火球<small></small></button>
+  <button data-skill data-key="X">連射<small></small></button>
   <button data-skill data-key="C">反撃<small></small></button>
  </div>
- <p id="drakeGuide">ドラッグか矢印キーで飛行。火球で％を稼ぎ、突撃で決めよう。敵の攻撃に合わせて反撃すると、火球を跳ね返し、突撃を弾ける。金環をくぐると技がすぐに使え、次の一撃が強化される。</p>
+ <p id="drakeGuide">ドラッグか矢印キーで飛行。白い点を弾と赤い照準から逃がそう。100％で撃墜。反撃で弾を返すか、６発かすめるか、金環を取ると双翼で一斉射撃！</p>
 </dialog>`;
 const style=`<style>
 #arenaTitle #dragonOpen{color:#9beaff;border-color:#7fc7ef}
@@ -437,6 +371,8 @@ const style=`<style>
 #dragonDialog #drakeStatus{text-align:center;letter-spacing:.05em}
 @media(max-width:360px){#drakeCover{gap:3px!important}#dragonDialog #drakeHint{font-size:11px}}
 #dragonDialog #drakePause{margin-left:auto}
+#dragonDialog .flightBar b{font:bold clamp(12px,3.6vw,16px) sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:380px){#dragonDialog .drakeModes button{font-size:13px;padding:4px}#dragonDialog #drakeClose{padding:4px 10px}}
 #drakeBlue{color:#8ce6ff}#drakeRed{color:#ff9674}
 #dragonDialog .skyField{position:relative;isolation:isolate}
 #drakeSky{display:block;position:static;width:100%;height:auto;aspect-ratio:16/9;background-size:cover;touch-action:none}

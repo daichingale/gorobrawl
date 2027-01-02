@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
 
-// 4.4 adds star flight time trials. Read only HEAD so shallow Cloudflare checkouts
+// 4.5 adds aerial defense. Read only HEAD so shallow Cloudflare checkouts
 // and full local clones agree, even if public/ contains an old generated page.
-const series='4.4', firstPR=181;
+const series='4.5', firstPR=182;
 export function headSubject(){
  try {
   return execFileSync('git',['log','-1','--format=%s'],{
@@ -13,6 +13,7 @@ export function headSubject(){
 export function releaseFor(subject,fingerprint){
  const pr=subject.match(/\(#(\d+)\)$/)?.[1]??subject.match(/^Merge pull request #(\d+)\b/)?.[1];
  if(pr&&Number(pr)>=firstPR)return series+'.'+(Number(pr)-firstPR);
+ if(pr&&Number(pr)>=181)return '4.4.'+(Number(pr)-181);
  if(pr&&Number(pr)>=180)return '4.3.'+(Number(pr)-180);
  if(pr&&Number(pr)>=179)return '4.2.'+(Number(pr)-179);
  if(pr&&Number(pr)>=174)return '4.1.'+(Number(pr)-174);

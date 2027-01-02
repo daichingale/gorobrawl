@@ -93,21 +93,43 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  const book=mountBook(groups,hero,K,memories);
  const souls=soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone);
- let second=false,branch='',pendingChapter=0;
- function soulKey(){
-  return GUEST_KEY+'.soul.v1.'+(profileKey?.slice(0,16)||'guest')+'.'+hero.value+'.'+hard.value
+ let second=false,branch='',pendingChapter=0,borrow=false;
+ function bodyLabel(){
+  const name=brawlDisplayName(FIGHTERS[borrow?road[pendingChapter].id:Number(hero.value)]);
+  set('soulBody','操作　'+name+'（'+(borrow?'相手':'自分')+'）　⇄');
+  n('soulBody').setAttribute('aria-pressed',String(borrow))
  }
- function readSoul(){
-  try{return JSON.parse(localStorage.getItem(soulKey()))||{}}catch{return {}}
+ n('soulBody').onclick=()=>{
+  if(second&&waiting&&!n('soulBody').hidden){borrow=!borrow;bodyLabel()}
+ };
+ function soulKey(difficulty){
+  return GUEST_KEY+'.soul.v1.'+(profileKey?.slice(0,16)||'guest')+'.'+hero.value+'.'+difficulty
+ }
+ function readSoul(difficulty=hard.value){
+  try{return JSON.parse(localStorage.getItem(soulKey(difficulty)))||{}}catch{return {}}
  }
  function rememberSoul(index){
   const save=readSoul();
   if(typeof save!=='object'||Array.isArray(save))return;
   if(index===4)save[branch]=true;
   save.index=index;save.branch=branch;
-  try{localStorage.setItem(soulKey(),JSON.stringify(save))}catch{}
+  try{localStorage.setItem(soulKey(hard.value),JSON.stringify(save))}catch{}
+ }
+ // Preserve pre-gate progress only for that profile and fighter.
+ function soulUnlocked(){
+  return royalRoster.cleared(Number(hero.value))||['easy','normal','hard'].some(d=>{
+   const save=readSoul(d);
+   return [1,2,3,4].includes(save.index)||save.tie===true||save.cut===true
+  })
  }
  function soulMenu(){
+  const ready=soulUnlocked();
+  n('soulStart').disabled=!ready;
+  if(!ready){
+   show('soulContinue',false);
+   set('soulRecord','このキャラで第一部をクリアすると解放（難易度自由）');
+   return
+  }
   const save=readSoul();
   set('soulRecord','全４戦　・　結末 '+(Number(!!save.tie)+Number(!!save.cut))+' / 2');
   const can=[1,2,3].includes(save.index)&&(save.index!==3||['tie','cut'].includes(save.branch));
@@ -116,7 +138,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function refresh(){if(kind==='story')soulMenu();heroArt();if(kind==='story')book.update();show('expEasyHint',kind==='story'&&hard.value==='easy');let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologue(id));let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;n('expGame').dataset.cinema='';stopBattleMusic(true)}
- function setup(){second=false;show('soulTie',false);releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){second=false;show('soulTie',false);show('soulBody',false);releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
  function chooseMode(k){
   if(kind==='story')storyDifficulty=hard.value;
@@ -211,6 +233,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   waiting=true;clear();
   const r=K.score(s,checkpoint,retries),end=chapter===7;
   const newcomers=[];
+  const unlockSoul=end&&!soulUnlocked();
   if(end&&s.kind==='story'&&s.status==='won'){
    const before=royalRoster.mask;
    royalRoster.clear(s.players[0].fighter,s.easy?'easy':s.hard?'hard':'normal');
@@ -229,7 +252,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    '</article><article><h3>特別ボーナス　'+r.bonus.length+'件</h3>'+special+'</article></section>'+
    '<footer><span>今回の得点<b>+'+fmt(r.points)+'</b></span><span>巡礼スコア<b id="expTotal">'+fmt(total)+'</b></span></footer>'+
    (end?'<details><summary>'+(total>best?'自己ベスト更新':'自己ベスト　'+fmt(best))+'　·　全8戦の記録</summary>'+rows(tally.map((v,i)=>['第'+(i+1)+'戦',v]))+'</details>':'')+
-   (end?'<p class="threadNote">'+book.finish(s.players[0].fighter)+'</p>':'')+
+   (end?'<p class="threadNote">'+(unlockSoul?'第二部「魂交換」解放！　':'')+book.finish(s.players[0].fighter)+'</p>':'')+
    '<button type="button" id="scoreNext">'+(end?'エンディングを見る':'次の対戦を見る')+'　›</button>';
   n('expResult').dataset.route='yes';n('expResult').scrollTop=0;show('expScore',true);
   const counter=n('expTotal'),start=performance.now();
@@ -249,7 +272,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(second){
    const node=road[ch];
    const s=K.battle(player,node,difficulty,3);
-   start(souls.bind(s,ch,node,branch));return
+   start(souls.bind(s,ch,node,branch,borrow));return
   }
   const save=retry&&road[ch].type==='king'&&state?.royalSave;
   start(save?K.retryKing(player,road[ch],difficulty,save):K.battle(player,road[ch],difficulty,checkpoint))
@@ -352,6 +375,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?(musicOdds.collection?.pending?'タイトルへ':'物語を閉じる'):'選択に戻る');
   if(second){
    pendingChapter=index;
+   if(!loss)borrow=index===0;
+   show('soulBody',index>0&&!win);
+   if(index>0&&!win)bodyLabel();
    const fork=index===2&&!win&&!loss;
    show('soulTie',fork);
    set('expStage','第二部　／　'+node.name);
@@ -360,7 +386,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    set('expResultText',win?(branch==='tie'?
     '少女は二人の手首を結んだ。「これなら、交代で眠れるね」。以来、王都の朝と夕べには、少しずつ音色の違う鐘が鳴る。':
     '鐘が砕けた。少女が父を呼ぶと、初めてその声が石畳に響いた。もう鐘の向こうから返事はない。すぐ隣で、父が笑った。'):
-    (loss?'身体を渡す直前は足場に注意。もう一度、この章から挑める。':node.line)+'　'+node.rule);
+    (loss?'鐘の蓄積は撃墜で消える。３ストックでこの章から再挑戦。':node.line)+'　'+node.rule);
    show('expResultText',true);
    set('expNext',fork?'赤い糸を断つ':index===0?'相手の身体で目覚める':'次の鐘へ　›');
    set('expReturn',win?'物語を閉じる':'選択に戻る');
@@ -369,6 +395,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   n('expResult').scrollTop=0
  }
  function begin(partTwo=false,resume=false){
+  if(partTwo&&!soulUnlocked())return;
   second=partTwo;branch='';
   stopSong();
   const id=Number(hero.value)||0;

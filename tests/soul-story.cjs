@@ -23,7 +23,23 @@ const gamePage=require('./game-page.cjs');
    const label=id=>page.textContent('#'+id);
    const shot=async name=>{if(process.env.PREVIEW&&edition==='arena/')await page.screenshot({path:'/tmp/soul-'+name+'.png'})};
    await tap('arenaTitleStory');
-   await shot('menu');
+   await shot('locked');
+   assert(await page.isDisabled('#soulStart'));
+   assert.match(await label('soulRecord'),/このキャラで第一部/);
+   const id=await page.inputValue('#expHero');
+   const select=value=>page.evaluate(value=>{
+    const el=document.getElementById('expHero');
+    el.value=value;el.dispatchEvent(new Event('change'))
+   },value);
+   const other=await page.locator('#expHero').evaluate(el=>Array.from(el.options).find(o=>!o.disabled&&!o.selected).value);
+   await page.evaluate(id=>royalRoster.clear(+id,'easy'),id);
+   await page.reload();await tap('arenaTitleStory');await select(id);
+   assert(await page.isEnabled('#soulStart'));
+   await select(other);
+   assert(await page.isDisabled('#soulStart'));
+   await page.evaluate(()=>document.querySelector('#soulStart').onclick());
+   assert(await page.isVisible('#expStorySetup'));
+   await select(id);await shot('menu');
    // Keep the real controller and renderer. Fast-forward only the countdown and
    // the final KO so both branches are reproducible across the three rosters.
    await page.evaluate(()=>{
@@ -63,8 +79,14 @@ const gamePage=require('./game-page.cjs');
     await tap('expReturn');
     await tap('soulContinue');
     assert.match(await label('expStage'),/傷の記憶/);
-    await play();await end(0);
+    if(tie){
+     await tap('soulBody');
+     assert.match(await label('soulBody'),/相手/);
+     await play();assert.match(await label('expPartyHP'),/P2.*◆×3/);
+     await end(1)
+    }else{await play();await end(0)}
     await shot('choice');
+    if(tie)assert(await page.locator('#soulTie').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     await play(tie?'soulTie':'expNext');
     assert.equal((await label('expEvent')).includes('守り'),tie);
     await end(0);await tap('expReturn');
@@ -75,6 +97,14 @@ const gamePage=require('./game-page.cjs');
    }
    assert.match(await label('soulRecord'),/2 \/ 2/);
    assert.equal(await page.isVisible('#soulContinue'),false);
+   // Existing second-part saves on a different fighter retain access only there.
+   await page.evaluate(({id,other})=>{
+    const key=Object.keys(localStorage).find(k=>k.includes('.soul.v1.')&&k.split('.').at(-2)===id);
+    const fields=key.split('.');fields[fields.length-2]=other;
+    localStorage.setItem(fields.join('.'),JSON.stringify({index:1}))
+   },{id,other});
+   await select(other);assert(await page.isVisible('#soulContinue'));
+   await select(id);assert.match(await label('soulRecord'),/2 \/ 2/);
    await tap('expStoryStart');
    assert.match(await label('expStageKind'),/全8戦/);
    assert.deepEqual(errors,[]);
