@@ -30,7 +30,10 @@ const gamePage=require('./game-page.cjs');
      return draw.call(this,image,...args)
     };
     c.fillText=function(text,...args){
-     if(text==='VS'&&window.vsAt===null)window.vsAt=[match.count,match.frame,!!battleMusic];
+     if(text==='VS'&&window.vsAt===null){
+      window.vsAt=[match.count,match.frame,!!battleMusic];
+      window.initialPortraitCount=portraits.size
+     }
      return fill.call(this,text,...args)
     };
     window.coverBoard=()=>{
@@ -67,6 +70,7 @@ const gamePage=require('./game-page.cjs');
     assert.deepEqual(await page.evaluate(()=>[window.vsAt,$('menu').hidden,$('overlay').classList.contains('show'),
      !!$('lastBurst'),$('arena').classList.contains('finishing'),!!document.querySelector('dialog[open]')]),
      [[270,0,false],true,false,false,false,false]);
+    if(i===0)assert.equal(await page.evaluate(()=>window.initialPortraitCount),0,'first VS paint must not allocate portraits');
     // Exercise a complete countdown on the previously problematic third start.
     if(i===2){
      await page.waitForFunction(()=>!match.count&&match.frame>0,null,{timeout:16000});

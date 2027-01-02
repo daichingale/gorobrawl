@@ -1,5 +1,6 @@
 // Per-edition directory on the existing GATE namespace. Membership and invite
 // updates share a transaction. No battle snapshots, timers or profile migrations.
+import {campaign,updateArmy} from './guild-war.mjs';
 import {accountStub} from './profile.mjs';
 const cap=16,goal=30;
 const reply=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
@@ -24,7 +25,7 @@ function view(g,me,proof){
 async function remove(tx,g,m){
  await tx.delete('member:'+m.account);
  g.members=g.members.filter(x=>x!==m);
- if(!g.members.length){await tx.delete('guild:'+g.id);await tx.delete('invite:'+g.code);return}
+ if(!g.members.length){await updateArmy(tx,g);await tx.delete('guild:'+g.id);await tx.delete('invite:'+g.code);return}
  if(g.leader===m.id)g.leader=g.members[0].id;
  await tx.put('guild:'+g.id,g)
 }
@@ -33,7 +34,7 @@ export async function guildAction(ctx,env,req){
  if(req.method!=='POST')return bad('Method',405);
  const v=await req.json(),account=v.account;
  if(typeof account!=='string'||!/^(?:(?:arena|ness):)?[a-f0-9]{64}$/.test(account))return bad('無効なアカウント');
- const op=v.op,allowed=['get','create','join','leave','report','edit','rotate','kick','transfer','forget'];
+ const op=v.op,allowed=['get','create','join','leave','report','edit','rotate','kick','transfer','forget','map','enlist','march'];
  if(!allowed.includes(op))return bad('無効な操作');
  return ctx.storage.transaction(async tx=>{
   // The profile proof is read-only and fresh even if a transaction retries.
@@ -64,6 +65,10 @@ export async function guildAction(ctx,env,req){
    return reply(view(target,m,proof))
   }
   if(!me||v.guild!==g.id)return bad('騎士団の情報が変わりました。更新してください',409);
+  if(['map','enlist','march'].includes(op)){
+   const war=await campaign(tx,g,me,proof,v);
+   return war.error?bad(war.error,409):reply({...view(g,me,proof),war})
+  }
   if(op==='leave'){await remove(tx,g,me);return reply({guild:null})}
   if(op==='report'){
    const n=count(proof.matches),delta=Math.max(0,n-me.baseline);
@@ -72,7 +77,7 @@ export async function guildAction(ctx,env,req){
    if(g.leader!==me.id)return bad('団長のみ操作できます',403);
    if(op==='edit'){
     const name=cleanName(v.name);if(!name||!colors.includes(v.color))return bad('騎士団名と紋章を指定してください');
-    g.name=name;g.color=v.color
+    g.name=name;g.color=v.color;await updateArmy(tx,g)
    }else if(op==='rotate'){
     const code=await invite(tx);await tx.delete('invite:'+g.code);g.code=code;await tx.put('invite:'+code,g.id)
    }else{
