@@ -1,0 +1,85 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const gamePage=require('./game-page.cjs');
+(async()=>{
+ const {releaseFor}=await import('../scripts/release.mjs');
+ assert.equal(releaseFor('city (#178)'),'4.1.4');
+ assert.equal(releaseFor('story (#179)'),'4.2.0');
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});
+ try{
+  for(const edition of ['arena/','','ness/']){
+   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+   const errors=[];
+   page.setDefaultTimeout(6000);
+   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+   await page.route('**/*',r=>{
+    if(r.request().isNavigationRequest())return r.fulfill(gamePage(edition));
+    const file='public'+new URL(r.request().url()).pathname;
+    return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort();
+   });
+   await page.goto('https://localhost/'+edition);
+   const tap=id=>page.tap('#'+id);
+   const label=id=>page.textContent('#'+id);
+   const shot=async name=>{if(process.env.PREVIEW&&edition==='arena/')await page.screenshot({path:'/tmp/soul-'+name+'.png'})};
+   await tap('arenaTitleStory');
+   await shot('menu');
+   // Keep the real controller and renderer. Fast-forward only the countdown and
+   // the final KO so both branches are reproducible across the three rosters.
+   await page.evaluate(()=>{
+    const base=draw;
+    draw=(m,...args)=>{
+     window.fight=m;
+     m.count=0;
+     if(window.outcome!==undefined){
+      m.over=true;m.winner=window.outcome;delete window.outcome;return;
+     }
+     base(m,...args)
+    }
+   });
+   async function end(seat){
+    await page.evaluate(seat=>window.outcome=seat,seat);
+    await page.waitForSelector('#expResult:visible')
+   }
+   async function play(id='expNext'){
+    await tap(id);
+    await page.waitForSelector('#expResult',{state:'hidden'});
+    await page.waitForFunction(()=>window.fight&&!fight.over&&fight.frame>1)
+   }
+   for(const tie of [false,true]){
+    await tap('soulStart');
+    assert.match(await label('expResultText'),/相手の身体/);
+    await shot('intro');
+    await play();
+    assert.match(await label('expPartyHP'),/P2.*◆×3/);
+    await shot('duel');
+    if(!tie){
+     await end(0);
+     assert.match(await label('expResultTitle'),/途切れ/);
+     await play('expRetry');
+    }
+    await end(1);
+    assert.match(await label('expStage'),/傷の記憶/);
+    await tap('expReturn');
+    await tap('soulContinue');
+    assert.match(await label('expStage'),/傷の記憶/);
+    await play();await end(0);
+    await shot('choice');
+    await play(tie?'soulTie':'expNext');
+    assert.equal((await label('expEvent')).includes('守り'),tie);
+    await end(0);await tap('expReturn');
+    await tap('soulContinue');await play();await end(0);
+    assert.match(await label('expResultTitle'),tie?/ふたりの鐘守/:/声のない朝/);
+    await tap('expReturn');
+    if(!tie)await page.setViewportSize({width:844,height:390});
+   }
+   assert.match(await label('soulRecord'),/2 \/ 2/);
+   assert.equal(await page.isVisible('#soulContinue'),false);
+   await tap('expStoryStart');
+   assert.match(await label('expStageKind'),/全8戦/);
+   assert.deepEqual(errors,[]);
+   console.log('PASS',edition||'goro','two endings, loss, resume and original story');
+   await page.close();
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
