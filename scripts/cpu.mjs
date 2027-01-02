@@ -208,6 +208,10 @@ function cpu(m,p,o,level){
   const up=p.f.role!=='grappler'&&Math.abs(p.x-mid)<62&&v.damage>=90;
   return {...b,grab:true,pulses:['grab'],x:combo||up?0:sign(p.x-mid)||p.face,y:combo?1:up?-1:0}
  }
+ if(!p.legacyArena&&p.crest?.link>60&&level>=3&&!p.stun&&!p.dodge&&!p.guard&&!p.ledge&&!m.freeze&&p.crest.link<=(level===4?86:79)&&Math.abs(o.x-p.x)<185){
+  const key=crestBook[p.type][4],k=key.endsWith("弱")?"attack":"special",f=p.crest.face;
+  return {...b,[k]:true,pulses:[k],x:key[0]==="←"?-f:key[0]==="→"?f:0,y:key[0]==="↑"?-1:key[0]==="↓"?1:0}
+ }
  if(m.stage.width&&!p.stun&&!p.attack&&!p.ledge){
   for(const wall of m.stage.platforms){
    if(!wall.solid||p.y<=wall.y||p.y>wall.y+wall.h+38)continue;

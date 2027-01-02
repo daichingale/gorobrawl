@@ -282,6 +282,15 @@ function guideRows(i,book,notes=[],list){
   });
   if(role==='dual')row('拘束突き','B人形・つかみ',move(p.twin,'grab','side',1));
  }
+ const spec=crestBook[i];
+ if(spec){
+  const [wake,goal,name,starter,key,shape,sprite,n,dmg,k,angle,start,tip]=spec;
+  heading('覚醒派生 ／ '+wake);
+  const boss=[2,4,7,17,23,28,29,47].includes(i)?' HPボスには弱→横必殺の命中でも覚醒し、弱でも派生可能。':'';
+  row(wake,'覚醒条件',{},goal+'。8秒間だけ派生可能。'+(base.regalia?'専用ボタンと選択制。':'使用・時間切れ後は4秒間再覚醒不可。')+boss);
+  row(name,starter+'命中 → '+key.replace('必','＋必殺').replace('弱','＋弱'),{dmg,k,angle,start,end:start+(n-1)*(shape==='pulse'?10:shape==='quake'?8:shape==='rush'?4:6)+4+(n===1?27:19)},
+   tip+'。'+n+'段合計の基本威力。命中後1.5秒以内、左向きは左右反転。'+(i===8?'魔力10消費。':'')+'外しても覚醒終了。')
+ }
  return rows
 }
 
