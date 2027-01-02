@@ -4,8 +4,17 @@ assert.equal(E.FIGHTERS.length,52);assert.equal(E.HIDDEN_FIGHTERS.length,0);asse
 const pageSource=fs.readFileSync(process.argv[2],'utf8');
 assert(pageSource.includes(E.FIGHTERS.length+'の誓い、永夜の巡礼'));
 assert(pageSource.includes(E.FIGHTERS.length+'体のファイターから'));
+assert(pageSource.includes('id="quickRoom"'));
+assert(pageSource.includes('スマホは「みんなで対戦」からオンラインルームを使えます。'));
+assert(pageSource.includes('<span>みんなで対戦</span><small>部屋を作る・友だちと参加・観戦</small>'));
+assert(pageSource.includes('<h2>みんなで対戦</h2>'));
+assert(pageSource.includes('id="arenaTitleSolo"')&&pageSource.includes('id="arenaTitleParty"'));
+assert(pageSource.includes('ひとり用モード')&&pageSource.includes('みんな用モード'));
 // The standalone title is a navigation layer; legacy battle and room paths remain intact.
 assert.equal(IDs.arenaTitle.hidden,false);assert.equal(IDs.menu.hidden,true);
+assert.equal(IDs.soloModeItems.hidden,false);assert.equal(IDs.partyModeItems.hidden,false);
+IDs.arenaTitleSolo.onclick();assert.equal(IDs.soloModeItems.hidden,true);IDs.arenaTitleSolo.onclick();assert.equal(IDs.soloModeItems.hidden,false);
+IDs.arenaTitleParty.onclick();assert.equal(IDs.partyModeItems.hidden,true);IDs.arenaTitleParty.onclick();assert.equal(IDs.partyModeItems.hidden,false);
 IDs.arenaTitleBattle.onclick();assert.equal(IDs.arenaTitle.hidden,true);assert.equal(IDs.menu.hidden,false);
 vm.runInContext('choose(18)',context);assert.equal(IDs.arenaPreviewName.textContent,'双葉');assert(IDs.arenaPreviewLore.textContent);
 IDs.arenaPreviewDetail.onclick();assert.equal(IDs.arenaFighterDialog.open,true);IDs.arenaFighterClose.onclick();

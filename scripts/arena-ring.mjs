@@ -219,7 +219,7 @@ function renderBench(r,host,ready){
 export function ringLobby(h){
  const patch=(from,to)=>{if(!h.includes(from))throw Error('Ring hook '+from);h=h.replace(from,()=>to)};
  patch('</head>','<style>'+css+'</style></head>');
- patch('<div class="online-top"><h2>オンラインルーム</h2>', '<div class="online-top"><h2>オンラインルーム</h2><button id="cityOpen" type="button" aria-controls="cityDistrict">都市を歩く</button>');
+ patch('<div class="online-top"><h2>オンラインルーム</h2>', '<div class="online-top"><h2>みんなで対戦</h2><button id="cityOpen" type="button" aria-controls="cityDistrict">都市を歩く</button>');
  patch('<div id="roomPanel" hidden>', '<div id="roomPanel" hidden>'+cityMarkup);
  patch('function leaveOnlineRoom(){','function leaveOnlineRoom(){cityClient.close?.();');
  patch('function enterOnlineMatch(){','function enterOnlineMatch(){cityClient.close?.();');

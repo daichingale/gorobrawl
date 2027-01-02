@@ -110,8 +110,11 @@ export function makeArena(original,{online=true,goro=false}={}){
  function replaceAllSafe(){h=h.replaceAll("+' / '+p.f.name","+' / '+brawlDisplayName(p.f)").replaceAll("+' / '+FIGHTERS[v.fighter].name","+' / '+brawlDisplayName(FIGHTERS[v.fighter])")}
  // Preserve network IDs; translate every fighter achievement label on receipt.
  if(!goro) replace('function applyProfile(data){','function applyProfile(data){if(data?.achievements){for(const a of data.achievements){for(const key of ["title","desc","lore"]){if(typeof a[key]==="string"){for(const [code,name] of Object.entries(arenaNames))a[key]=a[key].replaceAll(code,name);a[key]=a[key].replaceAll("語録","伝承")}}}if(typeof data.titleName==="string"){for(const [code,name] of Object.entries(arenaNames))data.titleName=data.titleName.replaceAll(code,name);data.titleName=data.titleName.replaceAll("語録","伝承")}}');
- replace('<div class="menu-top"><h2>対戦準備</h2>','<div class="menu-top"><h2>対戦準備</h2><button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button>');
- replace("$('start').disabled=false","$('start').disabled=false;$('quickStart').disabled=false;$('quickStart').onclick=()=>$('start').click()");
+ replace('<div class="menu-top"><h2>対戦準備</h2>','<div class="menu-top"><h2>対戦準備</h2><button id="quickStart" class="primary" type="button" disabled>ひとりで対戦</button><button id="quickRoom" class="secondary" type="button">みんなで対戦</button>');
+ if(!online)replace('<button id="quickRoom" class="secondary" type="button">みんなで対戦</button>','');
+ replace("$('start').disabled=false","$('start').disabled=false;$('quickStart').disabled=false;$('quickStart').onclick=()=>$('start').click();$('quickRoom')?.addEventListener('click',()=>{openOnline();requestAnimationFrame(()=>$('createRoom')?.click())})");
+ replace('2人対戦は同じ端末でキーボード・ゲームパッドを使用します。','同じ端末はキーボード・ゲームパッド、スマホは「みんなで対戦」からオンラインルームを使えます。');
+ replace('オンライン / 観戦','みんなで対戦 / 観戦');
  replace('</style>','\n.menu-top{flex-wrap:wrap}.menu-top h2{margin-right:auto}.brand{letter-spacing:-.5px}.roster{grid-template-columns:repeat(5,minmax(0,1fr))}.fighter span{white-space:normal}.hero-copy .tiny{font-size:12px}.visual{min-height:350px}@media(max-width:640px){.roster{grid-template-columns:repeat(4,minmax(0,1fr))}.visual{min-height:180px}.hero-copy h1{font-size:42px}.menu-top{gap:6px}.menu-top button{font-size:12px;padding:8px}.menu-top h2{font-size:20px}}\n</style>');
  // Training settings can be collapsed to use the same large landscape field.
  // Damage settings are independent starting values, not live damage locks.
@@ -133,7 +136,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  replace("$('trainingTools').hidden=true;$('help').classList.remove('show');", "$('trainingTools').hidden=true;$('arenaTraining').hidden=true;$('help').classList.remove('show');");
  replace("$('start').disabled=false;$('quickStart').disabled=false;", "$('start').disabled=false;$('arenaTraining').onclick=()=>{if(mode!=='training')return;$('trainingTools').hidden=!$('trainingTools').hidden;$('arenaTraining').setAttribute('aria-expanded',String(!$('trainingTools').hidden));clearInput()};$('quickStart').disabled=false;");
  // Room chat and one-tap return, independent of community accounts.
- replace('<button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button>', '<button id="quickStart" class="primary" type="button" disabled>すぐ対戦</button><button id="arenaRecent" hidden type="button" class="recent-room">前回の部屋に戻る</button>');
+ replace('<button id="quickStart" class="primary" type="button" disabled>ひとりで対戦</button><button id="quickRoom" class="secondary" type="button">みんなで対戦</button>', '<button id="quickStart" class="primary" type="button" disabled>ひとりで対戦</button><button id="quickRoom" class="secondary" type="button">みんなで対戦</button><button id="arenaRecent" hidden type="button" class="recent-room">前回の部屋に戻る</button>');
  replace('<div class="invite-actions">','<button id="arenaLobbyChat" type="button">コメントを書く</button><div class="invite-actions">');
  replace('<button id="toggleDanmaku"','<button id="arenaGameChat" type="button" hidden aria-expanded="false" aria-controls="gameChat">コメント</button> <button id="toggleDanmaku"');
  replace('<h3>観戦コメント</h3>','<div class="arena-chat-head"><h3>ルームコメント</h3><button id="arenaCloseChat" type="button">閉じる</button></div>');
