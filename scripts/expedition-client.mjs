@@ -124,14 +124,15 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function soulMenu(){
   const ready=soulUnlocked();
+  const fighterName=brawlDisplayName(FIGHTERS[Number(hero.value)||0]);
   n('soulStart').disabled=!ready;
   if(!ready){
    show('soulContinue',false);
-   set('soulRecord','このキャラで第一部をクリアすると解放（難易度自由）');
+   set('soulRecord','「'+fighterName+'」で第一部をクリアすると解放（難易度自由）');
    return
   }
   const save=readSoul();
-  set('soulRecord','全４戦　・　結末 '+(Number(!!save.tie)+Number(!!save.cut))+' / 2');
+  set('soulRecord','「'+fighterName+'」で解放済み　・　全４戦　・　結末 '+(Number(!!save.tie)+Number(!!save.cut))+' / 2');
   const can=[1,2,3].includes(save.index)&&(save.index!==3||['tie','cut'].includes(save.branch));
   show('soulContinue',can);
   if(can)set('soulContinue','第二部　第'+(save.index+1)+'章から再開　›')
