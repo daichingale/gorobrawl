@@ -25,7 +25,8 @@ const gamePage=require('./game-page.cjs');
    await tap('arenaTitleStory');
    await shot('locked');
    assert(await page.isDisabled('#soulStart'));
-   assert.match(await label('soulRecord'),/このキャラで第一部/);
+   assert.match(await label('soulRecord'),/第一部をクリアすると解放/);
+   assert.match(await label('soulRecord'),new RegExp('「'+await label('expHeroName')+'」'));
    const id=await page.inputValue('#expHero');
    const select=value=>page.evaluate(value=>{
     const el=document.getElementById('expHero');
@@ -37,6 +38,7 @@ const gamePage=require('./game-page.cjs');
    assert(await page.isEnabled('#soulStart'));
    await select(other);
    assert(await page.isDisabled('#soulStart'));
+   assert.match(await label('soulRecord'),new RegExp('「'+await label('expHeroName')+'」で第一部'));
    await page.evaluate(()=>document.querySelector('#soulStart').onclick());
    assert(await page.isVisible('#expStorySetup'));
    await select(id);await shot('menu');
