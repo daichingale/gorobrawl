@@ -72,7 +72,10 @@ fs.mkdirSync('public/ness',{recursive:true});
 const clearTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('clear.mp3',victoryDir),'base64');
 const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challenger.mp3',victoryDir),'base64');
 // Serve the long soundtrack on demand. The Ness proxy only carries numbered victory files.
-const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
+const nessPage=addEclipse(communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
+ .replaceAll('url("/brawl/media/arena/eternal-night.webp")','url("/arena/eternal-night.webp")'),true)
+ .replaceAll("'/arena/eternal-night.webp'","'/brawl/media/arena/eternal-night.webp'")
+ .replaceAll('"/skies/dawn.webp"','"https://gorobrawl.trombonedaidai.workers.dev/skies/dawn.webp"')
  .replaceAll("'/audio/","'https://gorobrawl.trombonedaidai.workers.dev/audio/")
  .replaceAll("'/skies/","'https://gorobrawl.trombonedaidai.workers.dev/skies/")
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
@@ -141,7 +144,7 @@ const headers=[
  '  X-Content-Type-Options: nosniff',
  '  Permissions-Policy: camera=(), microphone=(), geolocation=()'
 ];
-for(const path of ['/eldias/*','/audio/*','/arena/victory/*'])headers.push(path,'  Access-Control-Allow-Origin: *');
+for(const path of ['/skies/*','/eldias/*','/audio/*','/arena/victory/*'])headers.push(path,'  Access-Control-Allow-Origin: *');
 for(const route of ['/','/arena/']){
  const page=fs.readFileSync('public'+route+'index.html','utf8');
  const scripts=Array.from(page.matchAll(/<script>([\s\S]*?)<\/script>/g));

@@ -141,8 +141,9 @@ function installMenuAudio(createDirector){
   if(next!==screen){
    clearTimeout(exitCheck);
    screen=next;
-   choice=!next?'':next==='title'?'anthem':next==='story'?'haven':musicOdds.menu[musicOdds.pick('menu')]
+   choice=!next||next==='title'?'':next==='story'?'haven':musicOdds.menu[musicOdds.pick('menu')]
   }
+  if(next==='title')choice=$('arenaTitle').dataset.theme||'anthem';
   if(!engaged||away||document.hidden||muted||!musicEnabled||!level||test.open||$('listenTheme')?.dataset.active)return musicDirector.leave(true);
   if(!choice)return musicDirector.leave();
   musicDirector.play(choice,level*(choice==='haven' ? .36 : .55))

@@ -3,6 +3,7 @@
 export function createMusicDirector(){
  const tempo={anthem:144,versus:120,vanguard:160,ignition:180,overdrive:150,starfall:174,rushlight:150,turnkey:140};
  for(const [key,,,,bpm] of musicOdds.additions)tempo[key]=bpm;
+ Object.assign(tempo,{'sky-bay':135,'sky-neon':162,'sky-ice':122.4,'sky-lava':156,'sky-sakura':129.6,'sky-stars':149.76,'sky-eclipse':117});
  for(const song of resultLoops)tempo[song.key]=song.bpm;
  let live=null,pending=null,tail=null,deadline,resume=null;
  const running=()=>sound?.state==='running';
@@ -59,7 +60,7 @@ export function createMusicDirector(){
   }
   const now=ctx.currentTime;
   const beat=60/tempo[old.key],rhythm=old.result&&beat>0&&!short;
-  const title=old.key==='anthem'&&!short;
+  const title=(old.key==='anthem'||old.key?.startsWith('sky-'))&&!short;
   // Remove the outgoing bass before the new downbeat. No feedback path:
   // each tap only repeats the last fragment and cannot build up on fast taps.
   const high=ctx.createBiquadFilter(),dry=ctx.createGain();
