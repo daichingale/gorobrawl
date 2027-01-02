@@ -194,7 +194,7 @@ function install(pcm,total){
   c.fillStyle=gold(c,-size*.71,size*.74);c.fillText(label,0,0)
  }
  function portrait(p,i,face){
-  if(p.f.banner&&typeof drawTravellerPlayer!=='undefined')drawTravellerPlayer.warm(p.f.banner);
+  if((p.f.banner||p.f.coast)&&typeof drawTravellerPlayer!=='undefined')drawTravellerPlayer.warm(drawTravellerPlayer.idFor(p.f));
   const key=p.type+':'+p.outfit+':'+face;
   if(art[i]?.key===key)return art[i].canvas;
   const canvas=art[i]?.canvas||document.createElement('canvas');
@@ -203,11 +203,11 @@ function install(pcm,total){
   const ctx=canvas.getContext('2d');
   if(!ctx||ctx.isContextLost?.())return null;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(p.f.banner&&!p.outfit&&travellerPortrait(ctx,p.f,600,460,face)){
+  if((p.f.banner||p.f.coast)&&!p.outfit&&travellerPortrait(ctx,p.f,600,460,face)){
    art[i]={key,canvas};return canvas
   }
   avatar(ctx,{...p,attack:null,face},300,418,4.15/(p.f.size||1),face,0,false);
-  if(!p.f.banner||p.outfit)art[i]={key,canvas};else art[i]={key:null,canvas};return canvas
+  if(!(p.f.banner||p.f.coast)||p.outfit)art[i]={key,canvas};else art[i]={key:null,canvas};return canvas
  }
  // All of the streaks and sparks are sampled from the match clock. The
  // network can skip snapshots without changing the final composition.

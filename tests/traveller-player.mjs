@@ -6,14 +6,14 @@ import {FIGHTERS} from '../src/engine.mjs';
 const loads=[],seen=[];
 globalThis.Image=class {set src(v){loads.push(v)}};
 const draw=travellerPlayer('/eldias/');
-const c={save(){},restore(){},scale(){},translate(){},beginPath(){},arc(){},moveTo(){},lineTo(){},fill(){},stroke(){},globalAlpha:1,
+const c={rotate(v){assert(Number.isFinite(v))},bezierCurveTo(){},quadraticCurveTo(){},closePath(){},fillRect(){},save(){},restore(){},scale(){},translate(){},beginPath(){},arc(){},moveTo(){},lineTo(){},fill(){},stroke(){},globalAlpha:1,
  drawImage(img,x,y,w,h,dx,dy,dw,dh){
   assert.equal(w,288);assert.equal(h,192);assert(Math.abs(dy+dh*186/192)<1e-6);
   seen.push(x/w+6*y/h)
  }};
 assert(!draw(c,{f:FIGHTERS[0]},0,0,1,1,0,true));
-for(let i=1;i<=8;i++){
- const f=FIGHTERS[41+i];assert.equal(f.banner,i);
+for(let i=1;i<=10;i++){
+ const f=FIGHTERS[41+i];assert.equal(draw.idFor(f),i);
  const paint=(extra={},t=0,live=true)=>{
   seen.length=0;
   draw(c,{f,ground:true,...extra},0,0,1,1,t,live);
@@ -53,11 +53,11 @@ for(let i=1;i<=8;i++){
  assert.equal(action(10,{repeatEvery:4}),action(14,{repeatEvery:4}));
  assert.equal(loads.length,i)
 }
-const team=[1,4,6,8].map(banner=>({f:{banner}}));
-const kept=team.map(p=>draw.warm(p.f.banner));
+const team=[1,4,9,10].map(i=>({f:FIGHTERS[41+i]}));
+const kept=team.map(p=>draw.warm(draw.idFor(p.f)));
 draw.keepTeam(team);
-team.forEach((p,i)=>assert.equal(draw.warm(p.f.banner),kept[i]));
-assert.equal(loads.length,8);
+team.forEach((p,i)=>assert.equal(draw.warm(draw.idFor(p.f)),kept[i]));
+assert.equal(loads.length,10);
 assert(!draw.warm(2).naturalWidth);
-assert.equal(loads.length,9);
-console.log('PASS eight registered transparent sheets, run cycles, guard, jump, hit timing, charged and repeated attacks');
+assert.equal(loads.length,11);
+console.log('PASS ten registered transparent sheets, run cycles, guard, jump, hit timing, charged and repeated attacks');

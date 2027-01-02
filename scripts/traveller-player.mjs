@@ -6,6 +6,8 @@ export function travellerPlayer(root){
  if(typeof pageFrames!=='undefined')pageFrames.wake.add(()=>{
   for(const [id,img] of sheets)if(img.complete&&!img.naturalWidth)sheets.delete(id)
  });
+ // Art slots 9/10 share the renderer, but never activate banner combat rules.
+ const idFor=f=>f?.coast?8+f.coast:f?.banner;
  function warm(id){
   if(!id||typeof Image!=='function')return;
   if(!sheets.has(id)){
@@ -20,7 +22,7 @@ export function travellerPlayer(root){
  // them. Keep cosmetic landing/stride history outside the simulation.
  const gait=new WeakMap();
  function movement(p,id,t){
-  const heavy=id===2||id===6,period=heavy?4:3;
+  const heavy=id===2||id===6||id===10,period=heavy?4:3;
   const prev=gait.get(p),dt=prev?t-prev.t:Infinity;
   if(dt===0&&prev.ground===p.ground&&prev.vx===p.vx)return prev;
   const fresh=dt>6||dt<0;
@@ -46,6 +48,14 @@ export function travellerPlayer(root){
    const lag=(a.t-end)/Math.max(1,a.end-end);
    const sequence=(load,hit,rest)=>at<0?pick(wind,load):release<1?pick(release,hit):pick(lag,rest);
    if(a.landed)return 23;
+   if(id===9&&a.spinDash){
+    if(at<0)return pick(wind,[12,2,3]);
+    if(release<1)return pick((at%4)/4,[15,16,16,13]);
+    return pick(lag,[16,3,2,17,0])
+   }
+   if(id===10&&a.kind==='special'&&a.dir==='side')
+    return sequence([12,4,13,14],[15,16,16],[16,2,13,17,0]);
+   if(id===10&&a.projectile)return sequence([12,13,14],[15,15,16],[16,13,17,0]);
    if(a.dir==='dash'){
     if(id===2)return sequence([7,13,21],[21,22,23],[23,3,2,0]);
     if(id===4||id===7)return sequence([8,2,18],[19,15,16],[20,22,23,0]);
@@ -116,7 +126,7 @@ export function travellerPlayer(root){
   tiles.set(code,tile);return tile
  }
  // Locations of the bright edge in the contact drawing, in local coordinates.
- const tips=[null,[67,-48],[45,-14],[85,-52],[50,-71],[70,-59],[65,-70],[47,-69],[48,-78]];
+ const tips=[null,[67,-48],[45,-14],[85,-52],[50,-71],[70,-59],[65,-70],[47,-69],[48,-78],[75,-60],[78,-44]];
  function glint(c,a,id,col){
   const at=a.t-a.start;
   if(quiet.matches||at<0||at>=a.active||a.ward||a.counter||a.kind==='grab')return;
@@ -131,7 +141,7 @@ export function travellerPlayer(root){
  }
  // Secondary motion follows the weapon and shoulder. Each chain is evaluated
  // from the match tick, so a hit stop freezes the hand and the trailing edge.
- const lean=[0,.14,.29,.115,.23,.18,.095,.075,.116];
+ const lean=[0,.14,.29,.115,.23,.18,.095,.075,.116,.125,.165];
  function act(c,p,id,t,key){
   const {sin,cos,PI}=Math,a=p.attack;
   const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
@@ -143,8 +153,8 @@ export function travellerPlayer(root){
   const reach=a?ease((at+2)/4)*follow:0;
   const stride=p.ground&&!a?Math.min(1,Math.abs(p.vx||0)/5):0;
   const air=p.ground===false&&!p.ledge?1:0,fall=Math.tanh((p.vy||0)*.13);
-  const phase=t*(id===2||id===6?.14:.23),breath=sin(t*.086+id);
-  const heavy=id===2||id===6,cast=reach*(1+.31*beat)-prep*.78;
+  const phase=t*(id===2||id===6||id===10?.14:.23),breath=sin(t*.086+id);
+  const heavy=id===2||id===6||id===10,cast=reach*(1+.31*beat)-prep*.78;
   const raise=key===21,drop=key===22||a?.talon||a?.motion==='stake';
   const hurt=Math.min(1,(p.stun||0)/9);
   let pitch=lean[id]*cast+.024*breath+.052*stride+.064*air*fall-.23*hurt;
@@ -157,11 +167,44 @@ export function travellerPlayer(root){
   if(id===6){pitch+=p.guard?.13:a?.motion==='breaker'?-.34*reach:0;slide=3*reach}
   if(id===7){pitch+=a?.sighting?Math.atan2(a.boltVy||0,a.boltSpeed)*.72:a?.volley?-.35*reach:0;slide=-4*reach}
   if(id===8){lift=-4-3*breath-7*prep;pitch+=.045*sin(phase)}
+  if(id===9){
+   slide=cast*5+beat*3;lift=raise?-4*reach:stride*1.5;
+   pitch+=drop?.21*reach:raise?-.14*reach:beat*.088
+  }
+  if(id===10){
+   slide=cast*4;lift=3*prep+2*reach;
+   pitch+=p.guard?-.075:drop?.18*reach:raise?-.12*reach:-.05*prep
+  }
   c.translate(slide,lift+stride*2.3*sin(phase*2)+3*prep+hurt*3);
   c.translate(0,-32);c.rotate(pitch);c.translate(0,32);
   c.scale(1+.017*prep,1-(heavy?.055:.035)*prep+.012*breath);
   if(typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
   const wind=cast*.35+stride*.24+air*.22;
+  if(id===9){
+   // Twin scarf tails lag behind the neck as the body lowers.
+   const low=key===3||key===18||key===23;
+   const y=low?-34:key===2||stride||key===16?-47:-68;
+   for(let i=0;i<2;i++){
+    const lag=sin(phase*.85-i),tip=sin(phase*.85-i-1.6);
+    const x=-53-15*stride-16*reach-6*i;
+    c.beginPath();c.moveTo(1,y);
+    c.bezierCurveTo(-22,y-9+lag*7,-35,y+14-20*wind,x,y+11+tip*12-24*wind+i*5);
+    c.quadraticCurveTo(x+10,y+13+tip*7-16*wind,1,y+5);
+    c.fillStyle=i?'#aa134e':'#ff398d';c.fill()
+   }
+  }
+  if(id===10&&(p.guard||a?.counter||prep>.12)){
+   // Rotating rays behind the guard. Radius follows the sword lift.
+   const r=29+prep*8;
+   c.save();c.translate(-6,-48);c.rotate(phase*.16);
+   c.strokeStyle='#ffe6a9';c.globalAlpha*=.64;c.lineWidth=1;
+   c.beginPath();c.arc(0,0,r,0,PI*2);c.stroke();
+   for(let j=0;j<12;j++){
+    c.rotate(PI/6);c.beginPath();c.moveTo(-1.6,r);c.lineTo(0,r+(j%3?4:11));c.lineTo(1.6,r);
+    c.fillStyle=j%3?'#8de8fb':'#fff4c2';c.fill()
+   }
+   c.restore()
+  }
   // Two ribbons with different mass, or six independently swinging pinions.
   if(id===1||id===5||id===8){
    const flag=id===5;
@@ -208,11 +251,11 @@ export function travellerPlayer(root){
   }
  }
  function paint(c,p,x,y,z,face,t,pose){
-  const f=p.f||p,id=f.banner,canvas=c.canvas;
+  const f=p.f||p,id=idFor(f),canvas=c.canvas;
   if(canvas)pending.delete(canvas);
   if(!id)return false;
   // The normal roster grid uses the existing portrait sheet. Do not start
-  // downloads for all eight just because the portrait hasn't decoded yet.
+  // downloads for the whole set just because the portrait hasn't decoded yet.
   const outfit=p.outfit??canvas?.outfit??0;
   if(!pose&&!outfit&&!sheets.has(id))return false;
   const img=warm(id);
@@ -227,7 +270,7 @@ export function travellerPlayer(root){
    return false
   }
   const key=pose?sample(p,id,t):0,a=pose&&p.attack;
-  const scale=z*(f.size||1),s=[0,.59,.54,.55,.515,.56,.53,.535,.55][id];
+  const scale=z*(f.size||1),s=[0,.59,.54,.55,.515,.56,.53,.535,.55,.535,.55][id];
   c.save();c.translate(x,y);c.scale((face||1)*(a?.dir==='back'||p.throwAnim?.dir==='back'?-1:1)*scale,scale);
   c.save();
   const stamp=k=>{
@@ -239,7 +282,12 @@ export function travellerPlayer(root){
     c.save();c.globalAlpha*=.39;
     c.translate((a.origin.x-x)*(face||1)/scale,(a.origin.y-y)/scale);stamp(13);c.restore()
    }
+   if(id===9&&a?.spinDash&&a.t>=a.start&&a.t<a.start+a.active&&
+      (typeof gameUI==='undefined'||gameUI.prefs.Particles!==false)){
+    c.save();c.globalAlpha*=.23;c.translate(-23,-2);stamp(9);c.restore()
+   }
    act(c,p,id,t,key)
+   if(id>=9&&key===16)c.scale(1.11,1.12);
   }
   // Follow the transfer of weight from the back foot through impact and
   // settle back under the hips. Sample match ticks, never wall-clock time.
@@ -257,6 +305,18 @@ export function travellerPlayer(root){
    if(breath<1)stamp(0);
    if(breath){c.globalAlpha*=breath;stamp(1)}
   }else stamp(key);
+  if(a&&(id===9||id===10)&&!quiet.matches&&a.t>=a.start&&a.t<a.start+a.active&&
+     !a.ward&&!a.counter&&a.kind!=='grab'&&(typeof gameUI==='undefined'||gameUI.prefs.Particles!==false)){
+   const u=((a.t-a.start)%(a.repeatEvery||a.active))/Math.max(1,(a.repeatEvery||a.active)-1);
+   const blade=id===9?'#ff509e':'#8ceaff';
+   c.save();c.translate(10,-44);
+   c.rotate((key===21?-1.34:key===22?.91:0)+(u-.5)*(id===9?1.45:1.06));
+   c.globalAlpha*=.84-.45*u;
+   c.beginPath();c.moveTo(40,-38);c.quadraticCurveTo(84,-13,57,34);
+   c.quadraticCurveTo(75,-11,40,-38);c.fillStyle=blade;c.fill();
+   c.beginPath();c.moveTo(40,-38);c.quadraticCurveTo(84,-13,57,34);
+   c.lineWidth=1.25;c.strokeStyle='#fff8db';c.stroke();c.restore()
+  }
   if(a&&key===15)glint(c,a,id,outfit?wardrobe.dye(outfit,f.color):f.color);
   c.restore();
   c.restore();return true
@@ -264,10 +324,11 @@ export function travellerPlayer(root){
  // Drop references only after a fight. Never evict a sheet mid-frame
  // (including team battles), or disturb outstanding portrait loads.
  paint.keepTeam=players=>{
-  const team=new Set((players||[]).map(p=>p?.f?.banner).filter(Boolean));
+  const team=new Set((players||[]).map(p=>idFor(p?.f)).filter(Boolean));
   for(const id of sheets.keys())if(!team.has(id))sheets.delete(id);
   for(const code of tiles.keys())if(!team.has(Math.floor(code/(8*24))))tiles.delete(code)
  };
+ paint.idFor=idFor;
  paint.warm=warm;
  return paint
 }

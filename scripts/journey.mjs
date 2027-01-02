@@ -2,6 +2,7 @@ import {battleScore,addPoints,collectTrials} from '../src/journey.mjs';
 import {atelier} from './atelier.mjs';
 
 function journeyCondition(a){
+ if(FIGHTERS[a.id]?.coast)return '出現条件　'+a.condition+'　／　挑戦者に勝利で解放';
  const i=HIDDEN_FIGHTERS.findIndex(ch=>ch.id===a.id);
  // Story rewards have separate rules and aren't part of the seal list.
  const left=HIDDEN_FIGHTERS[i-1]?.id??a.id-1,right=HIDDEN_FIGHTERS[i+1]?.id;

@@ -128,7 +128,7 @@ export function battlePrep(el){
    if(cv.redraw!==redraw)return;
    const ctx=cv.getContext('2d');
    if(!ctx||ctx.isContextLost?.())return;
-   if((f.banner||f.regalia)&&!outfit&&travellerPortrait(ctx,f,130,120,slot?-1:1,redraw))return;
+   if((f.banner||f.coast||f.regalia)&&!outfit&&travellerPortrait(ctx,f,130,120,slot?-1:1,redraw))return;
    lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit)
   };
   redraw();

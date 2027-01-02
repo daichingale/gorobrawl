@@ -31,7 +31,7 @@ for(const file of fs.readdirSync(new URL('assets/eldias/world/',root))){
  const path='/eldias/world/'+file;
  html=html.replaceAll(path,embed('assets'+path))
 }
-const travellers=Array.from({length:8},(_,i)=>embed('assets/eldias/travellers/'+(i+1)+'.webp'));
+const travellers=Array.from({length:10},(_,i)=>embed('assets/eldias/travellers/'+(i+1)+'.webp'));
 html=html.replace("root+'travellers/'+id+'.webp'",()=>JSON.stringify(travellers)+'[id-1]');
 const rivals=Array.from({length:50},(_,i)=>embed('assets/eldias/rivals/'+i+'.webp'));
 html=html.replace("'/eldias/rivals/'+(id===50?44:id===51?47:id)+'.webp'",()=>JSON.stringify([...rivals,rivals[44],rivals[47]])+'[id]');

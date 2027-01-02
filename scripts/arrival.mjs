@@ -26,11 +26,11 @@ function arrivalArt(id,phase){
    }
   }
   const p=fighter(1,id,0,0,1);p.face=-1;p.ground=true;
-  avatar(ctx,p,320,470,f.banner?3.5:4.7,-1,0,false)
+  avatar(ctx,p,320,470,(f.banner||f.coast)?3.5:4.7,-1,0,false)
  }
  el.classList.remove('arrivalPortrait');
- if(f.banner&&!reveal&&typeof drawTravellerPlayer!=='undefined'){
-  const img=drawTravellerPlayer.warm?.(f.banner);
+ if((f.banner||f.coast)&&!reveal&&typeof drawTravellerPlayer!=='undefined'){
+  const img=drawTravellerPlayer.warm?.(drawTravellerPlayer.idFor(f));
   if(img&&!img.complete)img.addEventListener('load',paint,{once:true})
  }
  paint();
