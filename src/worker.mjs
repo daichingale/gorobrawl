@@ -1,5 +1,6 @@
 import {stocks as stockCounts,durations,openingFrames} from './match-rules.mjs';
 import {searchRoom,searchTick} from './matchmaker.mjs';
+import {guildAction,guildStub} from './guild.mjs';
 import {oracleFrame,oracleVote} from './oracle.mjs';
 import {variantFrame} from './variants.mjs';
 import {broadcast} from './ring-stream.mjs';
@@ -59,11 +60,19 @@ export default {async fetch(req,env){
  if(!allowed)return json({error:'Origin not allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return json({error:'Method'},405);
  let v;try{const raw=await accountBody(req);if(raw===null)return json({error:'Too large'},413);v=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}
  if(!v||typeof v!=='object'||Array.isArray(v))return json({error:'Invalid request'},400);let key=v.key,action=v.action;if(action==='create'){const limit=await gate(env).fetch('https://internal/account-create',{method:'POST'});if(!limit.ok)return new Response(limit.body,{status:limit.status,headers:{...cors,'Content-Type':'application/json'}});key=newLoginKey()}
- if(!(action==='points'&&!arena)&&!(action==='soloResult'&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&action!=='pass'&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
+ if(action!=='guild'&&!(action==='points'&&!arena)&&!(action==='soloResult'&&!ness)&&!(ness&&['import','delete','round'].includes(action))&&action!=='pass'&&!['create','get','title','practice','athletic','unlock'].includes(action))return json({error:'Invalid action'},400);
  if(arena&&action==='unlock')return json({error:'全ファイター使用可能です'},400);
  const rawId=await accountId(key),id=rawId&&(ness?'ness:'+rawId:arena?'arena:'+rawId:rawId);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
+ if(action==='guild'){
+  if(v.op==='forget')return json({error:'Invalid action'},400);
+  const response=await guildStub(env,ness?'ness':arena?'arena':'goro').fetch('https://internal/guild',{method:'POST',body:JSON.stringify({account:id,op:v.op,name:v.name,color:v.color,code:v.code,guild:v.guild,member:v.member})});
+  return new Response(response.body,{status:response.status,headers:{...cors,'Content-Type':'application/json'}})
+ }
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,...(action==='points'?{kind:v.kind,points:v.points,counters:v.counters}:{}),...(action==='soloResult'?{keys:v.keys,mode:v.mode,win:v.win}:{}),legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;
  if(action==='pass'&&response.ok)data.pass=rawId+'.'+data.pass;
+ if(action==='delete'&&ness&&response.ok){
+  await guildStub(env,'ness').fetch('https://internal/guild',{method:'POST',body:JSON.stringify({account:id,op:'forget'})})
+ }
  return new Response(JSON.stringify(data),{status:response.status,headers:{...cors,'Content-Type':'application/json'}})
  }
  if((arena||goro)&&(route==='/raid'||route==='/party')){
@@ -119,6 +128,7 @@ export class DailyGate{
  webSocketClose(ws){try{ws.close(1000,'Left')}catch{}}
  webSocketError(ws){this.webSocketClose(ws)}
  async fetch(req){if(new URL(req.url).pathname==='/find')return searchRoom(this.ctx,req);
+ if(new URL(req.url).pathname==='/guild')return guildAction(this.ctx,this.env,req);
  if(new URL(req.url).pathname.startsWith('/account/'))return accountAction(this.ctx,req);if(req.method!=='POST')return new Response('Method',{status:405});const type=new URL(req.url).pathname.slice(1);if(!['create','match','account-create'].includes(type))return new Response('Not found',{status:404});
  const key='usage';const day=new Date().toISOString().slice(0,10),cap=type==='create'?MAX_ROOMS_PER_DAY:type==='account-create'?100:MAX_MATCHES_PER_DAY;
  return this.ctx.storage.transaction(async tx=>{let counters=await tx.get(key);if(!counters||counters.day!==day)counters={day,create:0,match:0};counters[type]??=0;if(counters[type]>=cap)return json({error:'Daily free-use limit reached'},429);counters[type]++;await tx.put(key,counters);return json({remaining:cap-counters[type]})})

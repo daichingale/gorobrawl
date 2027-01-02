@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
 
-// 3.7 starts with spectator oracles. Read only HEAD so shallow Cloudflare checkouts
+// 3.8 starts with knight orders. Read only HEAD so shallow Cloudflare checkouts
 // and full local clones agree, even if public/ contains an old generated page.
-const series='3.7', firstPR=159;
+const series='3.8', firstPR=160;
 export function headSubject(){
  try {
   return execFileSync('git',['log','-1','--format=%s'],{
@@ -13,6 +13,7 @@ export function headSubject(){
 export function releaseFor(subject,fingerprint){
  const pr=subject.match(/\(#(\d+)\)$/)?.[1]??subject.match(/^Merge pull request #(\d+)\b/)?.[1];
  if(pr&&Number(pr)>=firstPR)return series+'.'+(Number(pr)-firstPR);
+ if(pr&&Number(pr)>=159)return '3.7.'+(Number(pr)-159);
  if(pr&&Number(pr)>=158)return '3.6.'+(Number(pr)-158);
  if(pr&&Number(pr)>=157)return '3.5.'+(Number(pr)-157);
  if(pr&&Number(pr)>=156)return '3.4.'+(Number(pr)-156);
