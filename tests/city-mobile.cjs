@@ -180,15 +180,20 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>__cityMessages.some(m=>m.z>0));
   await page.waitForTimeout(1000);
   await page.locator('#cityClose').tap();
+  // Gameplay caps each step at 60 ms. Drive the precision jumps by animation
+  // time so a busy test host cannot shorten or extend a 360 ms key press.
+  const epoch=Date.now();
+  await page.clock.install({time:epoch});
+  await page.clock.pauseAt(epoch+5000);
   await page.locator('#cityOpen').tap();
   await page.evaluate(()=>{__cityMessages.length=0;cityClient.receive({peers:[[onlineId,.5,.9,0,0]]})});
   for(const height of [28,58,88]){
    await page.keyboard.down('ArrowRight');await page.keyboard.press('Space');
-   await page.waitForTimeout(360);await page.keyboard.up('ArrowRight');
-   await page.waitForTimeout(850);
+   await page.clock.runFor(360);await page.keyboard.up('ArrowRight');
+   await page.clock.runFor(850);
    assert.equal((await lastMove()).z,height)
   }
-  await page.keyboard.down('ArrowRight');await page.waitForTimeout(1100);await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowRight');await page.clock.runFor(1100);await page.keyboard.up('ArrowRight');
   assert.equal((await lastMove()).z,88);
   assert.equal((await lastMove()).x,.87);
   assert.equal(await page.evaluate(()=>roomState.running),false);

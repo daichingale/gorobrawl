@@ -80,6 +80,8 @@ console.log('PASS guild edition isolation and no room data');
 const captain=await create('arena','団長'),knight=await create('arena','団員');
 const first=await perform('arena',captain,'create',{name:'実戦',color:'red'});
 await perform('arena',knight,'join',{code:first.guild.code});
+const war=await perform('arena',captain,'map',{guild:first.guild.id});
+await perform('arena',captain,'enlist',{guild:first.guild.id,season:war.war.season});
 const roomCode=beforeRoom.webSocket.messages.find(m=>m.type==='room').room.code;
 const peer=(await worker.fetch(new Request('https://game.test/arena/room?code='+roomCode,{headers:{Upgrade:'websocket',Origin:'https://game.test'}}),env)).webSocket;
 const room=env.ROOMS.objects.get('arena:'+roomCode).instance;
@@ -96,6 +98,11 @@ for(let i=0;i<100;i++){
 }
 assert.equal((await perform('arena',captain,'report',{guild:first.guild.id})).guild.total,1);
 assert.equal((await perform('arena',knight,'report',{guild:first.guild.id})).guild.total,2);
+const won=await perform('arena',captain,'map',{guild:first.guild.id});
+assert.equal(won.war.orders,1);
+const taken=await perform('arena',captain,'march',{guild:first.guild.id,season:won.war.season,site:3,rev:0});
+assert.equal(taken.war.sites[3].owner,first.guild.id);
+assert.equal(taken.war.orders,0);
 const applicants=await Promise.all(Array.from({length:15},(_,i)=>create('arena','参加者'+i)));
 const results=await Promise.all(applicants.map(key=>call('arena','guild',{key,op:'join',code:first.guild.code})));
 assert.equal(results.filter(r=>r.status===200).length,14);assert.equal(results.filter(r=>r.status===409).length,1);

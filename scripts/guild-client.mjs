@@ -29,6 +29,34 @@ const css=`
 #guildHall .guild-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 14px}
 #guildHall .guild-colors button{border-left:6px solid var(--crest)}
 #guildHall .guild-colors button[aria-pressed=true]{background:#ddc392;color:#171b22;outline:1px solid #fff0bb}
+#guildHall #warOpen{display:block;width:100%;text-align:left;padding:15px 14px;color:#ffe6ac;background:linear-gradient(90deg,#101729fa,#10172933),url(/eldias/thumb-eclipse.webp) center 46%/cover;border-color:#d4b373;font:bold 19px serif}
+#guildHall #warOpen small{display:block;font:12px sans-serif;margin-top:7px;color:#ffefce}
+#guildHall .war-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#guildHall .war-map button{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:end;gap:3px;min-height:96px;padding:9px 6px;border-color:var(--flag);background:linear-gradient(0deg,#08101b 2%,#09101bb0 62%,#09101b22),var(--land) center/cover;color:#fff3d6;text-shadow:0 1px 4px #000}
+#guildHall .war-map button:nth-child(3){grid-column:1/-1;min-height:92px}
+#guildHall .war-map button[aria-pressed=true]{outline:2px solid #ffe4a3;outline-offset:-4px;box-shadow:inset 0 0 20px #ffc55d77}
+#guildHall .war-map b{font:bold 17px serif}
+#guildHall .war-map span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-width:0}
+#guildHall .war-map i{font:11px sans-serif;color:#ffe4ad;letter-spacing:.06em}
+#guildHall .war-map button::before{content:'';position:absolute;top:0;left:10px;width:14px;height:21px;clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%);background:var(--flag)}
+#guildHall #guildClose{flex:none;white-space:nowrap}
+#guildHall #guildTitle{font-size:clamp(16px,5.2vw,22px);text-wrap:balance}
+#guildHall #guildStatus:empty{display:none}
+#guildHall.campaign header{margin:0 0 8px}
+@media(min-width:640px) and (max-height:500px){
+ #guildHall.campaign{width:min(96vw,820px)}
+ #guildHall .war-map{grid-template-columns:repeat(5,minmax(0,1fr));margin:8px 0}
+ #guildHall .war-map button:nth-child(3){grid-column:auto}
+ #guildHall.campaign .guild-row{float:left;margin-right:16px}
+ #guildHall.campaign .war-tally{min-height:44px;margin:0;flex-wrap:wrap}
+ #guildHall.campaign #warPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,40%);gap:6px 10px;align-items:center}
+ #guildHall.campaign #warPanel button{grid-column:2;grid-row:1/3}
+ #guildHall.campaign #warPanel h3,#guildHall.campaign #warPanel p{margin:0}
+}
+#guildHall #warPanel{padding:12px;margin:0;background:linear-gradient(130deg,#152534,#111722)}
+#guildHall #warMarch,#guildHall #warEnlist{width:100%}
+#guildHall .war-intel{font-size:13px;color:#e8c98e}
+#guildHall .war-tally{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ffe6aa}
 @media(max-height:450px){#guildHall{max-height:96dvh;padding:12px}}
 `;
 function openGuild(css,entry){
@@ -83,14 +111,68 @@ function openGuild(css,entry){
    try{
     const next=await profileApi('guild',{op,guild:data?.guild?.id,...values},key);
     if(!dialog.isConnected||key!==profileKey)return;
-    data=next;status.textContent=op==='report'?'任務の記録を更新しました。':'';
-    render()
-   }catch(e){if(dialog.isConnected)status.textContent=e.message}
+    data=next;
+    dialog.classList.toggle('campaign',!!next.war);
+    get('guildTitle').textContent=next.war?'騎士団戦争　五領争奪':'騎士団の広間';
+    status.textContent=next.war?.result||(op==='enlist'?'参戦しました。':op==='report'?'任務の記録を更新しました。':'');
+    render();dialog.scrollTop=0
+   }catch(e){if(dialog.isConnected){status.textContent=e.message;dialog.scrollTop=0}}
    finally{if(dialog.isConnected)setBusy(false)}
+  }
+  let chosen=2;
+  function warMap(g,w){
+   const row=node('div',null,content);row.className='guild-row';
+   button(row,'‹ 広間へ',()=>request('get'),'warBack');
+   button(row,'戦況を更新',()=>request('map'),'warRefresh');
+   const date=new Date(w.until+9*3600000);
+   const top=node('p',null,content);top.className='war-tally';
+   node('b','軍令 '+w.orders+'　出撃 '+w.used,top);
+   node('small',(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 0時 決着（日本時間）',top);
+   const map=node('div',null,content);map.className='war-map';
+   const panel=card('',content);panel.id='warPanel';
+   const outer=w.sites.some((s,i)=>i!==2&&s.owner===g.id);
+   function select(i){
+    chosen=i;
+    const site=w.sites[i],ours=site.owner===g.id,locked=!ours&&i===2&&!outer;
+    for(const [j,b] of Array.from(map.children).entries())b.setAttribute('aria-pressed',String(i===j));
+    panel.replaceChildren();
+    node('h3',site.title+'　'+site.points+'点',panel);
+    const verb=ours?'守備を強化':site.hp>1?'城壁を攻撃':site.owner?'奪取':'占領';
+    const limit=locked?'外周を１か所以上確保すると攻め込めます。':ours&&site.hp>=3?'守備は最大です。':'';
+    node('p',(site.owner?(ours?'自領 ・ ':'敵領 ・ ')+site.name+'　守備 '+site.hp+'/3':'中立地')+'　'+limit,panel);
+    if(!w.enlisted){
+     node('p','参戦後、オンラインの対人戦で１勝ごとに軍令１。勝ったらここで戦況を更新。',panel);
+     button(panel,'今週の戦争に参戦する',()=>request('enlist',{season:w.season}),'warEnlist',true)
+    }else if(!w.orders){
+     node('p','オンライン対人戦で勝利して戦況を更新しよう。CPUを含む試合は対象外。',panel)
+    }else if(!limit){
+     button(panel,site.title+(verb.includes('を')?'の':'を')+verb+'　軍令 −1',()=>request('march',{season:w.season,site:i,rev:site.rev}),'warMarch',true)
+    }
+   }
+   w.sites.forEach((s,i)=>{
+    const b=button(map,null,()=>select(i),'warSite'+i);
+    b.style.setProperty('--land','url(/eldias/thumb-'+['ice','bay','stars','lava','sakura'][i]+'.webp)');
+    b.style.setProperty('--flag',palette[s.color]?.[1]||'#999988');
+    node('b',s.title,b);
+    node('span',s.owner?(s.owner===g.id?'自領　':'敵　')+s.name:'中立',b);
+    node('i',s.points+'点　'+'◆'.repeat(s.hp)+'◇'.repeat(3-s.hp),b)
+   });
+   select(chosen);
+   const rank=card('五領の覇権');
+   if(!w.ranking.length)node('p','五領はまだ誰の手にも渡っていない。',rank);
+   for(const r of w.ranking)node('p',(r.points===w.ranking[0].points?'♛　':'')+r.name+(r.id===g.id?'（自団）':'')+'　'+r.points+'点',rank);
+   if(w.previous.length)node('p','先週の覇者　'+w.previous.map(r=>r.name).join(' ・ '),rank);
+   node('p','毎週月曜０時の領地合計で決着。同点は共同優勝。週替わりで領地と軍令をリセット。',rank).className='war-intel';
+   node('p','軍令１で占領、守備＋１、または敵の守備−１。守備１の敵地は一撃で奪取。通常対戦への能力補正なし。',rank);
+   if(w.history.length){
+    const news=card('戦報');
+    for(const line of w.history)node('p',line,news)
+   }
   }
   function render(){
    content.replaceChildren();
    if(!key){
+    node('p','騎士団戦争　／　五領を巡り、仲間と王都の覇権を競おう。',content);
     node('p','騎士団を結成・加入するにはプロフィールの登録またはログインが必要です。',content);
     button(content,'プロフィールを開く',()=>{dialog.close();openProfile()},'guildLogin',true);return
    }
@@ -105,10 +187,13 @@ function openGuild(css,entry){
     code.autocapitalize='characters';code.spellcheck=false;
     button(join,'加入する',()=>request('join',{code:code.value}),'guildJoin',true);return
    }
+   if(data.war)return warMap(guild,data.war);
    const leader=guild.members.some(m=>m.id===data.me&&m.leader);
    const banner=node('div',null,content);banner.className='guild-banner';
    const crest=node('span','⚜',banner);crest.className='guild-crest';crest.style.setProperty('--crest',palette[guild.color]?.[1]||palette.gold[1]);crest.setAttribute('aria-hidden','true');
    const info=node('div',null,banner);node('h2',guild.name,info);node('p',guild.members.length+' / '+guild.capacity+' 人　｜　勲章 '+Math.floor(guild.total/guild.goal),info);
+   const war=button(content,'騎士団戦争　›',()=>request('map'),'warOpen');
+   node('small','五領争奪　／　戦況を見る',war);
    const quest=card('共同任務　戦歴の誓い');
    const progress=guild.total%guild.goal;
    node('p','オンライン対戦ルームで対人戦に30回参加するごとに勲章を獲得。',quest);
@@ -142,9 +227,10 @@ function openGuild(css,entry){
   dialog.showModal();
   render();if(key)request('get')
 }
-export function guildClient(html){
+export function guildClient(html,ness=false){
+ const media=source=>ness?source.replaceAll('url(/eldias/','url(https://gorobrawl.trombonedaidai.workers.dev/eldias/'):source;
  const marker='<button id="arenaTitleProfile"';
  if(html.split(marker).length!==2)throw Error('Guild entry marker');
  return html.replace(marker,'<button id="guildOpen" type="button" aria-haspopup="dialog">騎士団</button>'+marker)
-  .replace('</script>',"\ndocument.getElementById('guildOpen').addEventListener('click',function(){("+openGuild.toString()+')('+JSON.stringify(css)+",this)});\n</script>")
+  .replace('</script>',"\ndocument.getElementById('guildOpen').addEventListener('click',function(){("+media(openGuild.toString())+')('+JSON.stringify(media(css))+",this)});\n</script>")
 }

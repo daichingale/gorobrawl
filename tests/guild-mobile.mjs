@@ -30,6 +30,8 @@ try{
       const res=await worker.fetch(new Request(endpoint(edition),{method:'POST',headers:{Origin:env.PAGES_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(data)}),env);
       return route.fulfill({status:res.status,contentType:'application/json',body:await res.text()})
      }
+     const art=new URL(route.request().url()).pathname;
+     if(/^\/eldias\/thumb-[a-z]+\.webp$/.test(art))return route.fulfill({path:'public'+art});
      return route.abort()
     });
     await page.goto('https://game.test/'+edition);
@@ -61,6 +63,7 @@ try{
      const canvases=await host.locator('canvas').count();
      for(let i=0;i<10;i++){
       await host.locator('#guildOpen').tap();await host.locator('#guildInvite').waitFor();
+      await host.tap("#warOpen");await host.locator("#warSite2").waitFor();
       await host.evaluate(()=>guildRefs.push(new WeakRef(document.getElementById('guildHall'))));
       await host.locator('#guildClose').tap();await host.locator('#guildHall').waitFor({state:'detached'})
      }
@@ -71,14 +74,30 @@ try{
      console.log('PASS guild 10 visits heap KiB',edition||'goro',Math.round(first.usedSize/1024),Math.round(last.usedSize/1024),'retained dialogs',live,'Canvas',canvases);
      await host.locator('#guildOpen').tap();await host.locator('#guildInvite').waitFor()
     }
+    await joiner.tap('#warOpen');
+    await joiner.tap('#warEnlist');
+    await joiner.waitForFunction(()=>document.querySelector('#warPanel')?.textContent.includes('CPU'));
+    await joiner.tap('#warBack');
+    await joiner.locator('#guildReport').waitFor();
     const id=(edition?edition.slice(0,-1)+':':'')+await accountId(b);
     await accountStub(env,id).fetch('https://internal/account/match',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),arena:edition==='arena/',cpu:false,win:true,fighter:0,stage:0,stats:{}})});
     await joiner.locator('#guildReport').tap();await joiner.waitForFunction(()=>document.querySelector('#guildHall progress')?.value===1);
+    await joiner.tap('#warOpen');await joiner.locator('#warSite2').waitFor();
+    if(edition==="ness/")assert((await joiner.locator("#warSite2").evaluate(b=>getComputedStyle(b).backgroundImage)).includes("https://gorobrawl.trombonedaidai.workers.dev/eldias/thumb-stars.webp"));
+    assert.match(await joiner.textContent('#warPanel'),/外周/);
+    await joiner.tap('#warSite0');
+    if(process.env.PREVIEW&&edition==='arena/')await joiner.screenshot({path:'/tmp/war'+viewport.width+'.png'});
+    await joiner.tap('#warMarch');
+    await joiner.waitForFunction(()=>document.querySelector('#warSite0')?.textContent.includes('自領'));
+    await host.tap('#warOpen');
+    await host.waitForFunction(()=>document.querySelector('#warSite0')?.textContent.includes('自領'));
+    assert.match(await host.textContent('#guildContent'),/蒼空騎士団.*1点/);
     // The dialog fits and scrolls in both orientations; no horizontal overflow.
     for(const p of [host,joiner]){
      const geom=await p.locator('#guildHall').evaluate(d=>({w:d.clientWidth,sw:d.scrollWidth,r:d.getBoundingClientRect().right,v:innerWidth,h:d.getBoundingClientRect().height,vh:innerHeight}));
      assert(geom.sw<=geom.w+2&&geom.r<=geom.v+1&&geom.h<=geom.vh+1,JSON.stringify(geom));
     }
+    for(const p of [host,joiner]){await p.tap('#warBack');await p.locator('#guildInvite').waitFor()}
     await host.getByText('団長に任命',{exact:true}).tap();await host.locator('#guildConfirmYes').tap();
     await host.waitForFunction(()=>!document.getElementById('guildEdit'));
     await joiner.locator('#guildRefresh').tap();await joiner.locator('#guildEdit').waitFor();

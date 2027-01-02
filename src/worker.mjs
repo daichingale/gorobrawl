@@ -67,7 +67,7 @@ export default {async fetch(req,env){
  const rawId=await accountId(key),id=rawId&&(ness?'ness:'+rawId:arena?'arena:'+rawId:rawId);if(!id)return new Response(JSON.stringify({error:'ログインキーが不正です'}),{status:400,headers:{...cors,'Content-Type':'application/json'}});
  if(action==='guild'){
   if(v.op==='forget')return json({error:'Invalid action'},400);
-  const response=await guildStub(env,ness?'ness':arena?'arena':'goro').fetch('https://internal/guild',{method:'POST',body:JSON.stringify({account:id,op:v.op,name:v.name,color:v.color,code:v.code,guild:v.guild,member:v.member})});
+  const response=await guildStub(env,ness?'ness':arena?'arena':'goro').fetch('https://internal/guild',{method:'POST',body:JSON.stringify({account:id,op:v.op,name:v.name,color:v.color,code:v.code,guild:v.guild,member:v.member,season:v.season,site:v.site,rev:v.rev})});
   return new Response(response.body,{status:response.status,headers:{...cors,'Content-Type':'application/json'}})
  }
  const response=await accountStub(env,id).fetch('https://internal/account/'+action,{method:'POST',body:JSON.stringify({arena,ness,...(action==='points'?{kind:v.kind,points:v.points,counters:v.counters}:{}),...(action==='soloResult'?{keys:v.keys,mode:v.mode,win:v.win}:{}),legacy:ness&&action==='import'?v.legacy:undefined,name:v.name,title:v.title,ko:v.ko,event:v.event,fighter:v.fighter})});let data=await response.json();if(action==='create'&&response.ok)data.key=key;

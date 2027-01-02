@@ -117,9 +117,23 @@ export function cityClient(){
   }
   return inside
  }
+ // A two-pixel sample can miss a corner and leave the walker over a void
+ // on the next tick. Check the full segment against the fountain and railings.
  function clear(a,b){
-  const steps=Math.ceil(distance(a,b)*450);
-  for(let n=1;n<=steps;n++)if(!street(lerp(a,b,n/steps)))return false;
+  if(!street(b))return false;
+  const x=a[0]*900,y=a[1]*600,dx=b[0]*900-x,dy=b[1]*600-y;
+  const u=(x-450)/115,v=(y-278)/56,du=dx/115,dv=dy/56;
+  const t=bound(-(u*du+v*dv)/(du*du+dv*dv||1),0,1);
+  if((u+t*du)**2+(v+t*dv)**2<1)return false;
+  for(let i=0,j=outline.length-1;i<outline.length;j=i++){
+   const [ax,ay]=outline[j],[bx,by]=outline[i],ex=bx-ax,ey=by-ay;
+   const det=dx*ey-dy*ex;
+   if(!det)continue;
+   const at=((ax-x)*ey-(ay-y)*ex)/det;
+   if(at<=0||at>=1)continue;
+   const edge=((ax-x)*dy-(ay-y)*dx)/det;
+   if(edge>=0&&edge<=1)return false
+  }
   return true
  }
  // Use the same collision mask for navigation and the analogue stick.

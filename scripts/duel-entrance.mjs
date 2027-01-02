@@ -262,7 +262,10 @@ function install(pcm,total){
   const quiet=motion?.matches,age=Math.max(0,total-m.count);
   const particles=typeof gameUI==='undefined'||gameUI.prefs.Particles!==false;
   const exit=quiet?0:unit((age-(total-190))/10)**2;
-  const rest=quiet?0:(1-unit(age/16))**3+exit;
+  // The first local VS paint and clock handoff only need the panels,
+  // names and clash. Start the slide from the edge after that handoff.
+  const delay=m.players.length===2&&scene==='game'&&(mode==='cpu'||mode==='local')&&!m.draft?2:0;
+  const rest=quiet?0:(1-unit((age-delay)/(16-delay)))**3+exit;
   if(!pending(m))cue(0,age);
   const count=m.players.length,w=W/count,duel=count===2,slant=duel?54:19;
   // Decode in parallel with the entrance. Avoid constructing a temporary
@@ -291,6 +294,7 @@ function install(pcm,total){
    c.fillStyle=wash;c.fillRect(-w,0,w*2,436);
    if(age>=3)drawSeal(c,p.type,w);
    if(!quiet&&particles)trails(c,side,w,age,blue);
+   if(!quiet&&age<delay){c.restore();continue}
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
    c.scale(k,k);
