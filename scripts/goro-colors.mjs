@@ -128,7 +128,16 @@ export function goroColors(h,renderOnly=false){
  if(canvas){
   canvas.outfit=outfit;canvas.portraitId=id;
   const f=FIGHTERS[id];
-  if(group&&f?.regalia&&!outfit&&!canvas.swatch){
+  if((f?.coast||f?.banner)&&!group&&(canvas.id==='myAvatar'||canvas.parentElement?.classList?.contains('lobby-actor'))){
+   const ctx=canvas.getContext('2d');
+   const refresh=()=>{
+    if(canvas.isConnected&&canvas.portraitId===id&&canvas.outfit===outfit)lobbyAvatarPaint(canvas,id,face,false,outfit)
+   };
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   if(drawTravellerPlayer.town(ctx,f,65,110,1.12,face,null,outfit,refresh))return;
+   if(travellerPortrait(ctx,f,canvas.width,canvas.height,face))return
+  }
+  if(group&&(f?.regalia||f?.coast||f?.banner)&&!outfit&&!canvas.swatch){
    const refresh=()=>{
     if(canvas.portraitId===id&&!canvas.outfit&&canvas.dataset?.fighter!=='random')lobbyAvatarPaint(canvas,id,face,true,0)
    };

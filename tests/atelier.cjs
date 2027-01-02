@@ -42,12 +42,45 @@ const gamePage=require('./game-page.cjs');
    assert.equal(report.once,edition==='arena/'?10000:10550);
    assert.equal(report.twice,report.once);
    await page.locator('#atelierOpen').tap();
+   const desk=page.locator('#atelierExchange'),input=page.locator('#atelierAmount'),convert=page.locator('#atelierConvert');
+   const wallet=()=>page.evaluate(()=>JSON.parse(localStorage.getItem(GUEST_KEY+'.atelier.1.guest')));
+   assert(await action.isDisabled());
+   await desk.tap();
+   assert.equal(await page.locator('#atelierSource').textContent(),report.once.toLocaleString('ja-JP')+' pt');
+   for(const invalid of ['0','-1','1.5','11','']){
+    await input.fill(invalid);assert(await convert.isDisabled())
+   }
+   await input.fill('3');await convert.tap();
+   assert.equal((await wallet()).converted,3);
+   await desk.tap();await page.locator('#atelierMax').tap();
+   assert.equal(await input.inputValue(),'7');
+   await convert.tap();
+   await desk.tap();
+   assert(await convert.isDisabled());
+   assert.equal(await page.locator('#atelierSource').textContent(),edition==='arena/'?'0 pt':'550 pt');
+   await page.locator('#atelierReturn').tap();
+   assert.equal(await page.locator('#atelierFunds').textContent(),'10 pt');
+   await page.locator('#atelierClose').tap();
+   // A pre-exchange save, with 3,000 already spent and 999 carried over.
+   await page.evaluate(()=>localStorage.setItem(GUEST_KEY+'.atelier.1.guest',JSON.stringify({total:10003999,owned:[1],items:[2,0,0]})));
+   await page.reload();
+   const savedHistory=await page.evaluate(()=>guestProgress.battlePoints);
+   await page.locator('#atelierOpen').tap();
+   assert.match(await item(1).textContent(),/装着中/);
+   await desk.tap();
+   assert.equal(await page.locator('#atelierSource').textContent(),'10,000,999 pt');
+   await page.locator('#atelierMax').tap();await convert.tap();
+   assert.equal((await wallet()).legacy,3000);
+   assert.equal((await wallet()).converted,10000);
+   await desk.tap();
+   assert.equal(await page.locator('#atelierSource').textContent(),'999 pt');
+   await page.locator('#atelierReturn').tap();
    await action.tap();
-   await item(1).tap();
+   await item(2).tap();
    assert(await page.locator('#atelierCancel').isHidden());
    await action.tap();
    await page.locator('#atelierCancel').tap();
-   assert.equal(await page.locator('#atelierFunds').textContent(),report.once.toLocaleString('ja-JP')+' pt');
+   assert.equal(await page.locator('#atelierFunds').textContent(),'10,000 pt');
    for(const id of [0,3,6]){
     await category(id/3).tap();
     await item(id).tap();
@@ -57,11 +90,21 @@ const gamePage=require('./game-page.cjs');
     assert.equal(await action.textContent(),'外す')
    }
    const funds=()=>page.locator('#atelierFunds').textContent();
-   assert.equal(await funds(),edition==='arena/'?'1,000 pt':'1,550 pt');
-   assert.equal(await page.evaluate(()=>guestProgress.battlePoints),report.history);
+   assert.equal(await funds(),'1,000 pt');
+   assert.equal(await page.evaluate(()=>guestProgress.battlePoints),savedHistory);
    await category(1).tap();
    for(let i=0;i<2;i++)await action.tap();
-   assert.equal(await funds(),edition==='arena/'?'1,000 pt':'1,550 pt');
+   assert.equal(await funds(),'1,000 pt');
+   await desk.tap();
+   assert.equal(await page.locator('#atelierSource').textContent(),'999 pt');
+   await page.evaluate(()=>atelier.credit(1,false));
+   await page.locator('#atelierReturn').tap();await desk.tap();
+   assert.equal(await input.inputValue(),'1');
+   await page.evaluate(()=>atelier.credit(1,false));
+   await convert.tap();
+   assert.equal((await wallet()).converted,10000);
+   await desk.tap();await convert.tap();
+   assert.equal(await funds(),'1,001 pt');
    if(process.env.SHOT&&!edition)await page.screenshot({path:'/tmp/atelier.png'});
    await page.reload();
    assert.equal(await page.locator('body').getAttribute('data-pick-trim'),'1');
@@ -79,6 +122,7 @@ const gamePage=require('./game-page.cjs');
     const outline=selector=>page.locator(selector).evaluate(e=>getComputedStyle(e).outlineStyle);
     assert.equal(await outline('#roster [data-pick="P1"]'),'double');
     assert.equal(await outline('.duel-side:first-child .choice-trigger'),'double');
+    assert.match(await page.locator('#roster [data-pick="P1"]').evaluate(e=>getComputedStyle(e).borderImageSource),/image\/svg/);
     await page.locator('#start').tap();
     await page.waitForFunction(()=>scene==='game'&&match.count<270);
     await page.evaluate(()=>{
@@ -88,6 +132,7 @@ const gamePage=require('./game-page.cjs');
     });
     await page.locator('#overlay .atelierFrame').waitFor({state:'visible'});
     assert.equal(await outline('#overlay'),'double');
+    assert.match(await page.locator('.atelierFrame').evaluate(e=>getComputedStyle(e).borderImageSource),/image\/svg/);
     await page.locator('#back').tap();
     await page.waitForFunction(()=>scene==='menu'&&!$('menu').hidden)
    }

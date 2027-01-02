@@ -328,6 +328,41 @@ export function travellerPlayer(root){
   for(const id of sheets.keys())if(!team.has(id))sheets.delete(id);
   for(const code of tiles.keys())if(!team.has(Math.floor(code/(8*24))))tiles.delete(code)
  };
+ // A single half-resolution strip for the ten travellers. Never load a
+ // 24-pose battle sheet for every passer-by in a room.
+ let town,tintCanvas;
+ paint.town=(c,f,x,y,z,face,phase,outfit,refresh)=>{
+  const id=idFor(f);
+  if(!id||typeof Image!=='function')return false;
+  if(!town||town.complete&&!town.naturalWidth&&town.failedAt&&Date.now()-town.failedAt>30000){
+   town=new Image();town.decoding='async';town.crossOrigin='anonymous';
+   town.onerror=()=>{town.failedAt=Date.now()};
+   town.src=root+'town-walk.webp'
+  }
+  if(!town.naturalWidth){
+   if(!town.complete)town.addEventListener('load',refresh,{once:true});
+   return false
+  }
+  const k=phase==null?0:1+Math.floor(phase/(id===2||id===6||id===10?5:4))%6;
+  const scale=z*(f.size||1)*1.1;
+  const stamp=ctx=>ctx.drawImage(town,k*144,(id-1)*96,144,96,0,0,144,96);
+  c.save();c.translate(x,y);c.scale(face*scale,scale);c.translate(-60,-93);
+  if(!outfit)stamp(c);
+  else{
+   if(!tintCanvas){
+    tintCanvas=document.createElement('canvas');tintCanvas.width=144;tintCanvas.height=96
+   }
+   const ctx=tintCanvas.getContext('2d');
+   ctx.save();ctx.clearRect(0,0,144,96);stamp(ctx);
+   ctx.fillStyle=wardrobe.dye(outfit,'#909090');ctx.globalAlpha=.67;
+   ctx.globalCompositeOperation='color';ctx.fillRect(0,0,144,96);
+   ctx.globalCompositeOperation=outfit===7?'multiply':'screen';
+   ctx.globalAlpha=outfit===6?.44:outfit===7?.65:.17;ctx.fillRect(0,0,144,96);
+   ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-in';stamp(ctx);ctx.restore();
+   c.drawImage(tintCanvas,0,0)
+  }
+  c.restore();return true
+ };
  paint.idFor=idFor;
  paint.warm=warm;
  return paint

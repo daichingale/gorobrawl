@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {FIGHTERS} from "../src/engine.mjs";
 import worker,{DailyGate,GameRoom,RaidRoom} from '../src/worker.mjs';
 import release from '../package.json' with {type:'json'};
 import {NS,CTX,WS,Storage} from './room-harness.mjs';
@@ -651,7 +652,7 @@ for(const edition of ['arena','goro']){
  const guest=await request('code='+code),viewer=await request('code='+code);
  await send(room,viewer,{type:'watch'});
  await send(room,host,{type:'rules',stocks:4,multi:true});
- await send(room,host,{type:'seat',seat:0,fighter:0,random:true,outfits:'2'.repeat(50)});
+ await send(room,host,{type:'seat',seat:0,fighter:0,random:true,outfits:'2'.repeat(FIGHTERS.length)});
  await send(room,guest,{type:'seat',seat:1,fighter:0});
  await send(room,host,{type:'bot',action:'add',seat:2,fighter:-1});
  await send(room,host,{type:'start'});
