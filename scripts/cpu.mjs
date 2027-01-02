@@ -194,6 +194,11 @@ function cpu(m,p,o,level){
   return b
  }
  if(p.hold){
+  if(!p.legacyArena&&p.f.role==='grappler'&&p.hold.finish?.style==='wheel'&&level>=3&&p.hold.age===9){
+   const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
+   const y=!p.ground||v.damage<38?1:Math.abs(p.x-mid)<pl.w*.2?-1:0;
+   return {...b,special:true,pulses:['special'],x:y?0:sign(p.x-mid)||p.face,y}
+  }
   if(p.hold.finish||p.hold.phase!=='hold'||p.hold.age<[0,30,17,8,6][level])return b;
   const v=m.players[p.hold.target],mid=pl.x+pl.w/2;
   if(level>=3&&m.s.arena!==false){
