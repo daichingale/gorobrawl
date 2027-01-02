@@ -101,39 +101,61 @@ export function cityClient(){
  const names=['泉守 リュネ','騎士長 オルガ','門番 ヴェラ','宿主 ミロ','鍛冶師 ゼナ','剣師 朔'];
  const colors=['#ffe081','#64e5ff','#ff926e','#df9bff'];
  const lights=[0,1,2,0,0,4];
- const paths=[...citySites,[.353,.471],[.397,.351],[.595,.35],[.654,.474],[.385,.56],[.61,.56],[.5,.745],[.504,.94]];
- const edges=[[0,10],[10,6],[6,7],[7,8],[8,9],[9,11],[11,0],[1,7],[2,8],[3,6],[4,10],[5,11],[0,12],[12,13]];
  const distance=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*2/3);
  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
  const bound=(v,l,h)=>Math.max(l,Math.min(h,v));
- function road(p){
-  let best=Infinity,out;
-  for(const [i,j] of edges){
-   const a=paths[i],b=paths[j],dx=b[0]-a[0],dy=(b[1]-a[1])*2/3;
-   const t=bound(((p[0]-a[0])*dx+(p[1]-a[1])*dy*2/3)/(dx*dx+dy*dy),0,1);
-   const q=lerp(a,b,t),delta=distance(q,p);
-   if(delta<best){best=delta;out={i,j,q}}
+ // Foot positions in the 900 x 600 painted map. The road perimeter follows
+ // the railings, stairways, shop fronts and bridge parapets.
+ const outline=[[126,296],[190,269],[239,263],[297,234],[233,143],[275,133],[319,184],[386,203],[445,175],[514,180],[553,209],[650,195],[724,147],[763,153],[684,210],[620,249],[665,278],[744,293],[660,328],[626,349],[679,383],[745,356],[786,388],[706,424],[652,405],[600,367],[568,392],[626,453],[649,478],[624,473],[538,432],[510,434],[504,492],[516,564],[399,564],[409,448],[368,434],[286,466],[210,467],[147,454],[222,420],[301,419],[348,392],[338,349],[286,326],[224,304],[134,309]];
+ function street(p){
+  const x=p[0]*900,y=p[1]*600;
+  if(Math.hypot((x-450)/115,(y-278)/56)<1)return false;
+  let inside=false;
+  for(let i=0,j=outline.length-1;i<outline.length;j=i++){
+   const [a,b]=outline[i],[c,d]=outline[j];
+   if((b>y)!==(d>y)&&x<a+(y-b)*(c-a)/(d-b))inside=!inside
   }
-  return out
+  return inside
  }
- // Shortest path around the fountain, never through the water or the houses.
+ function clear(a,b){
+  const steps=Math.ceil(distance(a,b)*450);
+  for(let n=1;n<=steps;n++)if(!street(lerp(a,b,n/steps)))return false;
+  return true
+ }
+ // Use the same collision mask for navigation and the analogue stick.
+ const grid=new Uint8Array(150*100);
+ const point=i=>[(i%150+.5)/150,(Math.floor(i/150)+.5)/100];
+ for(let i=0;i<grid.length;i++)grid[i]=Number(street(point(i)));
  function route(from,to){
-  const s=road(from),t=road(to),v=[...paths,s.q,t.q],a=paths.length,b=a+1;
-  const graph=[...edges,[a,s.i],[a,s.j],[b,t.i],[b,t.j]];
-  if(s.i===t.i&&s.j===t.j)graph.push([a,b]);
-  const dist=v.map(()=>Infinity),prev=[],done=new Set();dist[a]=0;
-  while(!done.has(b)){
-   let u=-1;
-   for(let i=0;i<v.length;i++)if(!done.has(i)&&(u<0||dist[i]<dist[u]))u=i;
-   done.add(u);
-   for(const [i,j] of graph){
-    if(i!==u&&j!==u)continue;
-    const n=i===u?j:i,d=dist[u]+distance(v[u],v[n]);
-    if(d<dist[n]){dist[n]=d;prev[n]=u}
+  if(!street(to))return [];
+  if(clear(from,to))return [to];
+  const prev=new Int32Array(grid.length).fill(-1),queue=[];
+  let best=Infinity,start=-1;
+  for(let i=0;i<grid.length;i++)if(grid[i]){
+   const d=distance(from,point(i));
+   if(d<best&&clear(from,point(i))){best=d;start=i}
+  }
+  if(start<0)return [];
+  queue.push(start);prev[start]=start;
+  for(let k=0;k<queue.length;k++){
+   const i=queue[k],p=point(i);
+   if(distance(p,to)<.015&&clear(p,to)){
+    const path=[to];
+    for(let j=i;j!==start;j=prev[j])path.push(point(j));
+    path.push(point(start));
+    const turns=[];let at=from;
+    for(let j=path.length-1;j>=0;){
+     while(j>0&&clear(at,path[j-1]))j--;
+     at=path[j--];turns.push(at)
+    }
+    return turns
+   }
+   for(const step of [1,-1,150,-150,149,-149,151,-151]){
+    const j=i+step;
+    if(grid[j]&&prev[j]<0&&clear(p,point(j))){prev[j]=i;queue.push(j)}
    }
   }
-  const list=[];for(let i=b;i!==a;i=prev[i])list.unshift(v[i]);
-  return list
+  return []
  }
  const key='brawl.asteria.1.'+location.pathname;
  let earned=0,trim=0;
@@ -165,7 +187,9 @@ export function cityClient(){
   for(const p of peers.values())lit|=p[3];
   const i=near();
   setText($('cityCoords'),'旅人 '+Math.max(1,peers.size)+'人　／　星灯 '+lights.filter(b=>lit&b).length+' / 3');
-  if(site===i&&lit===mask)return;
+  const course=(z>0&&pos[1]>.82)||distance(pos,start)<.085;
+  if(site===i&&lit===mask&&root.dataset.course===String(course))return;
+  root.dataset.course=String(course);
   site=i;mask=lit;
   for(const [n,b] of buttons.entries()){
    b.setAttribute('aria-current',String(i===n));
@@ -173,6 +197,7 @@ export function cityClient(){
   }
   const place=i<0?'王都の回廊':places[i];
   $('cityStatus').innerHTML='<b>'+place+'</b>'+(i<0?'行き先を選んで歩く':names[i]);
+  if(course)$('cityStatus').innerHTML='<b>星渡り</b>右へジャンプ';
   setText($('cityAct'),i<0?'広場へ':i===3||i===4?'入る':'話す')
  }
  function resize(){
@@ -193,13 +218,12 @@ export function cityClient(){
   c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
   if(sceneImage?.naturalWidth)c.drawImage(sceneImage,left,top,scale,height);
   m.fillStyle='#0b1523';m.fillRect(0,0,180,120);
-  for(const [i,j] of edges){
-   const u=paths[i],v=paths[j];
-   m.strokeStyle='#8c826c';m.lineWidth=3;m.beginPath();m.moveTo(u[0]*180,u[1]*120);m.lineTo(v[0]*180,v[1]*120);m.stroke();
-   if(!sceneImage?.naturalWidth){
-    c.strokeStyle='#465564';c.lineWidth=20;c.beginPath();c.moveTo(x(u),y(u));c.lineTo(x(v),y(v));c.stroke()
-   }
-  }
+  m.fillStyle='#897859';m.beginPath();
+  for(const [u,v] of outline)m.lineTo(u/5,v/5);
+  m.closePath();m.fill();
+  m.fillStyle='#0b1523';m.beginPath();m.ellipse(90,55.6,23,11.2,0,0,7);m.fill();
+  for(const [a,b] of stones){m.fillStyle='#82f5fa';m.fillRect(a*180-4,b*120-3,8,6)}
+  if(!sceneImage?.naturalWidth)c.drawImage(mini,left,top,scale,height);
   if(goal.length){
    c.beginPath();c.moveTo(x(pos),y(pos));
    for(const p of goal)c.lineTo(x(p),y(p));
@@ -226,6 +250,15 @@ export function cityClient(){
     c.fillStyle='#92fff8';c.beginPath();c.arc(x(p),y(p),5,0,7);c.fill()
    }
   }
+  const gate=x(start),baseLine=y(start);
+  c.save();
+  c.strokeStyle='#ffdb85';c.lineWidth=2;
+  for(let k=0;k<3;k++){
+   const a=gate+scale*(.02+k*.011);
+   c.beginPath();c.moveTo(a,baseLine-8);c.lineTo(a+6,baseLine);c.lineTo(a,baseLine+8);c.stroke()
+  }
+  if(distance(pos,start)>.09)tag('星渡り →',gate,baseLine-18,'#ffdc94');
+  c.restore();
   for(const [px,py,level] of stones){
    const u=x([px,py]),v=y([px,py]),r=scale*.05;
    c.save();c.translate(u,v);
@@ -249,7 +282,7 @@ export function cityClient(){
    c.restore();
    {
     c.strokeStyle='#8adeda';c.beginPath();c.ellipse(0,-level,r*.81,r*.445,0,0,7);c.stroke();
-    c.fillStyle='#ffe4a0';c.textAlign='center';c.font='18px serif';c.fillText('✦',0,6-level)
+    c.fillStyle='#ffe4a0';c.textAlign='center';c.font='18px serif';c.fillText(level===88?'♛':level===58?'Ⅱ':'Ⅰ',0,6-level)
    }
    c.restore()
   }
@@ -260,7 +293,7 @@ export function cityClient(){
    const person=roomState?.members?.find(a=>a.id===id),moving=self?walking||goal.length:motion.has(id);
    const art=lobbyActors.get(id)?.canvas||(self?$('myAvatar'):null);
    c.fillStyle='#0b0c179f';c.strokeStyle=color;c.lineWidth=self?2:1;
-   c.beginPath();c.ellipse(u,base-floorAt(p,lift),19,6,0,0,7);c.fill();c.stroke();
+   c.beginPath();c.ellipse(u,base-Math.max(0,floorAt(p,lift)),19,6,0,0,7);c.fill();c.stroke();
    if(style){
     c.fillStyle=color;
     for(let j=0;j<6;j++)c.fillRect(u+23*Math.cos(j*1.047)-2,v+10*Math.sin(j*1.047)-2,4,4)
@@ -319,18 +352,53 @@ export function cityClient(){
  }
  function walk(target,i=-1){
   if(talk.open||root.hidden)return;
-  goal=route(pos,target);opening=i;last=performance.now();redraw()
+  if(vz)return;
+  if(!street(target))return;
+  if(z)recover(0);
+  goal=route(pos,target);opening=goal.length?i:-1;last=performance.now();redraw()
  }
  function go(i){if(near()===i&&!goal.length)speak(i);else walk(citySites[i],i)}
  const stick=$('cityStick'),keys=new Set();
  const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
- const stones=[[.39,.79,26],[.5,.83,53],[.61,.79,80]];
+ const start=[.5,.9],stones=[[.62,.9,28],[.745,.9,58],[.87,.9,88]];
+ let checkpoint=0;
  let z=0,vz=0,pointer=null,analog=[0,0],pad=[0,0],walking=false,jumpHeld=false;
+ function platform(p){
+  return stones.findIndex(([x,y])=>Math.hypot((p[0]-x)/.05,(p[1]-y)/.045)<=1)+1
+ }
  function floorAt(p,max){
-  let level=0;
-  for(const [x,y,height] of stones)
-   if(height<=max&&Math.hypot((p[0]-x)/.05,(p[1]-y)/.045)<=1)level=height;
-  return level
+  const level=stones[platform(p)-1]?.[2];
+  if(level&&max>=level)return level;
+  return street(p)?0:-Infinity
+ }
+ function recover(index){
+  pos=index?stones[index-1].slice(0,2):start.slice();
+  z=index?stones[index-1][2]:0;vz=0;dirty=true;checkpoint=index;
+  stopInput();redraw()
+ }
+ function allowed(p){
+  if(street(p))return true;
+  // Only the south bridge opens onto the aerial course.
+  return (z>0||vz>0)&&p[0]>.55&&p[0]<.94&&p[1]>.827&&p[1]<.94
+ }
+ function slide(dx,dy){
+  const [x,y]=pos;
+  for(const next of [[x+dx,y+dy],[x+dx,y],[x,y+dy]]){
+   if(next[0]===x&&next[1]===y)continue;
+   if(allowed(next)){pos=next;dirty=true;return}
+  }
+  walking=false
+ }
+ function land(level){
+  z=level;vz=0;
+  const n=level?platform(pos):0;
+  if(n&&n!==checkpoint){
+   if(n===stones.length){
+    notice('星渡り　達成！　✦　広場へ戻れます');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)festival=performance.now()+1700
+   }else notice('星渡り　'+n+' / 3　　次の星へ →')
+  }
+  checkpoint=n
  }
  function jump(){
   if(root.hidden||talk.open||vz||z!==floorAt(pos,z))return;
@@ -340,22 +408,44 @@ export function cityClient(){
   if(e.pointerId!==pointer)return;
   const r=stick.getBoundingClientRect(),limit=(r.width-44)/2;
   const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+  if(limit<=0||!Number.isFinite(dx+dy)){release();return}
   const k=Math.max(limit,Math.hypot(dx,dy));
   analog=[dx/k,dy/k];stick.firstElementChild.style.transform='translate('+dx/k*limit+'px,'+dy/k*limit+'px)';redraw()
  }
+ let touchId=null,events;
  function release(e){
   if(e&&e.pointerId!==pointer)return;
-  pointer=null;analog=[0,0];stick.firstElementChild.style.transform=''
+  const id=pointer;pointer=null;touchId=null;analog=[0,0];walking=false;
+  stick.firstElementChild.style.transform='';
+  try{if(id!==null&&stick.hasPointerCapture(id))stick.releasePointerCapture(id)}catch{}
  }
- function stopInput(){keys.clear();release();pad=[0,0];walking=false}
+ function stopInput(){keys.clear();release();pad=[0,0];goal=[];opening=-1}
+ function attachStick(){
+  events=new AbortController();
+  function listen(target,name,fn){target.addEventListener(name,fn,{signal:events.signal,capture:true,passive:true})}
+  listen(document,'pointermove',e=>{
+   if(e.pointerId!==pointer)return;
+   if(!e.buttons)release(e);else steer(e)
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(document,name,release);
+  listen(stick,'touchstart',e=>{if(touchId===null)touchId=e.changedTouches[0]?.identifier??null});
+  for(const name of ['touchcancel','touchend'])listen(document,name,e=>{
+   if(!e.touches.length||touchId!==null&&!Array.from(e.touches).some(t=>t.identifier===touchId))release()
+  });
+  listen(document,'visibilitychange',stopInput);listen(window,'pagehide',stopInput);
+  listen(window,'orientationchange',stopInput);
+  listen(stick,'contextmenu',stopInput);
+  listen(window,'pointerup',release);listen(window,'pointercancel',release)
+ }
  stick.onpointerdown=e=>{
-  if(pointer!==null)return;
-  pointer=e.pointerId;stick.setPointerCapture(pointer);e.preventDefault();steer(e)
+  if(pointer!==null&&!e.isPrimary)return;
+  release();goal=[];opening=-1;pointer=e.pointerId;
+  try{stick.setPointerCapture(pointer)}catch{}
+  e.preventDefault();steer(e)
  };
- stick.onpointermove=steer;stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=release;
  $('cityJump').onpointerdown=e=>{e.preventDefault();jump()};
  $('cityJump').onclick=e=>{if(!e.detail)jump()};
- function unkey(e){keys.delete(e.code)}
+ function unkey(e){if(keys.delete(e.code))redraw()}
  function advance(dt){
   let [dx,dy]=pointer!==null?analog:pad;
   for(const key of keys){dx+=directions[key][0];dy+=directions[key][1]}
@@ -364,14 +454,16 @@ export function cityClient(){
   if(walking){
    goal=[];opening=-1;
    const d=.34*dt/Math.max(1,length);
-   pos=[bound(pos[0]+dx*d,.06,.94),bound(pos[1]+dy*d*1.5,.06,.94)];
+   // Keep shallow diagonal thumb drift from steering off a narrow jump.
+   const crossing=pos[1]>.84&&Math.abs(dx)>.4&&Math.abs(dy)<.36;
+   if(dt)slide(dx*d,crossing?bound(.9-pos[1],-d*.5,d*.5):dy*d*1.5);
    if(Math.abs(dx)>.08)face=Math.sign(dx);
-   dirty=true
   }
   const ground=floorAt(pos,z);
   if(vz||z>ground){
    z+=vz*dt-460*dt*dt;vz-=920*dt;
-   if(vz<=0&&z<=ground){z=ground;vz=0}
+   if(vz<=0&&z<=ground)land(ground);
+   else if(z<0){recover(checkpoint);notice('星渡り　足場から再挑戦')}
    dirty=true
   }
  }
@@ -379,6 +471,9 @@ export function cityClient(){
   const r=e.currentTarget.getBoundingClientRect();
   const p=overview?[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]:
    [(e.clientX-r.left-left)/scale,(e.clientY-r.top-top)*1.5/scale];
+  if(stones.some(([u,v,h])=>Math.hypot((p[0]-u)/.052,(p[1]-v+(overview?0:h*1.5/scale))/.05)<1)){
+   if(!z)walk(start);notice('橋から右へジャンプ　Ⅰ → Ⅱ → ♛');return
+  }
   const i=nearestCitySite(citySites,...p);
   if(i>=0)go(i);else walk(p)
  }
@@ -544,7 +639,7 @@ export function cityClient(){
   cancelAnimationFrame(padFrame);padFrame=0;held=true;
   window.removeEventListener('keydown',controls,true);
   window.removeEventListener('keyup',unkey,true);window.removeEventListener('blur',stopInput);
-  stopInput();z=vz=0;jumpHeld=false;
+  events?.abort();stopInput();z=vz=checkpoint=0;jumpHeld=false;
   send('leave');
   cancelAnimationFrame(frame);frame=0;goal=[];dirty=false;opening=-1;site=-2;active=-1;
   clearTimeout(noticeTimer);clearTimeout(waveTimer);clearTimeout(stepTimer);
@@ -562,7 +657,7 @@ export function cityClient(){
  cityClient.open=$('cityOpen').onclick=()=>{
   if(!roomState){$('onlineStatus').textContent='部屋を作成するか、コードで参加すると王都に入れます。';return}
   if(!root.hidden||scene!=='lobby')return;
-  pos=citySites[0];sent=0;face=1;last=performance.now();
+  attachStick();pos=citySites[0];sent=0;face=1;last=performance.now();
   root.hidden=false;$('roomPanel').dataset.city='true';
   document.body.classList.add('city-active');
   window.addEventListener('gamepadconnected',connectPad);connectPad();
@@ -573,7 +668,7 @@ export function cityClient(){
   window.addEventListener('keydown',controls,true);
   window.addEventListener('keyup',unkey,true);window.addEventListener('blur',stopInput);
   if(onlineSeat<0&&benchIndex()<0&&myZone()==='watch')roomSend({type:'zone',zone:'lounge',keepSeat:true});
-  join();refresh();resize();notice('広場の南で星の足場にジャンプ');window.addEventListener('resize',resize);map.focus({preventScroll:true})
+  join();refresh();resize();notice('南の橋で「星渡り」　右へジャンプ');window.addEventListener('resize',resize);map.focus({preventScroll:true})
  };
  cityClient.close=close;
  cityClient.render=()=>{
@@ -587,7 +682,8 @@ export function cityClient(){
   if(m.peers){
    if(!connected){
     const own=m.peers.find(r=>r[0]===onlineId);
-    if(own&&!goal.length&&!sent&&!dirty){pos=[own[1],own[2]];z=floorAt(pos,own[5]||0)}
+    if(own&&!goal.length&&!sent&&!dirty){const p=[own[1],own[2]],level=floorAt(p,own[5]||0);
+     if(level>=0){pos=p;z=level;checkpoint=level?platform(p):0}}
     connected=true
    }
    motion.clear();peers.clear();for(const row of m.peers)peers.set(row[0],row)
