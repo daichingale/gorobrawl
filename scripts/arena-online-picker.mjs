@@ -17,7 +17,7 @@ export function applyArenaOnlinePicker(html){
  replace("$('onlineFighter').disabled=r.running&&onlineSeat>=0;","$('onlineFighter').disabled=r.running&&onlineSeat>=0;syncArenaOnlinePicker();");
  replace("$('onlineFighter').onchange=()=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();openArenaFighter($('onlineFighter').value)};","$('onlineFighter').onchange=(showDetail=true)=>{arenaRememberFighter();if(onlineSeat>=0)arenaSeat(onlineSeat);else syncArenaAvatar();if(showDetail!==false)openArenaFighter($('onlineFighter').value)};");
  replace('function closeArenaFighter(){','function closeArenaFighter(){closeArenaOnlinePicker();');
- replace('</script></body></html>', '\n'+[editableBot,botOption,paintBotDraft,paintMystery,syncArenaOnlinePicker].join('\n')+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
+ replace('</script></body></html>', '\n'+[editableBot,botOption,paintBotDraft,paintMystery,storyClearRank,syncArenaOnlinePicker].join('\n')+'\n'+closeArenaOnlinePicker.toString()+'\n'+openArenaOnlinePicker.toString()+'\n'+selectArenaOnlineFighter.toString()+'\n'+setupArenaOnlinePicker.toString()+'\nsetupArenaOnlinePicker();\n</script></body></html>');
  replace('</style>',`\n${pickerCSS}\n</style>`);
  return h;
 }
@@ -45,6 +45,14 @@ function paintMystery(canvas){
  ctx.save();ctx.clearRect(0,0,w,h);ctx.fillStyle='#ffdc96';
  ctx.font='italic bold '+Math.round(h*.78)+'px Georgia,serif';
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('?',w*.47,h*.55);ctx.restore()
+}
+function storyClearRank(i){
+ if(typeof royalRoster==='undefined'||!royalRoster.beaten)return '';
+ if(royalRoster.beaten(i,'abyss'))return 'gold';
+ if(royalRoster.beaten(i,'hard'))return 'silver';
+ if(royalRoster.beaten(i,'normal'))return 'bronze';
+ if(royalRoster.beaten(i,'easy'))return 'bronze';
+ return ''
 }
 function syncArenaOnlinePicker(){
  for(const id of ['onlineFighter','practiceFighter']){
@@ -115,6 +123,10 @@ function openArenaOnlinePicker(target,seat){
   }
   const name=document.createElement('strong');name.textContent=brawlDisplayName(f);const type=document.createElement('small');type.textContent=f.type;
   card.appendChild(art);card.appendChild(name);card.appendChild(type);grid.appendChild(card);
+  if(target==='expHero'&&!card.disabled){
+   const rank=storyClearRank(i);
+   if(rank){card.dataset.storyClear=rank;card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type+'・ストーリークリア '+({gold:'金',silver:'銀',bronze:'銅'}[rank]))}
+  }
   card.onclick=e=>selectArenaOnlineFighter(i,e);
  });
  brush.width=brush.height=0;
@@ -208,6 +220,12 @@ body:has(#arenaOnlinePicker[open]){overflow:hidden}
 #arenaOnlinePicker .arena-picker-card strong{padding:0 3px;font-size:16px;line-height:1.2;color:#ede3d1}
 #arenaOnlinePicker .arena-picker-card small{padding:0 3px;color:#b8b3a8;font-size:10px;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
 #arenaOnlinePicker .arena-picker-card[aria-pressed=true]{border-color:#e2bd79;background:linear-gradient(140deg,#3d392c,#292c2b);box-shadow:inset 0 0 0 1px #d8b675}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear=gold]{border-color:#ffe18b;box-shadow:inset 0 0 0 2px #d6a82e,0 0 15px #e2af3c66}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear=silver]{border-color:#d9e4ef;box-shadow:inset 0 0 0 2px #8999aa,0 0 12px #b9c8d844}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear=bronze]{border-color:#d49a6c;box-shadow:inset 0 0 0 2px #956037,0 0 10px #b86e3f44}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear]::after{content:'✓';position:absolute;right:5px;top:4px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#111b;color:#ffe3a0;font:bold 12px/1 system-ui;box-shadow:0 0 7px currentColor}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear=silver]::after{color:#e5edf5}
+#arenaOnlinePicker[data-target=expHero] .arena-picker-card[data-story-clear=bronze]::after{color:#e4ac7d}
 #arenaOnlinePicker .arena-picker-card[aria-pressed=true]:after{content:"✓";position:absolute;top:6px;right:6px;background:#d9b973;color:#182023;border-radius:50%;display:grid;place-items:center;width:19px;height:19px;font-size:12px;font-weight:800}
 #arenaOnlinePicker .arena-picker-card:focus-visible{outline:2px solid #dfc18a;outline-offset:1px}
 @media(hover:hover){#arenaOnlinePicker .arena-picker-card:hover{border-color:#d2b479}}

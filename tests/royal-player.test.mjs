@@ -26,11 +26,11 @@ roster.register((f,id)=>created.push(id));
 assert.equal(created.length,46);
 roster.clear(0,'easy');assert.deepEqual(seen(roster),[]);
 roster.clear(0,'hard');roster.clear(0,'hard');
-assert.deepEqual(created.slice(46),[37]);assert.equal(roster.slot(37),46);
+assert.deepEqual(created.slice(46),[39,37]);assert.equal(roster.slot(37),47);
 assert.deepEqual(seen(load()),[37]);
 roster.clear(37,'normal');
-assert.deepEqual(created.slice(46),[37,36,40]);
-assert.equal(roster.slot(36),47);
+assert.deepEqual(created.slice(46),[39,37,36]);
+assert.equal(roster.slot(36),48);
 assert.deepEqual(seen(load()),[36,37]);
 data.clear();
 data.set(prefix+'8.hard','1');
@@ -65,7 +65,7 @@ for(const mode of ['easy','normal','hard','mixed']){
  assert.deepEqual(seen(load()),mode==='easy'?[38]:mode==='hard'?[37,38]:mode==='normal'?[36,38]:[36,37,38]);
  assert.equal(createRoyalRoster(FIGHTERS,'tokuoma.brawl.arena.story.').count,46);
  const pool=GameRoom.prototype.drawPool.call({allowed:()=>true,publicArena:()=>false},{crowns:list.mask});
- assert(pool.includes(41));
+ assert(pool.includes(39)&&!pool.includes(41));
  assert.deepEqual(pool.filter(i=>i>=36&&i<=38),seen(list))
 }
 for(const id of [36,37,38])for(const d of ['easy','normal','hard']){
@@ -73,10 +73,18 @@ for(const id of [36,37,38])for(const d of ['easy','normal','hard']){
  const r=load(),show=list=>[39,40,41].filter(i=>list.visible(i));
  assert.deepEqual(show(r),[]);
  r.clear(id,d);r.clear(id,d);
- assert.deepEqual(show(r),[id+3]);assert.deepEqual(show(load()),[id+3]);
+ assert.deepEqual(show(r),[]);
  data.clear();data.set('story.best./.'+id+'.'+d,'4200');
- assert.deepEqual(show(load()),[id+3])
+ assert.deepEqual(show(load()),[])
 }
+data.clear();
+const forms=load(),showForms=list=>[39,40,41].filter(i=>list.visible(i));
+forms.clear(0,'normal');
+assert.deepEqual(showForms(forms),[39]);
+forms.clear(39,'normal');
+assert.deepEqual(showForms(forms),[39,40]);
+forms.clear(40,'normal');
+assert.deepEqual(showForms(forms),[39,40,41]);
 data.clear();globalThis.localStorage={getItem(){throw Error()},setItem(){throw Error()}};
 assert.deepEqual(seen(arena()),[36,37,38]);
 const guest=load();guest.clear(0,'normal');assert.deepEqual(seen(guest),[36]);

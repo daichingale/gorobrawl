@@ -142,23 +142,17 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function refresh(){
   const story=kind==='story',abyss=n('expAbyss');
   show('expEasyHint',story);
+  show('expNightfall',false);
   if(story){
    abyss.disabled=!royalRoster.beaten(Number(hero.value),'hard');
    if(abyss.disabled&&hard.value==='abyss')hard.value='hard';
    const hints={
     easy:'敵の攻撃はゆっくり。各戦と王の変身時に全回復します。',
     normal:'敵の攻撃は控えめ。各戦と王の変身時に全回復します。',
-    hard:'敵は復帰技も使います。クリアでエルディアス・獣を解放。',
+   hard:'敵は復帰技も使います。',
     abyss:'最強の敵に挑む腕試し。クリア報酬は称号「深淵を踏破せし者」。'
    };
-   set('expEasyHint',hints[hard.value]+(abyss.disabled?' この戦士でHARDをクリアすると深淵に挑めます。':''));
-   const progress=royalRoster.nightfall;
-   if(progress){
-    const {count,goal}=progress;
-    const hint=count===goal?'解放済み':'先頭'+goal+'人で第一部をクリア（難易度自由）';
-    set('expNightfall','エルディアス・異形　'+count+' / '+goal+'人\n'+hint);
-    show('expNightfall',true)
-   }
+   set('expEasyHint',hints[hard.value]+(abyss.disabled?' この難易度は現在選択できません。':''));
    soulMenu()
   }
   heroArt();if(story)book.update();
@@ -473,7 +467,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   run.reset();second=partTwo;branch='';
   stopSong();
   const id=Number(hero.value)||0;
-  const available=FIGHTERS.map((_,i)=>i).filter(i=>!FIGHTERS[i].regalia&&!hero.options?.[i]?.disabled);
+  const available=FIGHTERS.map((_,i)=>i).filter(i=>royalRoster.visible(i)&&!hero.options?.[i]?.disabled);
   road=second?souls.route(id,available):K.route(id,available);
   const save=resume?readSoul():null;
   const index=save&&[1,2,3].includes(save.index)?save.index:0;

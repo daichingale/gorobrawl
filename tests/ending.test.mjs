@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {lore} from '../scripts/arena-lore.mjs';
-import {memories,storyReel} from '../scripts/ending.mjs';
+import {memories,storyReel,cinemaCSS} from '../scripts/ending.mjs';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes,lastEnemy}=createExpeditionKernel({});
 import {places,paths} from '../scripts/chronicle.mjs';
@@ -17,6 +17,9 @@ for(const [name,[stage,place,memory]] of Object.entries(paths)){
 }
 assert.equal(new Set(Object.values(paths).map(p=>p[2])).size,foes.length);
 assert.equal(memories.length,foes.length);
+assert.match(cinemaCSS,/orientation:portrait/);
+assert.match(cinemaCSS,/aspect-ratio:4\/3/);
+assert.match(cinemaCSS,/height:min\(92dvh,760px\)/);
 for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,52);
 for(const [i,[name,rival]] of foes.entries()){
  const roll=storyReel(name,rival,lore[name],memories[i],lastEnemy(i).vow,i-36);
