@@ -219,5 +219,5 @@ export function journey(html,edition){
  #game #overlay:has(.pointBoard){min-height:0;overflow-y:auto;touch-action:pan-y}
  @media(max-height:500px){.pointBoard summary{padding:4px 7px}.pointBoard{margin-top:3px}#game #overlay:has(.pointBoard){gap:4px;padding-block:6px}}
  </style></head>`);
- return edition==='offline'?html:atelier(html)
+ return edition==='offline'?html:atelier(html,edition)
 }
