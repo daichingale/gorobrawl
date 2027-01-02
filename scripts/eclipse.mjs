@@ -3,16 +3,24 @@ function eclipse(){
  const title=document.getElementById('arenaTitle'),scene=title?.querySelector?.('.title-scene');
  if(!scene||!window.ResizeObserver||!window.MutationObserver)return;
  const skies=[
+  ['bay','黎明の湾岸','#ffcd89'],['neon','雨夜のネオン','#83ecff'],
   ['dawn','暁の聖剣','#ffcf77'],['ice','氷天の聖堂','#8effef'],
   ['sakura','月影の桜','#ffb4cd'],['lava','紅蓮の城塞','#ff7534'],
   ['stars','星詠みの塔','#ffe2ad'],['eclipse','永夜の日食','#ffce85']
  ];
  const key='gorobrawl.title.sky',dialog=document.getElementById('skyDialog');
- const image=id=>id==='eclipse'?'/arena/eternal-night.webp':'/skies/'+id+'.webp';
- let chosen='dawn';
+ const mixes={bay:'潮風の序曲',neon:'電光疾走',dawn:'暁を裂く刃・原曲',ice:'氷晶の残響',sakura:'花霞の舞',lava:'焔の進軍',stars:'星降る円舞',eclipse:'影の逆流'};
+ const urban=id=>id==='bay'||id==='neon';
+ const image=(id,thumb=false)=>urban(id)?'/eldias/'+(thumb?'thumb-':'title-')+id+'.webp':id==='eclipse'?'/arena/eternal-night.webp':'/skies/'+id+'.webp';
+ let chosen='bay';
  try{const saved=localStorage.getItem(key);if(skies.some(([id])=>id===saved))chosen=saved}catch{}
  function select(id){
   chosen=id;title.dataset.sky=id;
+  title.style.setProperty('--skyTone',skies.find(row=>row[0]===id)[2]);
+  document.getElementById('skyOpen').textContent='背景・音楽';
+  const credit=title.querySelector('.sky-credit');
+  credit.textContent='♪　'+mixes[id];
+  title.dataset.theme=id==='dawn'?'anthem':'sky-'+id;
   scene.style.setProperty('--sky','url("'+image(id)+'")');
   for(const b of dialog.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',String(id===b.dataset.sky));
  }
@@ -21,9 +29,10 @@ function eclipse(){
   if(!dialog.querySelector('[data-sky]')){
    for(const [id,name] of skies){
     const b=document.createElement('button'),img=document.createElement('img'),caption=document.createElement('span');
-    img.src=image(id);img.alt='';caption.textContent=name;b.type='button';b.dataset.sky=id;
+    img.loading='lazy';img.src=image(id,true);img.alt='';caption.textContent=name;b.type='button';b.dataset.sky=id;
+    const song=document.createElement('small');song.textContent='♪ '+mixes[id];caption.append(song);
     b.setAttribute('aria-pressed',String(id===chosen));b.append(img,caption);
-    b.onclick=()=>{select(id);try{localStorage.setItem(key,id)}catch{}dialog.close();sync()};
+    b.onclick=()=>{select(id);try{localStorage.setItem(key,id)}catch{}dialog.close();sync();syncMenuAudio?.()};
     document.getElementById('skyList').appendChild(b)
    }
   }
@@ -139,7 +148,7 @@ function eclipse(){
  const art=new Map();
  function asset(id){
   if(!art.has(id)){
-   const img=new Image();img.src=image(id);art.set(id,img)
+   const img=new Image();img.crossOrigin='anonymous';img.src=image(id);art.set(id,img)
   }
   const img=art.get(id);
   return img.complete&&img.naturalWidth?img:null
@@ -393,6 +402,26 @@ function eclipse(){
  }
  function draw(){
   const t=performance.now()/1000;
+  if(urban(chosen)){
+   const w=canvas.width,h=canvas.height;
+   ctx.clearRect(0,0,w,h);ctx.save();
+   if(chosen==='neon'){
+    ctx.strokeStyle='#aceeff59';ctx.lineWidth=.9;ctx.beginPath();
+    for(let i=0;i<85;i++){
+     const y=((i*.618+t*(.66+i%4*.13))%1)*(h+42)-21;
+     const x=(i*.317%1)*w-y*.13;
+     ctx.moveTo(x,y);ctx.lineTo(x-2.3,y+17)
+    }
+    ctx.stroke()
+   }else{
+    for(let i=0;i<32;i++){
+     const u=(t*.08+i*.618)%1,x=w*((i*.382+t*.013)%1),y=h*(1-u*.85);
+     ctx.globalAlpha=.72*sin(u*PI);ctx.fillStyle=i%3?'#ffe6bb':'#ffb8b4';
+     ctx.beginPath();ctx.ellipse(x+sin(t+i)*13,y,1+i%3,1,t+i,0,7);ctx.fill()
+    }
+   }
+   ctx.restore();return
+  }
   if(chosen!=='eclipse')return drift(t);
   nightCtx.clearRect(0,0,260,90);visitors(t);
   ctx.clearRect(0,0,360,360);
@@ -424,13 +453,14 @@ function eclipse(){
   alignX=align;
   const x=(w-1440*k)*align+1098*k,y=(h-810*k)*.5+137*k;
   const original=chosen==='eclipse';
-  const d=Math.min(window.devicePixelRatio||1,1350/Math.max(w,h,1));
+  const d=Math.min(window.devicePixelRatio||1,(urban(chosen)?960:1350)/Math.max(w,h,1));
   canvas.width=original?360:Math.round(w*d);canvas.height=original?360:Math.round(h*d);
   canvas.style.mixBlendMode=original?"screen":"normal";
   if(!original)Object.assign(canvas.style,{left:'0',top:'0',width:'100%',height:'100%'});
   else Object.assign(canvas.style,{left:x-180*k+'px',top:y-180*k+'px',width:360*k+'px',height:360*k+'px'});
   visible=!title.hidden&&!document.hidden&&!motion.matches&&w>0&&h>0&&(!original||(x-170*k<w&&y+170*k>0));
   canvas.hidden=!visible;
+  if(!visible&&urban(chosen))canvas.width=canvas.height=1;
   night.hidden=!visible||!original;
   if(original)Object.assign(night.style,{left:x+(570/.6-1098)*k+'px',top:y+(175/.6-137)*k+'px',width:130*k/.6+'px',height:45*k/.6+'px'});
   if(visible){draw();if(!timer)timer=setInterval(draw,50)}
@@ -449,6 +479,7 @@ function eclipse(){
  sync();
 }
 export const addEclipse=(html,arena=false)=>html
+ .replace('<div class="title-secondary">','<div class="sky-credit"></div>$&')
  .replace('<title>GOROBRAWL — 対戦アクション','<title>GORO BRAWL — 暁の継承者')
  .replace(arena?'__skip__':' · 永夜の巡礼</div>',' · 暁の継承者</div>')
  .replace(arena?'__skip__':'class="title-chapter">永夜の巡礼','class="title-chapter">暁の継承者')
@@ -457,6 +488,22 @@ export const addEclipse=(html,arena=false)=>html
  .replace('<section id="arenaTitle"', '<dialog id="skyDialog" aria-labelledby="skyHeading"><header><h2 id="skyHeading">タイトル背景</h2><button id="skyDone" type="button">閉じる</button></header><div id="skyList"></div></dialog><section id="arenaTitle"')
  .replace('</head>',`<style>
 #arenaTitle .title-secondary{column-gap:16px}
+#arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-scene{background-image:linear-gradient(90deg,#070e1ee8,transparent 67%),linear-gradient(0deg,#080e19e6,transparent 40%),var(--sky),none}
+#arenaTitle .sky-credit{color:var(--skyTone);font:500 12px/1.6 serif;letter-spacing:.14em;text-shadow:0 1px 4px #000;margin:8px 0}
+#arenaTitle[data-sky] .title-chapter{color:var(--skyTone)}
+#arenaTitle[data-sky] .title-route{border-left:3px solid var(--skyTone);background:linear-gradient(110deg,#080e1cf2,#141f33bf);border-radius:2px 14px 2px 2px}
+#arenaTitle[data-sky] .title-route:hover,#arenaTitle[data-sky] .title-route:focus-visible{border-color:var(--skyTone);background:#203454}
+#arenaTitle[data-sky] .title-route svg{color:var(--skyTone)}
+#arenaTitle[data-sky=neon] .title-route{background:linear-gradient(105deg,#091324f5,#24142fd6);border-color:#b9599c;border-left-color:#83ecff}
+#arenaTitle[data-sky=neon] #arenaTitleLogo{filter:drop-shadow(0 1px 9px #ec348468)}
+#arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-scene{background-position:center,center,77% center,center}
+#skyList small{display:block;font:11px/1.5 system-ui;letter-spacing:0;color:#d6c39e}
+@media(orientation:portrait) and (max-width:700px){
+ #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-heading{margin-inline:0;width:min(61%,31svh);margin-bottom:clamp(52px,15svh,160px)}
+ #arenaTitle:is([data-sky=bay],[data-sky=neon]) .title-scene{background-position:center,center,70% center,center}
+ #arenaTitle[data-sky] .title-chapter{font-size:11px;letter-spacing:.24em}
+}
+@media(max-height:550px){#arenaTitle .sky-credit{display:none}}
 #arenaTitle:not([data-sky=eclipse]) .title-scene{background-position:center,center,72% center,center}
 #arenaTitle[data-sky=dawn] .title-scene{background-position:center,center,67% center,center}
 #arenaTitle[data-sky=stars] .title-scene{background-position:center,center,80% center,center}

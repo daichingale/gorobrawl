@@ -212,7 +212,7 @@ console.log('PASS sustained touch and cancelled timer isolation');
  assert(page.includes('property="og:image" content="'+root+'moon.jpg"'));
  assert(page.includes('property="og:url" content="'+root+'"'));
  assert(!page.includes('暁の継承者')&&!page.includes('/goro/room'));
- assert(page.includes('id="arenaTitleLogo"><img')&&page.includes("let chosen='eclipse'"));
+ assert(page.includes('id="arenaTitleLogo"><img')&&page.includes("let chosen='bay'")&&page.includes("['eclipse','永夜の日食'"));
  for(const id of ['cupOpen','localDraw','onlineDraw','hitHistory','colorMain','colorRoom','artSearch','prefTab3','arenaMessageSave'])assert(page.includes('id="'+id+'"'));
  assert(vm.runInContext("FIGHTERS.every((f,i)=>unlockedFighter(i)&&goroArts[f.name]?.length===5)",context));
  IDs.arenaMessages.value='次もよろしく！\n次もよろしく！';

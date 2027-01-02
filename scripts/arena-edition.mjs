@@ -14,7 +14,6 @@ export function arenaEdition(page,enhance){
   .replace('<span>BRAWL</span><span>ARENA</span>', '<img width="850" height="461" src="/arena/wing.webp" alt="BRAWL ARENA">')
   .replaceAll('特おま対戦','ドラフト対戦').replaceAll('特おま','ドラフト')
   .replace('...recruitTitles(FIGHTERS,formerRecruits(guestProgress.unlocked)),...recruits.filter(a=>unlockedFighter(a.fighter)),','')
-  .replace("let chosen='dawn'","let chosen='eclipse'")
   .replaceAll('var(--sky,url("/skies/dawn.webp"))','var(--sky,url("/arena/eternal-night.webp"))')
   .replace('>挑戦者</button>', '>定型文</button>')
   .replace('<h3>挑戦・隠しファイター</h3>',presetPanel)

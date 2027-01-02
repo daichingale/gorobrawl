@@ -484,6 +484,10 @@ export function battlePrep(el){
    const text=String(value);
    if(node.getAttribute(key)!==text)node.setAttribute(key,text)
   }
+  // A new selection only changes the old and new pair. Re-index on
+  // unlocks, replacement tiles or a rule that disables the whole grid.
+  const tileIndex=new Map();
+  let previousLead,previousRival,boardDisabled;
   function syncBoard(){
    const course=mode==='athletic';
    if(course){target=0;editing=false}
@@ -505,17 +509,24 @@ export function battlePrep(el){
    if(lucky.hidden!==!standard())lucky.hidden=!standard();
    const leadId=standard()?confirmed:selected;
    const rivalId=course?null:rivals[mode];
-   for(const tile of grid.children){
+   const disabled=opp.disabled&&!course;
+   const rebuild=boardDisabled!==disabled||tileIndex.size!==grid.children.length;
+   const touched=rebuild?grid.children:new Set([previousLead,previousRival,leadId,rivalId]);
+   if(rebuild)tileIndex.clear();
+   for(const entry of touched){
+    const tile=rebuild?entry:tileIndex.get(entry);
+    if(!tile)continue;
     const id=+tile.dataset.slot;
+    if(rebuild)tileIndex.set(id,tile);
     const foe=id===rivalId&&(id!==-1||mode==='local'||target===1);
     const which=opp.disabled&&!course?'':id===leadId&&foe?'VS':id===leadId?'P1':foe?role():'';
     if(tile.dataset.pick!==which){
      tile.dataset.pick=which;tile.setAttribute('aria-pressed',String(!!which));
      tile.classList.toggle('active',id===leadId)
     }
-    const disabled=opp.disabled&&!course;
     if(tile.disabled!==disabled)tile.disabled=disabled
    }
+   previousLead=leadId;previousRival=rivalId;boardDisabled=disabled;
    readiness()
   }
   function focus(i){
@@ -689,6 +700,7 @@ export function battlePrep(el){
   new MutationObserver(()=>{
    // Royal forms can be appended later, without reloading the menu.
    if(grid.lastElementChild!==lucky)grid.append(lucky);
+   tileIndex.clear();
    syncBoard()
   }).observe(grid,{childList:true});
   new MutationObserver(local).observe(top,{attributes:true,attributeFilter:['hidden']});
