@@ -6,9 +6,9 @@ for(const sky of ["dawn","ice","sakura","lava","stars"])assert.equal(fs.readFile
 assert.match(fs.readFileSync(process.argv[2],'utf8'),/<footer class="title-footer"><a class="goroku-return" href="https:\/\/miuchi-goroku[^"]+">身内語録へ戻る<\/a>/);
 const run=src=>vm.runInContext(src,context);
 assert.equal(IDs.start.disabled,false);
-assert.equal(E.FIGHTERS.length,50);
+assert.equal(E.FIGHTERS.length,52);
 assert.equal(E.FIGHTERS.slice(25,36).map(f=>f.name).join(' '),'NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK');
-assert.equal(E.HIDDEN_FIGHTERS.length,28);
+assert.equal(E.HIDDEN_FIGHTERS.length,30);
 assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)).length'),16);
 assert.equal(run('FIGHTERS.filter((_,i)=>unlockedFighter(i)&&roomAllowed(i)).map(f=>f.name).join(" ")'),'HAM TEM TKH KEV TNK AOB YOD AMA MNM KZ OKD IKS INM GNI KRS MMN');
 assert.equal(run('FIGHTERS.every(f=>arenaLore[f.name]?.length===6)'),true);
@@ -115,7 +115,7 @@ for(const [id,labels] of [[6,['石英針','牙狼']],[11,['白霧','ボルト','
  run('renderMoveGuide('+id+')');
  for(const label of labels)assert(IDs.moveTable.innerHTML.includes(label),label)
 }
-console.log('PASS Goro names and controls for '+namedCount+' entries across 50 fighters');
+console.log('PASS Goro names and controls for '+namedCount+' entries across 52 fighters');
 run(`{
  const cfg={mode:'cpu',stage:0,level:1,stocks:3};
  const hands=[[0,1,2,8,9],[3,4,5,6,7]];
@@ -167,7 +167,7 @@ run(`{
   if(m.players[0].outfit!==color||new Set(m.players.map(p=>p.outfit)).size!==4)throw Error('mirror '+id+' '+color)
  }
 }`);
-console.log('PASS Goro four-player mirrors across 50 fighters and 8 colours');
+console.log('PASS Goro four-player mirrors across 52 fighters and 8 colours');
 vm.runInContext(`(()=>{
  const cfg={mode:'cpu',stage:0,level:1,stocks:3},teams=[[0,1,2],[3,4,5]];
  const saved=match;

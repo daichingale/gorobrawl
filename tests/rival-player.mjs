@@ -25,7 +25,7 @@ for(let i=0;i<K.foes.length;i++){
  assert.equal(b.variant,i);assert.equal(b.name,K.foes[i][1]);
  assert.equal(player.draw(c,b,0),false);
  const img=draw.warm(i);
- assert.equal(events.at(-1),'/eldias/rivals/'+i+'.webp');
+ assert.equal(events.at(-1),'/eldias/rivals/'+(i===50?44:i===51?47:i)+'.webp');
  assert.equal(events.length,i+1);
  const bytes=fs.readFileSync('public'+events.at(-1));
  assert.equal(bytes.toString('ascii',12,16),'VP8X');assert(bytes[20]&16);

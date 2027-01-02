@@ -186,7 +186,7 @@ function createMixer(url,cues){
   return true
  }
  const voices='mh fh ml mn ml fh beast ml fh mn fh mn mh mn ml mh beast fh fh ml mn mn beast fh ml fh mh beast beast mn ml mn fh mech mh beast - - - fh - fh mn ml mh beast fl ml fh fl'.split(' ');
- const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31,42,43,44,45,46,47]);
+ const edged=new Set([0,2,6,8,9,12,15,17,21,24,25,27,31,42,43,44,45,46,47,50,51]);
  function cry(id,x,damage,big){
   if(id===36||id===38){
    const actor=id===38?'abyssPlayer':'kingPlayer';
@@ -211,7 +211,7 @@ function createMixer(url,cues){
   let j=n;
   if(cycle[j]===rotation.get('heard:'+bank))j=(j+1)%cycle.length;
   const i=cycle[j];
-  const rate=id>=42?[.98,.93,1.04,1,.97,1.06,1,1.08][id-42]:1+(id%5-2)*.023;
+  const rate=id>=42?[.98,.93,1.04,1,.97,1.06,1,1.08,1.09,.92][id-42]:1+(id%5-2)*.023;
   if(play(bank+i,x,damage?.66:.78,rate,actor)){
    rotation.set(scope,(j+1)%cycle.length);rotation.set('heard:'+bank,i)
   }

@@ -49,7 +49,8 @@ export const memories=[
  ["吹雪の中の点呼","白い稜線に一本だけ赤い糸が引っかかっていた。","一番、ここにいるよ。"],
  ["傷だらけの盾","氷に刻まれた五人目の足跡だけが、川の中から始まっている。","もう一枚、パンを焼こう。"],
  ["鏡のない矢","弦を弾くと木々の間で一つだけ遅れて音が返ってきた。","風が吹けば、いつでも帰れる。"],
- ["消した灯り","雲の底に灯台が二つ。どちらにも番人の影はない。","灯さなくても、星は光るのね。"]
+ ["消した灯り","雲の底に灯台が二つ。どちらにも番人の影はない。","灯さなくても、星は光るのね。"],
+ ['終電の赤信号','途絶えた避難放送','高架に一番列車の音が戻る。'],['沖の白い帆','閉ざされた門の鍵','門を抜けた船が汽笛を返す。']
 ];
 
 // A negative frame selects one of the four private stills, positive numbers the shared reel.
@@ -101,7 +102,7 @@ export function storyReel(name,rival,lore,memory,vow,form){
 export function mountReel(page,roll,id,reduced){
  const screen=document.createElement('div');
  screen.className='epScreen';
- const paths=['./victory/epilogue/world.webp',id>=42?'/eldias/banner-eight.webp':'./victory/epilogue/'+id+'.webp'];
+ const paths=['./victory/epilogue/world.webp',id>=50?'/eldias/coast-pair.webp':id>=42?'/eldias/banner-eight.webp':'./victory/epilogue/'+id+'.webp'];
  if(roll.some(cue=>cue[6]!=null))paths.push('./victory/epilogue/loom.webp');
  const sources=paths.map(path=>{const img=new Image();img.src=path;return img});
  const layers=[0,1].map(()=>{
@@ -131,8 +132,8 @@ export function mountReel(page,roll,id,reduced){
    picture.style.margin=portrait?'auto':'';
    picture.style.maskImage=portrait?'radial-gradient(closest-side,#000 55%,transparent)':'';
    picture.style.backgroundImage='url("'+source.src+'")';
-   picture.style.backgroundSize=portrait?'400% 200%':hero?'400% 100%':'300% 300%';
-   picture.style.backgroundPosition=portrait?((id-42)%4*100/3)+'% '+(id<46?0:100)+'%':hero?(slot*100/3)+'% center':(slot%3*50)+'% '+Math.floor(slot/3)*50+'%';
+   picture.style.backgroundSize=portrait&&id>=50?'200% 100%':portrait?'400% 200%':hero?'400% 100%':'300% 300%';
+   picture.style.backgroundPosition=portrait&&id>=50?(id-50)*100+'% center':portrait?((id-42)%4*100/3)+'% '+(id<46?0:100)+'%':hero?(slot*100/3)+'% center':(slot%3*50)+'% '+Math.floor(slot/3)*50+'%';
   }
   const detail=k===5||k===8||k===12||k===18;
   const move=reduced.matches ? 0.5 : k%2 ? 1-u : u;

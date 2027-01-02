@@ -49,10 +49,10 @@ const sets={
  蒼嵐:'sweep reverse column spring',ヴァルガ:'cannon suplex column bury',
  リュシアン:'send wheel chase trip',鴉葬:'loft orbit fan bounce',
  レオナ:'pitch wheel chase spring',グレン:'cannon reverse high bury',
- シルヴァ:'sweep reverse fan trip',ミレイア:'toss orbit star float'
+ シルヴァ:'sweep reverse fan trip',緋雨:'chase suplex high spring',白澪:'cannon wheel column trip',ミレイア:'toss orbit star float'
 };
 // Numeric fighter IDs stay the same when an edition renames a character.
-const order='HAM TEM TKH KEV TNK AOB YOD AMA MNM KZ OKD IKS INM GNI KRS MMN YOM CHA MKG BHI OSG KKK NKY OMY ASI NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK エルディアス エルディアス・獣 エルディアス・異形 アウレリア アウレリア・白鶴 アウレリア・六翼 蒼嵐 ヴァルガ リュシアン 鴉葬 レオナ グレン シルヴァ ミレイア beast rust wheel'.split(' ');
+const order='HAM TEM TKH KEV TNK AOB YOD AMA MNM KZ OKD IKS INM GNI KRS MMN YOM CHA MKG BHI OSG KKK NKY OMY ASI NTW TST MWK DUH HNZ KTN IKG YKB TSR AYY IPK エルディアス エルディアス・獣 エルディアス・異形 アウレリア アウレリア・白鶴 アウレリア・六翼 蒼嵐 ヴァルガ リュシアン 鴉葬 レオナ グレン シルヴァ ミレイア 緋雨 白澪 beast rust wheel'.split(' ');
 const data=order.map(key=>{
  const moves=sets[key].split(' '),names=book[key].split('|')[4].split(' ').slice(2);
  if(moves.length!==4||names.length!==4||moves.some(k=>!styles[k]))throw Error('Invalid throws '+key);

@@ -98,7 +98,8 @@ const epithets=[
  ['奈落の落胤','獄門開扉'],
  ...Array(6).fill(null), // The six sovereign forms have separate rewards.
  ['決勝の青旗','蒼天に風穴'],['赤銅の挑戦者','大剣で開錠'],['明日を聴く者','静寂の剣客'],['渡し舟の船頭','最後の一羽'],
- ['四人目の旗手','旗印は此処に'],['最後尾の狼','門前払い'],['森の調弦師','一矢千里'],['雷環の案内人','極星の引力']
+ ['四人目の旗手','旗印は此処に'],['最後尾の狼','門前払い'],['森の調弦師','一矢千里'],['雷環の案内人','極星の引力'],
+ ['雨を断つ光','終電より速く'],['湾口の番人','砕けぬ白波']
 ];
 function signature(f){
  if(['rush','wing','relay','glider','cat','parrot','weasel','mouse'].includes(f.role))return '空中通常攻撃';
@@ -387,7 +388,7 @@ export function recruitTitles(fighters,hidden){
   anteater:'長い舌に巻かれて',sloth:'千年待ちの友',weasel:'疾風と肩を並べて',
   mouse:'小さな王の共犯者',automaton:'止まった時を巻く者',goblin:'悪だくみは二人から',
   demon:'魔界との不可侵条約',azure:'銀翼の立会人',cinder:'破城の共犯者',veilblade:'仮面の道連れ',
-  corvid:'名簿にない旅人',pennant:'緋旗の下に',bulwark:'盾を預かる者',yew:'鏡森の道標',orbis:'星環を灯す者'
+  corvid:'名簿にない旅人',pennant:'緋旗の下に',bulwark:'盾を預かる者',yew:'鏡森の道標',orbis:'星環を灯す者',neonstrike:'雨夜の一閃',baywarden:'白帆の守り手'
  };
  return hidden.map(({id})=>{
   const f=fighters[id];

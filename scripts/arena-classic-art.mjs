@@ -230,7 +230,7 @@ export function applyClassicArt(html){
 // Composite portraits for multi-form / twin fighters. Single in-world avatars are unchanged.
 function arenaPortrait(c,id,w=130,h=120,face=1){
  const f=FIGHTERS[id];if(!f)return;
- if(f.banner&&!c.canvas?.outfit){
+ if((f.banner||f.coast)&&!c.canvas?.outfit){
   const paint=()=>travellerPortrait(c,f,w,h,face);
   if(travellerPortrait(c,f,w,h,face,paint))return
  }

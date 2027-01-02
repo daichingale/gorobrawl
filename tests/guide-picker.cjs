@@ -11,11 +11,11 @@ context.document.createElement=tag=>({...el(),tag,children:[],appendChild(node){
 IDs.arenaOnlinePickerGrid.appendChild=card=>cards.push(card);
 run("scene='expedition-menu';$('expHero').disabled=false;$('expHero').options=FIGHTERS.map((f,i)=>({value:String(i),disabled:!unlockedFighter(i)}));openArenaOnlinePicker('expHero')");
 const arena=process.argv[2].includes('arena/index.html');
-assert.equal(cards.length,arena?50:44);
+assert.equal(cards.length,arena?52:46);
 if(arena)assert(cards.every(card=>!card.disabled));
 for(const card of cards){
  const art=card.children[0];
- if(run('FIGHTERS['+card.dataset.fighter+'].regalia')){assert.equal(art.tag,'canvas');continue}
+ if(run('((f)=>f.regalia||f.banner||f.coast)(FIGHTERS['+card.dataset.fighter+'])')){assert.equal(art.tag,'canvas');continue}
  assert.equal(art.tag,'img');
  assert.equal(Boolean(art.src),!card.disabled);
 }

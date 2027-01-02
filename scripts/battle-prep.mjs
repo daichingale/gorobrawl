@@ -655,7 +655,7 @@ export function battlePrep(el){
    if(card.readyAtlas?.naturalWidth&&card.classList.contains('illustrated'))return;
    const cv=card.querySelector('canvas');
    if(!cv)return;
-   if(online&&!f.regalia)return lobbyAvatarPaint(cv,id,1,true);
+   if(online&&!(f.regalia||f.banner||f.coast))return lobbyAvatarPaint(cv,id,1,true);
    rosterPortrait(card,cv,id,true)
   }
   for(const board of [grid,picker])board.addEventListener('contextrestored',e=>{
@@ -937,7 +937,7 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card.illustrated:before{
  content:'';display:block;position:absolute;inset:0 0 15px;margin:auto;height:calc(100% - 15px);width:auto;
  aspect-ratio:1;transform:scaleX(var(--flip));opacity:1;z-index:1;pointer-events:none;
- background:var(--sheet) var(--crop)/var(--sheet-width) 200% no-repeat;
+ background:var(--sheet) var(--crop)/var(--sheet-width) var(--sheet-height,200%) no-repeat;
  mask-image:radial-gradient(circle,#000 42%,transparent 71%)}
 /* The placeholder provides the same layout on load and on error. */
 #menu .match-layout #roster .fighter.base-portrait.illustrated:before{

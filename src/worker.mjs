@@ -343,7 +343,7 @@ export class GameRoom{
     }
    }
   }return}
- if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36,50}$/.test(msg.outfits))c.outfits=msg.outfits;
+ if(!this.running()&&['seat','queue','start'].includes(msg.type)&&typeof msg.outfits==='string'&&/^[0-7]{36,52}$/.test(msg.outfits))c.outfits=msg.outfits;
  if(msg.type==='queue'&&this.meta.arena){
   if(c.seat>=0||this.starting)return;
   if(msg.join===false)c.wait=0;

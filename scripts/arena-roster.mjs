@@ -93,7 +93,15 @@ const list=[
  ['ミレイア','orbis','星環の導師・天球杖','通常必殺は戻ってくる星環。横必殺は低速の雷球を放つ。下必殺で敵を引き寄せて打ち上げ、上必殺で空へ追う。','#79edff','#28469c',1,{banner:8,style:'balanced',size:.98,speed:4.8,air:5.35,gravity:.44,weight:.9,airJumps:2,recover:14.6},[1,1.01,1.03,1],[
   shot('星環回帰',12,35,8.4,6,5.1,{boltStyle:'return',wingReturn:true,moonRing:true,boltLife:75,boltRadius:12}),
   shot('雷雲の種',15,42,5.8,9,6.9,{boltRadius:15,boltLife:70,blast:46}),
-  up('星階浮遊',34,7.5,6.3,.96,4.9,{recoverMode:'float',active:15,end:40}),b('極星の井戸',20,7,46,51,9.5,7.5,{pull:168,radial:true,angle:-1.34})]]
+  up('星階浮遊',34,7.5,6.3,.96,4.9,{recoverMode:'float',active:15,end:40}),b('極星の井戸',20,7,46,51,9.5,7.5,{pull:168,radial:true,angle:-1.34})]],
+ ['緋雨','neonstrike','雨夜の抜刀士・光刀','通常必殺は溜め抜き。切先で間合いを測り、横必殺の連続斬りで駆け抜ける。上必殺で瞬間移動し、下必殺で飛び道具を反射する。','#ff4c99','#80143e',0,{coast:1,style:'swift',size:.97,speed:6.55,air:5.9,weight:.88,airJumps:2,recover:14},[-1,.93,1.03,.96],[
+  b('雨断ち',6,5,28,30,8,6.8,{holdMax:30,edge:'tip',reachOffset:23,specialStyle:'blade'}),
+  b('走り時雨',5,10,31,26,2.5,3,{spinDash:true,spinSpeed:10.6,repeatEvery:4,specialStyle:'blade'}),
+  up('瞬光渡り',31,7,6.6,1.04,4.4,{safe:5,recoverMode:'blink'}),b('水鏡',4,16,36,0,0,0,{ward:'reflect',action:'mirror'})]],
+ ['白澪','baywarden','黎明の銀騎士・大剣','通常必殺の波で進路を塞ぎ、横必殺で相手の攻撃に耐えながら踏み込む。上必殺で潮に乗り、下必殺で大技を受けて反撃する。','#ffdb92','#a1bbd4',2,{coast:2,style:'heavy',size:1.06,speed:4.6,air:4.35,weight:1.16,airJumps:1,recover:15},[1,1,1.02,1.01],[
+  shot('沖つ波',13,38,7,8,6.4,{boltLife:65,boltRadius:14}),
+  b('砕波の一歩',12,8,43,44,12,8.5,{armor:true,dash:6,specialStyle:'blade'}),
+  up('潮騰り',41,9,7,1,4,{recoverMode:'float'}),counter('白銀の逆潮',4,14,40)]]
 ];
 export const ARENA_LEGACY_COUNT=25;
 export const arenaCount=ARENA_LEGACY_COUNT+list.length;
@@ -125,7 +133,7 @@ export function expandedArenaEngine(source){
 export function expandedArenaArt(source){
  const marker=' switch(f.role){';
  if(!source.includes(marker))throw Error('avatar marker missing');
- return source.replace('scale*=p.f?.size||p.size||1;','scale*=p.f?.size||p.size||1;if(p.f?.arenaNew&&p.type==null&&c.canvas?.width)scale=Math.min(scale,(y-4)/101,(x-4)/64,(c.canvas.width-x-4)/64);').replace(marker,` if(f.banner){(${drawTraveller})(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,hand,limb);c.restore();return}
+ return source.replace('scale*=p.f?.size||p.size||1;','scale*=p.f?.size||p.size||1;if(p.f?.arenaNew&&p.type==null&&c.canvas?.width)scale=Math.min(scale,(y-4)/101,(x-4)/64,(c.canvas.width-x-4)/64);').replace(marker,` if(f.banner||f.coast){(${drawTraveller})(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,hand,limb);c.restore();return}
  if(f.arenaNew){
   const species=f.role,fur=G(-83,0,f.color,f.dark,'#222a32'),light=G(-84,-35,'#ebdeca',f.color,f.dark),t=f.dark,eye='#f2d9a1';
   const ellipse=(x,y,w,h,col,st=edge,th=2)=>E(x,y,w,h,col,st,th);

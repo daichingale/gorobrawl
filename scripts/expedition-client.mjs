@@ -70,7 +70,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   '三人の姿を確かめ、レオナは四人目を待った。「お前だよ」と笑った声が、今は吹雪の向こうにある。今夜も帰り道の目印に、緋色の旗を立てる。',
   '雪を踏む音が一つ多い。グレンは歩みを緩め、隊の最後尾で盾を構えた。三度、鋼を叩く音がした。四度目はこちらの番だ。',
   'まだ矢を射ていないのに、崖の向こうで合図の光が揺れた。シルヴァは矢羽から鏡を外し、霧の切れ間に弓を向けた。',
-  '矢羽を照らすと、霧の中に帰り道が二つ浮かんだ。ミレイアは雷を星環に閉じ込め、耳を澄ました。かすかに、友が弦を調える音がする。'
+  '矢羽を照らすと、霧の中に帰り道が二つ浮かんだ。ミレイアは雷を星環に閉じ込め、耳を澄ました。かすかに、友が弦を調える音がする。',
+  '途切れた線路の先に、取り残された船影が見える。緋雨は水面へ三度、刀の光を送った。',
+  '三度の光を受けた白澪は、父の汽笛を握りしめた。夜明けに間に合うのは、今しかない。'
  ];
  function prologue(id){return prologues[id]||arenaLore[K.foes[id][0]]?.[1]||K.foes[id][2]}
  n('expHeroInfo').onclick=()=>{
@@ -81,7 +83,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   const id=Number(hero.value)||0,art=n('expHeroArt');
   n('expHeroPick').disabled=hero.disabled;
   if(art.dataset.fighter===String(id))return;
-  art.dataset.fighter=String(id);lobbyAvatarPaint(art,id,1,true);
+  art.dataset.fighter=String(id);
+  const draw=()=>{
+   if(art.dataset.fighter!==String(id))return;
+   if(!travellerPortrait(art.getContext('2d'),FIGHTERS[id],art.width,art.height,1,draw))lobbyAvatarPaint(art,id,1,true)
+  };
+  draw();
   set('expHeroName',brawlDisplayName(FIGHTERS[id]));set('expHeroType',FIGHTERS[id].type)
  }
  const book=mountBook(groups,hero,K,memories);

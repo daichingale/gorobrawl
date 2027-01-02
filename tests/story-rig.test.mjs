@@ -52,7 +52,7 @@ for(let k=0;k<6;k++){
 globalThis.Image=class {naturalWidth=1440;naturalHeight=768;complete=true};
 const mounts=new Set();
 const rivals=createRivalPlayer({stamp(c,id,...coords){assert(id>=0&&id<48);point(...coords);mounts.add(id)}});
-for(let variant=0;variant<50;variant++){
+for(let variant=0;variant<52;variant++){
  const b=Object.freeze({x:435,y:388,r:48,variant,face:1,style:K.foes[variant][3]});
  for(let i=0;i<32;i++){
   pose=[];assert(rivals.draw(c,b,i));assert.equal(depth,0);
@@ -70,4 +70,4 @@ for(let id=1;id<=6;id++){
   assert(player(c,Object.freeze({f,attack}),0,0,1,1,t,true));assert.equal(depth,0)
  }
 }
-console.log('PASS',samples,'story frames, 6 forms, 50 personal relics and playable variants');
+console.log('PASS',samples,'story frames, 6 forms, 52 personal relics and playable variants');

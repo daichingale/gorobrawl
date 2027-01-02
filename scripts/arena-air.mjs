@@ -3,6 +3,8 @@
 function airProfile(p){
  if(p.phase==='anchor'||p.form==='beast')return [1,1,0];
  switch(p.f.role){
+  case 'neonstrike':return [.74,.81,20];
+  case 'baywarden':return [.98,1,5];
   case 'azure':return [.82,.92,16];
   case 'cinder':return [1,1,0];
   case 'veilblade':return [.69,.74,26];

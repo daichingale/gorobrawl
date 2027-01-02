@@ -28,7 +28,9 @@ export function nemesisArt(painted){
  ["ff7561","4c294a","sail","helm","halberd"],
  ["cedced","394466","hound","wolf","mace"],
  ["c3ef86","204a3b","shard","hood","fork"],
- ["71eaff","26367c","lunar","veil","lantern"]
+ ["71eaff","26367c","lunar","veil","lantern"],
+ ["ff447e","351437","masks","hood","rapier"],
+ ["9decff","163354","sail","helm","mace"]
  ];
  function draw(c,b,t,gate,ghost=false){
   if(!gate&&painted?.draw(c,b,t,ghost,"#"+designs[b.variant][0]))return;

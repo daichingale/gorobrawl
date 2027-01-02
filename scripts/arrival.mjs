@@ -15,7 +15,7 @@ function arrivalArt(id,phase){
  function paint(){
   if(art.arrival!==stamp)return;
   ctx.clearRect(0,0,640,540);
-  if((f.banner||f.regalia)&&reveal&&typeof Image==='function'){
+  if((f.banner||f.regalia||f.coast)&&reveal&&typeof Image==='function'){
    const {img,cols,x,y,flip}=travellerAtlas(f);
    if(!img.complete){img.addEventListener('load',paint,{once:true})}
    else if(img.naturalWidth){
