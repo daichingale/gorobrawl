@@ -60,6 +60,8 @@ const gamePage=require('./game-page.cjs');
    assert.match(await label('expEasyHint'),/エルディアス・獣/);
    await tiers.nth(1).tap();
    await shot('locked');
+   if(edition==='arena/')assert.equal(await page.isVisible('#expNightfall'),false);
+   else assert.match(await label('expNightfall'),/異形.*0 \/ 25人\n先頭25人/);
    assert(await page.isDisabled('#soulStart'));
    assert.match(await label('soulRecord'),/第一部をクリアすると解放/);
    assert.match(await label('soulRecord'),new RegExp('「'+await label('expHeroName')+'」'));
@@ -78,6 +80,19 @@ const gamePage=require('./game-page.cjs');
    await page.evaluate(()=>document.querySelector('#soulStart').onclick());
    assert(await page.isVisible('#expStorySetup'));
    await select(id);await shot('menu');
+   if(edition!=='arena/'){
+    await page.evaluate(()=>{
+     for(let i=0;i<24;i++)royalRoster.clear(i,'easy');
+     royalRoster.clear(25,'easy')
+    });
+    await select(id);
+    assert.match(await label('expNightfall'),/24 \/ 25人/);
+    assert(!await page.evaluate(()=>royalRoster.visible(38)));
+    await page.evaluate(()=>royalRoster.clear(24,'easy'));
+    await page.reload();await tap('arenaTitleStory');await select(id);
+    assert.match(await label('expNightfall'),/25 \/ 25人\n解放済み/);
+    assert(await page.evaluate(()=>royalRoster.visible(38)&&!royalRoster.visible(37)))
+   }
    assert(await tiers.last().isDisabled());
    await page.evaluate(id=>royalRoster.clear(+id,'hard'),id);
    await page.reload();await tap('arenaTitleStory');await select(id);

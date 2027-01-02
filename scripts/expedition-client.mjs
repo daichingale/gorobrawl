@@ -152,6 +152,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
     abyss:'最強の敵に挑む腕試し。クリア報酬は称号「深淵を踏破せし者」。'
    };
    set('expEasyHint',hints[hard.value]+(abyss.disabled?' この戦士でHARDをクリアすると深淵に挑めます。':''));
+   const progress=royalRoster.nightfall;
+   if(progress){
+    const {count,goal}=progress;
+    const hint=count===goal?'解放済み':'先頭'+goal+'人で第一部をクリア（難易度自由）';
+    set('expNightfall','エルディアス・異形　'+count+' / '+goal+'人\n'+hint);
+    show('expNightfall',true)
+   }
    soulMenu()
   }
   heroArt();if(story)book.update();
