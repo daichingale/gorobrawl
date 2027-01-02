@@ -21,7 +21,7 @@ const gamePage=require('./game-page.cjs');
      c.course.next=4;rewards.practice(c);
      const first=readyChallenges().map(a=>a.id);
      mode='cpu';
-     const s={kind:'story',status:'won'};
+     const s={kind:'story',status:'won',players:[{fighter:0}]};
      rewards.story(s,6000,1);rewards.story(s,6000,1);
      pickDuelSlot(42);
      const row=document.querySelector('[data-challenge="42"]');

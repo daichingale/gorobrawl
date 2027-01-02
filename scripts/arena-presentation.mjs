@@ -127,6 +127,7 @@ function setArenaTitle(open){
  const title=$('arenaTitle');if(!title)return;
  if(open&&scene!=='menu')return;
  title.hidden=!open;document.body.classList.toggle('arena-title-open',open);
+ if(open)musicOdds.collection?.announce();
  if(open){$('menu').hidden=true;$('arenaTitleRecent').hidden=typeof location==='undefined'||location.protocol==='file:'||!/^[A-F0-9]{12}$/.test(lastRoomCode);window.scrollTo?.(0,0)}
  else if(scene==='menu')$('menu').hidden=false;
 }

@@ -72,6 +72,7 @@ const clearTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('clear.mp3',v
 const challengerTheme='data:audio/mpeg;base64,'+fs.readFileSync(new URL('challenger.mp3',victoryDir),'base64');
 // Serve the long soundtrack on demand. The Ness proxy only carries numbered victory files.
 const nessPage=communityLogo(nessTech(nessClient(mainHtml,FIGHTERS),true),'ness')
+ .replaceAll("'/audio/","'https://gorobrawl.trombonedaidai.workers.dev/audio/")
  .replaceAll("'/skies/","'https://gorobrawl.trombonedaidai.workers.dev/skies/")
  .replaceAll("/brawl/media/arena/victory/epilogue/","https://gorobrawl.trombonedaidai.workers.dev/arena/victory/epilogue/")
  .replaceAll(/\/brawl\/media\/arena\/victory\/(fang|throne|haven|dawn|companions|journey|march|anthem|versus|flamenco|taiko|nocturne)\./g,'https://gorobrawl.trombonedaidai.workers.dev/arena/victory/$1.');
@@ -112,7 +113,7 @@ fs.writeFileSync('public/index.html',goroPage.replace('</title>',`</title>
 const editions=['public/index.html','public/arena/index.html','public/ness/index.html'];
 for(const file of editions){
  const ness=file.includes('/ness/');
- const menu=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)));
+ const menu=menuAudio(choiceUI(modeGallery(fs.readFileSync(file,'utf8'),ness)),file==='public/index.html');
  const built=royalClient(menu,file==='public/arena/index.html');
  // Late client transforms may inject additional battle artwork after nessClient.
  const page=fighterLayout(ness?built.replaceAll("'/eldias/","'https://gorobrawl.trombonedaidai.workers.dev/eldias/"):built);

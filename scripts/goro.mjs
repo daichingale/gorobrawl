@@ -1,3 +1,4 @@
+import {arrival} from './arrival.mjs';
 import {journeyGates,journeyReady} from '../src/journey.mjs';
 import {names,goroNames} from '../src/arena-names.mjs';
 import {lore} from './arena-lore.mjs';
@@ -103,5 +104,5 @@ function renderTitleList(p){
  if(filter&&a.group!==filter||state&&a.unlocked!==(state==='earned'))continue;
  if(group!==a.group)`);
  patch('card.appendChild(meter);list.appendChild(card)}',"card.appendChild(meter);list.appendChild(card)}if(!group)list.textContent='該当する称号はありません。'");
- return h;
+ return arrival(h);
 }

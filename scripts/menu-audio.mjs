@@ -1,3 +1,4 @@
+import {createCollection,announcement} from './music-collection.mjs';
 import {createMusicDirector} from './music-director.mjs';
 // Independent local preferences for the menu and each stage (including variants
 // which share an audio bank). No selection is sent to the room or saved as a song.
@@ -102,23 +103,23 @@ function makeMusicOdds(base){
  }
  function set(scene,values){stageWeights(scene,values);return persist()}
  function pick(scene,roll=Math.random()){
-  const values=weights(scene),total=values.reduce((a,b)=>a+b,0);
+  const values=api.collection?api.collection.weights(scene):weights(scene),total=values.reduce((a,b)=>a+b,0);
   let target=(Number.isFinite(roll)?Math.min(.999999999999,Math.max(0,roll)):0)*total;
   for(let i=0;i<values.length;i++)if((target-=values[i])<0)return i;
   return 0
  }
- return {menu,additions,weights,set,stageWeights,persist,pick,pool,track,url}
+ const api={menu,additions,weights,set,stageWeights,persist,pick,pool,track,url};return api
 }
 
 // Run in the game's lexical scope so all editions use the same master mute.
 function installMenuAudio(createDirector){
  if(typeof HTMLAudioElement==='undefined'||!document.body?.querySelectorAll)return;
  const mobile=/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
- const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+ let engaged=!mobile;
  const key='brawl.output.'+location.pathname;
  const test=$('soundTest'),toggle=$('audio'),bars=[];
  let mode='auto',away=false,screen='',choice='';
- try{if(localStorage.getItem(key)==='off')mode='off'}catch{}
+ try{const saved=localStorage.getItem(key);if(saved==='off'||saved==='on')mode=saved}catch{}
  // Leave the ringer decision to iOS. No audio probes or inferred switch state.
  function session(type){
   try{
@@ -141,17 +142,19 @@ function installMenuAudio(createDirector){
    screen=next;
    choice=!next?'':next==='title'?'anthem':next==='story'?'haven':musicOdds.menu[musicOdds.pick('menu')]
   }
-  if(away||document.hidden||muted||!musicEnabled||!level||test.open||$('listenTheme')?.dataset.active)return musicDirector.leave(true);
+  if(!engaged||away||document.hidden||muted||!musicEnabled||!level||test.open||$('listenTheme')?.dataset.active)return musicDirector.leave(true);
   if(!choice)return musicDirector.leave();
   musicDirector.play(choice,level*(choice==='haven' ? .36 : .55))
  }
  function apply(next,initial=false){
   mode=next;
-  if(!initial)try{localStorage.setItem(key,mode==='off'?'off':'auto')}catch{}
-  const accepted=session(mode==='on'?'playback':'ambient');
-  muted=mode==='off'||(mode==='auto'&&mobile&&!(apple&&accepted));
+  if(!initial)try{localStorage.setItem(key,mode)}catch{}
+  // An unavailable Audio Session API says nothing about the ringer.
+  if(!initial)engaged=true;
+  session(mode==='on'?'playback':'ambient');
+  muted=mode==='off';
   for(const bar of bars){
-   bar.firstChild.textContent=mode==='auto'&&muted?'音声 自動消音':'♪ 音声';
+   bar.firstChild.textContent='♪ 音声';
    for(const button of bar.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.value===mode))
   }
   toggle.textContent=muted?'音 OFF':mode==='auto'?'音 自動':'音 ON';
@@ -168,7 +171,7 @@ function installMenuAudio(createDirector){
   const row=document.createElement('div');row.className='outputMode';
   row.setAttribute('role','group');row.setAttribute('aria-label','音声設定');
   row.append(document.createElement('span'));
-  for(const [value,label,hint] of [['auto','自動','端末の消音に従う（非対応のスマホでは消音）'],['off','OFF','音声を切る'],['on','ON','消音中も再生（今回のみ）']]){
+  for(const [value,label,hint] of [['auto','自動','タップで再生（対応端末では消音設定に従う）'],['off','OFF','音声を切る'],['on','ON','消音中も再生・この端末に保存']]){
    const b=document.createElement('button');b.type='button';b.value=value;b.textContent=label;b.title=hint;
    b.setAttribute('aria-label','音声 '+label+'・'+hint);b.onclick=()=>apply(value);row.append(b)
   }
@@ -193,6 +196,20 @@ function installMenuAudio(createDirector){
  for(const node of [$('arenaTitle'),$('menu'),$('onlineLobby'),$('game'),$('expedition'),$('expSetup'),$('expFinale'),test,$('listenTheme')]){
   if(node)observer.observe(node,{attributes:true,attributeFilter:['hidden','open','data-active']})
  }
+ function activate(e){
+  if(document.hidden||away)return;
+  const first=!engaged;
+  engaged=true;
+  if(muted||test.open||e.target.closest?.('.outputMode button,#audio'))return;
+  if(first)session(mode==='on'?'playback':'ambient');
+  if(scene==='game'||scene==='expedition-game')return;
+  if(!sound||sound.state!=='running')unlockSound();
+  sync()
+ }
+ // Touch-only menu buttons can suppress click. Resume in the trusted event.
+ document.addEventListener('touchend',activate,{capture:true,passive:true});
+ document.addEventListener('click',activate,true);
+ document.addEventListener('keydown',activate,true);
  document.addEventListener('click',sync);
  document.addEventListener('keydown',sync);
  document.addEventListener('input',()=>queueMicrotask(sync));
@@ -210,13 +227,14 @@ function installMenuAudio(createDirector){
   if(!away&&navigator.audioSession.state==='active'&&sound&&!muted)recover()
  })}catch{}
 }
-export function menuAudio(html){
+export function menuAudio(html,collect=false){
+ if(collect)html=html.replace(/<body[^>]*>/,tag=>tag+announcement);
  const base=html.match(/url:'([^']*victory\/)anthem\.mp3'/)?.[1];
  if(!base)throw Error('Missing title track');
  const prior='const index=Math.min(2,Math.max(0,Math.floor((Number.isFinite(roll)?roll:0)*3)));';
  const hook='function selectBattleTrack(stage,roll=Math.random()){';
  if(!html.includes(prior)||!html.includes(hook))throw Error('Missing stage music hook');
- return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')('+JSON.stringify(base)+');\n'+hook+'const sourceStage=stage;')
+ return html.replace(hook,()=> 'const musicOdds=('+makeMusicOdds+')('+JSON.stringify(base)+');\n'+(collect?'musicOdds.collection=('+createCollection+')(musicOdds);\n':'')+hook+'const sourceStage=stage;')
  .replace(prior,"const index=musicOdds.pick(sourceStage,roll);")
  .replace("battleTrack={stage,index,name:STAGE_MUSIC_BANK[stage][index],fallback:false};","battleTrack=musicOdds.track(sourceStage,stage,index);")
  .replace('</head>',`<style>

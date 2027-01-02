@@ -181,7 +181,13 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  function results(s){
   waiting=true;clear();
   const r=K.score(s,checkpoint,retries),end=chapter===7;
-  if(end&&s.kind==='story'&&s.status==='won')royalRoster.clear(s.players[0].fighter,s.easy?'easy':s.hard?'hard':'normal');
+  const newcomers=[];
+  if(end&&s.kind==='story'&&s.status==='won'){
+   const before=royalRoster.mask;
+   royalRoster.clear(s.players[0].fighter,s.easy?'easy':s.hard?'hard':'normal');
+   const gained=royalRoster.mask&~before;
+   if(gained)FIGHTERS.forEach((f,i)=>{if(f.regalia&&(gained&(1<<(f.regalia-1))))newcomers.push(i)})
+  }
   tally[chapter]=r.points;
   const total=tally.reduce((a,v)=>a+v,0);
   let best=0;
@@ -204,7 +210,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    counter.textContent=fmt(total-Math.round(r.points*(1-t)**3));
    if(t<1)requestAnimationFrame(tick)
   });
-  n('scoreNext').onclick=()=>{if(!board.hidden){show('expScore',false);afterWin(s)}}
+  n('scoreNext').onclick=()=>{if(!board.hidden){show('expScore',false);afterWin(s,newcomers)}}
  }
  let checkpoint=3;
  function solo(ch,retry=false){
@@ -309,7 +315,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   if(node.type==='king')loadRoyalArt(!!K.lastEnemy(Number(hero.value)).vow,loss?state.form:0);
   roadSky(node);portrait('expLeft',index,true);portrait('expRight',index,false);
   show('expNext',!loss&&!win);show('expRetry',loss);
-  set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?'物語を閉じる':'選択に戻る');
+  set('expNext','第'+(index+1)+'戦へ　›');set('expReturn',win?(musicOdds.collection?.pending?'タイトルへ':'物語を閉じる'):'選択に戻る');
   n('expResult').scrollTop=0
  }
  function begin(){
@@ -326,6 +332,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  n('expStoryOpen').onclick=()=>enter('story');n('expRaidOpen').onclick=()=>enter('raid');n('expLeave').onclick=leave;hero.onchange=()=>{refresh();send({type:'fighter',fighter:Number(hero.value)})};hard.onchange=()=>{refresh();send({type:'rules',hard:hard.value==='hard'})};n('expStoryStart').onclick=begin;
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
  n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden)solo(state?chapter+1:0)};n('expRetry').onclick=()=>{if(waiting&&!n('expRetry').hidden)solo(chapter,true)};n('expReturn').onclick=()=>{
+  if(kind==='story'&&chapter===7&&state?.status==='won'&&musicOdds.collection?.pending){
+   leave();setArenaTitle(true);return
+  }
   const back=()=>{if(kind==='raid')send({type:'return'});setup()};
   if(kind==='raid'&&state?.status==='won')ending(state,back);else back()
  };
@@ -1545,7 +1554,9 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    if(s.status!=='running')releaseShots()
   }
  if(!finished&&s.status!=='running'){finished=true;show('expResult',true);const won=s.status==='won';if(won&&kind==='story')victoryTheme(s.players[0].fighter,false,'./victory/clear.mp3');else if(won)victoryTheme((s.players.find(p=>p.id===myId)||s.players[0])?.fighter);if(kind==='raid'){
+   const music=won&&musicOdds.collection?.raid((s.players.find(p=>p.id===myId)||s.players[0]).fighter);
    set('expReturn',won?'エンディングを見る':'部屋へ戻る');set('expResultTitle',won?'討伐成功':'敗北');set('expResultText',won?'聖魔双神を討ち、第七の鐘を取り戻した。':s.tower?'鐘楼が崩れ落ちた。再び頂上へ。':'第'+(s.form+1)+'戦　'+s.boss.name+'　残りHP '+Math.ceil(s.boss.hp));
+   musicOdds.collection?.present?.(n('expResultText'),music);
    show('expNext',false);show('expRetry',false);return
   }
   if(!won){retries++;preview(chapter,'loss','巡礼スコア　'+fmt(tally.reduce((a,v)=>a+v,0))+'　·　3ストック／0％で再挑戦');return}
@@ -1657,11 +1668,12 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   finale={audio,done,reel,dispose,timer:setInterval(tick,quiet.matches?100:40)};
   dlg.showModal();paint();play()
  }
- function afterWin(s){
+ function afterWin(s,newcomers){
   const lore=arenaLore[K.names[s.players[0].fighter]];
   if(chapter===7){
 
-   ending(s,()=>preview(7,'end',lore?.[5]||'永夜が明け、街に朝が戻った。'))
+   const finish=()=>preview(7,'end',lore?.[5]||'永夜が明け、街に朝が戻った。');
+   ending(s,()=>newcomers.length&&typeof celebrateRoyals==='function'?celebrateRoyals(newcomers,finish):finish())
   }else preview(chapter+1,'next',chapter===6&&road[7].name!==K.king?'「今の記憶をすべてほどけば、あの日に帰れます」　赤い糸の先で、女神が針を掲げた。':chapter===6?lore?.[4]:chapter===3?'門衛は剣を地に突き、黙って道を開けた。':'')
  }
  // Authoritative raid snapshots are immutable between messages. Keep input
