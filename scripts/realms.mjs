@@ -131,13 +131,16 @@ function realm(c,id,t){
   c.restore();return true
  }
  const wet=id===0||id===7;
+ c.fillStyle=tint;
  for(let i=0;i<(wet?94:54);i++){
   const z=.45+(i%7)*.14;
   let x=mod(i*163,1000)-20;
   let y=mod(i*i*17+t*z*(wet?8.7:id===4?1.2:-.69),570)-15;
-  c.globalAlpha=(.28+.16*sin(t*.034+i))*z;c.fillStyle=tint;
+  c.globalAlpha=(.28+.16*sin(t*.034+i))*z;
   if(wet){
-   c.strokeStyle=tint;c.lineWidth=z;c.beginPath();c.moveTo(x,y);c.lineTo(x,y+16*z);c.stroke()
+   // The rain uses vertical butt-ended strokes. Draw the identical bounds
+   // directly, without constructing and stroking 94 separate paths.
+   c.fillRect(x-z*.5,y,z,16*z)
   }else{
    x+=sin(t*.017+i)*23;y+=14*sin(i+t*.027);
    if(id===5){c.save();c.translate(x,y);c.rotate(i+t*.018);c.fillRect(-z,-4*z,z*2,z*8);c.restore()}

@@ -111,7 +111,7 @@ export function mountBook(groups,hero,K,memories){
    add(timeline,'h3',number(i)+'　'+title);add(timeline,'p',text)
   }
   for(const [i,stage] of STAGES.entries()){
-   if(!['ネオン環状線','湾岸スカイライン'].includes(stage.name))continue;
+   if(!['電光環状線','湾岸の高楼'].includes(stage.name))continue;
    const region=nightWorld.regions[i],panel=add(timeline,'div',null,'threadCity');
    panel.style.backgroundImage='linear-gradient(90deg,#080e19f7,#080e1980),url("'+region.art+'")';
    panel.style.backgroundPosition='center,'+region.position;

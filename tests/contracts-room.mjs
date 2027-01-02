@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import worker,{DailyGate,GameRoom} from '../src/worker.mjs';
+import {NS} from './room-harness.mjs';
+
+const env={PAGES_ORIGIN:'https://daichingale.github.io'};
+env.GATE=NS(DailyGate,env);env.ROOMS=NS(GameRoom,env);
+const req=q=>new Request('https://example.workers.dev/room'+q,{headers:{Upgrade:'websocket',Origin:env.PAGES_ORIGIN}});
+const send=(room,ws,data)=>room.webSocketMessage(ws.peer,JSON.stringify(data));
+const last=(ws,type)=>ws.messages.filter(v=>v.type===type).at(-1);
+const host=(await worker.fetch(req('?create=1'),env)).webSocket;
+const code=last(host,'room').room.code;
+const guest=(await worker.fetch(req('?code='+code),env)).webSocket;
+const record=env.ROOMS.objects.get(code),room=record.instance;
+await send(room,host,{type:'seat',seat:0,fighter:0});
+await send(room,guest,{type:'seat',seat:1,fighter:1});
+await send(room,host,{type:'rules',contract:'berserker',stage:0,stocks:3,seconds:60});
+assert.equal(room.meta.contract,'berserker');
+assert.equal(last(guest,'room').room.contract,'berserker');
+await send(room,guest,{type:'rules',contract:'sky',stage:1,stocks:3,seconds:60});
+assert.equal(room.meta.contract,'berserker','only the host can change the contract');
+await send(room,guest,{type:'start'});
+assert.equal(room.match.s.contract,'berserker');
+assert.equal(room.match.players.length,2);
+assert.equal(room.match.players[0].guard,false,'berserker guard starts unavailable after input processing');
+await send(room,host,{type:'rules',contract:'sky'});
+assert.equal(room.meta.contract,'berserker','rules are locked during a match');
+room.stopTimer();
+console.log('PASS online contract host rule, broadcast, authoritative match and in-match lock');

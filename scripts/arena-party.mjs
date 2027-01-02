@@ -1,6 +1,6 @@
 // Shared by browser CPU matches and the authoritative room simulation.
 function partyMatch(s){
- const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stagePool:s.stagePool,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
+ const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stagePool:s.stagePool,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,contract:s.contract,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
  const base=m.stage.platforms[0];
  if(s.mode!=='online'&&s.stage==null)m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
  m.rule=s.party;m.friendly=s.friendly===true;m.left=s.seconds*60;m.coins=[];

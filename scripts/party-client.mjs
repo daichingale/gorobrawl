@@ -11,6 +11,7 @@ export function partyClient(h){
  <canvas id="ptQR" hidden></canvas><div id="ptSeats"></div><button id="ptTeam">所属を変更</button></div>
  <fieldset id="ptRules"><legend>対戦ルール</legend>
  <select id="ptRule" aria-label="ルール"><option value="stock">ストック乱闘</option><option value="team">チーム対戦</option><option value="coins">コイン争奪</option><option value="throne">王座争奪</option></select>
+ <select id="ptContract" aria-label="禁忌の契約"><option value="none" selected>契約なし</option><option value="berserker">狂戦士　ガード不可・与ダメージ＋18%・被ダメージ＋12%</option><option value="sky">天空の誓い　地上威力−22%・空中ジャンプ無制限</option></select>
  <select id="ptStage" aria-label="ステージ"><option value="-1">ランダム</option></select><select id="ptGimmicks" aria-label="ステージギミック"><option value="on">ギミック ON</option><option value="off" selected>OFF</option></select>
  <select id="ptStocks" aria-label="ストック"></select><p id="ptHint"></p><label id="ptFriendlyRow"><input type="checkbox" id="ptFriendly"> チームアタックあり</label>
  <div class="ptRow"><select id="ptSize" aria-label="参加人数"><option value="4">4人</option><option value="3">3人</option><option value="2">2人</option></select>
@@ -35,7 +36,7 @@ function setupParty(){
  let ws=null,room=null,hero=0,invite='',playing=false,nextSend=0,oldMode='cpu';
  const status=t=>$('ptStatus').textContent=t,send=data=>{if(ws?.readyState===1)ws.send(JSON.stringify(data))};
  stageOptions('ptStage');const pool=randomPanel('ptStage');
- const rules=()=>({stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,stocks:+$('ptStocks').value||3,gimmicks:$('ptGimmicks').value==='on',seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
+ const rules=()=>({contract:contractId($('ptContract').value),stage:+$('ptStage').value,stagePool:pool.read(),party:$('ptRule').value,stocks:+$('ptStocks').value||3,gimmicks:$('ptGimmicks').value==='on',seconds:+$('ptTime').value,size:+$('ptSize').value,friendly:$('ptFriendly').checked});
  function describe(){
   const r=rules();$('ptStocks').hidden=!['stock','team'].includes(r.party);
   $('ptHint').textContent={stock:'各'+r.stocks+'ストック。最後まで生き残ろう。時間切れは残数、次に蓄積％で判定。',team:'蒼組と紅組で対戦。各'+r.stocks+'ストック。相手チームを全員撃墜しよう。',coins:'空から降る金貨と、攻撃で飛び出す金貨を集めよう。落ちても復活。終了時の所持数で勝負。',throne:'金色の陣地を一人で占拠した合計時間で勝負。陣地は12秒ごとに移動。落ちても復活。'}[r.party];
@@ -69,7 +70,7 @@ function setupParty(){
  function render(r){
   room=r;const host=!r.seat,rule=r.rules;
   $('ptRoom').hidden=false;$('ptOffline').hidden=true;$('ptNumber').textContent=r.code;
-  $('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptStocks').value=rule.stocks??3;$('ptGimmicks').value=rule.gimmicks?'on':'off';$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
+  $('ptContract').value=contractId(rule.contract);$('ptStage').value=String(rule.stage??-1);pool.sync(rule.stagePool,host);$('ptRule').value=rule.party;$('ptTime').value=rule.seconds;$('ptStocks').value=rule.stocks??3;$('ptGimmicks').value=rule.gimmicks?'on':'off';$('ptSize').value=rule.size;$('ptFriendly').checked=rule.friendly;
   $('ptRules').disabled=!host||r.running;$('ptStart').disabled=r.running;
   $('ptPick').disabled=r.running;$('ptStart').textContent=(r.members[r.seat].ready?'準備を取り消す':'対戦開始')+'　'+r.members.filter(x=>x.ready).length+' / '+r.members.length;
   const seats=$('ptSeats');seats.replaceChildren();describe();

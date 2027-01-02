@@ -8,8 +8,8 @@ const fields=[
  ['紫紺の大聖堂','広域・三層の長廊と尖塔',5,1632,[[135,768,1362,340],[210,623,375],[1047,623,375],[647,610,338],[106,462,222],[1304,462,222],[435,475,762],[310,320,62,126],[1260,320,62,126],[516,304,200],[916,304,200],[722,168,188],[54,311,145],[1433,311,145]]],
  ['日蝕の闘技場','円形闘技場・左右の観覧席',1,960,[[155,398,650,270],[172,259,140],[648,259,140]],{realmId:6,score:'flamenco',trim:'#ffd686',ground:'#94543b'}],
  ['月影の桜','桜の社・二段の舞台',2,960,[[206,399,548,270],[244,263,145],[571,263,145],[400,162,160]],{realmId:8,score:'taiko',trim:'#ffc4db',ground:'#863d51'}],
- ['湾岸スカイライン','高層ビル・屋上のヘリポート',0,960,[[192,386,576,250],[359,248,242]],{realmId:9,score:'skyline',trim:'#ffd19d',ground:'#415676'}],
- ['ネオン環状線','電脳都市・空中の高速軌道',5,960,[[157,403,646,240],[81,270,188],[691,270,188],[368,184,224]],{realmId:10,score:'gridlock',trim:'#6cffff',ground:'#55318a'}]
+ ['湾岸の高楼','高層ビル・屋上のヘリポート',0,960,[[192,386,576,250],[359,248,242]],{realmId:9,score:'skyline',trim:'#ffd19d',ground:'#415676'}],
+ ['電光環状線','電脳都市・空中の高速軌道',5,960,[[157,403,646,240],[81,270,188],[691,270,188],[368,184,224]],{realmId:10,score:'gridlock',trim:'#6cffff',ground:'#55318a'}]
 ];
 function landscape(name,layout,base,width,tiles,details){
  return {...STAGES[base],...details,name,layout,width,height:width*9/16,base,
@@ -107,29 +107,35 @@ function landscapeLayer(c,m){
  if(!cache||cache.id!==m.s.stage||cache.gimmick!==gimmick||cache.art!==art){
   const canvas=cache?.canvas||document.createElement('canvas');
   const fixed=[];
-  let top=H,bottom=0;
+  let top=H,bottom=0,left=W,right=0;
   for(const [i,p] of base.platforms.entries()){
    if(gimmick?.moving?.[i]||gimmick?.vanishing?.includes(i))continue;
    fixed[i]=true;
    // Include the vector fallback's shadow, trim, masonry and hanging badges.
+   // Align the cropped bitmap to whole pixels. Textured lips are inside
+   // the platform, but untextured masonry and shadows need extra room.
+   const pad=art?16:48;
+   left=Math.min(left,Math.floor((p.x*k-pad)/16)*16);
+   right=Math.max(right,Math.ceil(((p.x+p.w)*k+pad)/16)*16);
    top=Math.min(top,Math.floor(p.y*k)-36);
    bottom=Math.max(bottom,Math.ceil((p.y+(p.solid?p.h:0))*k)+(p.solid?14:p.main?96:56))
   }
   top=Math.max(0,Math.floor(top/16)*16);bottom=Math.min(H,bottom);
-  if(bottom<=top)return null;
-  canvas.width=W;canvas.height=bottom-top;
+  left=Math.max(0,left);right=Math.min(W,right);
+  if(bottom<=top||right<=left)return null;
+  canvas.width=right-left;canvas.height=bottom-top;
   const g=canvas.getContext('2d');
   if(!g||g===c)return null;
-  g.save();g.translate(0,-top);g.scale(k,k);
+  g.save();g.translate(-left,-top);g.scale(k,k);
   for(const [i,pl] of base.platforms.entries()){
    if(!fixed[i])continue;
    if(!livingWorld.surface(g,pl,stage,m.s.stage,art)){
     if(pl.solid)masonry(g,pl,stage);else platform(g,pl,stage)
    }
   }
-  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick,art,top}
+  g.restore();cache=landscapeLayer.current={id:m.s.stage,canvas,fixed,gimmick,art,top,left}
  }
- c.drawImage(cache.canvas,0,cache.top/k,stage.width||W,cache.canvas.height/k);return cache.fixed
+ c.drawImage(cache.canvas,cache.left/k,cache.top/k,cache.canvas.width/k,cache.canvas.height/k);return cache.fixed
 }
 function randomPanel(id){
  const online=id!=='stage',el=$(id),box=document.createElement('details'),summary=document.createElement('summary');

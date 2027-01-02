@@ -558,6 +558,9 @@ function soundTest(){
  function finish(){
   if(!activeSession)return;
   activeSession=false;flush();
+  // The unlocked list grows after every match. Drop its detached player
+  // controls between sessions and rebuild on open with the current filter.
+  if(collection){visibleRows.clear();$('stList').replaceChildren()}
   editBalance(false);
   if(typeof battleFx!=='undefined')battleFx.stop();
   if(player)bookmark=player.ended||player.error?null:{id,time:player.currentTime,duration:player.duration};

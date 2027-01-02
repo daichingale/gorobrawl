@@ -12,7 +12,7 @@ assert.deepEqual(Object.keys(paths),foes.map(f=>f[0]));
 assert.equal(new Set(Object.values(places).map(p=>p[1])).size,STAGES.length);
 for(const [stage,place,memory] of Object.values(paths)){
  assert.ok(places[stage]&&place&&memory);
- assert.ok(!['湾岸スカイライン','ネオン環状線'].includes(stage),'Future visions must not replace a personal memory');
+ assert.ok(!['湾岸の高楼','電光環状線'].includes(stage),'Future visions must not replace a personal memory');
 }
 assert.equal(new Set(Object.values(paths).map(p=>p[2])).size,foes.length);
 assert.equal(memories.length,foes.length);

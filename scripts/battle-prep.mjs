@@ -8,7 +8,7 @@ export function prepMarkup(html){
  .replace(/(<select id="(stocks|onlineStocks|ptStocks|onlineSeconds|ptTime)"[^>]*>).*?<\/select>/g,
   (_,tag,id)=>tag+(id==='ptTime'?time(3):id==='onlineSeconds'?time(5):lives)+'</select>'+
   (id==='stocks'?'<label for="localSeconds">制限時間</label><select id="localSeconds">'+time(5)+'</select>':''))
- .replaceAll("stocks:+$('stocks').value,level:", "stocks:window.duelStocks?.()||+$('stocks').value||3,seconds:+$('localSeconds').value||300,level:")
+ .replaceAll("stocks:+$('stocks').value,level:", "stocks:window.duelStocks?.()||+$('stocks').value||3,seconds:+$('localSeconds').value||300,contract:contractId($('localContract')?.value),level:")
  .replace('return;pickArenaFighter(i)}','return;if(window.pickDuelSlot)return window.pickDuelSlot(i);pickArenaFighter(i)}')
  .replace("mode==='training'?'∞':'●'.repeat(Math.max(0,p.lives))","mode==='training'?'∞':match.s.stocks>5?'● × '+p.lives:'●'.repeat(Math.max(0,p.lives))")
  .replace("course:+$('athleticCourse').value}};", `course:+$('athleticCourse').value};
@@ -545,7 +545,9 @@ export function battlePrep(el){
    const i=+$('stage').value,stage=i<0?localPool.read()[0]??0:i;
    if(stage!==lastStage){preview=terrain(stage);map.replaceChildren(preview.box);lastStage=stage}
    map.classList.toggle('random-map',i<0);
-   setText(summary,mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分');
+   const pact=contractId($('localContract')?.value);
+   const base=mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分';
+   setText(summary,pact==='none'?base:contractName(pact));
    attr(switcher,'title',(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent);
    attr(switcher,'aria-label',caption.textContent+' '+switcher.title)
   }
@@ -656,7 +658,7 @@ export function battlePrep(el){
   new MutationObserver(local).observe(grid,{attributes:true,subtree:true,attributeFilter:['data-locked']});
   $('localDraw')?.addEventListener('change',local);
   local();
-  for(const id of ['stocks','localSeconds','stage','localDraw'])$(id)?.addEventListener('change',digest);
+  for(const id of ['stocks','localSeconds','stage','localDraw','localContract'])$(id)?.addEventListener('change',digest);
 
   const host=$('hostTools'),ring=$('ringRules'),prep=ring.parentElement;
   const tabs=group('rule-tabs'),panes=[];
