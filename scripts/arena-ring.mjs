@@ -10,7 +10,14 @@ const ui=`<div class="ringModes"><label>対戦形式<select id="ringMode"><optio
 const queue=`<section id="waitBench"><div><strong>対戦待ち</strong><button id="joinQueue">列に並ぶ</button></div><p id="waitLine"></p>
 <div id="queueFloor" class="lobby-floor" tabindex="0" role="region" aria-label="対戦待ち。床をタップして参加・移動。矢印キーでも移動できます">
 <div id="queueActors"></div><div class="lobby-floor-tip" id="queueTip"></div></div></section>`;
-const css=`#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax(288px,31%);gap:14px}
+const css=`#hostTools #oracleRule{display:flex;align-items:center;gap:7px;min-height:40px}
+#hostTools #ringOracle{accent-color:#e8c680;width:20px;min-height:20px;margin:0}
+#game #oracleBar{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8;background:#0c1323f5;display:flex;gap:4px;align-items:center;border:1px solid #b5985c;padding:5px;max-width:98%;width:max-content;box-sizing:border-box;pointer-events:auto}
+#game #oracleBar b{font-size:12px;color:#ffe5ab;padding:0 3px}
+#game #oracleBar button{width:auto;min-width:0;min-height:42px;padding:5px;font-size:13px;border:1px solid #7db9d6;color:#bdeaff;background:#102539}
+#game #oracleBar button:last-child{background:#361a14;color:#ffcb9b;border-color:#d09858}
+#game #oracleBar button[aria-pressed=true]{color:#1b130c;background:#ffdf9f;border-color:#fff}
+#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax(288px,31%);gap:14px}
 #onlineLobby .lobby-side{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}
 #onlineLobby .lobby-side>*{min-width:0;grid-column:1/-1;margin:0}
 #onlineLobby .lobby-side h3{color:#ead7b2;letter-spacing:.08em}
@@ -104,6 +111,31 @@ const css=`#onlineLobby .lobby-layout{grid-template-columns:minmax(0,1fr) minmax
 #rotationHint{display:block;line-height:1.6;color:#e7c998;margin:8px 0}
 @media(max-width:720px){#ringHall[data-multi=true] .ring{grid-template-columns:1fr 1fr;padding:6px}#ringHall[data-multi=true] .ring button{min-height:125px;padding:5px;gap:1px}#ringHall[data-multi=true] .ring canvas{height:59px;width:65px}.ringModes{grid-template-columns:1fr}}
 `;
+function renderOracle(m,id,ack){
+ let bar=renderOracle.bar;
+ const poll=m?.oracle;
+ if(!poll||m.over||m.draft?.pending||onlineSeat>=0||myZone()!=='watch'||roomPractice||mode!=='online'||scene!=='game'){
+  if(bar){bar.remove();renderOracle.bar=null}
+  return
+ }
+ if(!bar){
+  bar=renderOracle.bar=document.createElement('div');bar.id='oracleBar';bar.setAttribute('role','group');bar.setAttribute('aria-label','観戦者の神託');
+  bar.innerHTML='<b></b><button type="button" data-vote="moon">月　全員 −12％</button><button type="button" data-vote="sun">陽　強攻撃 ＋30</button>';
+  bar.onclick=e=>{
+   const choice=e.target.dataset.vote;
+   if(choice)roomSend({type:'oracle',matchId:bar.dataset.match,turn:+bar.dataset.turn,choice})
+  };
+  $('game').appendChild(bar)
+ }
+ if(bar.dataset.match!==id||+bar.dataset.turn!==poll.turn){
+  bar.dataset.match=id;bar.dataset.turn=poll.turn;delete bar.dataset.vote
+ }
+ if(ack&&ack.matchId===id&&ack.turn===poll.turn)bar.dataset.vote=ack.choice;
+ const label=(bar.dataset.vote?'投票済':'神託')+' '+Math.max(0,Math.ceil((m.left-poll.until)/60))+'秒';
+ if(bar.firstChild.textContent===label&&!ack)return;
+ bar.firstChild.textContent=label;
+ for(const button of bar.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.vote===bar.dataset.vote))
+}
 function benchIndex(){return roomState?.queue?.findIndex(p=>p.id===onlineId)??-1}
 function joinBench(join,point={}){
  roomSend({type:'queue',join,...point,fighter:arenaFighterId($('onlineFighter').value)??selected,avatar:syncArenaAvatar(false)})
@@ -113,6 +145,12 @@ function renderBench(r,host,ready){
  const pending=people.filter(p=>!p.ready),me=r.seats[onlineSeat];
  $('ringHall').dataset.multi=String(!!r.multi);
  const team=!!r.team,sides=r.sides||[0,1,0,1],locked=r.running||!host;
+ // Keep the online controls outside the ordinary battle menu's DOM.
+ if(!$('ringOracle')){
+  $('ringModeHint').insertAdjacentHTML('afterend','<label id="oracleRule"><input type="checkbox" id="ringOracle"> 観戦者の神託</label><small id="oracleHelp" hidden>開始6秒後から25秒ごとに8秒間投票。場にいる全員の蓄積を12％減らすか、強攻撃ゲージを30補充。同票なら効果なし。</small>');
+  $('ringOracle').onchange=$('ringFriendly').onchange
+ }
+ $('ringOracle').checked=!!r.oracle;$('ringOracle').disabled=locked;$('oracleHelp').hidden=!r.oracle;
  $('ringHall').dataset.team=String(team);
  $('hostTools').dataset.multi=String(!!r.multi);
  $('ringTeams').hidden=!team;
@@ -200,14 +238,14 @@ export function ringLobby(h){
  patch("onlineSeat>=0||myZone()==='watch')&&(scene", "onlineSeat>=0||myZone()==='watch'||(benchIndex()>=0&&watchPending))&&(scene");
  patch("else roomSend({type:'zone',zone:'lounge'})}endToMenu()", "else if(benchIndex()<0)roomSend({type:'zone',zone:'lounge'})}endToMenu()");
  patch("$('watchRoom').onclick=()=>roomSend({type:'watch'})", "$('watchRoom').onclick=()=>benchIndex()>=0?joinBench(false):roomSend({type:'watch'})");
- patch("if(match?.rule)window.partyCleanup?.();", "$('battleQueue').hidden=true;if(match?.rule&&mode==='party')window.partyCleanup?.();$('game').classList.remove('partyGame');");
- patch('function renderRoom(){',[benchIndex,joinBench,renderBench].join('\n')+'\nfunction renderRoom(){');
+ patch("if(match?.rule)window.partyCleanup?.();", "if(renderOracle.bar)renderOracle(null);$('battleQueue').hidden=true;if(match?.rule&&mode==='party')window.partyCleanup?.();$('game').classList.remove('partyGame');");
+ patch('function renderRoom(){',[renderOracle,benchIndex,joinBench,renderBench].join('\n')+'\nfunction renderRoom(){');
  patch('for(let i=0;i<2;i++){let v=r.seats[i],b=$(\'seat\'', "for(let i=0;i<r.seats.length;i++){let v=r.seats[i],b=$('seat'");
  patch("for(let i=0;i<2;i++)$('seat'+i).onclick=()=>arenaSeat(i);",
   "for(let i=0;i<4;i++)$('seat'+i).onclick=()=>roomState?.seats[i]?.bot?openArenaOnlinePicker('botFighter',i):arenaSeat(i);");
  patch("const ready=!r.running&&r.seats.every(Boolean),key=ready?r.seats.map", "const ready=!r.running&&r.seats.filter(Boolean).length>=(r.multi?3:2)&&(!r.team||new Set(r.seats.filter(Boolean).map(p=>r.sides[p.seat])).size===2),key=ready?r.seats.filter(Boolean).map");
  patch("$('practiceStart').disabled=r.running&&onlineSeat>=0;", "$('practiceStart').disabled=r.running&&onlineSeat>=0;renderBench(r,host,ready);");
- patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value!=='duel',team:$('ringMode').value==='team',friendly:$('ringFriendly').value==='on',sides:Array.from({length:4},(_,i)=>Number($('side'+i).dataset.side??i%2)),rotation:$('rotation').value,stage:");
+ patch("roomSend({type:'rules',stage:", "roomSend({type:'rules',multi:$('ringMode').value!=='duel',team:$('ringMode').value==='team',friendly:$('ringFriendly').value==='on',sides:Array.from({length:4},(_,i)=>Number($('side'+i).dataset.side??i%2)),rotation:$('rotation').value,oracle:$('ringOracle')?.checked,stage:");
  patch("])$(id).onchange=sendRules;","])$(id).onchange=sendRules;$('ringMode').onchange=$('rotation').onchange=sendRules;");
  patch("const sendRules=()=>{",`$('ringFriendly').onchange=()=>sendRules();
  for(let i=0;i<4;i++)$('side'+i).onclick=()=>{const side=$('side'+i);side.dataset.side=String(1-Number(side.dataset.side));sendRules()};
@@ -218,6 +256,8 @@ export function ringLobby(h){
  const sendRules=()=>{`);
  patch("$('onlineStart').onclick=()=>roomSend({type:'start'})","$('joinQueue').onclick=$('battleQueue').onclick=()=>onlineSeat>=0?roomSend({type:'watch'}):joinBench(benchIndex()<0);$('onlineStart').onclick=()=>roomSend({type:'start',ready:!roomState.seats[onlineSeat]?.ready})");
  patch("arenaSeat(onlineSeat);else syncArenaAvatar()", "arenaSeat(onlineSeat);else if(benchIndex()>=0)joinBench(true);else syncArenaAvatar()");
+ patch("if(msg.type==='snapshot'){let fresh=", "if(msg.type==='oracleAck'){renderOracle(onlineLatest,onlineMatchId,msg);return}if(msg.type==='snapshot'){let fresh=");
+ patch("match=msg.match;if(match.over", "match=msg.match;if(match.oracle||renderOracle.bar)renderOracle(match,onlineMatchId);if(match.over");
  patch("if(msg.type==='snapshot'){let fresh=", "if(msg.type==='spectateStart'){watchPending=true;return}if(msg.type==='snapshot'){let fresh=");
  patch("onlineLatest=msg.match;if(!roomPractice",`onlineLatest=msg.match;if(msg.match.rule){
   msg.match.seat=onlineSeat;

@@ -1,5 +1,6 @@
 import {stocks as stockCounts,durations,openingFrames} from './match-rules.mjs';
 import {searchRoom,searchTick} from './matchmaker.mjs';
+import {oracleFrame,oracleVote} from './oracle.mjs';
 import {variantFrame} from './variants.mjs';
 import {broadcast} from './ring-stream.mjs';
 import {roomRoster,storyMask} from './room-roster.mjs';
@@ -201,7 +202,7 @@ export class GameRoom{
   for(const c of outgoing.slice(0,count)){this.seats[c.seat]=null;this.enqueue(c)}
   this.fill();this.saveMeta().catch(()=>{})
  }
- roomState(roster=this.meta.goro?this.drawPool():undefined){this.presentIds=new Set([...this.members.values()].map(v=>v.id));return {roster,variant:this.meta.variant||'normal',draw:this.meta.draw||'fixed',multi:!!this.meta.multi,team:!!this.meta.team,sides:this.meta.sides||[0,1,0,1],friendly:!!this.meta.friendly,rotation:this.meta.rotation||'loser',queue:this.waiting().map(c=>this.memberView(c)),code:this.meta.code,count:this.members.size+this.seats.filter(v=>v?.bot).length,hostId:this.hostId,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,contract:['none','berserker','sky'].includes(this.meta.contract)?this.meta.contract:'none',stocks:this.meta.stocks,seconds:this.meta.seconds,running:this.running(),seats:this.seats.map(c=>c&&this.memberView(c)),members:[...this.members.values(),...this.seats.filter(v=>v?.bot)].map(c=>this.memberView(c))}}
+ roomState(roster=this.meta.goro?this.drawPool():undefined){this.presentIds=new Set([...this.members.values()].map(v=>v.id));return {roster,...(this.meta.oracle?{oracle:true}:{}),variant:this.meta.variant||'normal',draw:this.meta.draw||'fixed',multi:!!this.meta.multi,team:!!this.meta.team,sides:this.meta.sides||[0,1,0,1],friendly:!!this.meta.friendly,rotation:this.meta.rotation||'loser',queue:this.waiting().map(c=>this.memberView(c)),code:this.meta.code,count:this.members.size+this.seats.filter(v=>v?.bot).length,hostId:this.hostId,stage:this.meta.stage,stagePool:this.meta.stagePool,gimmicks:this.meta.gimmicks===true,contract:['none','berserker','sky'].includes(this.meta.contract)?this.meta.contract:'none',stocks:this.meta.stocks,seconds:this.meta.seconds,running:this.running(),seats:this.seats.map(c=>c&&this.memberView(c)),members:[...this.members.values(),...this.seats.filter(v=>v?.bot)].map(c=>this.memberView(c))}}
  announce(){if(!this.meta)return;const roster=this.meta.goro?this.drawPool():undefined;if(roster)this.reconcile(roster);const payload=JSON.stringify({type:'room',room:this.roomState(roster)});for(const c of this.members.values())this.send(c,payload)}
  snapshotFighter(f){
   if(this.meta?.ness&&f&&nessNames[f.role])return {...f,name:nessNames[f.role]};
@@ -289,6 +290,7 @@ export class GameRoom{
   if(!['input','probe','echo','stream','start'].includes(msg.type))return;
   if(msg.type==='start')msg={type:'start',ready:msg.ready}
  }
+ if(msg.type==='oracle')return oracleVote(this,c,msg);
  if(msg.type==='stream'){if(c.stream!==(msg.v===1)){c.stream=msg.v===1;this.persist(c)}c.base=null;return}
  if(msg.type==='probe'){
   if(now-(c.probe?.time||0)<900)return;
@@ -361,6 +363,7 @@ export class GameRoom{
  if(this.running()||this.starting){this.error(c,'試合中です');return}
  if(msg.type==='seat'){const i=msg.seat,f=msg.fighter;if(!Number.isInteger(i)||i<0||i>=this.seats.length||!Number.isInteger(f)||f<0||f>=(this.meta.arena?FIGHTERS.length:25))return;if(!this.allowed(c,f))return this.error(c,'未解放のファイターです');if(this.seats[i]&&this.seats[i]!==c)return this.error(c,'その席は使用中です');if(c.seat>=0)this.seats[c.seat]=null;c.seat=i;c.zone='ring';c.random=!!this.meta.arena&&msg.random===true;c.fighter=c.random?0:f;if(this.meta.arena&&this.allowed(c,msg.avatar))c.avatar=msg.avatar;this.resetReady();this.seats[i]=c;c.wait=0;this.persist(c);this.fill();this.announce();return}
  if(msg.type==='stage'||msg.type==='rules'){if(c.id!==this.hostId)return this.error(c,'部屋主のみ変更できます');if(this.meta.arena){
+  if(typeof msg.oracle==='boolean')this.meta.oracle=msg.oracle;
   this.resetReady();if(['winner','loser','fixed'].includes(msg.rotation))this.meta.rotation=msg.rotation;
   if(typeof msg.multi==='boolean'&&msg.multi!==!!this.meta.multi){
    this.meta.multi=msg.multi;
@@ -490,6 +493,7 @@ export class GameRoom{
  }
  if(this.meta.ness)this.match.ness=true;else if(this.meta.arena)startFeats(this.match);this.match.left=this.meta.seconds*60;this.recorded=false;this.streamBase=null;this.rush=false;
  for(const c of this.members.values()){c.base=null;c.urgent=false;c.applied=c.received=0}
+ this.oracle=this.meta.arena&&this.meta.oracle&&!this.meta.tickets?{delay:360,turn:0,votes:new Map()}:null;
  this.matchId=crypto.randomUUID();this.startedAt=Date.now();this.last=this.startedAt;this.carry=0;this.ticks=0;this.announce();if(cpuOnly&&c.wait)this.send(c,{type:'spectateStart'});if(this.match.draft)return this.pauseDraft(this.startedAt);this.snapshot();this.timer=setInterval(()=>this.tick(),16);
  }catch{this.error(c,'対戦を開始できませんでした。')}finally{this.starting=false}
  }
@@ -517,7 +521,7 @@ export class GameRoom{
   this.timer=setInterval(()=>this.tick(),16)
  }
  tick(){if(this.match?.draft?.pending&&!this.match.over)return;if(!this.running()){this.stopTimer();return}try{const now=Date.now();if(now-this.startedAt>Math.min(MAX_MATCH_MS,this.meta.seconds*1000+35000)){if(this.match.rule||this.match.draft){this.match.count=this.match.freeze=0;this.match.left=1;step(this.match,this.match.players.map(()=>blank()));if(this.match.over){if(this.match.draft)advanceDraft(this.match,newMatch);this.recordResult();this.snapshot();this.stopTimer();this.rotate();this.announce()}return}const [a,b]=this.match.players;this.finish(a.lives!==b.lives?(a.lives>b.lives?0:1):a.damage===b.damage?-1:a.damage<b.damage?0:1,'タイムアップ');return}
- this.carry+=Math.min(100,Math.max(0,now-this.last));this.last=now;let count=0;while(this.carry>=1000/60&&count++<5&&this.running()){this.carry-=1000/60;variantFrame(this.match);step(this.match,this.seats.filter(Boolean).map((c,i)=>c.bot?this.match.rule?blank():cpu(this.match,this.match.players[i],this.match.players[1-i],c.level):this.take(c)));this.ticks++;if(this.match.squad)rotateStock(this.match,newMatch);if(this.match.over&&this.match.draft)advanceDraft(this.match,newMatch);if(this.match.draft?.pending){this.pauseDraft(now);return}if(this.match.over)this.recordResult();if(this.ticks%2===0||this.match.over)this.snapshot();
+ this.carry+=Math.min(100,Math.max(0,now-this.last));this.last=now;let count=0;while(this.carry>=1000/60&&count++<5&&this.running()){this.carry-=1000/60;if(this.oracle)oracleFrame(this);variantFrame(this.match);step(this.match,this.seats.filter(Boolean).map((c,i)=>c.bot?this.match.rule?blank():cpu(this.match,this.match.players[i],this.match.players[1-i],c.level):this.take(c)));this.ticks++;if(this.match.squad)rotateStock(this.match,newMatch);if(this.match.over&&this.match.draft)advanceDraft(this.match,newMatch);if(this.match.draft?.pending){this.pauseDraft(now);return}if(this.match.over)this.recordResult();if(this.ticks%2===0||this.match.over)this.snapshot();
  else if(this.rush)this.snapshot(null,true);
  this.rush=false}if(!this.running()){this.stopTimer();this.rotate();this.announce()}
  }catch{this.finish(-1,'通信サーバーのエラー')}}

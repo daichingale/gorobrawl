@@ -51,6 +51,7 @@ function install(pcm,total){
  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let last=-1,playing=null,entry=null;
  const art=[];
+ let cardActive=false;
  const seals=new Map();
  pageFrames.wake.add(()=>{
   seals.clear();
@@ -77,7 +78,13 @@ function install(pcm,total){
   if(entry)clearTimeout(entry.timeout);
   entry=null
  }
- function reset(){clearEntry();stop();last=-1}
+ function releaseCard(){
+  if(!cardActive)return;
+  cardActive=false;seals.clear();
+  // Reuse the same canvas objects while discarding their pixel buffers.
+  for(const item of art)if(item){item.key=null;item.canvas.width=0}
+ }
+ function reset(){clearEntry();stop();releaseCard();last=-1}
  // Local duels own their clock. Leave remote snapshots, draft reveals and
  // the separate challenger ceremony on their respective timelines.
  function pending(m){return !!entry&&entry.match===m&&!m.over&&m.count===total}
@@ -191,7 +198,8 @@ function install(pcm,total){
   const key=p.type+':'+p.outfit+':'+face;
   if(art[i]?.key===key)return art[i].canvas;
   const canvas=art[i]?.canvas||document.createElement('canvas');
-  if(!art[i]){canvas.width=600;canvas.height=460}
+  if(!art[i])canvas.height=460;
+  if(!canvas.width||!art[i])canvas.width=600;
   const ctx=canvas.getContext('2d');
   if(!ctx||ctx.isContextLost?.())return null;
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -250,6 +258,7 @@ function install(pcm,total){
  }
  function card(m,c){
   if(!c.canvas||!c.createLinearGradient)return false;
+  cardActive=true;
   const quiet=motion?.matches,age=Math.max(0,total-m.count);
   const particles=typeof gameUI==='undefined'||gameUI.prefs.Particles!==false;
   const exit=quiet?0:unit((age-(total-190))/10)**2;
@@ -259,7 +268,9 @@ function install(pcm,total){
   // Decode in parallel with the entrance. Avoid constructing a temporary
   // scenery canvas and rasterising the whole sky on the first visible frame.
   if(age<12){
-   warmRealm(m.stage.realmId??STAGES.findIndex(v=>v.theme===m.stage.theme));
+   // The sky is not visible until frame 12. Keep its image decode
+   // out of the first VS paint and the start of the local clock.
+   if(age>=2)warmRealm(m.stage.realmId??STAGES.findIndex(v=>v.theme===m.stage.theme));
    c.fillStyle='#0b1222';c.fillRect(0,0,W,H)
   }else{
    backdrop(c,m.stage,m.frame);
@@ -278,7 +289,7 @@ function install(pcm,total){
    const wash=c.createLinearGradient(-side*w/2,0,side*w/2,265);
    wash.addColorStop(0,blue?'#0c2546e0':'#512131e0');wash.addColorStop(1,blue?'#29548955':'#9a3d4b55');
    c.fillStyle=wash;c.fillRect(-w,0,w*2,436);
-   drawSeal(c,p.type,w);
+   if(age>=3)drawSeal(c,p.type,w);
    if(!quiet&&particles)trails(c,side,w,age,blue);
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
@@ -331,6 +342,8 @@ function install(pcm,total){
  }
  function beat(m,c){
   if(!c.canvas||scene!=='game'||m.count>180)return;
+  // Online frames can skip the exact VS/countdown boundary.
+  if(cardActive)releaseCard();
   const quiet=motion?.matches;
   const number=Math.ceil(m.count/60),go=!number,age=go?m.frame:number*60-m.count;
   cue(4-number,age);

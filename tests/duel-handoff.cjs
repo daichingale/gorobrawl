@@ -68,7 +68,11 @@ const gamePage=require('./game-page.cjs');
      !!$('lastBurst'),$('arena').classList.contains('finishing'),!!document.querySelector('dialog[open]')]),
      [[270,0,false],true,false,false,false,false]);
     // Exercise a complete countdown on the previously problematic third start.
-    if(i===2)await page.waitForFunction(()=>!match.count&&match.frame>0,null,{timeout:16000});
+    if(i===2){
+     await page.waitForFunction(()=>!match.count&&match.frame>0,null,{timeout:16000});
+     assert(await page.evaluate(()=>portraits.size===2&&[...portraits].every(image=>image.width===0)),
+      'VS canvas buffers must be released before the fight')
+    }
     await page.evaluate(()=>{
      const m=match;m.count=0;m.frame=200;m.left=1800;
      const [a,p]=m.players;a.inv=p.inv=0;p.lives=1;p.dead=0;p.damage=195;
@@ -85,6 +89,7 @@ const gamePage=require('./game-page.cjs');
    }
    await tap('#back');
    assert.equal(await page.evaluate(()=>portraits.size),2);
+   assert(await page.evaluate(()=>[...portraits].every(image=>image.width===0)),'VS buffers held in menu');
    // Exiting during layout must invalidate the pending start and its watchdog.
    await page.evaluate(()=>{
     $('start').click();coverBoard();$('exit').click();$('oldView').remove()
