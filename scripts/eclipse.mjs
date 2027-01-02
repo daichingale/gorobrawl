@@ -10,33 +10,73 @@ function eclipse(){
  ];
  const key='gorobrawl.title.sky',dialog=document.getElementById('skyDialog');
  const mixes={bay:'潮風の序曲',neon:'電光疾走',dawn:'暁を裂く刃・原曲',ice:'氷晶の残響',sakura:'花霞の舞',lava:'焔の進軍',stars:'星降る円舞',eclipse:'影の逆流'};
+ // Stable roster slots, never the temporary pool shared by a room.
+ const portraits={dawn:[46,47],ice:[42],sakura:[44,48],lava:[43],stars:[49],eclipse:[45]};
+ const scenes={dawn:'背中合わせの誓い',ice:'銀翼と氷の聖堂',sakura:'月下の道連れ',lava:'鎖を断つ一合',stars:'掌の銀河',eclipse:'黒翼の急降下'};
+ const missing=id=>portraits[id].filter(slot=>!unlockedFighter(slot)).length;
+ const edition=location.pathname.split('/')[1];
+ const viewKey=key+'.portrait.'+edition;
  const urban=id=>id==='bay'||id==='neon';
- const image=(id,thumb=false)=>urban(id)?'/eldias/'+(thumb?'thumb-':'title-')+id+'.webp':id==='eclipse'?'/arena/eternal-night.webp':'/skies/'+id+'.webp';
- let chosen='bay';
- try{const saved=localStorage.getItem(key);if(skies.some(([id])=>id===saved))chosen=saved}catch{}
- function select(id){
-  chosen=id;title.dataset.sky=id;
-  title.style.setProperty('--skyTone',skies.find(row=>row[0]===id)[2]);
+ const image=(id,thumb=false,hero=false)=>thumb&&!hero&&!urban(id)?'/eldias/view-'+id+'.webp':hero||urban(id)?'/eldias/'+(thumb?'thumb-':'title-')+id+'.webp':id==='eclipse'?'/arena/eternal-night.webp':'/skies/'+id+'.webp';
+ let chosen='dawn',preferred='',portrait=false;
+ try{
+  const saved=localStorage.getItem(key);
+  if(skies.some(([id])=>id===saved))chosen=saved;
+  preferred=localStorage.getItem(viewKey)||''
+ }catch{}
+ const list=document.getElementById('skyList');
+ function select(){
+  portrait=preferred===chosen&&!!portraits[chosen]&&!missing(chosen);
+  title.dataset.sky=chosen;
+  title.classList.toggle('portrait-art',portrait);
+  title.style.setProperty('--skyTone',skies.find(row=>row[0]===chosen)[2]);
   document.getElementById('skyOpen').textContent='背景・音楽';
-  const credit=title.querySelector('.sky-credit');
-  credit.textContent='♪　'+mixes[id];
-  title.dataset.theme=id==='dawn'?'anthem':'sky-'+id;
-  scene.style.setProperty('--sky','url("'+image(id)+'")');
-  for(const b of dialog.querySelectorAll('[data-sky]'))b.setAttribute('aria-pressed',String(id===b.dataset.sky));
+  title.querySelector('.sky-credit').textContent='♪　'+mixes[chosen];
+  title.dataset.theme=chosen==='dawn'?'anthem':'sky-'+chosen;
+  scene.style.setProperty('--sky','url("'+image(chosen,false,portrait)+'")');
  }
- select(chosen);
- document.getElementById('skyOpen').onclick=()=>{
-  if(!dialog.querySelector('[data-sky]')){
+ select();
+ function renderList(){
+  list.replaceChildren();
+  for(const hero of [false,true]){
+   const heading=document.createElement('h3');
+   heading.textContent=hero?'戦士の情景　'+Object.keys(portraits).filter(id=>!missing(id)).length+' / 6':'基本の風景';
+   list.append(heading);
    for(const [id,name] of skies){
-    const b=document.createElement('button'),img=document.createElement('img'),caption=document.createElement('span');
-    img.loading='lazy';img.src=image(id,true);img.alt='';caption.textContent=name;b.type='button';b.dataset.sky=id;
-    const song=document.createElement('small');song.textContent='♪ '+mixes[id];caption.append(song);
-    b.setAttribute('aria-pressed',String(id===chosen));b.append(img,caption);
-    b.onclick=()=>{select(id);try{localStorage.setItem(key,id)}catch{}dialog.close();sync();syncMenuAudio?.()};
-    document.getElementById('skyList').appendChild(b)
+    if(hero&&!portraits[id])continue;
+    const b=document.createElement('button'),caption=document.createElement('span');
+    b.type='button';
+    if(hero&&missing(id)){
+     b.disabled=true;b.textContent='◆　'+name;
+     caption.textContent='対象の戦士をあと'+missing(id)+'人解放';
+     b.append(caption);list.append(b);continue
+    }
+    const img=document.createElement('img');
+    img.loading='lazy';img.src=image(id,true,hero);img.alt='';
+    caption.textContent=hero?scenes[id]:name;
+    if(hero)b.dataset.portrait=id;else b.dataset.sky=id;
+    const song=document.createElement('small');
+    song.textContent=hero?portraits[id].map(i=>brawlDisplayName(FIGHTERS[i])).join('・')+' ／ ♪ '+mixes[id]:'♪ '+mixes[id];
+    caption.append(song);
+    b.setAttribute('aria-pressed',String(id===chosen&&portrait===hero));b.append(img,caption);
+    b.onclick=()=>{
+     if(hero&&missing(id))return;
+     chosen=id;preferred=hero?id:'';select();
+     try{localStorage.setItem(key,id);localStorage.setItem(viewKey,preferred)}catch{}
+     dialog.close();sync();syncMenuAudio?.()
+    };
+    list.append(b)
    }
   }
-  dialog.showModal()
+ }
+ document.getElementById('skyOpen').onclick=()=>{
+  renderList();dialog.showModal();
+  list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+ };
+ dialog.addEventListener('close',()=>list.replaceChildren());
+ window.refreshTitleArt=()=>{
+  if(portraits[chosen]&&preferred===chosen&&portrait!==(missing(chosen)===0)){select();sync()}
+  if(dialog.open)renderList()
  };
  document.getElementById('skyDone').onclick=()=>dialog.close();
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -402,7 +442,7 @@ function eclipse(){
  }
  function draw(){
   const t=performance.now()/1000;
-  if(urban(chosen)){
+  if(portrait||urban(chosen)){
    const w=canvas.width,h=canvas.height;
    ctx.clearRect(0,0,w,h);ctx.save();
    if(chosen==='neon'){
@@ -414,10 +454,18 @@ function eclipse(){
     }
     ctx.stroke()
    }else{
-    for(let i=0;i<32;i++){
-     const u=(t*.08+i*.618)%1,x=w*((i*.382+t*.013)%1),y=h*(1-u*.85);
-     ctx.globalAlpha=.72*sin(u*PI);ctx.fillStyle=i%3?'#ffe6bb':'#ffb8b4';
-     ctx.beginPath();ctx.ellipse(x+sin(t+i)*13,y,1+i%3,1,t+i,0,7);ctx.fill()
+    const petals=chosen==='sakura',snow=chosen==='ice',stars=chosen==='stars';
+    const embers=chosen==='lava'||chosen==='eclipse';
+    for(let i=0;i<36;i++){
+     const u=(t*(embers ? .14 : .07)*(1+i%4*.17)+i*.618)%1;
+     const x=w*((i*.382+t*(stars?0:.013))%1);
+     const y=h*(stars?(i*.717%1)*.55:snow||petals?u:1-u*.85);
+     ctx.globalAlpha=.72*sin(u*PI);
+     ctx.fillStyle=petals?'#ffb4cd':snow||stars?'#ddfaff':embers?'#ffa14b':chosen==='bay'&&i%3===0?'#ffb8b4':'#ffe6bb';
+     ctx.beginPath();
+     if(stars||snow)ctx.arc(x+(snow?sin(t+i)*10:0),y,1+i%3*.4,0,7);
+     else ctx.ellipse(x+sin(t+i)*13,y,1+i%3,1,embers?-1.2:t+i,0,7);
+     ctx.fill()
     }
    }
    ctx.restore();return
@@ -452,15 +500,15 @@ function eclipse(){
   const align=parseFloat(getComputedStyle(scene).backgroundPositionX.split(',')[2])/100;
   alignX=align;
   const x=(w-1440*k)*align+1098*k,y=(h-810*k)*.5+137*k;
-  const original=chosen==='eclipse';
-  const d=Math.min(window.devicePixelRatio||1,(urban(chosen)?960:1350)/Math.max(w,h,1));
+  const original=!portrait&&chosen==='eclipse';
+  const d=Math.min(window.devicePixelRatio||1,(portrait||urban(chosen)?960:1350)/Math.max(w,h,1));
   canvas.width=original?360:Math.round(w*d);canvas.height=original?360:Math.round(h*d);
   canvas.style.mixBlendMode=original?"screen":"normal";
   if(!original)Object.assign(canvas.style,{left:'0',top:'0',width:'100%',height:'100%'});
   else Object.assign(canvas.style,{left:x-180*k+'px',top:y-180*k+'px',width:360*k+'px',height:360*k+'px'});
   visible=!title.hidden&&!document.hidden&&!motion.matches&&w>0&&h>0&&(!original||(x-170*k<w&&y+170*k>0));
   canvas.hidden=!visible;
-  if(!visible&&urban(chosen))canvas.width=canvas.height=1;
+  if(!visible)canvas.width=canvas.height=1;
   night.hidden=!visible||!original;
   if(original)Object.assign(night.style,{left:x+(570/.6-1098)*k+'px',top:y+(175/.6-137)*k+'px',width:130*k/.6+'px',height:45*k/.6+'px'});
   if(visible){draw();if(!timer)timer=setInterval(draw,50)}
@@ -479,6 +527,7 @@ function eclipse(){
  sync();
 }
 export const addEclipse=(html,arena=false)=>html
+ .replace('function profileRefreshLocks(){','$&window.refreshTitleArt?.();')
  .replace('<div class="title-secondary">','<div class="sky-credit"></div>$&')
  .replace('<title>GOROBRAWL — 対戦アクション','<title>GORO BRAWL — 暁の継承者')
  .replace(arena?'__skip__':' · 永夜の巡礼</div>',' · 暁の継承者</div>')
@@ -514,6 +563,26 @@ export const addEclipse=(html,arena=false)=>html
 #arenaTitle[data-sky=stars] .title-scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a0d13f5 0%,#0a0d13b0 39%,#0a0d1320 72%,#0a0d1330 100%),linear-gradient(0deg,#0a0d13f0 0%,transparent 35%);pointer-events:none}
 #arenaTitle[data-sky=stars] .title-scene{background-image:none,none,var(--sky),none}
 @media(max-width:700px){#arenaTitle[data-sky=stars] .title-scene::after{background:linear-gradient(180deg,#0a0d1380,#0a0d1350 30%,#0a0d13ce 59%,#0a0d13f5 100%),linear-gradient(90deg,#0a0d1380,transparent 95%)}}
+#arenaTitle.portrait-art[data-sky] .title-scene{background-image:linear-gradient(90deg,#070e1ee8,transparent 67%),linear-gradient(0deg,#080e19e6,transparent 40%),var(--sky),none}
+#arenaTitle.portrait-art .title-scene::after{display:none}
+#arenaTitle.portrait-art[data-sky=dawn] .title-heading{bottom:auto}
+#skyList h3{grid-column:1/-1;margin:8px 0 0;color:#ead29d;font:500 15px serif}
+#skyList button:disabled{min-height:92px;background:#111620;color:#b9ac97}
+#skyList button:disabled span{font:11px system-ui;color:#a7adba}
+@media(orientation:portrait){
+ #arenaTitle.portrait-art[data-sky] .title-scene{
+  background-color:#080e19;
+  background-image:linear-gradient(125deg,#060c1dab,transparent 39%),linear-gradient(180deg,transparent 34%,#080e19 56%),var(--sky),none;
+  background-size:100% 100%,100% 100%,auto 56%,auto;
+  background-position:center,center,var(--focus,69%) top,center
+ }
+ #arenaTitle[data-sky=dawn]{--focus:73%}
+ #arenaTitle:is([data-sky=dawn],[data-sky=stars]) .title-heading{background:radial-gradient(ellipse,#080e19a6,transparent 75%)}
+ #arenaTitle[data-sky=sakura]{--focus:83%}
+ #arenaTitle[data-sky=ice]{--focus:78%}
+ #arenaTitle[data-sky=lava]{--focus:60%}
+ #arenaTitle.portrait-art[data-sky] .title-heading{width:min(40%,22svh);margin-inline:0;filter:drop-shadow(0 2px 5px #000)}
+}
 #skyDialog{width:min(650px,94vw);max-height:90dvh;overflow:auto;padding:18px;background:linear-gradient(150deg,#1b212b,#0b1018);color:#f4e9d3;border:1px solid #99805a;box-shadow:0 20px 85px #000c}
 #skyDialog::backdrop{background:#040609da}
 #skyDialog header{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px;padding:0;background:none}
