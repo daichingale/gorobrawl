@@ -1,16 +1,17 @@
-// Runs only in the solo chronicle. Body indices stay stable for projectiles,
-// grabs, twins and input histories. Control is fixed for the whole match.
+// Runs only in the solo chronicle. The selected fighter stays in control for
+// the whole second part. Enemy souls become temporary resonance marks instead
+// of taking the fighter's body away.
 export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
  function route(hero,available){
   const pool=available.filter(i=>i!==hero).slice(0,15);
   const foe=i=>pool[(hero*7+i)%pool.length];
   return [
    {id:foe(0),stage:0,name:'借りた声',
-    line:'夜明けの王都。第七鐘がひとりでに鳴った。「こちらを向け」そう叫んだのは向こうの身体に宿った、あなた自身だった。',
-    rule:'相手の身体で最後まで戦う。６ヒットで自分を10％回復し、敵に10％追加。落下すると鐘の蓄積を失う。'},
+    line:'夜明けの王都。第七鐘がひとりでに鳴った。「こちらを向け」そう叫んだのは、鐘の向こうであなたの技をなぞる影だった。',
+    rule:'自分の身体のまま戦う。６ヒットで魂印が発動し、落下すると鐘の蓄積を失う。'},
    {id:foe(1),stage:4,name:'傷の記憶',
     line:'「その手で、私の娘を助けてくれ」。見知らぬ声に導かれた先で、少女は両手で耳を塞いでいた。鐘は傷の音を拾っている。',
-    rule:'戦う身体は開戦前に選ぶ。４ヒットで自分を10％回復し、敵に10％追加。'},
+    rule:'開戦前に魂印を選ぶ。４ヒットで印が発動し、効果は撃墜まで続く。'},
    {id:foe(2),stage:5,name:'鐘守の娘',
     line:'「父さんの声が消える前に決めて」。少女の掌には赤い糸。断てば鐘は砕ける。結べば誰かが次の鐘守になる。',
     rule:'６ヒットのたび、糸を断てば敵に20％追加。結べば自分を24％回復。'},
@@ -19,17 +20,14 @@ export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
     rule:'選んだ糸の力は６ヒットで発動。撃墜されると鐘の蓄積を失う。'}
   ].map(node=>({...node,type:'duel',level:2}))
  }
- function bind(s,index,node,path,borrow=index===0){
+ function bind(s,index,node,path,aspect=0){
   // Bind once, before the countdown. Neither a KO nor a bell can change owners.
-  const m=s.duel,seat=borrow?1:0,p=m.players[seat],q=m.players[1-seat];
+  const m=s.duel,seat=0,p=m.players[seat],q=m.players[1-seat];
   const lives=m.players[0].lives;
   q.lives=s.boss.maxLives=s.easy?1:index===3||s.hard?3:2;
   p.lives=lives;p.fighter=p.type;
-  s.link={seat,index,path,flash:0,meter:0,hits:p.stats.hits,lives,goal:index===1?4:6};
-  if(s.easy&&borrow){
-   p.f=FIGHTERS[p.type];
-   q.f={...q.f,power:q.f.power*.8};
-  }
+  s.link={seat,index,path,aspect:Math.max(0,Math.min(2,Number(aspect)||0)),flash:0,meter:0,hits:p.stats.hits,lives,goal:index===1?4:6};
+  if(s.easy)q.f={...q.f,power:q.f.power*.8};
   s.players[0]=p;
   sync(s);
   return s
@@ -40,7 +38,7 @@ export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
   s.boss.damage=q.damage;s.boss.lives=q.lives;
   s.boss.name=brawlDisplayName(q.f);
   if(m.over)s.status=m.winner===l.seat?'won':'lost';
-  const name=l.path==='tie'?'結び守り':l.path==='cut'?'断糸':'共鳴';
+  const name=l.path==='tie'?'結び守り':l.path==='cut'?'断糸':['守護の魂印','追撃の魂印','転位の魂印'][l.aspect]||'共鳴';
   s.event=m.count?'':name+'　'+(l.flash?l.effect:'鐘 '+l.meter+'/'+l.goal)
  }
  function advance(s,i){
@@ -59,7 +57,9 @@ export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
      const harm=l.path==='tie'?0:l.path==='cut'?20:10;
      const restored=Math.min(p.damage,heal);
      p.damage-=restored;q.damage+=harm;
-     l.effect=[heal?'回復 '+Math.floor(restored)+'%':'',harm?'敵 ＋'+harm+'%':''].filter(Boolean).join('　');
+     if(l.aspect===0){p.damage=Math.max(0,p.damage-6);p.inv=Math.max(p.inv,24);l.effect='守護の魂印　無敵＋回復 6%'}
+     else if(l.aspect===1){q.damage+=14;l.effect='追撃の魂印　敵 ＋'+(harm+14)+'%'}
+     else{p.inv=Math.max(p.inv,10);p.vx+=(p.x<q.x?-1:1)*7;p.jumps=Math.min(p.f.airJumps,p.jumps+1);l.effect='転位の魂印　離脱＋空中回数'}
      tone(660,.18)
     }
    }
