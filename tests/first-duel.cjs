@@ -57,7 +57,7 @@ const {chromium,webkit,devices}=require('playwright'),gamePage=require('./game-p
    // observer through GO in the missing-callback case.
    if(scenario==='late')await page.evaluate(()=>release());
    await page.waitForFunction(()=>!match.count&&match.frame>2,null,{timeout:22000});
-   await page.evaluate(()=>{release();$('exit').click()});
+   await page.evaluate(()=>{release();$('exit').click();if($('battleExitGuard').open)$('battleExitQuit').click()});
    await page.waitForFunction(()=>scene==='menu'&&!$('menu').hidden);
    assert.deepEqual(errors,[]);
    console.log('PASS',engine.name(),scenario,'first duel, slot 42 vs random CPU, sound on, GO without focus change');
