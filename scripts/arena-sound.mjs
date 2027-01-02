@@ -1,6 +1,6 @@
 const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <div class="stHead"><div><small>OPTIONS　/　MUSIC</small><h2 id="stTitle">サウンドテスト</h2></div><button type="button" id="stOdds" aria-expanded="false" aria-controls="stBalance">選曲バランス</button><button id="stClose" aria-label="閉じる">×</button></div>
- <div id="stCollection" hidden><strong id="stOwned"></strong><span id="stHint"></span></div>
+ <div id="stCollection" hidden><strong id="stOwned"></strong><span id="stHint"></span><span id="stBalanceHint" hidden>第一部クリアで「選曲バランス」を解放</span></div>
  <section id="stBalance" hidden>
   <div class="stTarget"><select id="stScene" aria-label="選曲の対象"></select><button id="stEqual">均等に戻す</button></div>
   <div id="stWeights"></div><p id="stSaveNote" role="status"></p>
@@ -436,6 +436,10 @@ function soundTest(){
    if(next)next.dataset.current='true'
   }
   id=i;const t=tracks[id];
+  if(collection){
+   const fighters=t.win?FIGHTERS.filter((_,i)=>victoryId(i)===t.fighter&&unlockedFighter(i)).map(f=>brawlDisplayName(f)):[];
+   $('stHint').textContent=t.win?(fighters.join('・')||'対応する戦士')+'で対戦に勝利、第一部クリア、またはレイド討伐':collection.condition(t.mix||t.song)
+  }
   $('stWho').textContent=speed(t)+' · '+tags[category(t)]+'　'+artist(t);$('stName').textContent=t.title;
   $('stBreaks').hidden=!t.breaks;
   if(t.breaks){
@@ -528,7 +532,7 @@ function soundTest(){
   if(collection){
    const known=tracks.filter(available);
    $('stOwned').textContent='解放曲　'+known.length+' / '+tracks.length;
-   $('stHint').textContent=collection.balance?'対戦でステージ曲、勝利で勝利曲、1万点で追加の1曲':'ストーリー初クリアで「選曲バランス」を解放';
+   $('stBalanceHint').hidden=collection.balance;
    $('stCollection').hidden=false;$('stOdds').disabled=!collection.balance;
    const mask=tracks.map(t=>+available(t)).join('');
    if(mask!==stamp){

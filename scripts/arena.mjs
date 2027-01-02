@@ -1,3 +1,4 @@
+import {createPilgrimage,honorsCSS} from './pilgrimage.mjs';
 import {soulStory} from './soul-story.mjs';
 import {createRivalPlayer} from './rival-player.mjs';
 import {mountBook} from './thread-book.mjs';
@@ -460,7 +461,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  .roadNames{display:grid;grid-template-columns:1fr 1fr;align-items:center;color:#fff5df;font-size:clamp(16px,3.6vw,27px);letter-spacing:.06em;padding-top:10px}
  .roadNames b{padding:0 5px;text-wrap:balance;overflow-wrap:anywhere}
  #expResult[data-route=yes] #expResultText{max-width:46em;font-size:14px;line-height:1.65}
- #expGame #expResult[data-route=yes] button{min-height:44px;width:min(72vw,320px);letter-spacing:.13em}
+ #expGame #expResult[data-route=yes] button:where(:not(.songDrop button)){min-height:44px;width:min(72vw,320px);letter-spacing:.13em}
  #expGame #expResult[data-route=yes] #expReturn{background:transparent;color:#d0c6b3;border:0}
  #expGame:has(#expResult[data-route=yes]:not([hidden])) #expTouch{display:none}
  @media(orientation:portrait){
@@ -476,7 +477,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  #expStageKind{display:inline-block;margin:0 0 5px 10px;font-size:11px}
  .roadDuel{height:36dvh}
  .roadNames{font-size:15px;padding-top:3px}
- #expGame #expResult[data-route=yes] button{min-height:32px;padding:4px}
+ #expGame #expResult[data-route=yes] button:where(:not(.songDrop button)){min-height:32px;padding:4px}
  #expGame #expResult[data-route=yes] .soulChoices:has(#soulBody:not([hidden])){display:flex;gap:6px;width:min(94vw,720px);justify-content:center}
  #expGame #expResult[data-route=yes] .soulChoices:has(#soulBody:not([hidden])) button{width:auto;flex:1;letter-spacing:0;font-size:14px;min-height:40px}
  #expGame #expResult[data-route=yes] .soulChoices #soulBody:not([hidden]){flex:1.5}
@@ -486,13 +487,14 @@ export function makeArena(original,{online=true,goro=false}={}){
  @media(prefers-reduced-motion:reduce){#expTrack:after,#expTrack .current i{animation:none}}
  #expGame #expResult:has(#expScore:not([hidden]))>:not(#expScore){display:none}
  #expScore{width:min(750px,96%);text-align:center;font:14px Georgia,"Yu Mincho",serif;font-variant-numeric:tabular-nums;color:#f5e7ca}
+ ${honorsCSS}
  #expScore header{letter-spacing:.24em;font-size:12px;color:#f2ce8f}
  #expScore strong{display:block;font:clamp(28px,6vw,62px) Georgia;letter-spacing:.09em;margin:10px 0 20px;background:linear-gradient(#fff6d9 25%,#eab65e 76%,#af7033);color:transparent;background-clip:text;filter:drop-shadow(0 2px 14px #eeb45266)}
  #expScore section{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
  #expScore article,#expScore details{background:linear-gradient(120deg,#171e28e8,#090d15e8);border:1px solid #ac905d80;padding:12px 18px}
  #expScore h3{font-size:15px;letter-spacing:.14em;margin:0 0 6px;padding-bottom:7px;border-bottom:1px solid #ccab6a55;color:#edca8a}
  #expScore h3:before{content:'✦　'}
- #expScore div,#expScore footer{display:flex;align-items:center;justify-content:space-between;line-height:1.85}
+ #expScore article div,#expScore footer{display:flex;align-items:center;justify-content:space-between;line-height:1.85}
  #expScore b{font-family:Georgia;color:#ffdf9e;font-size:17px;font-weight:400}
  #expScore footer{background:linear-gradient(90deg,transparent,#48362999,transparent);border-block:1px solid #cca75e;margin:18px 0;padding:9px 5%;text-align:left;font-size:13px}
  #expScore footer span:last-child{text-align:right}
@@ -501,9 +503,9 @@ export function makeArena(original,{online=true,goro=false}={}){
  #expScore details{margin-bottom:12px;cursor:pointer}
  #expGame #expResult #scoreNext{background:linear-gradient(110deg,#bd9556,#ffe8b6,#bc985e);color:#191412;border:1px solid #f8e6ba;font-weight:700}
  @media(max-width:600px){#expScore section{grid-template-columns:1fr}}
- @media(max-height:760px){#expScore strong{margin:4px 0 8px}#expScore article{padding:8px 12px}#expScore div{line-height:1.55}#expScore footer{margin:8px 0}}
- @media(max-height:500px){#expScore{font-size:12px}#expScore strong{margin:2px;font-size:28px}#expScore article,#expScore details{padding:5px 12px}#expScore h3{font-size:13px;margin:0;padding:2px}#expScore div{line-height:1.4}#expScore b{font-size:14px}#expScore footer,#expScore details{margin:5px 0;padding-block:2px}#expScore footer b{font-size:22px}}
- #expResult{position:absolute;inset:0;background:#0a101ae8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;z-index:10;color:#f0dcc2}#expResult h2{font-size:clamp(22px,5vw,40px);margin:0}#expResult p{margin:0;font-size:13px}#expResult button{min-width:150px;min-height:38px}
+ @media(max-height:760px){#expScore strong{margin:4px 0 8px}#expScore article{padding:8px 12px}#expScore article div{line-height:1.55}#expScore footer{margin:8px 0}}
+ @media(max-height:500px){#expScore{font-size:12px}#expScore strong{margin:2px;font-size:28px}#expScore article,#expScore details{padding:5px 12px}#expScore h3{font-size:13px;margin:0;padding:2px}#expScore article div{line-height:1.4}#expScore b{font-size:14px}#expScore footer,#expScore details{margin:5px 0;padding-block:2px}#expScore footer b{font-size:22px}}
+ #expResult{position:absolute;inset:0;background:#0a101ae8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;z-index:10;color:#f0dcc2}#expResult h2{font-size:clamp(22px,5vw,40px);margin:0}#expResult p{margin:0;font-size:13px}#expResult button:where(:not(.songDrop button)){min-width:150px;min-height:38px}
  body:is(.playing,.expedition-playing) :is(#game,#expGame) :not(input,textarea,select,[contenteditable=true]){
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none
  }
@@ -515,7 +517,7 @@ export function makeArena(original,{online=true,goro=false}={}){
  @media (any-pointer:coarse),(max-width:850px){#expTouch{display:flex}#expTouch .stick{width:110px;height:110px}}
  @media (orientation:landscape) and (max-height:550px){body.expedition-playing .app{padding:env(safe-area-inset-top,0px) max(4px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left,0px))}#expGame{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.exp-hud{height:36px;gap:2px 7px;margin:0 0 2px}.exp-boss b{font-size:11px}.exp-boss small{font-size:10px}.exp-hp{height:5px}#expPartyHP{font-size:10px;line-height:1}.exp-field{width:min(100%,calc((100dvh - 38px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*1.77778));border:0}#expTouch{position:absolute;inset:38px 3px 3px;align-items:flex-end;pointer-events:none;padding:0;z-index:5}#expTouch .stick,#expTouch .touch-buttons{pointer-events:auto;opacity:.86}#expTouch .stick{width:clamp(72px,29dvh,120px);height:clamp(72px,29dvh,120px)}#expTouch .knob{width:43%;height:43%}#expTouch .touch-buttons{grid-template-columns:repeat(3,clamp(38px,14dvh,58px));grid-auto-rows:clamp(38px,14dvh,58px)}#expTouch .touch-buttons button{font-size:10px}#expGame:has(#expResult:not([hidden])) #expTouch{display:none}}
  </style>`);
- replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+(goro?goroStory(createExpeditionKernel.toString()):createExpeditionKernel.toString())+')({newMatch,step,blank,applyHit}),'+JSON.stringify(online)+',('+sovereignArt.toString()+')(),('+nemesisArt.toString()+')(('+createRivalPlayer.toString()+')(arcana)),'+JSON.stringify(memories)+','+storyReel.toString()+','+mountReel.toString()+','+createEldias.toString()+','+createAurelia.toString()+','+mountBook.toString()+','+JSON.stringify(compileThreads(createExpeditionKernel({}).names))+','+createBarrage.toString()+','+mountRaidEnding.toString()+','+paintFusion.toString()+','+createRaidMotion.toString()+','+createRaidRig.toString()+','+createStoryRig.toString()+','+soulStory.toString()+');\n</script></body></html>');
+ replace('</script></body></html>', '\n('+setupExpedition.toString()+')(('+(goro?goroStory(createExpeditionKernel.toString()):createExpeditionKernel.toString())+')({newMatch,step,blank,applyHit}),'+JSON.stringify(online)+',('+sovereignArt.toString()+')(),('+nemesisArt.toString()+')(('+createRivalPlayer.toString()+')(arcana)),'+JSON.stringify(memories)+','+storyReel.toString()+','+mountReel.toString()+','+createEldias.toString()+','+createAurelia.toString()+','+mountBook.toString()+','+JSON.stringify(compileThreads(createExpeditionKernel({}).names))+','+createBarrage.toString()+','+mountRaidEnding.toString()+','+paintFusion.toString()+','+createRaidMotion.toString()+','+createRaidRig.toString()+','+createStoryRig.toString()+','+soulStory.toString()+','+createPilgrimage.toString()+');\n</script></body></html>');
  replace('function syncBattleMusic(gesture=false){','let expMusicStage=null;function syncBattleMusic(gesture=false){');
  replace("scene!=='game'||!match||match.over||paused){stopBattleMusic(!!match?.over)", "scene!=='game'&&(scene!=='expedition-game'||expMusicStage===null)||scene==='game'&&(!match||match.over||paused)){stopBattleMusic(scene==='game'&&!!match?.over)");
  replace('if(!battleTrack||battleTrack.stage!==',"if(scene==='expedition-game'){if(!battleTrack)selectBattleTrack(expMusicStage)}else if(!battleTrack||battleTrack.stage!==");

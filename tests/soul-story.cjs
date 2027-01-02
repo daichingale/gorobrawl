@@ -111,6 +111,9 @@ const gamePage=require('./game-page.cjs');
    for(const tie of [false,true]){
     await tap('soulStart');
     assert.match(await label('expResultText'),/自分の身体のまま戦う/);
+    assert.equal(await label('expStage'),'借りた声');
+    assert.match(await label('expNext'),/影を追う/);
+    assert.ok(await page.locator('#expStage').evaluate(e=>e.offsetHeight<1.5*parseFloat(getComputedStyle(e).lineHeight)));
     await shot('intro');
     await play();
     assert.match(await label('expPartyHP'),/P1.*◆×3/);
@@ -130,10 +133,29 @@ const gamePage=require('./game-page.cjs');
      assert.match(await label('soulBody'),/魂印/);
      await tap('soulBody');
      assert.match(await label('soulBody'),/転位の魂印/);
+     await tap('soulBody');
+     assert.match(await label('soulBody'),/残影の魂印.*8％/);
+     await shot('echo-select');
+     await page.emulateMedia({reducedMotion:'no-preference'});
      await play();assert.match(await label('expPartyHP'),/P1.*◆×3/);
+     for(let i=0;i<4;i++){
+      await page.evaluate(i=>{
+       fight.players[1].x=300+i*100;
+       fight.players[0].stats.hits++;
+      },i);
+      const label=i===3?'残影 0 / 3':'鐘 '+(i+1)+'/4';
+      await page.waitForFunction(text=>document.getElementById('expEvent').textContent.includes(text),label)
+     }
+     await shot('echo');
+     await page.waitForFunction(()=>document.getElementById('expEvent').textContent.includes('残影の魂印'));
+     await page.emulateMedia({reducedMotion:'reduce'});
      await end(0)
     }else{await play();await end(0)}
     await shot('choice');
+    if(tie){
+     await tap('soulBody');
+     assert.match(await label('soulBody'),/守護の魂印/)
+    }
     if(tie)assert(await page.locator('#soulTie').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     await play(tie?'soulTie':'expNext');
     assert.equal((await label('expEvent')).includes('守り'),tie);
@@ -155,9 +177,47 @@ const gamePage=require('./game-page.cjs');
    await select(id);assert.match(await label('soulRecord'),/2 \/ 2/);
    await tap('expStoryStart');
    assert.match(await label('expStageKind'),/全8戦/);
+   if(!edition)await checkRoadArt(page);
    assert.deepEqual(errors,[]);
    console.log('PASS',edition||'goro','two endings, loss, resume and original story');
    await page.close();
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Use a separate fixture after the unmodified game has passed both endings.
+// Hold the rival sheet back for a frame to catch the old fallback flashing.
+async function checkRoadArt(page){
+ const body=fs.readFileSync(gamePage('').path,'utf8').replace('function prepareRoadArt(',
+  'window.echoActor=echoActor;window.testRoad=node=>{hero.value="0";road=[node,{type:"king"}];preview(0,"start")};function prepareRoadArt(');
+ let resume;
+ const blocked=new Promise(resolve=>resume=resolve);
+ await page.route('**/eldias/rivals/*',async route=>{await blocked;await route.fallback()});
+ await page.route('**/?preview',route=>route.fulfill({body,contentType:'text/html; charset=utf-8'}));
+ await page.goto('https://localhost/?preview');
+ await page.tap('#arenaTitleStory');await page.tap('#expStoryStart');
+ await page.evaluate(()=>{
+  // Sample the full attack clock, including the recovery pose on every rig.
+  for(let id=0;id<FIGHTERS.length;id++){
+   const draw=window.echoActor(id);
+   for(const age of [0,18,24,32])draw(400,270,age===32?-1:1,age)
+  }
+  window.drawn=[];
+  const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+  proto.drawImage=function(img,...args){
+   if(this.canvas.id==='expRight'&&img.src)drawn.push(img.src);
+   return draw.call(this,img,...args)
+  };
+  testRoad({type:'pair',name:'リュシアン＆IPK',id:44,second:34,allies:[1],stage:0})
+ });
+ await page.waitForFunction(()=>drawn.some(src=>src.endsWith('/banner-eight.webp')));
+ for(const [id,file] of [[50,'coast-pair'],[36,'royal-six']]){
+  await page.evaluate(id=>testRoad({type:'duel',id,stage:0}),id);
+  await page.waitForFunction(file=>drawn.some(src=>src.endsWith('/'+file+'.webp')),file)
+ }
+ await page.evaluate(()=>testRoad({type:'rival',name:'宿敵'}));
+ const visible=()=>document.getElementById('expRight').getContext('2d').getImageData(0,0,480,320).data.some(x=>x>0);
+ try{assert.equal(await page.evaluate(visible),false)}finally{resume()}
+ await page.waitForFunction(()=>drawn.some(src=>src.endsWith('/rivals/0.webp')));
+ assert.ok(await page.evaluate(visible))
+}

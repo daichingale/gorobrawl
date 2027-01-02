@@ -72,11 +72,21 @@ const root=process.env.BRAWL_PUBLIC||'public';
     await tap(play);
     await page.waitForFunction(()=>$('soundTest').classList.contains('playingTrack'));
     assert.equal(await page.textContent('#stName'),title);
+    assert.match(await page.textContent('#stHint'),/追加曲/);
     await tap('#stClose');assert.ok(await page.isVisible(play));
     await page.goto(url+'?final');
     await tap('#arenaTitleStory');await tap('#expStoryStart');
     await page.evaluate(()=>testFinal());
+    for(const width of [320,393]){
+     await page.setViewportSize({width,height:745});
+     assert.ok(await page.locator('#expScore .songDrop').evaluate(box=>{
+      const screen=document.getElementById('expResult');
+      return screen.scrollWidth<=screen.clientWidth+1&&getComputedStyle(box).display==='grid'&&
+       [...box.querySelectorAll('button')].every(b=>b.offsetWidth>=44&&b.getBoundingClientRect().right<=innerWidth)
+     }));
+    }
     await tap('#expScore .songPlay');
+    assert.match(await page.textContent('#stHint'),/第8戦/);
     await page.waitForFunction(()=>$('soundTest').classList.contains('playingTrack'));
     await tap('#stClose');
     await tap('#scoreNext');
@@ -85,7 +95,10 @@ const root=process.env.BRAWL_PUBLIC||'public';
     await tap('#finalSkip');
     await page.waitForSelector('#ceremony[data-phase=reveal]');
     assert.match(await page.textContent('#arrivalName'),/エルディアス/);
-    await tap('#ceremonyContinue');await tap('#expReturn');
+    await tap('#ceremonyContinue');
+    await page.waitForSelector('#expHonors[data-celebrate]');
+    assert.equal(await page.isVisible('#expRoad'),false);
+    await tap('#expReturn');
     await page.waitForSelector('#songUnlock[open]');
     await tap('#songUnlock button');await page.reload();
     assert.equal(await page.isVisible('#songUnlock'),false);
@@ -102,6 +115,10 @@ const root=process.env.BRAWL_PUBLIC||'public';
     await tap('#stOpen');
     const counts=(await page.textContent('#stOwned')).match(/\d+/g);
     assert.equal(counts[0],counts[1],'all songs reachable');
+    const hints=await page.evaluate(()=>['clear','march','lion-fury','overdrive','cinder','anthem'].map(musicOdds.collection.condition));
+    assert.match(hints[0],/第1戦/);assert.match(hints[1],/第4戦/);
+    assert.match(hints[2],/レイド/);assert.match(hints[3],/1万点/);
+    assert.match(hints[4],/灰の中庭/);assert.match(hints[5],/最初から/);
    }
    assert.deepEqual(errors,[]);
    console.log('PASS',edition||'goro','mobile audio, challenger, reveal',edition?'':'and song collection, preview, ending and balance');
