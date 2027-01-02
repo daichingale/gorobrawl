@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import worker,{GameRoom,DailyGate} from '../src/worker.mjs';
+import {NS} from './room-harness.mjs';
+const env={PAGES_ORIGIN:'https://daichingale.github.io'};
+env.GATE=NS(DailyGate,env);
+env.ROOMS=NS(GameRoom,env);
+const join=async q=>(await worker.fetch(new Request('https://example.workers.dev/arena/room?'+q,{headers:{Upgrade:'websocket',Origin:env.PAGES_ORIGIN}}),env)).webSocket;
+const latest=a=>a.messages.filter(m=>m.type==='room').at(-1).room;
+const a=await join('create=1'),code=latest(a).code,b=await join('code='+code);
+const record=env.ROOMS.objects.get('arena:'+code);
+let room=record.instance;
+const send=(a,m)=>room.webSocketMessage(a.peer,JSON.stringify(m));
+await send(a,{type:'seat',seat:0,fighter:0});
+await send(b,{type:'seat',seat:1,fighter:1});
+await send(a,{type:'look',look:'111111111'});
+await send(b,{type:'look',look:'ccccccccc'});
+const watch=await join('code='+code);
+for(const s of [a,b,watch]){
+ assert.equal(latest(s).seats[0].look,'111111111');
+ assert.equal(latest(s).seats[1].look,'ccccccccc');
+}
+await send(watch,{type:"look",look:"222222222"});
+assert.equal(latest(a).members.find(v=>v.seat<0).look,"222222222");
+const before=watch.messages.length;
+for(const look of ['ccccccccc','ddd000000','123',{},null])await send(b,{type:'look',look});
+assert.equal(watch.messages.length,before);
+room=new GameRoom(record.ctx,env);
+await record.ctx.ready;
+assert.equal(room.roomState().seats[1].look,'ccccccccc');
+await send(b,{type:'look',look:'000000000'});
+assert.equal(latest(watch).seats[1].look,'000000000');
+console.log('PASS peer, late spectator, validation, hibernation and unequip');

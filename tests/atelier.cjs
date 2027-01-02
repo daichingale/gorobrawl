@@ -18,7 +18,7 @@ const gamePage=require('./game-page.cjs');
    const item=id=>page.locator('#atelierList [data-item="'+id+'"]');
    const category=i=>page.locator('#atelierTypes button').nth(i);
    assert.equal(await page.locator('#atelierList button:visible').count(),3);
-   assert.equal(await page.locator('#atelierList button').count(),36);
+   assert.equal(await page.locator('#atelierList button').count(),108);
    await page.locator('#atelierPages [data-page="3"]').tap();
    assert.equal(await page.locator('#atelierList button:visible').count(),3);
    assert.match(await item(33).textContent(),/暁冠/);

@@ -206,6 +206,7 @@ export function cityClient(){
    }
    const fid=person?.avatar??(self?lobbyAvatarChoice:0);
    const fighter=FIGHTERS[fid]||FIGHTERS[0],dir=self?face:motion.get(id)?.dir||1;
+   const greeting=atelier.town(c,person,u,v,dir,now*.06,waves.get(id)>now,self,redraw);
    const traveller=fighter.coast||fighter.banner;
    const outfit=self?wardrobe.get(fid):art?.outfit||0;
    if(traveller&&drawTravellerPlayer.town(c,fighter,u,v,.65,dir,moving?now*.06:null,outfit,redraw)){
@@ -215,7 +216,7 @@ export function cityClient(){
    }else{
     c.save();c.translate(u,v);c.scale(self?face:1,1);c.drawImage(art,-36,-61,72,67);c.restore()
    }
-   tag(waves.get(id)>now?'よろしく！':person?.label||'旅人',u,Math.min(h-8,v+21),self?color:'#aeebff')
+   tag(greeting,u,Math.min(h-8,v+21),self?color:'#aeebff')
   }
   for(const [id,row] of peers)if(id!==onlineId){
    const step=motion.get(id),dest=[row[1],row[2]];
@@ -316,6 +317,7 @@ export function cityClient(){
  }
  function connectPad(){if(!padFrame)padFrame=requestAnimationFrame(pollPad)}
  $('cityAct').onclick=()=>go(near()<0?0:near());
+ cityClient.refresh=redraw;
  $('cityWave').onclick=()=>send('wave');
  const actions=$('cityActions'),line=$('cityLine');
  function option(text,fn,primary=false){
@@ -482,7 +484,7 @@ export function cityClient(){
    peers.set(id,m.peer)
   }
   if(m.left){motion.delete(m.left);peers.delete(m.left);waves.delete(m.left)}
-  if(m.wave){waves.set(m.wave,performance.now()+1800);clearTimeout(waveTimer);waveTimer=setTimeout(redraw,1850)}
+  if(m.wave){festival=Math.max(festival,performance.now()+1000);waves.set(m.wave,performance.now()+1800);clearTimeout(waveTimer);waveTimer=setTimeout(redraw,1850)}
   const before=mask;refresh();
   if(m.festival){
    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)festival=performance.now()+2000;

@@ -41,7 +41,7 @@ const crypto=require('node:crypto');
   assert.equal(await amount(),'30,000 pt');
   assert.equal((await wallet()).legacy,3000);
   const ids=new Set();
-  for(let k=0;k<3;k++){
+  for(let k=0;k<9;k++){
    await tap('#atelierTypes [data-kind="'+k+'"]');
    for(let g=0;g<4;g++){
     await tap('#atelierPages [data-page="'+g+'"]');
@@ -51,7 +51,7 @@ const crypto=require('node:crypto');
     assert.equal(new Set(thumbs).size,3);assert(thumbs.every(t=>/banner-\d+\.webp/.test(t)));
    }
   }
-  assert.equal(ids.size,36);
+  assert.equal(ids.size,108);
   await tap('#atelierTypes [data-kind="1"]');
   await tap('#atelierList [data-item="34"]'); // final material, selection frame
   assert.match(await page.locator('#atelierList [data-item="34"]').textContent(),/4,000 pt/);
@@ -61,6 +61,11 @@ const crypto=require('node:crypto');
   await tap('#atelierClose');
   await page.reload();
   assert.equal(await page.locator('body').getAttribute('data-pick-trim'),'12');
+  await page.evaluate(()=>{const key="test.atelier.1.guest",v=JSON.parse(localStorage.getItem(key));v.total=100003999;v.converted=100000;localStorage.setItem(key,JSON.stringify(v))});
+  await tap("#atelierOpen");await tap('#atelierPages [data-page="3"]');await tap('#atelierList [data-item="33"]');
+  await tap("#atelierSet");await tap("#atelierAction");
+  assert.deepEqual((await wallet()).items,Array(9).fill(12));assert.equal(await amount(),"53,000 pt");
+  await tap("#atelierClose");
   // Banner images are intentionally behind the foreground. Verify the
   // avatar's opaque pixels remain visible, then isolate the frame from the
   // painted backdrop for the original strict interior pixel regression.
@@ -136,6 +141,6 @@ const crypto=require('node:crypto');
   assert.equal(new Set(effects.map(x=>x.before)).size,12);
   assert(effects.every(x=>x.visible&&x.before!==x.after&&x.after!==x.settled));
   assert.deepEqual(errors,[]);
-  console.log('PASS 36 items, legacy balance, 12 unique illustrated banners, 24 portrait checks, 12 reactive effects, '+checks+' raster frame checks');
+  console.log('PASS 108 items, legacy balance, 12 unique illustrated banners, 24 portrait checks, 12 reactive effects, '+checks+' raster frame checks');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

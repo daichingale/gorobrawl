@@ -21,6 +21,7 @@ const autoLabel=id=>'PLAYER '+id.slice(0,4).toUpperCase();
 const cleanName=value=>typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,'').trim()).slice(0,16).join('').trim():null;
 const cleanComment=value=>typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,'').trim()).slice(0,100).join('').trim():'';
 const validFighter=n=>Number.isInteger(n)&&n>=0&&n<FIGHTERS.length;
+const validLook=s=>typeof s==='string'&&s.length===9&&/^[0-9abc]+$/.test(s);
 const avatarIndex=n=>Number.isInteger(n)&&n>=0&&n<FIGHTERS.length?n:0;
 const coord=(n,min,max,fallback)=>typeof n==='number'&&Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;
 const zoneOf=z=>['watch','lounge','practice'].includes(z)?z:'watch';
@@ -143,8 +144,8 @@ export class GameRoom{
  }
  cpuName(fighter){const name=this.meta?.ness?nessNames[FIGHTERS[fighter].role]:FIGHTERS[fighter].name;return 'CPU '+(this.publicArena()?arenaText(name):name)}
  electHost(){if([...this.members.values()].some(c=>c.id===this.hostId))return;this.hostId=this.members.values().next().value?.id??null;for(const c of this.members.values())this.persist(c)}
- makeClient(ws,a){return {ws,city:a.city,stream:a.stream===true,duels:a.duels||[],resume:a.resume||crypto.randomUUID(),crowns:a.crowns,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,random:a.random===true,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
- persist(c){c.ws.serializeAttachment({city:c.city,stream:c.stream,duels:c.duels,resume:c.resume,crowns:c.crowns,outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,random:c.random,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
+ makeClient(ws,a){return {ws,look:validLook(a.look)?a.look:undefined,city:a.city,stream:a.stream===true,duels:a.duels||[],resume:a.resume||crypto.randomUUID(),crowns:a.crowns,outfits:a.outfits,hand:a.hand,order:a.order,ready:!!a.ready,wait:a.wait||0,id:a.id,label:a.label,seat:a.seat??-1,zone:(a.seat??-1)>=0?'ring':zoneOf(a.zone),fighter:a.fighter??0,random:a.random===true,avatar:avatarIndex(a.avatar),x:coord(a.x,.09,.91,.5),y:coord(a.y,.32,.92,.65),input:blank(),pulses:{},twinPulses:{},lastInput:Date.now(),wins:a.wins??0,streak:a.streak??0,account:a.account||null,title:a.title||'',unlocked:Array.isArray(a.unlocked)?a.unlocked:[],lastChat:0,lastChatAward:0,chatCount:0,tokens:90,rateTime:Date.now()}}
+ persist(c){c.ws.serializeAttachment({look:c.look,city:c.city,stream:c.stream,duels:c.duels,resume:c.resume,crowns:c.crowns,outfits:c.outfits,hand:c.hand,order:c.order,ready:c.ready,wait:c.wait,id:c.id,label:c.label,seat:c.seat,zone:c.zone,fighter:c.fighter,random:c.random,avatar:c.avatar,x:c.x,y:c.y,host:c.id===this.hostId,wins:c.wins,streak:c.streak,account:c.account,title:c.title,unlocked:c.unlocked})}
  send(c,msg){try{if(c.ws.readyState===1)c.ws.send(typeof msg==='string'?msg:JSON.stringify(msg))}catch{}}
  error(c,message){this.send(c,{type:'error',message})}
  publicArena(){return !!this.meta?.arena&&!this.meta.goro}
@@ -177,7 +178,7 @@ export class GameRoom{
  isHidden(test){return !this.publicArena()&&(this.meta?.ness?recruits:HIDDEN_FIGHTERS).some(test)}
  running(){return !!this.match&&!this.match.over}
  saveMeta(){this.meta.bots=this.seats.filter(v=>v?.bot&&!v.standin).map(v=>({...v}));return this.ctx.storage.put('meta',this.meta)}
- memberView(c){return {duels:c.duels?.filter(([id])=>this.presentIds?.has(id)),ready:!!c.ready,id:c.id,label:c.label,seat:c.seat,outfit:Number(c.outfits?.[c.fighter])||0,zone:c.seat>=0?'ring':zoneOf(c.zone),...(c.random?{random:true}:{}),fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,bot:!!c.bot,wins:c.wins??0,streak:c.streak??0,level:c.level,title:this.publicArena()?arenaText(c.title||''):c.title||''}}
+ memberView(c){return {look:c.look,duels:c.duels?.filter(([id])=>this.presentIds?.has(id)),ready:!!c.ready,id:c.id,label:c.label,seat:c.seat,outfit:Number(c.outfits?.[c.fighter])||0,zone:c.seat>=0?'ring':zoneOf(c.zone),...(c.random?{random:true}:{}),fighter:c.fighter,avatar:c.avatar,x:c.x,y:c.y,bot:!!c.bot,wins:c.wins??0,streak:c.streak??0,level:c.level,title:this.publicArena()?arenaText(c.title||''):c.title||''}}
  waiting(){return [...this.members.values()].filter(c=>c.wait&&c.seat<0).sort((a,b)=>a.wait-b.wait)}
  enqueue(c,point={}){
   const line=this.waiting();
@@ -298,8 +299,15 @@ export class GameRoom{
  async webSocketMessage(ws,raw){const c=this.members.get(ws);if(!c)return;if(typeof raw!=='string'||raw.length>6000){ws.close(1009,'Message too large');return}
  const now=Date.now(),rate=this.running()&&c.seat>=0?75:5;c.tokens=Math.min(90,c.tokens+(now-c.rateTime)*rate/1000);c.rateTime=now;if(c.tokens<1){ws.close(1008,'Rate limit');return}c.tokens--;let msg;try{msg=JSON.parse(raw)}catch{return}if(!msg||typeof msg.type!=='string')return;
  if(this.meta.tickets){
-  if(!['input','probe','echo','stream','start'].includes(msg.type))return;
+  if(!['input','probe','echo','stream','start','look'].includes(msg.type))return;
   if(msg.type==='start')msg={type:'start',ready:msg.ready}
+ }
+ // Fixed cosmetic slots only. Never accept client URLs, prices or gameplay state.
+ if(msg.type==='look'){
+  if(validLook(msg.look)&&msg.look!==c.look){
+   c.look=msg.look;this.persist(c);this.announce()
+  }
+  return
  }
  if(msg.type==='oracle')return oracleVote(this,c,msg);
  if(msg.type==='city')return cityAction(this,c,msg,now);

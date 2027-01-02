@@ -23,7 +23,7 @@
     "test:session-memory": "node scripts/build.mjs && node scripts/test-browser.mjs --expose-gc tests/session-memory.cjs",
     "test:stage-cost": "node scripts/build.mjs && node scripts/test-browser.mjs tests/stage-cost.cjs",
     "test:room-quality": "node scripts/build.mjs && node scripts/test-browser.mjs tests/room-quality.mjs",
-    "test:atelier": "node scripts/build.mjs && node scripts/test-browser.mjs tests/atelier-frames.cjs && node scripts/test-browser.mjs tests/atelier.cjs",
+    "test:atelier": "node tests/atelier-room.mjs && node scripts/build.mjs && node scripts/test-browser.mjs tests/atelier-frames.cjs && node scripts/test-browser.mjs tests/atelier.cjs",
     "test:guild": "node scripts/build.mjs && node tests/guild.test.mjs && node scripts/test-browser.mjs tests/guild-mobile.mjs",
     "test:oracle": "node scripts/build.mjs && node tests/oracle.test.mjs && node scripts/test-browser.mjs tests/oracle-mobile.mjs",
     "test:hunt": "node scripts/build.mjs && node tests/hunt.test.mjs && node scripts/test-browser.mjs tests/hunt-mobile.cjs",

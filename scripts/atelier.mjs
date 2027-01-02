@@ -16,12 +16,12 @@ const MATERIALS=[
  ['黒鉄','#ffa86f','⬡','歯車の都から届いた黒鉄を使ったよ。','#716d75','gear',1.5],
  ['暁冠','#ffdf8a','♛','王都の朝を思わせる、一等の金細工だ。','#d4a33f','crown',2]
 ];
-function inventoryId(kind,gem){return gem<3?kind*3+gem:9+(gem-3)*3+kind}
-function inventoryKind(id){return id<9?Math.floor(id/3):(id-9)%3}
-function inventoryGem(id){return id<9?id%3:3+Math.floor((id-9)/3)}
-function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAura){
- const types=['戦士の光','選択バナー','戦績バナー'];
- const prices=[3000,2000,4000];
+function inventoryId(kind,gem){return kind>=3?36+(kind-3)*12+gem:gem<3?kind*3+gem:9+(gem-3)*3+kind}
+function inventoryKind(id){return id>=36?3+Math.floor((id-36)/12):id<9?Math.floor(id/3):(id-9)%3}
+function inventoryGem(id){return id>=36?(id-36)%12:id<9?id%3:3+Math.floor((id-9)/3)}
+function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAura,root){
+ const types=['戦士の光','選択バナー','戦績バナー','登場','撃墜・勝利','使い魔','武器の光','挨拶・ポーズ','プロフィール'];
+ const prices=[3000,2000,4000,2500,3500,3000,2000,1500,2000];
  const rate=1000;
  const priceFor=(i,j)=>Math.round(prices[i]*materials[j][6]);
  const cost=owned=>owned.reduce((sum,id)=>sum+priceFor(inventoryKind(id),inventoryGem(id)),0);
@@ -30,7 +30,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
  const key=()=>GUEST_KEY+'.atelier.1.'+(profileKey?.slice(0,16)||'guest');
  function read(){
   const v=JSON.parse(localStorage.getItem(key())||'{}');
-  const owned=Array.isArray(v.owned)?[...new Set(v.owned.filter(id=>Number.isInteger(id)&&id>=0&&id<materials.length*3))]:[];
+  const owned=Array.isArray(v.owned)?[...new Set(v.owned.filter(id=>Number.isInteger(id)&&id>=0&&id<materials.length*types.length))]:[];
   const items=types.map((_,i)=>{
    const j=v.items?.[i];return Number.isInteger(j)&&j>0&&j<=materials.length&&owned.includes(inventoryId(i,j-1))?j:0
   });
@@ -45,7 +45,10 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
  const unspent=v=>Math.max(0,v.total-v.legacy-v.converted*rate);
  const funds=v=>Math.max(0,v.converted-(cost(v.owned)-v.legacy));
  function apply(v){
+  const previous=owner&&packed();
   owner=key();equipped=v.items;
+  dress($('profileButton'),equipped[8]);dress($('profileDialogTitle'),equipped[8]);
+  if(previous&&previous!==packed()&&typeof roomState!=='undefined'&&roomState)roomSend({type:'look',look:packed()});
   const b=document.body;
   if(!b?.style?.setProperty)return;
   for(const [i,field] of [[1,'pick'],[2,'result']]){
@@ -59,7 +62,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
   }
  }
  function restore(){
-  try{apply(read())}catch{apply({items:[0,0,0]})}
+  try{apply(read())}catch{apply({items:types.map(()=>0)})}
  }
  function credit(points,shared){
   try{
@@ -72,7 +75,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
   }catch{return '　交換用ポイントを保存できませんでした'}
  }
  let kind=0,gem=0,model=0,previewRAF=0,previewHit=-Infinity;
- let lastFrame=-1,lastKO=0,lastSeat=-1,pulseFrame=-Infinity;
+
  const money=n=>n.toLocaleString('ja-JP')+' pt';
  function paint(){
   const cv=$('atelierModel'),id=model,f=FIGHTERS[id];
@@ -84,22 +87,27 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
   $('atelierName').textContent=f.name;draw()
  }
  function preview(){
-  if(previewRAF||!shelf.open||kind!==0)return;
+  if(previewRAF||!shelf.open||[1,2,8].includes(kind))return;
   const cv=$('atelierAura');
   if(!cv)return;
   const ctx=cv.getContext('2d');
   const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tick=now=>{
    previewRAF=0;
-   if(!shelf.open||kind!==0||!cv.isConnected)return;
+   if(!shelf.open||[1,2,8].includes(kind)||!cv.isConnected)return;
    ctx.clearRect(0,0,cv.width,cv.height);
-   drawAura(ctx,cv.width/2,cv.height-13,reduced?18:now/16.67,materials[gem][1],gem+1,1.05,reduced?0:Math.max(0,1-(now-previewHit)/700));
+   const t=reduced?18:(now-previewHit)/16.67,progress=(t%62)/62;
+   if(kind===5)pet(ctx,gem+1,120,121,49,-1,t,preview);
+   else if(kind===6)weapon(ctx,70,75,1,gem+1,progress);
+   else if(kind>=3)burst(ctx,75,65,gem+1,progress,57);
+   else drawAura(ctx,cv.width/2,cv.height-13,reduced?18:now/16.67,materials[gem][1],gem+1,1.05,reduced?0:Math.max(0,1-(now-previewHit)/700));
    if(!reduced)previewRAF=requestAnimationFrame(tick)
   };
   tick(performance.now())
  }
  function replay(){
   previewHit=performance.now();
+  const modelCanvas=$('atelierModel');pose(modelCanvas,0);void modelCanvas.offsetWidth;pose(modelCanvas,kind===7?gem+1:0);
   const view=$('atelierView');
   view.classList.remove('showcase');void view.offsetWidth;view.classList.add('showcase');
   preview()
@@ -127,8 +135,11 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
    view.dataset.kind=i;view.dataset.gem=j;view.style.setProperty('--ink',color);
    $('atelierMark').textContent=symbol;
    $('atelierReplay').textContent=i===0?'撃墜演出を試す':'登場演出を試す';
-   $('atelierAura').hidden=i!==0;
-   if(i===0)preview();else if(previewRAF){cancelAnimationFrame(previewRAF);previewRAF=0}
+   $('atelierAura').hidden=[1,2,8].includes(i);
+   pose($('atelierModel'),i===7?j+1:0);
+   $('atelierSet').textContent=name+' 一式　'+types.filter((_,k)=>v.owned.includes(inventoryId(k,j))).length+'/9';
+   $('atelierReplay').textContent=i===7?greetings[j]:i===0?'撃墜演出を試す':'演出を試す';
+   if(![1,2,8].includes(i))preview();else if(previewRAF){cancelAnimationFrame(previewRAF);previewRAF=0}
    for(const b of $('atelierPages').children)b.setAttribute('aria-pressed',String(+b.dataset.page===Math.floor(j/3)));
    for(const b of $('atelierTypes').children)b.setAttribute('aria-pressed',String(+b.dataset.kind===i));
    for(const b of list.children){
@@ -140,7 +151,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
    }
    const label=types[i]+'「'+name+'」';
    msg.textContent=note||(confirming?label+'を購入して装着？　残り '+money(balance-price):
-    ['専用の軌跡と撃墜時の反応演出','キャラ選択・オンラインで専用の背景を表示','リザルトで専用の勝利背景を表示'][i]);
+    (i===5?pets[j]+' ・ ':'')+descriptions[i]);
    action.disabled=!owned&&balance<price;
    action.textContent=wearing?'外す':owned?'装着する':action.disabled?'あと '+money(price-balance):confirming?money(price)+' で購入':'購入へ　'+money(price);
    back.hidden=!confirming;
@@ -209,6 +220,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
   $('atelierClose').onclick=()=>shelf.close();
   $('atelierCancel').onclick=()=>render();
   $('atelierReplay').onclick=replay;
+  $('atelierSet').onclick=()=>{try{collection()}catch{render('保存領域を確認してください。')}};
   $('atelierPrev').onclick=()=>cycle(-1);$('atelierNext').onclick=()=>cycle(1);
 
   types.forEach((label,i)=>{
@@ -227,6 +239,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
    b.style.setProperty('--jewelArt','var(--atelierArt'+(n+1)+')');
    b.innerHTML='<i class="scene-card" aria-hidden="true"></i>'+title+'<small></small>';
    b.onclick=()=>{gem=n;render();replay()};
+   if(k===5){const icon=document.createElement('em');icon.className='atelierPet';sprite(icon,n);b.firstElementChild.append(icon)}
    $('atelierList').append(b)
   }))
  }
@@ -251,21 +264,111 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
    if(previewRAF){cancelAnimationFrame(previewRAF);previewRAF=0}
    $('atelierAction').onclick=$('atelierConvert').onclick=$('atelierAmount').oninput=$('atelierMax').onclick=null
   };
-  restore()
  }
+ const pets=['星フクロウ','仔竜','月ウサギ','氷狐','若鹿','薔薇猫','夜コウモリ','海竜','雷ネズミ','銀翼獣','時計甲虫','王冠ライオン'];
+ const greetings=['星に誓う！','燃えてきた！','良い夜を','冷静に！','よろしく！','ごきげんよう','闇へようこそ','波に乗ろう！','いくぞ！','健闘を！','準備完了！','勝負だ！'];
+ const descriptions=['足元に光が舞い、撃墜に反応','選択画面とリング席の背景','戦績を彩る背景','開戦時に紋章が出現','撃墜時の祝福と勝利の光','王都とロビーで一緒に行動','攻撃時に輝く宝石と斬撃の軌跡','王都の挨拶と勝利ポーズ','プロフィールとロビーの動く背景'];
+ const packed=()=>types.map((_,i)=>(equipped[i]||0).toString(16)).join('');
+ const unpack=s=>typeof s==='string'&&/^[0-9abc]{9}$/.test(s)?Array.from(s,x=>parseInt(x,16)):[];
+ const color=n=>materials[n-1]?.[1]||'#fff';
+ let atlas;
+ function pet(c,n,x,y,size,dir,t,refresh){
+  if(!n||typeof Image==='undefined')return;
+  if(!atlas){atlas=new Image();atlas.crossOrigin='anonymous';atlas.src=root+'atelier/familiars.webp'}
+  if(!atlas.naturalWidth){if(refresh&&!atlas.complete)atlas.onload=refresh;return}
+  c.save();c.translate(x,y+Math.sin(t*.1)*2);c.scale(dir,1);
+  c.drawImage(atlas,(n-1)%4*120,Math.floor((n-1)/4)*120,120,120,-size/2,-size,size,size);c.restore()
+ }
+ function town(c,member,x,y,dir,t,wave,self,refresh){
+  const a=self?equipped:unpack(member?.look);
+  pet(c,a[5],x-dir*33,y-1,wave?36:29,dir,t,refresh);
+  if(wave&&a[7])burst(c,x,y-25,a[7],(t%60)/60,34);
+  return wave?greetings[a[7]-1]||'よろしく！':member?.label||'旅人'
+ }
+ function dress(el,n){
+  if(!el?.style?.setProperty)return;
+  if(n){el.style.setProperty('--portraitScene','var(--atelierScene'+n+')');el.dataset.regalia=String(n)}
+  else if(el.dataset.regalia){delete el.dataset.regalia;el.style.removeProperty('--portraitScene')}
+ }
+ function seat(el,v){const a=unpack(v?.look);dress(el,a[1]||a[8]);dress(el.querySelector?.('[id^=seatName]'),a[1]?a[8]:0)}
+ function actor(node,v){
+  const a=unpack(v.look);dress(node.label,a[8]);
+  if(a[5]){
+   if(!node.pet){node.pet=document.createElement('i');node.pet.className='atelierPet';node.el.appendChild(node.pet)}
+   sprite(node.pet,a[5]-1)
+  }else if(node.pet){node.pet.remove();node.pet=null}
+ }
+ function sprite(el,j){el.style.backgroundPosition=(j%4)*100/3+'% '+Math.floor(j/4)*50+'%'}
+ function burst(c,x,y,n,t,r){
+  c.save();c.translate(x,y);c.strokeStyle=color(n);c.fillStyle=color(n);c.globalAlpha=.85*(1-t*t);
+  c.rotate(t*(n%2?1:-1));const count=5+n%5;
+  for(let i=0;i<count;i++){
+   c.rotate(Math.PI*2/count);c.save();c.translate(r*(.68+.45*t),0);
+   if(n%3===0){c.beginPath();c.ellipse(0,0,6,2,t*4,0,7);c.fill()}
+   else if(n%3===1){c.rotate(.785);c.strokeRect(-3,-3,6,6)}
+   else{c.beginPath();c.moveTo(-6,0);c.lineTo(7,-3);c.lineTo(4,2);c.fill()}
+   c.restore()
+  }
+  c.restore()
+ }
+ function weapon(c,x,y,dir,n,t){
+  c.save();c.translate(x,y);c.scale(dir,1);c.rotate(-.9+t*1.55);
+  c.strokeStyle=color(n);c.globalAlpha=.7;c.lineWidth=2;
+  c.beginPath();c.arc(0,0,39,-.85,.12);c.stroke();
+  c.translate(39,0);c.rotate(.785);c.fillStyle=color(n);c.fillRect(-4,-4,8,8);
+  c.strokeStyle='#fff1bd';c.lineWidth=1;c.strokeRect(-4,-4,8,8);c.fillStyle='white';c.fillRect(-2,-2,3,3);c.restore()
+ }
+ function look(i){
+  if(mode==='online')return unpack(roomState?.seats?.[i]?.look);
+  return i===(mode==='party'?match?.seat??0:0)?equipped:[]
+ }
+ const pulses=[];
  function effect(c,p,m){
-  const n=equipped[0],seat=mode==='online'?onlineSeat:mode==='party'?m.seat:0;
-  if(!n||p.i!==seat||p.inv||p.dodge||
-   typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
+  if(typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
+  const a=mode==='party'?(p.i===m.seat?equipped:[]):look(p.i);
   const frame=m.frame,ko=p.stats?.ko||0;
-  if(frame<lastFrame||frame-lastFrame>120||lastSeat!==seat||ko<lastKO)pulseFrame=-Infinity;
-  else if(ko>lastKO)pulseFrame=frame;
-  lastFrame=frame;lastKO=ko;lastSeat=seat;
-  drawAura(c,p.x,p.y,frame,materials[n-1][1],n,1,Math.max(0,1-(frame-pulseFrame)/40))
+  let state=pulses[p.i];
+  if(!state||state.frame>frame||state.ko>ko||m.count>0||state.seed!==m.s?.seed)
+   state=pulses[p.i]={frame,ko,seed:m.s?.seed,hit:-Infinity};
+  if(ko>state.ko)state.hit=frame;
+  state.frame=frame;state.ko=ko;
+  const age=frame-state.hit;
+  if(a[3]&&m.count>0&&m.count<=100)burst(c,p.x,p.y-32,a[3],1-m.count/100,49);
+  if(a[4]&&age<40)burst(c,p.x,p.y-33,a[4],age/40,50);
+  if(p.inv||p.dodge)return;
+  if(a[6]&&p.attack)weapon(c,p.x,p.y-31,p.face||1,a[6],Math.min(1,(p.attack.t||0)/Math.max(8,p.attack.start+p.attack.active||16)));
+  if(a[0])drawAura(c,p.x,p.y,frame,color(a[0]),a[0],1,Math.max(0,1-age/40))
  }
- return {open,restore,credit,effect}
+ function pose(el,n){
+  if(!el?.dataset)return;
+  if(n)el.dataset.salute=String(1+(n-1)%4);else delete el.dataset.salute
+ }
+ function victory(box,winners){
+  const a=winners.length?look(winners[0].i):[];
+  dress(box,a[2]);
+  if(a[4]){box.style.setProperty('--cheer',color(a[4]));box.dataset.cheer='1'}else delete box.dataset.cheer;
+  winners.forEach((p,i)=>pose(box.children[i],look(p.i)[7]))
+ }
+ function collection(){
+  const account=key(),j=gem,v=read(),missing=types.filter((_,k)=>!v.owned.includes(inventoryId(k,j)));
+  const cost=types.reduce((s,_,k)=>s+(v.owned.includes(inventoryId(k,j))?0:priceFor(k,j)),0);
+  const action=$('atelierAction');
+  $('atelierNote').textContent=materials[j][0]+' 一式　'+(missing.length?'未所持 '+missing.length+' 点を購入して':'所持済みの9点を')+'装着しますか？';
+  $('atelierCancel').hidden=false;
+  action.disabled=funds(v)<cost;
+  action.textContent=action.disabled?'あと '+money(cost-funds(v)):cost?money(cost)+' で一括購入':'一式を装着';
+  action.onclick=()=>{
+   try{
+    const next=read();
+    if(account!==key()||JSON.stringify(next)!==JSON.stringify(v)||funds(next)<cost)return render('残高や装備が変わりました。');
+    types.forEach((_,k)=>{const id=inventoryId(k,j);if(!next.owned.includes(id))next.owned.push(id);next.items[k]=j+1});
+    localStorage.setItem(account,JSON.stringify(next));render('一式を装着しました。')
+   }catch{render('装備を保存できませんでした。')}
+  }
+ }
+ if(shelf?.showModal)restore();
+ return {open,restore,credit,effect,packed,town,seat,actor,victory}
 }
-
 // Fixed-cost cosmetic VFX. Drawn before avatar(), entirely independent of
 // collision, damage, hitstop, RNG and the online simulation.
 function drawAtelierAura(c,x,y,frame,color,n,scale=1,surge=0){
@@ -391,7 +494,7 @@ export function atelier(html,edition='arena'){
  <div class="purse"><span>装飾ポイント　<strong id="atelierFunds"></strong></span><button id="atelierExchange">交換所 ›</button></div>
  <div id="atelierShop">
  <div id="atelierTypes"></div><div id="atelierPages" aria-label="宝飾シリーズ"></div><div id="atelierList"></div>
- <div id="atelierNote" role="status"></div>
+ <button id="atelierSet"></button><div id="atelierNote" role="status"></div>
  <div class="checkout"><button id="atelierCancel" hidden>戻る</button><button id="atelierAction"></button></div>
  </div>
  <div id="atelierDesk" hidden>
@@ -538,11 +641,41 @@ export function atelier(html,edition='arena'){
  body[data-result-trim]:not([data-result-trim="0"]) #game #overlay[data-result=true] .atelierFrame{
   display:block;position:absolute;inset:2px;pointer-events:none;z-index:4;border:1px solid transparent;
   border-image:var(--resultArt) 40 / 8px stretch}
+ #atelier #atelierTypes button{height:34px;font-size:13px;border-bottom:1px solid #73654b55}
+ #atelierTypes{gap:1px}
+ #atelier #atelierSet{display:block;width:100%;margin-top:6px;min-height:34px;color:#ffdf93;border:1px solid #90774b;background:#211d19}
+ #atelier .scene-card{position:relative}
+ .atelierPet{display:block;pointer-events:none;background:url('${root}atelier/familiars.webp') no-repeat;background-size:400% 300%;aspect-ratio:1}
+ #atelier .atelierPet{position:absolute;inset:8%;filter:drop-shadow(0 2px 3px #000)}
+ #onlineLobby .lobby-actor .atelierPet{position:absolute;bottom:3px;right:82%;width:32px}
+ #onlineLobby .lobby-actor.facing-left .atelierPet{right:auto;left:82%;transform:scaleX(-1)}
+ #onlineLobby [data-regalia],#profileButton[data-regalia],#profileDialogTitle[data-regalia],#game #victoryArt[data-regalia]{
+  background:linear-gradient(90deg,#070b1466,#070b14ba 55%,#070b1433),var(--portraitScene) center/cover no-repeat,#121828;
+  color:#fff;text-shadow:0 1px 3px #000}
+ #profileDialogTitle[data-regalia]{padding:8px 18px}
+ @media(prefers-reduced-motion:no-preference){
+  #profileButton[data-regalia],#profileDialogTitle[data-regalia],#onlineLobby [data-regalia]{animation:regaliaDrift 10s ease-in-out infinite alternate}
+  @keyframes regaliaDrift{from{background-position:center,50% 28%}to{background-position:center,50% 72%}}
+  #game #victoryArt[data-cheer]{animation:regaliaWin 1.1s ease-out}
+  @keyframes regaliaWin{40%{box-shadow:inset 0 0 28px var(--cheer)}}
+  #game #arena:not(.finishing) #overlay.show[data-result=true] #victoryArt canvas[data-salute],#atelierModel[data-salute]{animation:salute .95s ease-out;transform-origin:50% 90%}
+  [data-salute="1"]{--gesture:rotate(-12deg)}
+  [data-salute="2"]{--gesture:translateY(-9%) rotate(7deg)}
+  [data-salute="3"]{--gesture:scaleY(.82) rotate(-5deg)}
+  [data-salute="4"]{--gesture:translateY(-7%) scale(1.09)}
+  @keyframes salute{35%{transform:var(--gesture)}70%{transform:translateY(-2%)}}
+ }
+ @media(max-width:760px){#atelierList .scene-card{max-width:clamp(62px,10dvh,92px)}#atelierView{height:clamp(220px,29dvh,266px)}#atelierNote{padding:4px 0;min-height:28px}}
  </style>`;
  return html.replace('</head>',style+'</head>').replace('<div class="title-secondary">','$&<button type="button" id="atelierOpen">装飾工房</button>')
   .replace('<section id="game"',markup+'<section id="game"')
   .replace('<div id="victoryArt" hidden></div>','$&<span class="atelierFrame" aria-hidden="true"></span>')
-  .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')('+JSON.stringify(MATERIALS)+','+inventoryId+','+inventoryKind+','+inventoryGem+','+drawAtelierAura+');\nfunction readyChallenges(){')
+  .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')('+JSON.stringify(MATERIALS)+','+inventoryId+','+inventoryKind+','+inventoryGem+','+drawAtelierAura+','+JSON.stringify(root)+');\nfunction readyChallenges(){')
   .replace('function storeProfileKey(key){profileKey=key;','$&atelier.restore();')
+  .replace('function renderRoom(){if(!roomState)return;', '$&if(typeof cityClient!=="undefined")cityClient.refresh?.();')
+  .replace("onlineId=msg.id;if(secret)", "onlineId=msg.id;roomSend({type:'look',look:atelier.packed()});if(secret)")
+  .replace("b.dataset.occupied=String(!!v);","$&atelier.seat(b,v);")
+  .replace('n.label.title=display;', '$&atelier.actor(n,v);')
+  .replace("arenaPortrait(ctx,p.type,canvas.width,canvas.height,i===0?1:-1)", "$&;if(i===winners.length-1)atelier.victory(box,winners)")
   .replace('avatar(c,p,p.x,p.y,.92,p.face,m.frame);','atelier.effect(c,p,m);$&')
 }
