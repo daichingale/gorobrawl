@@ -158,7 +158,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   heroArt();if(story)book.update();
   let id=Number(hero.value)||0,f=K.foes[id];set('expRouteName',f[0]+'の物語');set('expPromise',arenaLore[f[0]]?.[3]||'');set('expRouteText',prologue(id));let record=false;try{record=localStorage.getItem('brawlarena.story.'+id+'.'+hard.value)==='1'}catch{}show('expReplay',record&&kind==='story');set('expRecord',record?'討伐済み / '+hard.value:'未踏の巡礼')}
  function stopSong(){expMusicStage=null;n('expGame').dataset.cinema='';stopBattleMusic(true)}
- function setup(){run.reset();second=false;show('soulTie',false);show('soulBody',false);releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
+ function setup(){expeditionPaused=false;run.reset();second=false;show('soulTie',false);show('soulBody',false);releaseMotion();rivalPreview++;renderRival.release();invalidateFrame();closeFinale();if(film)endFilm();clearRoyalArt();stopSong();clear();releaseShots();show("expScore",false);waiting=false;n('expResult').dataset.route='';show('expRoad',false);show('expResultText',true);set('expReturn','戻る');stopResultMusic(true);state=null;finished=false;scene='expedition-menu';document.body.classList.remove('expedition-playing');show('expGame',false);show('expSetup',true);show('expStorySetup',kind==='story');show('expRaidSetup',kind==='raid');show('expRoom',!!room);show('expRaidEntry',!room);refreshRecent();hero.disabled=!!room?.running;hard.disabled=!!room&&room.host!==myId;refresh();clear()}
  let storyDifficulty='normal',raidDifficulty='normal';
  function chooseMode(k){
   if(kind==='story')storyDifficulty=hard.value;
@@ -171,8 +171,8 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  function enter(k){if(scene==='game'||scene==='lobby')return;closeArenaFighter();chooseMode(k);kind=k;hero.value=String(selected);set('expHomeTitle',kind==='story'?'永夜の巡礼':'レイドバトル');show('menu',false);show('expedition',true);set('expStatus','');setup()}
  function disconnect(){closeInvite();const old=socket;socket=null;room=null;if(old)old.close();hero.disabled=false;hard.disabled=false;myId='solo'}
- function leave(){run.reset();const sky=n("expSky");if(sky)delete sky.dataset.realm;if(typeof releaseRealm==="function")releaseRealm();clearRoyalArt();releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
- function start(s){releaseMotion();stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
+ function leave(){expeditionPaused=false;run.reset();const sky=n("expSky");if(sky)delete sky.dataset.realm;if(typeof releaseRealm==="function")releaseRealm();clearRoyalArt();releaseMotion();rivalPreview++;renderRival.release();releaseShots();invalidateFrame();stopSong();stopResultMusic(true);disconnect();state=null;clear();show('expedition',false);show('menu',true);document.body.classList.remove('expedition-playing');scene='menu'}
+ function start(s){expeditionPaused=false;releaseMotion();stopSong();closeArenaFighter();stopResultMusic();state=s;finished=false;acc=0;last=0;scene='expedition-game';document.body.classList.add('expedition-playing');show('expSetup',false);show('expGame',true);show('expResult',false);show('expBattleInvite',kind==='raid');clear();
   rivalPreview++;
   if(s.kind==='raid'||s.encounter==='rival'||s.encounter==='king')barrage.warm();
   if(s.encounter==='rival'){renderRival.warm(s.boss.variant);arcana.warm()}
@@ -467,7 +467,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
   run.reset();second=partTwo;branch='';
   stopSong();
   const id=Number(hero.value)||0;
-  const available=FIGHTERS.map((_,i)=>i).filter(i=>royalRoster.visible(i)&&!hero.options?.[i]?.disabled);
+  const available=FIGHTERS.map((_,i)=>i).filter(i=>!FIGHTERS[i].regalia&&royalRoster.visible(i)&&!hero.options?.[i]?.disabled);
   road=second?souls.route(id,available):K.route(id,available);
   const save=resume?readSoul():null;
   const index=save&&[1,2,3].includes(save.index)?save.index:0;
@@ -484,7 +484,38 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  n('soulTie').onclick=()=>{
   if(second&&waiting&&!n('soulTie').hidden){branch='tie';solo(2)}
  };
+ // A live story keeps its simulation and route in memory until the player
+ // explicitly leaves. Cooperative raids remain authoritative on the server.
+ function requestExpeditionExit(button){
+  const guard=window.brawlExitGuard;
+  if(!guard||guard.confirming)return;
+  const time=performance.now(),story=kind==='story';
+  if(story){expeditionPaused=true;stopBattleMusic(false)}
+  clear();
+  if(!story)send({type:'input',input:K.blank()});
+  guard.ask({
+   title:story?'巡礼を一時停止':'レイドから退室しますか？',
+   message:story?'この戦いの続きから再開できます。終了すると今回の途中経過は失われます。':'確認中も仲間の戦闘は進行します。',
+   resume:()=>{
+    if(!story)return;
+    expeditionPaused=false;
+    const now=performance.now(),elapsed=now-time;
+    if(film)film.start+=elapsed;
+    if(replay)replay+=elapsed;
+    last=now;acc=0;checkMusic=now;invalidateFrame();
+    if(!waiting&&state?.status==='running')syncBattleMusic(true)
+   },
+   exit:()=>{expeditionPaused=false;button.click()}
+  });
+ }
  n('expBattleLeave').onclick=()=>{if(kind==='raid'){disconnect();set('expStatus','退室しました');setup()}else setup()};
+ for(const id of ['expBattleLeave','expReturn'])n(id).addEventListener('click',e=>{
+  if(!window.brawlExitGuard||window.brawlExitGuard.confirming||scene!=='expedition-game')return;
+  // The final results are safe to close; intermediate story screens are not.
+  if(id==='expReturn'&&(kind==='raid'||state?.status==='won'&&chapter===(second?3:7)))return;
+  if(kind==='raid'&&state?.status!=='running')return;
+  e.preventDefault();e.stopImmediatePropagation();requestExpeditionExit(n(id))
+ },true);
  n('expNext').onclick=()=>{if(waiting&&!n('expNext').hidden){
   if(second&&pendingChapter===2)branch='cut';
   solo(second?pendingChapter:state?chapter+1:0)
@@ -529,7 +560,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  async function copyInvite(source,status){try{await navigator.clipboard.writeText(n(source).value);set(status,'招待URLをコピーしました')}catch{n(source).select();set(status,'招待URLをコピーしてください')}}
  n('expCopy').onclick=()=>copyInvite('expInvite','expStatus');n('expQrCopy').onclick=()=>copyInvite('expQrURL','expQrStatus');
  const map={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'jump',ArrowDown:'down',s:'down',' ':'jump',f:'jump',g:'attack',h:'heavy',t:'special',y:'guard',r:'grab'};
- window.addEventListener('keydown',e=>{if(scene!=='expedition-game'||finale||n('expInviteDialog').open)return;const a=map[e.key]||map[e.key.toLowerCase()];if(a){e.preventDefault();if(state?.tower&&!e.repeat&&(a==='jump'||a==='up'))jumpTap=true;keys[a]=true}});
+ window.addEventListener('keydown',e=>{if(scene!=='expedition-game'||finale||window.brawlExitGuard?.open||n('expInviteDialog').open)return;const a=map[e.key]||map[e.key.toLowerCase()];if(a){e.preventDefault();if(state?.tower&&!e.repeat&&(a==='jump'||a==='up'))jumpTap=true;keys[a]=true}});
  window.addEventListener('keyup',e=>{const a=map[e.key]||map[e.key.toLowerCase()];if(a)keys[a]=false});
  const stick=n('expStick'),held=new Map();
  function release(id){
@@ -550,7 +581,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  let checkMusic=0;
  function resumeSong(){if(expMusicStage!==null&&battleMusic?.paused)syncBattleMusic(true)}
  for(const ev of ['pointerdown','pageshow','focus'])window.addEventListener(ev,resumeSong,true);
- const active=()=>!film&&scene==='expedition-game'&&!waiting&&!finished&&!n('expInviteDialog').open;
+ const active=()=>!window.brawlExitGuard?.open&&!expeditionPaused&&!film&&scene==='expedition-game'&&!waiting&&!finished&&!n('expInviteDialog').open;
  for(const el of [stick,...document.querySelectorAll('#expTouch button[data-exp-act]')]){
   el.addEventListener('pointerdown',e=>{
    if(!active())return;
@@ -593,7 +624,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  for(const event of ['touchstart','touchmove'])document.addEventListener(event,e=>{
   if(gameplay(e)&&e.cancelable&&(e.target?.closest?.('#expTouch,#expCanvas')||e.touches?.length>1))e.preventDefault()
  },{capture:true,passive:false});
- function input(){if(n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return crowns.take(2,i)}
+ function input(){if(window.brawlExitGuard?.open||n('expInviteDialog').open)return K.blank();let i={...touch};i.y=touch.y||(keys.down?1:0)-(keys.up?1:0);i.x=touch.x||(keys.right?1:0)-(keys.left?1:0);if(keys.up&&!keys.special)i.jump=true;for(const a of ['jump','attack','heavy','special','grab','guard'])i[a]=i[a]||!!keys[a];return crowns.take(2,i)}
  const skies=[];
  function fallbackSky(i){
   if(typeof Image==='undefined')return;
@@ -1446,7 +1477,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  }
  n('expSkip').onclick=()=>{if(film)endFilm()};
  window.addEventListener('keydown',e=>{
-  if(film&&['Enter','Escape',' '].includes(e.key)&&!e.repeat){e.preventDefault();endFilm()}
+  if(film&&!window.brawlExitGuard?.open&&['Enter','Escape',' '].includes(e.key)&&!e.repeat){e.preventDefault();endFilm()}
  });
  // Nine new shots per transformation. Use the simulation-independent film
  // clock for cuts, camera movement, embers and the title reveal.
@@ -1856,7 +1887,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
  canvas.addEventListener('contextrestored',invalidateFrame);
  pageFrames.wake.add(invalidateFrame);
  function loop(now){
-  const running=scene==='expedition-game'&&state&&!waiting;
+  const running=scene==='expedition-game'&&state&&!waiting&&!expeditionPaused;
   crowns.show(2,running&&!film&&!state.tower&&!state.intro&&!finished&&(state.players.find(p=>p.id===myId)||kind==='story'&&state.players[0]),true);
   if(!running)return;
   if(now-checkMusic>2000){checkMusic=now;resumeSong()}
