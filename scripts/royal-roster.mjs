@@ -23,20 +23,22 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  // Use slots, never a count of arbitrary clears or the displayed card order.
  const originalCount=25;
  let originalClears=0;
+ const won=i=>{
+  const w=wins[i];
+  return !!(w&&(w.easy||w.normal||w.hard||w.abyss))
+ };
  function refresh(){
   originalClears=0;
   for(let i=0;i<originalCount;i++){
-   const w=wins[i];
-   if(w&&(w.easy||w.normal||w.hard||w.abyss))originalClears++
+   if(won(i))originalClears++
   }
-  // Arena availability is independent of recorded clears.
-  const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
-   originalClears===originalCount];
-  // The three paths are independent, on any difficulty, including older saves.
-  for(const i of extra){
-   const form=fighters[i].regalia;
-   if(form<=3)eligible[form+3]=!!(wins[i].easy||wins[i].normal||wins[i].hard)
-  }
+  // Permanent story slots unlock in a readable, non-circular progression:
+  // Eldias human = any NORMAL clear, beast = any HARD clear, and Abyss =
+  // the first 25 story slots. Aurelia is then earned by any first-part clear;
+  // her crane and six-wing forms require clearing the first part as the
+  // previous Aurelia form. This lets every form be used in its own story.
+  const eligible=[false,wins.some(w=>w?.normal),wins.some(w=>w?.hard),
+   originalClears===originalCount,originalClears>0,won(39),won(40)];
   for(const i of extra){
    if(shown.includes(i)||(!allOpen&&!eligible[fighters[i].regalia]))continue;
    shown.push(i);
@@ -70,6 +72,7 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
   beaten(i,d){return !!wins[i]?.[d]},
   cleared(i){return !!(wins[i]?.easy||wins[i]?.normal||wins[i]?.hard)},
   get nightfall(){return allOpen?null:{count:originalClears,goal:originalCount}},
+  get regaliaProgress(){return allOpen?{aurelia:true,crane:true,seraph:true}:{aurelia:visible(39),crane:visible(40),seraph:visible(41)}},
   get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
   get count(){return base.length+shown.length}}
 }
