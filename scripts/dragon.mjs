@@ -1,3 +1,4 @@
+import {flight,paintFlight} from './star-flight.mjs';
 // Fixed 60 Hz arena. No online rules, fighter data or progression state.
 export function duel(hard=false, sound=()=>{}){
  const rider=(x,stocks=3)=>({x,y:270,stocks,damage:0,vx:0,vy:0,stun:0,safe:0,
@@ -223,7 +224,7 @@ function paint(c,s,atlas){
  }
 }
 
-function install(duel,paint,base,markup){
+function install(duel,paint,flight,paintFlight,base,markup,edition){
  const open=$('dragonOpen');
  if(!open?.addEventListener)return;
  open.addEventListener('click',()=>{
@@ -235,13 +236,72 @@ function install(duel,paint,base,markup){
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal,capture:true});
   const buttons=[...dlg.querySelectorAll('[data-skill]')],start=$('drakeStart'),pause=$('drakePause');
   const status=$('drakeStatus'),level=$('drakeLevel'),cover=$('drakeCover');
-  let match=duel(),run=false,raf=0,then=0,carry=0,stick=null,action=-1;
+  let match,run=false,raf=0,then=0,carry=0,stick=null,action=-1;
+  const tabs=[$('drakeDuel'),$('drakeRace')],hint=$('drakeHint'),guide=$('drakeGuide');
+  const duelGuide=guide.textContent,duelHint=hint.textContent;
+  const seconds=n=>(n/60).toFixed(2)+' 秒';
+  const today=()=>Math.floor((Date.now()+32400000)/86400000);
+  let race=false,daily=false;
+  const recordKey=()=>'brawl.star-flight.v1.'+edition+(daily?'.day':'.fixed');
+  function readBest(day){
+   try{
+    const r=JSON.parse(localStorage.getItem(recordKey()));
+    if(r?.day===day&&Number.isInteger(r.score)&&r.score>0&&Array.isArray(r.trace)&&
+       r.trace.length>2&&r.trace.length<=1500&&r.trace.length%2===0&&r.trace.every(Number.isFinite))return r
+   }catch{}
+   return null
+  }
+  function course(){
+   const day=daily?today():0;
+   return flight(day,freq=>tone(freq,.1),readBest(day))
+  }
+  function finishRace(s){
+   hint.textContent=s.hits+' / 24環　'+seconds(s.score)+'（加算 '+seconds(s.penalty)+'）';
+   if(s.hits<18)return 'あと'+(18-s.hits)+'環で記録成立';
+   if(s.best&&s.best.score<=s.score)return s.result+'　自己ベスト '+seconds(s.best.score);
+   try{
+    if(!daily||s.day===today()){
+     localStorage.setItem(recordKey(),JSON.stringify({day:s.day,score:s.score,trace:s.trace}));
+     return s.result+'　新記録！'
+    }
+   }catch{return s.result+'　保存不可'}
+   return s.result+'　日替わり終了'
+  }
+  function backdrop(){
+   const art=race?(daily?'eclipse':'stars'):(level.value==='hard'?'lava':'ice');
+   canvas.style.backgroundImage='linear-gradient(#06132533,#06132570),url('+base+'view-'+art+'.webp)'
+  }
+  function menu(){
+   match=race?course():duel();
+   $('drakeRed').style.fontVariantNumeric='tabular-nums';
+   tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===Number(race))));
+   canvas.setAttribute('aria-label',race?'星環疾走　上下で飛行、左右で速度調整':'空中戦　ドラッグまたは矢印キーで飛行');
+   status.textContent=race?'星環疾走':'蒼天の一騎討ち';
+   hint.textContent=race?(match.s.best?'残影に挑戦　自己ベスト '+seconds(match.s.best.score):'青か金の輪を18個通過で記録成立'):duelHint;
+   level.textContent=race?(daily?'‹　日替わり ・ 永夜の日食　›':'‹　固定 ・ 星詠みの塔　›'):
+     (level.value==='hard'?'‹　紅蓮の城塞 ・ 上級　›':'‹　氷天の聖堂 ・ 通常　›');
+   guide.textContent=race?'上下に飛び、左右で速度を調整。白い点を輪に合わせよう。４連続で加速、金は即加速＋突進回復。赤い結晶を障壁で弾くと加速。衝突＋1.5秒、輪を逃すと＋2秒。記録と残影はこの端末に保存。日替わりは日本時間０時更新。':duelGuide;
+   buttons.forEach((b,i)=>b.firstChild.data=(race?['突進','減速','障壁']:['突撃','火球','反撃'])[i]);
+   start.textContent=race?'飛行開始':'出撃';
+   backdrop();draw()
+  }
+  tabs.forEach((tab,i)=>on(tab,'click',()=>{
+   if(run||level.hidden)return;
+   race=!!i;menu()
+  }));
   function draw(){
    const s=match.s;
-   paint(c,s,atlas);
-   for(const [p,id] of [[s.blue,'drakeBlue'],[s.red,'drakeRed']]){
-    const label='◆'.repeat(p.stocks)+'◇'.repeat(3-p.stocks)+'　'+p.damage+'%';
-    if($(id).textContent!==label)$(id).textContent=label;
+   if(race){
+    paintFlight(c,s,atlas);
+    const a='星環 '+s.hits+'/24　金 '+s.gold;
+    if($('drakeBlue').textContent!==a)$('drakeBlue').textContent=a;
+    if(!s.time||s.result||s.time%3===0)$('drakeRed').textContent=seconds(s.time+s.penalty);
+   }else{
+    paint(c,s,atlas);
+    for(const [p,id] of [[s.blue,'drakeBlue'],[s.red,'drakeRed']]){
+     const label='◆'.repeat(p.stocks)+'◇'.repeat(3-p.stocks)+'　'+p.damage+'%';
+     if($(id).textContent!==label)$(id).textContent=label;
+    }
    }
    buttons.forEach((b,i)=>{
     const left=s.blue.cd[i];
@@ -258,7 +318,9 @@ function install(duel,paint,base,markup){
    cancelAnimationFrame(raf);
    cover.hidden=false;pause.hidden=true;
    level.hidden=!match.s.result;
+   for(const tab of tabs)tab.disabled=!match.s.result;
    status.textContent=label;
+   if(race&&match.s.result)status.textContent=finishRace(match.s);
    start.textContent=match.s.result?'再戦':'再開';
   }
   function frame(now){
@@ -275,19 +337,18 @@ function install(duel,paint,base,markup){
    else raf=requestAnimationFrame(frame);
   }
   on(level,'click',()=>{
-   const hard=level.value!=='hard';
-   level.value=hard?'hard':'normal';
-   level.textContent=hard?'‹　紅蓮の城塞 ・ 上級　›':'‹　氷天の聖堂 ・ 通常　›';
-   canvas.style.backgroundImage='url('+base+'view-'+(hard?'lava':'ice')+'.webp)';
+   if(race)daily=!daily;
+   else level.value=level.value==='hard'?'normal':'hard';
+   menu()
   });
   on(start,'click',()=>{
    if(run)return;
-   if(match.s.result){status.textContent='蒼天の一騎討ち'}
-   if(!match.s.time||match.s.result){
-    match=duel(level.value==='hard',freq=>tone(freq,.12));
-    draw();
+   if(!level.hidden){
+    match=race?course():duel(level.value==='hard',freq=>tone(freq,.12));
+    hint.textContent=race?'白い点を輪へ。赤い結晶は障壁で反射。':duelHint;
+    draw()
    }
-   canvas.style.backgroundImage='linear-gradient(#06132533,#06132570),url('+base+'view-'+(level.value==='hard'?'lava':'ice')+'.webp)';
+   for(const tab of tabs)tab.disabled=true;
    cover.hidden=true;pause.hidden=false;run=true;
    carry=0;then=performance.now();raf=requestAnimationFrame(frame);
   });
@@ -335,20 +396,19 @@ function install(duel,paint,base,markup){
   on(atlas,'load',draw);
   atlas.crossOrigin='anonymous';
   atlas.src=base+'drake.webp';
-  canvas.style.backgroundImage='url('+base+'view-ice.webp)';
-  draw();dlg.showModal();
+  menu();dlg.showModal();
  });
 }
 
 const markup=`<dialog id="dragonDialog" aria-label="竜騎士戦">
- <div class="flightBar"><strong>竜騎士戦</strong><button id="drakePause" hidden>一時停止</button><button id="drakeClose" aria-label="閉じる">×</button></div>
+ <div class="flightBar"><div class="drakeModes"><button id="drakeDuel">竜騎士戦</button><button id="drakeRace">星環疾走</button></div><button id="drakePause" hidden>一時停止</button><button id="drakeClose" aria-label="閉じる">×</button></div>
  <div class="flightBar"><b id="drakeBlue"></b><b id="drakeRed"></b></div>
  <div class="skyField">
   <canvas id="drakeSky" width="960" height="540" aria-label="空中戦　ドラッグまたは矢印キーで飛行"></canvas>
   <div id="drakeCover">
    <strong id="drakeStatus" role="status">蒼天の一騎討ち</strong>
-   <span>敵を３回、空域の外へ吹き飛ばせ</span>
-   <button id="drakeLevel" value="normal" title="難易度を切り替え">‹　氷天の聖堂 ・ 通常　›</button>
+   <span id="drakeHint">敵を３回、空域の外へ吹き飛ばせ</span>
+   <button id="drakeLevel" value="normal" title="コースを切り替え">‹　氷天の聖堂 ・ 通常　›</button>
    <button id="drakeStart">出撃</button>
   </div>
  </div>
@@ -358,7 +418,7 @@ const markup=`<dialog id="dragonDialog" aria-label="竜騎士戦">
   <button data-skill data-key="X">火球<small></small></button>
   <button data-skill data-key="C">反撃<small></small></button>
  </div>
- <p>ドラッグか矢印キーで飛行。火球で％を稼ぎ、突撃で決めよう。敵の攻撃に合わせて反撃すると、火球を跳ね返し、突撃を弾ける。金環をくぐると技がすぐに使え、次の一撃が強化される。</p>
+ <p id="drakeGuide">ドラッグか矢印キーで飛行。火球で％を稼ぎ、突撃で決めよう。敵の攻撃に合わせて反撃すると、火球を跳ね返し、突撃を弾ける。金環をくぐると技がすぐに使え、次の一撃が強化される。</p>
 </dialog>`;
 const style=`<style>
 #arenaTitle #dragonOpen{color:#9beaff;border-color:#7fc7ef}
@@ -369,6 +429,13 @@ const style=`<style>
 #dragonDialog strong{letter-spacing:.15em;font-size:clamp(18px,3vw,28px)}
 #dragonDialog button,#drakeLevel{background:#101d2b;color:#ffe9c4;border:1px solid #aa8f62;border-radius:4px;min-height:36px;font:bold 15px serif;padding:5px 12px;touch-action:none}
 #dragonDialog button:active{background:#355578}
+#dragonDialog .drakeModes{display:flex;gap:3px}
+#dragonDialog .drakeModes button{padding:4px 7px;font-size:14px;min-height:32px;opacity:1}
+#dragonDialog .drakeModes button[aria-pressed=true]{background:linear-gradient(130deg,#4a3824,#201911);color:#fff0be;border-bottom:3px solid #ecd28b}
+#dragonDialog .drakeModes button:disabled[aria-pressed=false]{display:none}
+#dragonDialog #drakeHint{text-align:center;font-weight:bold}
+#dragonDialog #drakeStatus{text-align:center;letter-spacing:.05em}
+@media(max-width:360px){#drakeCover{gap:3px!important}#dragonDialog #drakeHint{font-size:11px}}
 #dragonDialog #drakePause{margin-left:auto}
 #drakeBlue{color:#8ce6ff}#drakeRed{color:#ff9674}
 #dragonDialog .skyField{position:relative;isolation:isolate}
@@ -389,12 +456,13 @@ const style=`<style>
  #drakePad{position:absolute;bottom:12%;left:3px;pointer-events:auto;width:64px}
 }
 </style>`;
-export function dragon(html,ness){
+export function dragon(html,edition){
+ const ness=edition==='ness';
  const base=(ness?'https://gorobrawl.trombonedaidai.workers.dev':'')+'/eldias/';
  const target='<button type="button" id="atelierOpen">';
  const anchor='function readyChallenges(){';
  if(!html.includes(target)||!html.includes(anchor))throw Error('Missing dragon duel anchor');
  return html.replace(target,'<button type="button" id="dragonOpen" aria-haspopup="dialog">竜騎士戦</button>'+target)
   .replace('</head>',style+'</head>')
-  .replace(anchor,()=>';('+install+')('+duel+','+paint+','+JSON.stringify(base)+','+JSON.stringify(markup)+');\n'+anchor);
+  .replace(anchor,()=>';('+install+')('+duel+','+paint+','+flight+','+paintFlight+','+JSON.stringify(base)+','+JSON.stringify(markup)+','+JSON.stringify(edition)+');\n'+anchor);
 }

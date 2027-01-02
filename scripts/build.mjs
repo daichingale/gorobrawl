@@ -125,7 +125,8 @@ for(const file of editions){
  const shared=duelLayout(file==='public/arena/index.html'?page:shareFighters(page));
  const tools=playTools(combatAudio(shared,ness),file);
  const ready=duelEntrance(selectionCues(netplay(withSearch(padLayout(ringTools(tools)),file))));
- fs.writeFileSync(file,dragon(guildClient(journey(ready,ness?'ness':file.includes('/arena/')?'arena':'goro'),ness),ness));
+ const edition=ness?'ness':file.includes('/arena/')?'arena':'goro';
+ fs.writeFileSync(file,dragon(guildClient(journey(ready,edition),ness),edition));
 }
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
