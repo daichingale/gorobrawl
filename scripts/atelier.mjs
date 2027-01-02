@@ -19,8 +19,8 @@ const MATERIALS=[
 function inventoryId(kind,gem){return gem<3?kind*3+gem:9+(gem-3)*3+kind}
 function inventoryKind(id){return id<9?Math.floor(id/3):(id-9)%3}
 function inventoryGem(id){return id<9?id%3:3+Math.floor((id-9)/3)}
-function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
- const types=['戦士の光','選択枠','戦績枠'];
+function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAura){
+ const types=['戦士の光','選択バナー','戦績バナー'];
  const prices=[3000,2000,4000];
  const rate=1000;
  const priceFor=(i,j)=>Math.round(prices[i]*materials[j][6]);
@@ -71,7 +71,8 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
    return '　交換可能な対戦ポイント '+money(unspent(v))
   }catch{return '　交換用ポイントを保存できませんでした'}
  }
- let kind=0,gem=0,model=0;
+ let kind=0,gem=0,model=0,previewRAF=0,previewHit=-Infinity;
+ let lastFrame=-1,lastKO=0,lastSeat=-1,pulseFrame=-Infinity;
  const money=n=>n.toLocaleString('ja-JP')+' pt';
  function paint(){
   const cv=$('atelierModel'),id=model,f=FIGHTERS[id];
@@ -81,6 +82,27 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
    lobbyAvatarPaint(cv,id,1,true)
   };
   $('atelierName').textContent=f.name;draw()
+ }
+ function preview(){
+  if(previewRAF||!shelf.open||kind!==0)return;
+  const cv=$('atelierAura');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=now=>{
+   previewRAF=0;
+   if(!shelf.open||kind!==0||!cv.isConnected)return;
+   ctx.clearRect(0,0,cv.width,cv.height);
+   drawAura(ctx,cv.width/2,cv.height-13,reduced?18:now/16.67,materials[gem][1],gem+1,1.05,reduced?0:Math.max(0,1-(now-previewHit)/700));
+   if(!reduced)previewRAF=requestAnimationFrame(tick)
+  };
+  tick(performance.now())
+ }
+ function replay(){
+  previewHit=performance.now();
+  const view=$('atelierView');
+  view.classList.remove('showcase');void view.offsetWidth;view.classList.add('showcase');
+  preview()
  }
  function cycle(step){
   for(let k=0;k<FIGHTERS.length;k++){
@@ -104,6 +126,9 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
    $('atelierLine').textContent=line;
    view.dataset.kind=i;view.dataset.gem=j;view.style.setProperty('--ink',color);
    $('atelierMark').textContent=symbol;
+   $('atelierReplay').textContent=i===0?'撃墜演出を試す':'登場演出を試す';
+   $('atelierAura').hidden=i!==0;
+   if(i===0)preview();else if(previewRAF){cancelAnimationFrame(previewRAF);previewRAF=0}
    for(const b of $('atelierPages').children)b.setAttribute('aria-pressed',String(+b.dataset.page===Math.floor(j/3)));
    for(const b of $('atelierTypes').children)b.setAttribute('aria-pressed',String(+b.dataset.kind===i));
    for(const b of list.children){
@@ -115,7 +140,7 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
    }
    const label=types[i]+'「'+name+'」';
    msg.textContent=note||(confirming?label+'を購入して装着？　残り '+money(balance-price):
-    ['対戦中、戦士の足元を彩る光','キャラ選択で自分の枠を彩る','リザルト画面を縁取る'][i]);
+    ['専用の軌跡と撃墜時の反応演出','キャラ選択・オンラインで専用の背景を表示','リザルトで専用の勝利背景を表示'][i]);
    action.disabled=!owned&&balance<price;
    action.textContent=wearing?'外す':owned?'装着する':action.disabled?'あと '+money(price-balance):confirming?money(price)+' で購入':'購入へ　'+money(price);
    back.hidden=!confirming;
@@ -183,24 +208,25 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
   $('atelierExchange').onclick=exchange;
   $('atelierClose').onclick=()=>shelf.close();
   $('atelierCancel').onclick=()=>render();
+  $('atelierReplay').onclick=replay;
   $('atelierPrev').onclick=()=>cycle(-1);$('atelierNext').onclick=()=>cycle(1);
 
   types.forEach((label,i)=>{
    const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.kind=i;
-   b.onclick=()=>{kind=i;render()};$('atelierTypes').append(b)
+   b.onclick=()=>{kind=i;render();replay()};$('atelierTypes').append(b)
   });
   ['原初','自然','神秘','王宝'].forEach((label,i)=>{
    const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.page=i;
-   b.onclick=()=>{gem=i*3;render()};$('atelierPages').append(b)
+   b.onclick=()=>{gem=i*3;render();replay()};$('atelierPages').append(b)
   });
   types.forEach((_,k)=>materials.forEach(([title,ink],n)=>{
    const b=document.createElement('button');b.type='button';b.dataset.item=inventoryId(k,n);
    b.style.setProperty('--ink',ink);
    b.dataset.material=n;
-   const icon=n<3?'<i aria-hidden="true" style="background-position:'+n*50+'% '+k*50+'%"></i>':
-    '<i class="new-jewel" aria-hidden="true" style="--jewelArt:var(--atelierArt'+(n+1)+');--jewelIcon:var(--atelierJewel'+(n+1)+')"></i>';
-   b.innerHTML=icon+title+'<small></small>';
-   b.onclick=()=>{gem=n;render()};
+   b.style.setProperty('--itemScene','var(--atelierScene'+(n+1)+')');
+   b.style.setProperty('--jewelArt','var(--atelierArt'+(n+1)+')');
+   b.innerHTML='<i class="scene-card" aria-hidden="true"></i>'+title+'<small></small>';
+   b.onclick=()=>{gem=n;render();replay()};
    $('atelierList').append(b)
   }))
  }
@@ -211,39 +237,89 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem){
   if(!FIGHTERS[model]||!unlockedFighter(model))model=0;
   $('atelierDesk').hidden=true;$('atelierShop').hidden=false;$('atelierExchange').hidden=false;
   kind=0;gem=0;
+  const aura=document.createElement('canvas');aura.id='atelierAura';aura.width=150;aura.height=130;aura.setAttribute('aria-hidden','true');
+  $('atelierAura')?.remove();$('atelierMark').before(aura);
   const cv=document.createElement('canvas');cv.id='atelierModel';cv.width=130;cv.height=120;
   $('atelierModel')?.remove();$('atelierMark').after(cv);
-  render();paint();shelf.showModal();shelf.scrollTop=0
+  render();paint();shelf.showModal();shelf.scrollTop=0;replay()
  }
  if(shelf?.showModal&&typeof HTMLDialogElement!=='undefined'){
   $('atelierOpen').onclick=open;
   shelf.onclose=()=>{
    if(shelf.open)return;
-   $('atelierModel')?.remove();
+   $('atelierModel')?.remove();$('atelierAura')?.remove();
+   if(previewRAF){cancelAnimationFrame(previewRAF);previewRAF=0}
    $('atelierAction').onclick=$('atelierConvert').onclick=$('atelierAmount').oninput=$('atelierMax').onclick=null
   };
   restore()
  }
  function effect(c,p,m){
-  const n=equipped[0];
-  if(!n||p.i!==(mode==='online'?onlineSeat:mode==='party'?m.seat:0)||p.inv||p.dodge||
+  const n=equipped[0],seat=mode==='online'?onlineSeat:mode==='party'?m.seat:0;
+  if(!n||p.i!==seat||p.inv||p.dodge||
    typeof gameUI!=='undefined'&&gameUI.prefs.Particles===false)return;
-  c.save();c.fillStyle=materials[n-1][1];
-  for(let i=0;i<4;i++){
-   const t=(m.frame+13*i)%52/52;
-   const x=p.x+(i%2?1:-1)*(28+14*t),y=p.y-2-t*15;
-   c.globalAlpha=.9*Math.sin(t*Math.PI);
-   if(n===1){c.fillRect(x-3,y,7,1);c.fillRect(x,y-3,1,7)}
-   else if(n===2){c.beginPath();c.moveTo(x,y-6);c.lineTo(x+3,y+2);c.lineTo(x-2,y+2);c.fill()}
-   else if(n===3||n===8){c.beginPath();c.ellipse(x,y,4,1.6,t*5,0,7);c.fill()}
-   else if(n===4||n===7||n===10){c.beginPath();c.moveTo(x,y-4);c.lineTo(x+3,y);c.lineTo(x,y+4);c.lineTo(x-3,y);c.fill()}
-   else if(n===5||n===6){c.beginPath();c.ellipse(x,y,2.7,4,t*5,0,7);c.fill()}
-   else if(n===9){c.fillRect(x-1,y-4,2,5);c.fillRect(x+1,y,4,2)}
-   else {c.fillRect(x-3,y,7,1);c.fillRect(x,y-3,1,7);c.fillRect(x-1,y-1,3,3)}
+  const frame=m.frame,ko=p.stats?.ko||0;
+  if(frame<lastFrame||frame-lastFrame>120||lastSeat!==seat||ko<lastKO)pulseFrame=-Infinity;
+  else if(ko>lastKO)pulseFrame=frame;
+  lastFrame=frame;lastKO=ko;lastSeat=seat;
+  drawAura(c,p.x,p.y,frame,materials[n-1][1],n,1,Math.max(0,1-(frame-pulseFrame)/40))
+ }
+ return {open,restore,credit,effect}
+}
+
+// Fixed-cost cosmetic VFX. Drawn before avatar(), entirely independent of
+// collision, damage, hitstop, RNG and the online simulation.
+function drawAtelierAura(c,x,y,frame,color,n,scale=1,surge=0){
+ c.save();c.translate(x,y);c.scale(scale,scale);
+ c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.4;
+ const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()};
+ const ring=(rx,ry,a)=>{c.beginPath();c.ellipse(0,0,rx,ry,0,a,a+Math.PI*1.55);c.stroke()};
+ const poly=(points,fill=true)=>{c.beginPath();for(let i=0;i<points.length;i+=2)i?c.lineTo(points[i],points[i+1]):c.moveTo(points[i],points[i+1]);if(fill){c.closePath();c.fill()}else c.stroke()};
+ // The low floor motif creates the identity even when particles are between beats.
+ c.globalAlpha=.44+.28*surge;
+ switch(n){
+  case 1: ring(31+8*surge,8,frame*.018);ring(24,5,-frame*.022);break;
+  case 2: for(let j=0;j<3;j++)ring(17+j*7,5+j*1.5,frame*.03+j);break;
+  case 3: ring(35,10,frame*.016);c.globalAlpha*=.55;ring(29,7,frame*.016+.6);break;
+  case 4: for(const sign of [-1,1])poly([sign*13,1,sign*21,-9,sign*29,0,sign*38,-6],false);break;
+  case 5: for(const sign of [-1,1]){c.beginPath();c.moveTo(sign*8,2);c.quadraticCurveTo(sign*25,-11,sign*36,0);c.stroke()}break;
+  case 6: ring(32,8,frame*.009);break;
+  case 7: ring(34,8,-frame*.024);ring(27,5,frame*.024);break;
+  case 8: ring(17+(frame%42)*.42,5+(frame%42)*.12,0);ring(34,9,Math.PI);break;
+  case 9: poly([-38,0,-21,-5,-12,1,4,-7,15,0,28,-6,38,0],false);break;
+  case 10: for(const sign of [-1,1]){c.beginPath();c.moveTo(sign*4,1);c.quadraticCurveTo(sign*28,3,sign*38,-13);c.stroke()}break;
+  case 11: ring(35,9,frame*.023);for(let i=0;i<8;i++){const a=i*Math.PI/4+frame*.023;poly([30*Math.cos(a),8*Math.sin(a),35*Math.cos(a),11*Math.sin(a)],false)}break;
+  case 12: ring(37,10,0);ring(29,7,Math.PI);break;
+ }
+ for(let i=0;i<6;i++){
+  const t=((frame+13*i)%78)/78,side=i%2?1:-1;
+  const dx=side*(22+14*t+surge*9),dy=-3-t*(13+12*surge);
+  c.save();c.translate(dx,dy);c.globalAlpha=(.48+.45*surge)*Math.sin(t*Math.PI);
+  switch(n){
+   case 1: c.rotate(t*3);poly([0,-6,1.8,-1.8,6,0,1.8,1.8,0,6,-1.8,1.8,-6,0,-1.8,-1.8]);break;
+   case 2: c.beginPath();c.moveTo(-3,4);c.quadraticCurveTo(-7,-1,0,-8);c.quadraticCurveTo(-1,-1,4,-4);c.quadraticCurveTo(8,5,0,6);c.fill();break;
+   case 3: c.rotate(t*2);c.beginPath();c.arc(0,0,5,-1.1,2.75);c.quadraticCurveTo(-1,-1,2,-5);c.fill();break;
+   case 4: c.rotate(side*.3);poly([0,-9,4,-2,2,5,-3,2,-4,-3]);c.globalAlpha*=.7;c.strokeStyle='#effcff';poly([0,-8,0,4],false);break;
+   case 5: c.rotate(side*t*4);c.beginPath();c.moveTo(-4,4);c.quadraticCurveTo(-5,-6,5,-5);c.quadraticCurveTo(5,4,-4,4);c.fill();break;
+   case 6: c.rotate(side*t*5);c.beginPath();c.ellipse(0,0,3.5,6,.6,0,Math.PI*2);c.fill();break;
+   case 7: c.rotate(t*6);poly([0,-6,5,-1,2,5,-5,2]);c.globalAlpha*=.85;c.strokeStyle='#f0d7ff';poly([0,-6,0,5],false);break;
+   case 8: circle(0,0,1.5+3*t);c.fillRect(-1,-2,1,1);break;
+   case 9: c.lineWidth=2;poly([-2,-6,2,-2,-1,0,4,4],false);break;
+   case 10: c.rotate(side*t*5);c.beginPath();c.moveTo(-5,6);c.quadraticCurveTo(-7,-5,6,-6);c.quadraticCurveTo(3,2,-5,6);c.fill();poly([-5,6,3,-3],false);break;
+   case 11: c.rotate(frame*.045+i);circle(0,0,4);for(let j=0;j<4;j++){c.rotate(Math.PI/2);c.fillRect(3,-1,3,2)}break;
+   case 12: c.rotate(side*t*3);poly([-6,-4,-3,0,0,-6,3,0,6,-4,4,5,-4,5]);break;
   }
   c.restore()
  }
- return {open,restore,credit,effect}
+ if(surge>0){
+  // A small reactive burst under the local fighter, never a screen flash.
+  c.globalAlpha=surge*.72;c.lineWidth=1.5;
+  ring(35+22*(1-surge),8+9*(1-surge),0);
+  for(const sign of [-1,1])for(let i=0;i<3;i++){
+   const r=(1-surge)*20;const xx=sign*(28+r+i*3);
+   poly([xx,-4-i*5,xx+sign*5,-9-i*5],false)
+  }
+ }
+ c.restore()
 }
 
 // Only the border strips are painted (no center fill). Orient the corner
@@ -289,29 +365,25 @@ function filigree(){
    [0,90,180,270].map(a=>'<g transform="rotate('+a+' 60 60)">'+corner+
    '<path stroke="'+metal+'" stroke-width="3" d="M35 2H85"/><path stroke="'+color+'" stroke-width="1.2" d="M35 6H85"/></g>').join('')+'</svg>';
   const n=i+1,url='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
-  const jewel=i<3?'': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'+
-   '<defs><radialGradient id="halo"><stop stop-color="'+color+'" stop-opacity=".5"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></radialGradient>'+
-   '<linearGradient id="setting" x2=".8" y2="1"><stop stop-color="#fff6d6"/><stop offset=".28" stop-color="'+metal+'"/><stop offset=".56" stop-color="#f9edc1"/><stop offset="1" stop-color="#352a33"/></linearGradient>'+
-   '<linearGradient id="stone" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".23" stop-color="'+color+'"/><stop offset=".62" stop-color="'+color+'"/><stop offset="1" stop-color="#10182f"/></linearGradient></defs>'+
-   '<circle cx="48" cy="48" r="38" fill="url(#halo)"/><circle cx="48" cy="48" r="29" stroke="url(#setting)" stroke-width="2" fill="#101a2b"/>'+
-   '<circle cx="48" cy="48" r="26" stroke="'+color+'" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="3 2" fill="none"/>'+
-   [0,90,180,270].map(a=>'<g transform="rotate('+a+' 48 48)"><path d="M48 10 56 23 48 27 40 23Z" fill="url(#setting)" stroke="#241d25"/><path d="M44 18 48 13 52 18 48 22Z" fill="'+color+'"/><path d="M18 32Q17 16 32 18M18 28Q23 23 28 18" stroke="url(#setting)" fill="none" stroke-width="1.3"/></g>').join('')+
-   '<path d="'+cuts[shape]+'" transform="translate(48 48) scale(1.96)" fill-rule="evenodd" fill="url(#stone)" stroke="url(#setting)" stroke-width=".8"/>'+
-   '<path d="M30 37 45 29 38 41Z" fill="#fff" opacity=".6"/><path d="M63 57 65 50 67 57 74 59 67 61 65 68 63 61 56 59Z" fill="#fff5d5" opacity=".85"/></svg>';
-  return {n,url,jewel:jewel?'url("data:image/svg+xml,'+encodeURIComponent(jewel)+'")':'none',css:'body[data-pick-trim="'+n+'"]{--pickArt:var(--atelierArt'+n+')}body[data-result-trim="'+n+'"]{--resultArt:var(--atelierArt'+n+')}#atelierView[data-gem="'+i+'"]{--sampleArt:var(--atelierArt'+n+')} '};
+  return {n,url,css:'body[data-pick-trim="'+n+'"]{--pickArt:var(--atelierArt'+n+')}body[data-result-trim="'+n+'"]{--resultArt:var(--atelierArt'+n+')}#atelierView[data-gem="'+i+'"]{--sampleArt:var(--atelierArt'+n+')} '};
  });
- return ':root{'+rules.map(({n,url,jewel})=>'--atelierArt'+n+':'+url+';--atelierJewel'+n+':'+jewel+';').join('')+'}'+rules.map(x=>x.css).join('')
+ return ':root{'+rules.map(({n,url})=>'--atelierArt'+n+':'+url+';').join('')+'}'+rules.map(x=>x.css).join('')
 }
 
-export function atelier(html){
+function scenes(root){
+ return ':root{'+MATERIALS.map((_,i)=>'--atelierScene'+(i+1)+':url("'+root+'atelier/banner-'+(i+1)+'.webp");').join('')+'}'+
+  MATERIALS.map((_,i)=>'body[data-pick-trim="'+(i+1)+'"]{--pickScene:var(--atelierScene'+(i+1)+')}body[data-result-trim="'+(i+1)+'"]{--resultScene:var(--atelierScene'+(i+1)+')}#atelierView[data-gem="'+i+'"]{--sampleScene:var(--atelierScene'+(i+1)+')}').join('')
+}
+export function atelier(html,edition='arena'){
+ const root=edition==='ness'?'https://gorobrawl.trombonedaidai.workers.dev/eldias/':'/eldias/';
  const markup=`<dialog id="atelier" aria-labelledby="atelierTitle"></dialog>
  <template id="atelierTemplate">
  <header><h2 id="atelierTitle">星飾りの工房</h2><button id="atelierClose" aria-label="工房を閉じる">×</button></header>
  <div class="forge">
  <div id="atelierView">
  <div class="mirror">
- <div class="model"><b id="atelierMark"></b><i></i><i></i><i></i><i></i></div>
- <div class="switch"><button id="atelierPrev" aria-label="前の戦士">‹</button><span id="atelierName"></span><button id="atelierNext" aria-label="次の戦士">›</button></div>
+ <div class="model"><b id="atelierMark"></b></div>
+ <div class="switch"><button id="atelierPrev" aria-label="前の戦士">‹</button><span id="atelierName"></span><button id="atelierNext" aria-label="次の戦士">›</button></div><button id="atelierReplay">演出を試す</button>
  </div>
  <div class="smith"><b>鍛冶師　ゼナ</b><div id="atelierLine"></div></div>
  </div>
@@ -355,28 +427,25 @@ export function atelier(html){
  #atelier button:focus-visible{outline:2px solid #ffdc96;outline-offset:-3px}
  #atelier #atelierClose,#atelier .switch button{width:40px;height:40px;font:24px/1 serif;color:#f6dbac}
  #atelier .forge{display:grid;grid-template-columns:1fr 1.15fr}
- #atelierView{position:relative;min-height:380px;background:linear-gradient(0deg,#060a12 0%,transparent 40%),url('/eldias/zena.webp') left center/auto 100% no-repeat}
+ #atelierView{position:relative;min-height:380px;background:linear-gradient(0deg,#060a12 0%,transparent 40%),url('${root}zena.webp') left center/auto 100% no-repeat}
  #atelier .smith{position:absolute;inset:auto 0 0;padding:28px 16px 16px;background:linear-gradient(transparent,#070c15dc 44%);font-size:14px;text-shadow:0 1px 4px black}
  #atelier .smith b{display:block;color:#ffce84;letter-spacing:.14em;font-size:13px;margin-bottom:4px}
- #atelier .mirror{position:absolute;right:3%;bottom:25%;width:46%;display:grid;justify-items:center;background:radial-gradient(ellipse,#0a1020e6,transparent 72%)}
+ #atelier .mirror{position:absolute;right:3%;bottom:23%;width:48%;display:grid;justify-items:center;background:radial-gradient(ellipse,#0a1020e6,transparent 72%)}
  #atelier .switch{gap:0;background:#080f1be8;border-block:1px solid #aa844e;width:100%;justify-content:space-between;text-align:center;font-size:14px}
- #atelier .model{position:relative;width:135px;height:124px;display:grid;place-items:center;background:radial-gradient(ellipse,#344658,#0b1421cc 67%,transparent 72%);margin-bottom:8px}
- #atelierModel{display:block;position:relative;z-index:1;width:100%;height:auto}
- #atelierMark{position:absolute;left:4px;top:1px;color:var(--ink)}
- #atelierView[data-kind="0"] #atelierMark{display:none}
- #atelierView[data-kind="1"] .model,#atelierView[data-kind="2"] .model{outline:3px double var(--ink);box-shadow:inset 0 0 14px color-mix(in srgb,var(--ink) 50%,transparent);background:#111b2a}
- #atelierView[data-kind="2"] .model{width:96%;outline:4px double var(--ink);outline-offset:-4px}
- #atelierView[data-kind="2"] .model:after{content:"VICTORY";position:absolute;bottom:5px;color:#ffe0a2;font:600 12px Georgia;letter-spacing:.15em;text-shadow:0 1px 4px black}
- #atelierView[data-kind="2"] canvas{width:110px}
- #atelierView[data-kind="2"] #atelierMark{inset:5px auto auto 7px;text-shadow:0 0 8px var(--ink)}
- #atelierView[data-kind="0"] i{position:absolute;left:3%;top:78%;width:9px;height:9px;background:var(--ink);animation:forgeRise 1.8s infinite linear;clip-path:polygon(40% 40%,50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%)}
- #atelierView[data-gem="1"] i{clip-path:polygon(40% 0,85% 100%,10% 100%)}
- #atelierView[data-gem="2"] i{clip-path:ellipse(48% 22%)}
- #atelierView i:nth-of-type(2){left:91%;top:78%;animation-delay:-.45s}
- #atelierView i:nth-of-type(3){left:8%;top:88%;animation-delay:-.9s}
- #atelierView i:nth-of-type(4){left:88%;top:92%;animation-delay:-1.35s}
- @keyframes forgeRise{0%,100%{opacity:0}50%{opacity:1;transform:translate(2px,-8px)}100%{transform:translateY(-18px)}}
- @media(prefers-reduced-motion:reduce){#atelierView i{animation:none!important}}
+ #atelier .model{position:relative;width:min(180px,100%);height:124px;display:grid;place-items:center;overflow:clip;background:radial-gradient(ellipse,#344658,#0b1421cc 67%,transparent 72%);margin-bottom:8px}
+ #atelierModel{display:block;position:relative;z-index:1;width:100%;height:100%;max-height:100%;object-fit:contain;pointer-events:none}
+ #atelierMark{display:none}
+ #atelierAura{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+ #atelierAura[hidden]{display:none}
+ #atelier #atelierReplay{min-height:29px;width:100%;margin-top:3px;background:#0a1322e8;border:1px solid #a18252;color:#f3deb1;font-size:12px}
+ #atelierView .model{isolation:isolate;background:linear-gradient(0deg,#070b15a6,transparent 50%),var(--sampleScene,none) center/cover no-repeat,#10192a}
+ #atelierView[data-kind="1"] .model,#atelierView[data-kind="2"] .model{outline:2px double var(--ink);background-color:#111b2a}
+ #atelierView[data-kind="2"] .model:after{content:"VICTORY";position:absolute;bottom:4px;z-index:2;color:#ffe0a2;font:600 11px Georgia;letter-spacing:.15em;text-shadow:0 1px 4px black}
+ #atelierView[data-kind="2"] #atelierModel{width:100px}
+ @media(prefers-reduced-motion:no-preference){
+  #atelierView.showcase .model{animation:atelierSceneReveal .7s ease-out}
+  @keyframes atelierSceneReveal{from{background-size:auto,130%}to{background-size:auto,100%}}
+ }
  #atelier .catalog{min-width:0;padding:18px;border-left:1px solid #86683e;background:radial-gradient(ellipse at top,#202e40,transparent 80%)}
  #atelierTypes,#atelierList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  #atelierTypes{border-bottom:1px solid #786749;margin-bottom:5px}
@@ -386,8 +455,7 @@ export function atelier(html){
  #atelier #atelierPages button{min-height:34px;color:#bdb8b1;font-size:13px;border:1px solid #3b4550;border-radius:3px}
  #atelier #atelierPages [aria-pressed=true]{color:#ffdfa6;border-color:#b59152;background:#433620}
  #atelierList button{background:#090f19;border:1px solid #4e535f;padding:4px 0 9px;font-size:16px;letter-spacing:.09em;border-radius:4px}
- #atelierList i{display:block;margin:auto;width:96%;max-width:134px;aspect-ratio:1;background:url('/eldias/jewels.webp') 0 0/300% 300%;clip-path:inset(2% 0 4%)}
- #atelierList .new-jewel{display:grid;place-items:center;clip-path:none;box-sizing:border-box;border:1px solid var(--ink);border-image:var(--jewelArt) 40 / 13px stretch;background:var(--jewelIcon) center/92% 92% no-repeat,radial-gradient(ellipse at center,color-mix(in srgb,var(--ink) 26%,#101a28),#080d15 72%);color:var(--ink);font-style:normal}
+ #atelierList .scene-card{display:block;margin:0 auto 4px;width:calc(100% - 4px);max-width:150px;aspect-ratio:1;box-sizing:border-box;border:1px solid transparent;border-image:var(--jewelArt) 40 / 5px stretch;background:var(--itemScene) center/cover no-repeat,#131d2e}
  #atelierList small{display:block;font:14px/1.5 Georgia,serif;letter-spacing:0;color:var(--ink)}
  #atelierList [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 20px color-mix(in srgb,var(--ink) 28%,transparent),0 0 0 1px var(--ink)}
  #atelierNote{text-align:center;font-size:14px;line-height:1.6;padding:12px 0;color:#f1d9b1;min-height:46px}
@@ -400,24 +468,29 @@ export function atelier(html){
   #atelier{width:min(460px,96vw)}
   #atelier .forge{display:block}
   #atelierView{min-height:0;height:clamp(214px,33dvh,290px);background-size:cover,cover;background-position:left 36%}
-  #atelier .mirror{bottom:22%;right:2%;width:44%}
-  #atelier .model{height:106px;width:115px;margin-bottom:5px}
+  #atelier .mirror{bottom:23%;right:2%;width:46%}
+  #atelier .model{height:106px;width:100%;max-width:145px;margin-bottom:3px}
   #atelier .smith{font-size:13px;padding:14px 12px 7px}
   #atelier .smith b{margin-bottom:1px}
   #atelier .catalog{padding:0 12px 10px;border:none}
   #atelierTypes{margin-bottom:5px}
-  #atelierList i{max-width:clamp(74px,13dvh,120px)}
+  #atelierList .scene-card{max-width:clamp(74px,13dvh,120px)}
   #atelierNote{padding:9px 0;font-size:13px;min-height:39px}
   #atelier footer{margin-top:7px}
  }
+ @media(max-width:760px) and (max-height:650px){
+  #atelier .model{height:90px}
+  #atelier .switch button{height:32px}
+  #atelier .mirror{bottom:22%}
+ }
  @media(min-width:761px) and (max-height:510px){
   #atelierView{min-height:280px}
-  #atelierList i{max-width:70px}
+  #atelierList .scene-card{max-width:70px}
   #atelier .catalog{padding:0 10px 3px}
   #atelier .purse{padding:0}
   #atelierTypes button{height:38px}
   #atelierDesk p,#atelierDesk h3{margin:2px 0}
-  #atelierList i{height:58px;width:58px}
+  #atelierList .scene-card{height:58px;width:58px}
   #atelierTypes{margin-bottom:4px}
   #atelier #atelierPages button{min-height:30px}
   #atelierNote{padding:6px 0;min-height:34px}
@@ -431,6 +504,7 @@ export function atelier(html){
   outline:4px double var(--resultTrim);outline-offset:-3px}
  .atelierFrame{display:none}
  ${filigree()}
+ ${scenes(root)}
  /* Draw on the actual border, not the rotated choice-menu arrow pseudo-element.
     Keep the entire central image and label area free of ornament geometry. */
  body[data-pick-trim]:not([data-pick-trim="0"]) #menu #roster .fighter[data-pick=P1],
@@ -439,6 +513,25 @@ export function atelier(html){
  body[data-pick-trim]:not([data-pick-trim="0"]) #menu .duel-side:first-child .choice-trigger,
  body[data-pick-trim]:not([data-pick-trim="0"]) #onlineFighterPick{
   border-image:var(--pickArt) 40 / 7px stretch}
+ /* Painted scenes are backgrounds, never top-layer masks. Keep portrait/name
+    and existing button hit targets untouched; opaque dark scrims protect copy. */
+ body[data-pick-trim]:not([data-pick-trim="0"]) #menu #roster .fighter[data-pick=P1],
+ body[data-pick-trim]:not([data-pick-trim="0"]) #arenaOnlinePicker #arenaOnlinePickerGrid .arena-picker-card[aria-pressed=true]{
+  background:linear-gradient(0deg,#080b13e8 0%,#080b1399 21%,transparent 55%),var(--pickScene) center/cover no-repeat,#111a29}
+ body[data-pick-trim]:not([data-pick-trim="0"]) #menu .duel-side:first-child .choice-trigger,
+ body[data-pick-trim]:not([data-pick-trim="0"]) #onlineFighterPick{
+  background:linear-gradient(90deg,#080d1622 0%,#080d1640 40%,#080d16d9 72%),var(--pickScene) center 57%/cover no-repeat,#111a29}
+ body[data-pick-trim]:not([data-pick-trim="0"]) #menu .duel-side:first-child .choice-trigger:before{display:none}
+ body[data-result-trim]:not([data-result-trim="0"]) #game #overlay[data-result=true],
+ body[data-result-trim]:not([data-result-trim="0"]) #game #arena:not(.finishing) #overlay.show[data-result=true]:has(#victoryArt:not([hidden])){
+  background:linear-gradient(155deg,#070c1488,#080d16bb 58%,#090e18e8),var(--resultScene) center/cover no-repeat,#111a29}
+ body[data-result-trim]:not([data-result-trim="0"]) #game #overlay[data-result=true] #victoryArt::before{
+  background:radial-gradient(ellipse closest-side,transparent 30%,#070b1440 80%,transparent);opacity:.8}
+ @media(prefers-reduced-motion:no-preference){
+  body[data-result-trim]:not([data-result-trim="0"]) #game #overlay.show[data-result=true] #victoryArt::before{
+   animation:atelierPodiumOpen .7s ease-out}
+  @keyframes atelierPodiumOpen{0%{opacity:0;scale:.7}60%{opacity:1;scale:1.1}100%{opacity:.8;scale:1}}
+ }
  #atelierView:not([data-kind="0"]) .model{
   border:1px solid transparent;border-image:var(--sampleArt) 40 / 7px stretch;box-shadow:none}
  #atelierView:not([data-kind="0"]) #atelierMark{display:none}
@@ -449,7 +542,7 @@ export function atelier(html){
  return html.replace('</head>',style+'</head>').replace('<div class="title-secondary">','$&<button type="button" id="atelierOpen">装飾工房</button>')
   .replace('<section id="game"',markup+'<section id="game"')
   .replace('<div id="victoryArt" hidden></div>','$&<span class="atelierFrame" aria-hidden="true"></span>')
-  .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')('+JSON.stringify(MATERIALS)+','+inventoryId+','+inventoryKind+','+inventoryGem+');\nfunction readyChallenges(){')
+  .replace('function readyChallenges(){',()=> 'const atelier=('+installAtelier+')('+JSON.stringify(MATERIALS)+','+inventoryId+','+inventoryKind+','+inventoryGem+','+drawAtelierAura+');\nfunction readyChallenges(){')
   .replace('function storeProfileKey(key){profileKey=key;','$&atelier.restore();')
   .replace('avatar(c,p,p.x,p.y,.92,p.face,m.frame);','atelier.effect(c,p,m);$&')
 }
