@@ -140,14 +140,16 @@ export function createMusicDirector(){
   const ctx=sound,url=musicOdds.url(key),audio=new Audio();
   const offset=resume?.key===key?resume.time:0;
   resume=null;
-  let bus,delay,node,controller,origin;
+  let bus,delay,node,controller,origin,mediaSource;
   const deck=pending={key,audio,level,
    interrupted:()=>!node&&!controller&&audio.paused,
+   stalled:()=>!node&&!controller&&!audio.currentTime,
    position:()=>node?ctx.currentTime-origin:audio.currentTime-(delay?.delayTime.value||0),
    volume(v){this.level=v;if(bus)bus.gain.value=v;else audio.volume=v},
    stop(){
     controller?.abort();audio.onplaying=audio.onerror=audio.onloadedmetadata=null;
-    audio.pause();audio.removeAttribute('src');
+    mediaSource?.disconnect();delay?.disconnect();
+    audio.pause();audio.removeAttribute('src');audio.load?.();
     if(node){node.stop();node.disconnect()}
     bus?.disconnect()
    }
@@ -156,7 +158,8 @@ export function createMusicDirector(){
    if(bus||!running()||location.protocol==='file:'||!sound.createMediaElementSource)return;
    try{
     const output=sound.createGain(),line=sound.createDelay(1);
-    sound.createMediaElementSource(audio).connect(line);
+    mediaSource=sound.createMediaElementSource(audio);
+    mediaSource.connect(line);
     line.connect(output);output.connect(sound.destination);
     bus=deck.bus=output;delay=line;audio.volume=1;
     bus.gain.value=live===deck?deck.level:0
@@ -212,5 +215,11 @@ export function createMusicDirector(){
   retire({audio,bus,stop,outputs:[]},sound.currentTime+.095);
   return true
  }
- return {play,leave,handoff,load,finishBattle}
+ // A native player may accept play() but never start its clock. Do not
+ // restart an audible stream or interrupt the Web Audio fallback.
+ function discardStalled(key){
+  if(pending?.key===key&&pending.stalled())cancel();
+  if(live?.key===key&&live.stalled?.())leave(true)
+ }
+ return {play,leave,handoff,load,finishBattle,discardStalled}
 }

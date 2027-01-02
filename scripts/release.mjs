@@ -1,8 +1,8 @@
 import {execFileSync} from 'node:child_process';
 
-// 3.9 starts with the online city preview. Read only HEAD so shallow Cloudflare checkouts
+// 4.0 integrates Asteria with the online room. Read only HEAD so shallow Cloudflare checkouts
 // and full local clones agree, even if public/ contains an old generated page.
-const series='3.9', firstPR=161;
+const series='4.0', firstPR=162;
 export function headSubject(){
  try {
   return execFileSync('git',['log','-1','--format=%s'],{
@@ -13,6 +13,7 @@ export function headSubject(){
 export function releaseFor(subject,fingerprint){
  const pr=subject.match(/\(#(\d+)\)$/)?.[1]??subject.match(/^Merge pull request #(\d+)\b/)?.[1];
  if(pr&&Number(pr)>=firstPR)return series+'.'+(Number(pr)-firstPR);
+ if(pr&&Number(pr)>=161)return '3.9.'+(Number(pr)-161);
  if(pr&&Number(pr)>=160)return '3.8.'+(Number(pr)-160);
  if(pr&&Number(pr)>=159)return '3.7.'+(Number(pr)-159);
  if(pr&&Number(pr)>=158)return '3.6.'+(Number(pr)-158);
