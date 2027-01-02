@@ -97,8 +97,8 @@ function installAtelier(materials,inventoryId,inventoryKind,inventoryGem,drawAur
    if(!shelf.open||[1,2,8].includes(kind)||!cv.isConnected)return;
    ctx.clearRect(0,0,cv.width,cv.height);
    const t=reduced?18:(now-previewHit)/16.67,progress=(t%62)/62;
-   if(kind===5)pet(ctx,gem+1,120,121,49,-1,t,preview);
-   else if(kind===6)weapon(ctx,70,75,1,gem+1,progress);
+   if(kind===5)pet(ctx,gem+1,75,126,119,-1,t,preview);
+   else if(kind===6)weapon(ctx,77,75,1,gem+1,progress);
    else if(kind>=3)burst(ctx,75,65,gem+1,progress,57);
    else drawAura(ctx,cv.width/2,cv.height-13,reduced?18:now/16.67,materials[gem][1],gem+1,1.05,reduced?0:Math.max(0,1-(now-previewHit)/700));
    if(!reduced)previewRAF=requestAnimationFrame(tick)
@@ -538,6 +538,11 @@ export function atelier(html,edition='arena'){
  #atelier .model{position:relative;width:min(180px,100%);height:124px;display:grid;place-items:center;overflow:clip;background:radial-gradient(ellipse,#344658,#0b1421cc 67%,transparent 72%);margin-bottom:8px}
  #atelierModel{display:block;position:relative;z-index:1;width:100%;height:100%;max-height:100%;object-fit:contain;pointer-events:none}
  #atelierMark{display:none}
+ #atelierView .model{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #atelierView:is([data-kind="0"],[data-kind="3"],[data-kind="4"],[data-kind="7"]) #atelierModel{width:68%;height:68%}
+ #atelierView:is([data-kind="5"],[data-kind="6"]) #atelierModel{width:55%;height:83%;justify-self:start;margin-left:2%}
+ #atelierView[data-kind="6"] #atelierModel{width:47%}
+ #atelierView[data-kind="5"] #atelierAura{left:58%;width:41%;height:60%;top:22%;object-fit:contain}
  #atelierAura{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
  #atelierAura[hidden]{display:none}
  #atelier #atelierReplay{min-height:29px;width:100%;margin-top:3px;background:#0a1322e8;border:1px solid #a18252;color:#f3deb1;font-size:12px}
