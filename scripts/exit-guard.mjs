@@ -43,7 +43,7 @@ function install(){
    exit:()=>{release();button.click()}
   })
  }
- for(const id of ['exit','back','rematch','draftLeave'])$(id).addEventListener('click',request,true);
+ for(const id of ['exit','back','rematch','draftLeave'])$(id)?.addEventListener('click',request,true);
  return guard
 }
 export function exitGuard(html){
