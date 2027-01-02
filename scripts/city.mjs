@@ -1,12 +1,13 @@
 export const cityMarkup=`<section id="cityDistrict" hidden aria-labelledby="cityTitle">
  <header><div><small id="cityCoords"></small><h2 id="cityTitle">王都アステリア</h2></div>
  <button id="cityWave" type="button">挨拶</button><button id="cityClose" type="button">戻る</button></header>
- <div id="cityMap" tabindex="0" role="application" aria-label="王都。目的地をタップ、または矢印で移動。決定はEnter">
+ <div id="cityMap" tabindex="0" role="application" aria-label="王都。スティックか矢印で移動、スペースでジャンプ。目的地をタップで自動移動。決定はEnter">
  <canvas id="cityCanvas" width="1" height="1"></canvas>
  <canvas id="cityMinimap" width="180" height="120" aria-label="街の地図"></canvas>
  <div id="cityNotice" role="status"></div></div>
  <div class="city-controls">
- <div class="city-pad" aria-label="移動"><button data-city-dir="0,-.08" aria-label="上">▲</button><button data-city-dir="-.08,0" aria-label="左">◀</button><button data-city-dir="0,.08" aria-label="下">▼</button><button data-city-dir=".08,0" aria-label="右">▶</button></div>
+ <div id="cityStick" role="group" aria-label="移動スティック"><i></i></div>
+ <button type="button" id="cityJump">ジャンプ</button>
  <div id="cityStatus"></div><button id="cityAct" class="primary"></button></div>
  <nav id="cityRoutes" aria-label="行き先"></nav>
  <dialog id="cityTalk" aria-labelledby="cityNPC">
@@ -32,9 +33,6 @@ body.city-active{overflow:hidden}
 #cityMinimap{position:absolute;right:8px;top:8px;width:84px;height:56px;border:1px solid #bf9c61;box-shadow:0 3px 12px #0008}
 #cityNotice{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#08101bea;padding:7px 16px;border-block:1px solid #b69a68;font-size:13px;text-align:center;width:max-content;max-width:95%;pointer-events:none}
 #cityNotice:empty{display:none}
-#cityDistrict .city-pad{display:grid;grid-template-columns:repeat(3,38px);gap:2px}
-#cityDistrict .city-pad button:first-child{grid-column:2}
-#cityDistrict .city-pad button:nth-child(2){grid-column:1}
 #cityStatus{flex:1;line-height:1.55;color:#efe3c5;font-size:12px;overflow-wrap:anywhere}
 #cityStatus b{display:block;font-size:14px;color:#ffda92}
 #cityDistrict #cityRoutes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;border-top:none;padding-top:0}
@@ -58,7 +56,42 @@ body.city-active{overflow:hidden}
  #cityStatus b{display:inline;margin-right:8px}
  #cityMinimap{top:auto;bottom:6px}
  #cityDistrict #cityRoutes{grid-template-columns:repeat(3,1fr)}#onlineLobby #cityRoutes button{font-size:11px}
-}`;
+}
+#onlineLobby .online-top{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;
+ grid-template-areas:"title title exit" "town profile profile";align-items:center;
+ gap:10px;padding:14px;border:1px solid #9b8152;border-radius:5px;
+ background:linear-gradient(100deg,#091221ee,#0e182c70 68%,#080e19aa),url(/eldias/asteria-town.webp) center 38%/cover;
+ box-shadow:inset 0 0 30px #06091499;margin:5px 0 0
+}
+#onlineLobby .online-top h2{grid-area:title;font-size:clamp(18px,5vw,26px);color:#fff0ca;letter-spacing:.08em;text-shadow:0 2px 4px #000}
+#onlineLobby .online-top h2:before{content:'ASTERIA   /   ONLINE';display:block;color:#f8d397;font:11px Georgia;letter-spacing:.23em;margin-bottom:4px}
+#onlineLobby .online-top #onlineExit{grid-area:exit;border-radius:50%;width:42px;height:42px;padding:0;background:#0c1527d9;color:#ffebc8;border:1px solid #dbc598a3;font-size:20px}
+#onlineLobby .online-top :is(#cityOpen,#lobbyProfileButton){width:100%;min-width:0;min-height:44px;border-radius:3px;font:600 clamp(11px,3.3vw,15px) serif;letter-spacing:.04em;padding:4px;border:1px solid #bda67a;background:#0b1424e8;color:#fff1ce}
+#onlineLobby .online-top #cityOpen{grid-area:town;color:#24190c;background:linear-gradient(115deg,#d3ab68,#ffedbc,#dfba78);border-color:#ffdfa0;text-shadow:none}
+#onlineLobby .online-top #cityOpen:before{content:'✧';margin-right:.45em}
+#onlineLobby .online-top #lobbyProfileButton{grid-area:profile}
+#onlineLobby>.outputMode{display:flex;justify-content:flex-end;align-items:center;gap:3px;margin:0;padding:6px 0;border:0}
+#onlineLobby>.outputMode button{font-size:12px;padding:3px 12px;min-height:34px}
+#onlineLobby #onlineStatus{font-size:13px;line-height:1.55;margin:0 0 7px;color:#ded9cd}
+#onlineLobby #seekOpen{width:100%;min-height:43px;background:linear-gradient(100deg,#13233a,#223950,#13233a);font:600 14px serif;letter-spacing:.1em}
+@media(min-width:720px){
+ #onlineLobby .online-top{grid-template-columns:1fr 144px 174px 42px;grid-template-areas:"title town profile exit";padding:20px}
+}
+#cityDistrict #cityStick{position:relative;display:grid;place-items:center;flex:none;width:96px;height:96px;border:3px double #ad925e;border-radius:50%;touch-action:none;user-select:none;background:repeating-conic-gradient(#c8ae763d 0 2deg,transparent 2deg 45deg),radial-gradient(#32475b,#0b101e 68%);box-shadow:inset 0 0 12px #000}
+#cityStick i{pointer-events:none;width:43px;height:43px;border-radius:50%;border:1px solid #ffe6ae;background:radial-gradient(circle at 35% 26%,#fffbd9,#ce9a53 58%,#56351a);box-shadow:0 4px 7px #000a,inset 0 -3px 5px #6f411a}
+#onlineLobby #cityDistrict #cityJump{flex:none;touch-action:none;user-select:none;border-radius:50%;width:68px;height:68px;border:3px double #98e5ff;background:radial-gradient(at 40% 20%,#43698b,#101e33);color:#ecfaff;font-weight:bold;padding:0}
+#cityDistrict #cityStatus{order:1}
+#cityDistrict #cityJump{order:2}
+#cityDistrict #cityAct{order:3}
+#cityJump:before{content:'↑';display:block;font-size:19px}
+#cityDistrict #cityAct{flex:none}
+@media(max-width:365px){#cityDistrict .city-controls{gap:4px;padding-inline:4px}#cityDistrict #cityStick{width:80px;height:80px}}
+@media(max-height:500px) and (orientation:landscape){
+ #cityDistrict #cityStick{position:fixed;bottom:14px;left:16px}
+ #cityDistrict .city-controls{grid-template-columns:1fr 1fr;justify-items:center}
+}
+`;
 
 export function cityClient(){
  const root=$('cityDistrict');
@@ -155,6 +188,7 @@ export function cityClient(){
   const c=canvas.getContext('2d'),m=mini.getContext('2d'),height=scale*2/3;
   left=bound(w/2-pos[0]*scale,w-scale,0);
   top=bound(h/2-pos[1]*height,h-height,0);
+  top=Math.max(top,Math.min(0,Math.min(110,h*.46)-pos[1]*height));
   const x=p=>left+p[0]*scale,y=p=>top+p[1]*height;
   c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
   if(sceneImage?.naturalWidth)c.drawImage(sceneImage,left,top,scale,height);
@@ -192,14 +226,41 @@ export function cityClient(){
     c.fillStyle='#92fff8';c.beginPath();c.arc(x(p),y(p),5,0,7);c.fill()
    }
   }
-  function actor(id,p,style,self){
-   const u=x(p),v=y(p),color=colors[style]||colors[0];
+  for(const [px,py,level] of stones){
+   const u=x([px,py]),v=y([px,py]),r=scale*.05;
+   c.save();c.translate(u,v);
+   function disc(offset,fill,stroke){
+    c.beginPath();c.ellipse(0,offset,r,r*.6,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
+    if(stroke){c.strokeStyle=stroke;c.lineWidth=1.4;c.stroke()}
+   }
+   disc(0,'#02091888');
+   const rim=c.createLinearGradient(-r,0,r,0);
+   ['#62411f','#f4cc80','#725333','#362a22','#edc779'].forEach((tone,i)=>rim.addColorStop(i/4,tone));
+   const glass=c.createRadialGradient(0,-level,0,0,-level,r);
+   glass.addColorStop(0,'#65d2d6');glass.addColorStop(.5,'#23445d');glass.addColorStop(1,'#0d192b');
+   disc(8-level,rim,'#402819');
+   disc(4-level,'#102133','#ffdfa2');
+   disc(-level,glass,'#fed38a');
+   c.save();c.translate(0,-level);c.scale(1,.6);
+   for(let i=0;i<16;i++){
+    c.rotate(Math.PI/8);c.fillStyle='#ffe5a8';c.fillRect(-1,r*.84,2,r*.1);
+    if(i===1){c.strokeStyle='#ffeabaad';c.strokeRect(-r*.48,-r*.48,r*.96,r*.96);c.rotate(Math.PI/4);c.strokeRect(-r*.48,-r*.48,r*.96,r*.96);c.rotate(-Math.PI/4)}
+   }
+   c.restore();
+   {
+    c.strokeStyle='#8adeda';c.beginPath();c.ellipse(0,-level,r*.81,r*.445,0,0,7);c.stroke();
+    c.fillStyle='#ffe4a0';c.textAlign='center';c.font='18px serif';c.fillText('✦',0,6-level)
+   }
+   c.restore()
+  }
+  function actor(id,p,style,self,lift){
+   const u=x(p),base=y(p),v=Math.max(49,base-lift),color=colors[style]||colors[0];
    m.fillStyle=self?'#fff':'#76d4ff';m.beginPath();m.arc(p[0]*180,p[1]*120,self?6:4,0,7);m.fill();
    if(u< -60||v<0||u>w+60||v>h+75)return;
-   const person=roomState?.members?.find(a=>a.id===id),moving=self?goal.length:motion.has(id);
+   const person=roomState?.members?.find(a=>a.id===id),moving=self?walking||goal.length:motion.has(id);
    const art=lobbyActors.get(id)?.canvas||(self?$('myAvatar'):null);
    c.fillStyle='#0b0c179f';c.strokeStyle=color;c.lineWidth=self?2:1;
-   c.beginPath();c.ellipse(u,v,19,6,0,0,7);c.fill();c.stroke();
+   c.beginPath();c.ellipse(u,base-floorAt(p,lift),19,6,0,0,7);c.fill();c.stroke();
    if(style){
     c.fillStyle=color;
     for(let j=0;j<6;j++)c.fillRect(u+23*Math.cos(j*1.047)-2,v+10*Math.sin(j*1.047)-2,4,4)
@@ -221,9 +282,9 @@ export function cityClient(){
   for(const [id,row] of peers)if(id!==onlineId){
    const step=motion.get(id),dest=[row[1],row[2]];
    if(step&&now>=step.end)motion.delete(id);
-   actor(id,step?lerp(step.start,dest,bound(1-(step.end-now)/320,0,1)):dest,row[4],false)
+   actor(id,step?lerp(step.start,dest,bound(1-(step.end-now)/230,0,1)):dest,row[4],false,step?(row[5]||0)+(step.z-(row[5]||0))*bound((step.end-now)/230,0,1):row[5]||0)
   }
-  actor(onlineId,pos,trim,true);
+  actor(onlineId,pos,trim,true,z);
   if(now<festival){
    const t=(festival-now)/2000;
    c.globalAlpha=t;c.fillStyle='#fff3a8';
@@ -236,7 +297,9 @@ export function cityClient(){
  }
  function tick(now){
   frame=0;if(root.hidden)return;
-  let step=Math.min(60,now-last)*.00038;last=now;
+  const dt=bound(now-last,0,60)/1000;last=now;
+  advance(dt);
+  let step=dt*.38;
   if(goal.length){
    while(goal.length&&step>0){
     const d=distance(pos,goal[0]);
@@ -246,28 +309,71 @@ export function cityClient(){
    }
    dirty=true
   }
-  if(dirty&&now-sent>=360){send('move',{x:pos[0],y:pos[1]});sent=now;dirty=false}
+  if(dirty&&now-sent>=225){send('move',{x:pos[0],y:pos[1],z:Math.round(z)});sent=now;dirty=false}
   refresh();paint(now);
   if(!goal.length&&opening>=0){
    const dest=opening;opening=-1;
    if(near()===dest)speak(dest)
   }
-  if(goal.length||motion.size||dirty||now<festival)redraw()
+  if(walking||vz||z>floorAt(pos,z)||goal.length||motion.size||dirty||now<festival)redraw()
  }
  function walk(target,i=-1){
   if(talk.open||root.hidden)return;
   goal=route(pos,target);opening=i;last=performance.now();redraw()
  }
  function go(i){if(near()===i&&!goal.length)speak(i);else walk(citySites[i],i)}
- function move(dx,dy){
-  const target=[pos[0]+dx,pos[1]+dy];
-  if(distance(pos,road(target).q)>.017)return walk(target);
-  let best=0,next;
-  for(const v of paths){
-   const d=distance(pos,v),dot=(v[0]-pos[0])*dx+(v[1]-pos[1])*dy;
-   if(d>.017&&dot/d/d>best){best=dot/d/d;next=v}
+ const stick=$('cityStick'),keys=new Set();
+ const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+ const stones=[[.39,.79,26],[.5,.83,53],[.61,.79,80]];
+ let z=0,vz=0,pointer=null,analog=[0,0],pad=[0,0],walking=false,jumpHeld=false;
+ function floorAt(p,max){
+  let level=0;
+  for(const [x,y,height] of stones)
+   if(height<=max&&Math.hypot((p[0]-x)/.05,(p[1]-y)/.045)<=1)level=height;
+  return level
+ }
+ function jump(){
+  if(root.hidden||talk.open||vz||z!==floorAt(pos,z))return;
+  vz=310;goal=[];opening=-1;last=performance.now();redraw()
+ }
+ function steer(e){
+  if(e.pointerId!==pointer)return;
+  const r=stick.getBoundingClientRect(),limit=(r.width-44)/2;
+  const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+  const k=Math.max(limit,Math.hypot(dx,dy));
+  analog=[dx/k,dy/k];stick.firstElementChild.style.transform='translate('+dx/k*limit+'px,'+dy/k*limit+'px)';redraw()
+ }
+ function release(e){
+  if(e&&e.pointerId!==pointer)return;
+  pointer=null;analog=[0,0];stick.firstElementChild.style.transform=''
+ }
+ function stopInput(){keys.clear();release();pad=[0,0];walking=false}
+ stick.onpointerdown=e=>{
+  if(pointer!==null)return;
+  pointer=e.pointerId;stick.setPointerCapture(pointer);e.preventDefault();steer(e)
+ };
+ stick.onpointermove=steer;stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=release;
+ $('cityJump').onpointerdown=e=>{e.preventDefault();jump()};
+ $('cityJump').onclick=e=>{if(!e.detail)jump()};
+ function unkey(e){keys.delete(e.code)}
+ function advance(dt){
+  let [dx,dy]=pointer!==null?analog:pad;
+  for(const key of keys){dx+=directions[key][0];dy+=directions[key][1]}
+  const length=Math.hypot(dx,dy);
+  walking=length>.14&&!talk.open;
+  if(walking){
+   goal=[];opening=-1;
+   const d=.34*dt/Math.max(1,length);
+   pos=[bound(pos[0]+dx*d,.06,.94),bound(pos[1]+dy*d*1.5,.06,.94)];
+   if(Math.abs(dx)>.08)face=Math.sign(dx);
+   dirty=true
   }
-  if(next)walk(next)
+  const ground=floorAt(pos,z);
+  if(vz||z>ground){
+   z+=vz*dt-460*dt*dt;vz-=920*dt;
+   if(z<=ground){z=ground;vz=0}
+   dirty=true
+  }
  }
  function tap(e,overview){
   const r=e.currentTarget.getBoundingClientRect();
@@ -277,7 +383,6 @@ export function cityClient(){
   if(i>=0)go(i);else walk(p)
  }
  canvas.onclick=e=>tap(e,false);mini.onclick=e=>tap(e,true);
- for(const b of root.querySelectorAll('[data-city-dir]'))b.onclick=()=>move(...b.dataset.cityDir.split(',').map(Number));
  function interact(){
   if(!talk.open)$('cityAct').click();
   else if(actions.contains(document.activeElement))document.activeElement.click();
@@ -285,6 +390,11 @@ export function cityClient(){
  }
  function controls(e){
   if(root.hidden||document.querySelector('dialog[open]:not(#cityTalk)'))return;
+  if(!talk.open&&(e.code==='Space'||directions[e.code])){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.code==='Space'){if(!e.repeat)jump()}else{keys.add(e.code);redraw()}
+   return
+  }
   if(keymaps.some(k=>e.code===k.attack)){
    e.preventDefault();e.stopImmediatePropagation();
    if(e.repeat)return;
@@ -292,25 +402,26 @@ export function cityClient(){
    return
   }
   if(talk.open)return;
-  const d={arrowup:[0,-.08],arrowdown:[0,.08],arrowleft:[-.08,0],arrowright:[.08,0],w:[0,-.08],s:[0,.08],a:[-.08,0],d:[.08,0]}[e.key.toLowerCase()];
-  if(d){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)move(...d)}
-  else if(e.key==='Enter'&&e.target===map)$('cityAct').click();
+  if(e.key==='Enter'&&e.target===map)$('cityAct').click();
   else if(e.key==='Escape')$('cityClose').click()
  };
- let padFrame=0,held=true,padStep=0;
+ let padFrame=0,held=true;
  function pollPad(now){
   padFrame=0;
   if(root.hidden)return;
   let g;
   try{g=Array.from(navigator.getGamepads()).find(p=>p?.connected)}catch{return}
-  if(!g)return;
+  if(!g){pad=[0,0];return}
   const pressed=!!g.buttons[2]?.pressed;
-  if(!document.hidden&&!document.querySelector('dialog[open]:not(#cityTalk)')){
+  pad=[0,0];
+  if(!document.hidden&&document.hasFocus()&&!document.querySelector('dialog[open]:not(#cityTalk)')){
    if(pressed&&!held)interact();
-   if(!talk.open&&now>=padStep){
+   if(!talk.open){
+    if(g.buttons[0]?.pressed&&!jumpHeld)jump();
+    jumpHeld=!!g.buttons[0]?.pressed;
     const x=g.buttons[14]?.pressed?-1:g.buttons[15]?.pressed?1:g.axes[0]||0;
     const y=g.buttons[12]?.pressed?-1:g.buttons[13]?.pressed?1:g.axes[1]||0;
-    if(Math.hypot(x,y)>.45){move(x*.08,y*.08);padStep=now+170}
+    if(Math.hypot(x,y)>.18){pad=[x,y];redraw()}
    }
   }
   held=pressed;padFrame=requestAnimationFrame(pollPad)
@@ -363,6 +474,7 @@ export function cityClient(){
   }
  }
  function speak(i){
+  stopInput();
   if(i<0||root.hidden)return;
   clearTimeout(stepTimer);active=i;goal=[];opening=-1;
   const panel=$('cityInside'),portrait=$('cityFace'),column=i%3*50+'% ';
@@ -431,6 +543,8 @@ export function cityClient(){
   window.removeEventListener('gamepadconnected',connectPad);
   cancelAnimationFrame(padFrame);padFrame=0;held=true;
   window.removeEventListener('keydown',controls,true);
+  window.removeEventListener('keyup',unkey,true);window.removeEventListener('blur',stopInput);
+  stopInput();z=vz=0;jumpHeld=false;
   send('leave');
   cancelAnimationFrame(frame);frame=0;goal=[];dirty=false;opening=-1;site=-2;active=-1;
   clearTimeout(noticeTimer);clearTimeout(waveTimer);clearTimeout(stepTimer);
@@ -446,9 +560,9 @@ export function cityClient(){
  }
  $('cityClose').onclick=()=>{close();$('cityOpen').focus()};
  cityClient.open=$('cityOpen').onclick=()=>{
-  if(!roomState){$('onlineStatus').textContent='先に部屋へ参加すると、参加者と同じ街を歩けます。';return}
+  if(!roomState){$('onlineStatus').textContent='部屋を作成するか、コードで参加すると王都に入れます。';return}
   if(!root.hidden||scene!=='lobby')return;
-  pos=citySites[0];sent=0;face=1;
+  pos=citySites[0];sent=0;face=1;last=performance.now();
   root.hidden=false;$('roomPanel').dataset.city='true';
   document.body.classList.add('city-active');
   window.addEventListener('gamepadconnected',connectPad);connectPad();
@@ -457,8 +571,9 @@ export function cityClient(){
   sceneImage.src=town;
   portraits=new Image();portraits.decoding='async';portraits.onload=redraw;portraits.src=faces;
   window.addEventListener('keydown',controls,true);
+  window.addEventListener('keyup',unkey,true);window.addEventListener('blur',stopInput);
   if(onlineSeat<0&&benchIndex()<0&&myZone()==='watch')roomSend({type:'zone',zone:'lounge',keepSeat:true});
-  join();refresh();resize();window.addEventListener('resize',resize);map.focus({preventScroll:true})
+  join();refresh();resize();notice('広場の南で星の足場にジャンプ');window.addEventListener('resize',resize);map.focus({preventScroll:true})
  };
  cityClient.close=close;
  cityClient.render=()=>{
@@ -472,15 +587,15 @@ export function cityClient(){
   if(m.peers){
    if(!connected){
     const own=m.peers.find(r=>r[0]===onlineId);
-    if(own&&!goal.length&&!sent)pos=[own[1],own[2]];
+    if(own&&!goal.length&&!sent&&!dirty){pos=[own[1],own[2]];z=floorAt(pos,own[5]||0)}
     connected=true
    }
    motion.clear();peers.clear();for(const row of m.peers)peers.set(row[0],row)
   }
   if(m.peer){
    const [id,x,y]=m.peer,old=peers.get(id);
-   if(id!==onlineId&&old&&(x!==old[1]||y!==old[2]))
-    motion.set(id,{start:[old[1],old[2]],end:performance.now()+320,dir:x>old[1]?1:-1});
+   if(id!==onlineId&&old&&(x!==old[1]||y!==old[2]||m.peer[5]!==old[5]))
+    motion.set(id,{start:[old[1],old[2]],z:old[5]||0,end:performance.now()+230,dir:x>old[1]?1:-1});
    peers.set(id,m.peer)
   }
   if(m.left){motion.delete(m.left);peers.delete(m.left);waves.delete(m.left)}
