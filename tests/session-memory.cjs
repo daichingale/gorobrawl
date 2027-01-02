@@ -59,7 +59,7 @@ assert(rounds>=15&&rounds%5===0);
      })
     }
     await page.locator('#arenaTitleBattle').tap();
-    const slot=edition?42+i%8:i%4;
+    const slot=edition?42+i%10:i%4;
     if(i%3===0){
      await page.waitForTimeout(300);
      const before=await page.evaluate(()=>{scrollTo(0,150);return duelChoices()[0]});
@@ -73,7 +73,7 @@ assert(rounds>=15&&rounds%5===0);
     await page.evaluate(y=>scrollTo(0,y),edition?380:0);
     const pick=idx=>page.locator('#roster [data-slot="'+idx+'"]').tap();
     if(edition&&i===0){
-     for(let j=43;j<=49;j++)await pick(j);
+     for(let j=43;j<=51;j++)await pick(j);
      const loads=await page.evaluate(()=>imagesSeen.filter(r=>r.deref()?.src.includes('/travellers/')).length);
      console.log('battle sheets before first VS',loads);
      if(!process.env.MEASURE_ONLY)assert.equal(loads,0)

@@ -13,7 +13,7 @@ export function polishHall(html){
  html=html.replace(/let c=b\.querySelector\('canvas'\)\.getContext\('2d'\);let g=c\.createLinearGradient\(0,0,180,110\);[^\n]*?let o=document\.createElement\('option'\);/, `
  const portrait=b.querySelector('canvas');
  b.style?.setProperty?.('--hue',f.color);portrait.width=156;portrait.height=126;
- if(f.banner)b.classList.add('traveller');
+ if(f.banner||f.coast)b.classList.add('traveller');
  if(f.regalia)b.classList.add('royal-portrait');
  rosterPortrait(b,portrait,i);let o=document.createElement('option');`);
  return html.replace('</style>',hallCSS+'\n</style>')

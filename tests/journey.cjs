@@ -31,6 +31,11 @@ const gamePage=require('./game-page.cjs');
       canvas:getComputedStyle(card.querySelector('canvas')).visibility,
       label:card.getAttribute('aria-label'),locked:card.dataset.locked}
     });
+    assert(!status.first.includes(50)&&!status.first.includes(51));
+    for(const id of [50,51]){
+     const hint=await page.locator('[data-challenge="'+id+'"]').innerText();
+     assert(hint.includes(id===50?'4ヒットコンボ':'4回ガード')&&hint.includes('挑戦者に勝利'));
+    }
     assert(status.first.includes(25)&&status.first.includes(16)&&status.first.includes(17));
     assert.equal(status.battle,undefined);assert.equal(status.story,6000);assert(status.ready.includes(42));
     assert(status.seal&&!status.row.includes(status.name)&&!status.label.includes(status.name));
@@ -59,6 +64,26 @@ const gamePage=require('./game-page.cjs');
    if(guest)assert(result.total>12000);
    await page.locator('.pointBoard summary').tap({timeout:4000});
    assert(await page.locator('.pointGrid').isVisible());
+   if(guest){
+    await page.reload();
+    for(const id of [50,51]){
+     const state=await page.evaluate(id=>{
+      muted=true;setArenaTitle(false);changeMode('cpu');
+      if(!readyChallenges().some(a=>a.id===id)||unlockedFighter(id))return 'gate';
+      startChallenge(id);
+      if(match.players[1].type!==id)return 'opponent';
+      $('ceremonyContinue').click();
+      match.over=true;match.winner=1;trackLocalProgress();
+      if(unlockedFighter(id))return 'defeat';
+      begin(true);$('ceremonyContinue').click();
+      match.over=true;match.winner=0;trackLocalProgress();
+      return unlockedFighter(id)?'won':'failure'
+     },id);
+     assert.equal(state,'won');
+     await page.reload();
+     assert(await page.evaluate(id=>unlockedFighter(id),id));
+    }
+   }
    assert.deepEqual(errors,[]);
    console.log('PASS',edition||'goro','mobile seals, trial records and match score');
    await page.close()
