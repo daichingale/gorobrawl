@@ -505,9 +505,9 @@ export function battlePrep(el){
    if(i===-1&&!standard())return;
    if(i!==-1&&!unlockedFighter(i)){
     openProfile();
-    if(FIGHTERS[i]?.banner){
-     gameUI.select(1);
-     const row=$('prefPanel1').querySelector('[data-challenge="'+i+'"]');
+    if(HIDDEN_FIGHTERS.some(a=>a.id===i)){
+     if(typeof gameUI!=='undefined')gameUI.select(1);
+     const row=$('profileDialog').querySelector('[data-challenge="'+i+'"]');
      if(row){
       row.tabIndex=-1;row.focus({preventScroll:true});
       row.scrollIntoView({block:'center',behavior:'instant'})
@@ -589,7 +589,7 @@ export function battlePrep(el){
   function restoreCard(card){
    const online=card.dataset.fighter!=null,id=Number(online?card.dataset.fighter:card.dataset.slot);
    const f=FIGHTERS[id];
-   if(!f||online&&card.disabled||card.dataset.locked==='true'&&(online||!f.banner))return;
+   if(!f||online&&card.disabled||card.dataset.locked==='true')return;
    const label=card.querySelector(online?'strong':'span');
    if(!label.textContent)fighterLabel(label,brawlDisplayName(f),true);
    if(card.readyAtlas?.naturalWidth&&card.classList.contains('illustrated'))return;
@@ -882,7 +882,10 @@ body #menu .match-layout.editing :is(#roster,#battleOptions1){display:none!impor
 #menu .match-layout #roster .fighter.base-portrait.illustrated:before{
  inset:0 0 15px;width:var(--portrait-width,100%);height:auto;aspect-ratio:156/126;
  max-height:78px;background-size:600% 600%;mask-image:none;scale:1.12;transform-origin:center 85%}
-#menu .match-layout #roster .traveller.locked canvas{filter:none}
+#menu .match-layout #roster .traveller.locked:is(.fighter):before{
+ content:'';position:absolute;display:block;inset:14%;width:auto;height:auto;opacity:.86;mask-image:none;
+ background:var(--seal) center/contain no-repeat;transform:none}
+#menu .match-layout #roster .traveller.locked canvas{visibility:hidden!important}
 #menu .match-layout #roster .traveller.locked:is(.fighter):after{
  content:'未解放';display:block;position:absolute;inset:0 auto auto 0;background:#101826e6;color:#f3dba3;
  font:600 8px/1.6 system-ui;letter-spacing:0;padding:0 3px;z-index:2}

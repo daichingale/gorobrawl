@@ -20,17 +20,22 @@ assert(text(17).includes(name(23)+'に'));
 assert(text(19).includes(name(1)+'の'));
 assert(text(25).includes(name(25)+'は'));
 for(const ch of E.HIDDEN_FIGHTERS){
- for(const [key,threshold] of Object.entries({totalKo:ch.ko,comments:ch.comments,likes:ch.likes,athletic:ch.athletic})){
-  for(const amount of [threshold-1,threshold])assert.equal(run('challengeReady('+JSON.stringify(ch)+','+JSON.stringify({[key]:amount})+')'),amount===threshold);
- }
+ const trial='challengeReady('+JSON.stringify(ch)+',';
+ assert(!run(trial+'{totalKo:999,rounds:999,quotes:999,comments:999,likes:999,athletic:999,battlePoints:9999999,storyPoints:9999999})'));
+ assert(run(trial+'{trials:{'+ch.id+':true}})'));
 }
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[0])'),/練習モード/);
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/隣/);
+run('guestProgress.unlocked=[HIDDEN_FIGHTERS[2].id]');
+assert.match(run('challengeConditionText(HIDDEN_FIGHTERS[1])'),/アスレチック/);
+run('guestProgress.unlocked=[]');
 const opts=()=>E.FIGHTERS.map((_,i)=>({value:String(i)}));
 IDs.onlineFighter.options=opts();IDs.expHero.options=opts();
 run('profileRefreshLocks()');
 assert.equal(IDs.onlineFighter.options[25].textContent,'？？？');
 IDs.arenaTitleStory.onclick();assert.equal(IDs.expHero.options[25].disabled,true);
 IDs.arenaTitleHome.onclick();IDs.arenaTitleBattle.onclick();
-run("guestProgress.ko=5;profileRefreshLocks();startChallenge(25)");
+run("guestProgress.trials={25:true};profileRefreshLocks();startChallenge(25)");
 assert.equal(run('match.players[1].lives'),1);
 assert.equal(run('match.players[0].lives'),3);
 assert.equal(IDs.ceremonyTitle.textContent,'挑戦者が現れました。');assert(run('paused'));
@@ -51,7 +56,7 @@ for(let i=0;i<E.FIGHTERS.length;i++){
 }
 IDs.arenaTitleHome.onclick();IDs.arenaTitleStory.onclick();
 assert.equal(IDs.expRouteName.textContent,E.FIGHTERS.at(-1).name+'の物語');
-console.log('PASS GORO 44 lore, 28 locks, four routes, 3 vs 1, guest unlock and story');
+console.log('PASS GORO 44 lore, 28 locks, special conditions, 3 vs 1, guest unlock and story');
 for(const id of [0,1,2,3,4,6,7,8,9,10]){
  const story=run('arenaLore[FIGHTERS['+id+'].name].join("")');
  assert.doesNotMatch(story,/彼女/);
@@ -59,7 +64,7 @@ for(const id of [0,1,2,3,4,6,7,8,9,10]){
 }
 assert.match(text(7),/息子/);
 Object.assign(context,{setTimeout:()=>1,clearTimeout:()=>{}});
-run("guestProgress.unlocked=[];guestProgress.ko=10;profileRefreshLocks();scene='lobby';onlineId='self';roomState={code:'123456789ABC',seats:[null,null],members:[{id:onlineId,seat:-1,zone:'watch'}],queue:[]};globalThis.eventsSent=[];roomSocket={readyState:1,send(s){eventsSent.push(JSON.parse(s))}};privateFight.refresh();startChallenge(25)");
+run("guestProgress.unlocked=[];guestProgress.trials={25:true};profileRefreshLocks();scene='lobby';onlineId='self';roomState={code:'123456789ABC',seats:[null,null],members:[{id:onlineId,seat:-1,zone:'watch'}],queue:[]};globalThis.eventsSent=[];roomSocket={readyState:1,send(s){eventsSent.push(JSON.parse(s))}};privateFight.refresh();startChallenge(25)");
 assert.equal(run('scene'),'lobby');
 assert.equal(run('JSON.stringify(eventsSent)'),JSON.stringify([{type:'zone',zone:'lounge'}]));
 run("roomState.members[0].zone='lounge';privateFight.confirm()");

@@ -126,6 +126,8 @@ assert.equal(recruitment(initial).length,28);
 assert(recruitment(initial).every(a=>!a.unlocked&&a.title==='？？？の称号'));
 assert((await act('title',{title:'recruit-25'})).error);
 saved.stats.athletic=1;
+assert((await act('unlock',{fighter:25})).error);
+await act('points',{kind:'training',event:crypto.randomUUID(),counters:{combo:4,ko:1}});
 const joined=await act('unlock',{fighter:25});
 assert.equal(recruitment(joined).filter(a=>a.unlocked).length,1);
 assert.equal((await act('title',{title:'recruit-25'})).titleName,'黒猫に選ばれし者');

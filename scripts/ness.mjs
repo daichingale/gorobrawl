@@ -11,7 +11,7 @@ export function nessClient(html,fighters){
  const ordinary=fighters.filter(f=>!f.regalia);
  for(const f of ordinary){
   const name=nessNames[f.role],entry=Object.entries(goroNames).find(([,v])=>v===f.name);
-  if(!entry||!/^\p{Script=Han}{1,5}$/u.test(name))throw Error('Missing Ness name for '+f.role);
+  if(!entry||!(f.banner?name===entry[0]:/^\p{Script=Han}{1,5}$/u.test(name)))throw Error('Missing Ness name for '+f.role);
   labels[entry[0]]=name;rename.set(f.name,name);
  }
  if(new Set(rename.values()).size!==ordinary.length||recruits.length!==ordinary.length-6)throw Error('Check Ness roster');
@@ -99,12 +99,6 @@ try{
 `);
  patch(/function challengeStats.*\n/,`function challengeStats(){return profileData?profileData.stats:{...guestProgress,totalKo:guestProgress.ko}}
 `);
- patch(/function challengeConditionText.*\n/,`function challengeConditionText(a){
- if(!unlockedFighter(a.id-1)&&!(a.id+1<FIGHTERS.length&&unlockedFighter(a.id+1)))return '隣の紋章を解放すると判明';
- const labels={totalKo:'撃墜',quotes:'ネス窓語録を送る',rounds:'対戦を完了'};
- return labels[a.event]+'　'+Math.min(challengeStats()[a.event]||0,a.target)+' / '+a.target
-}
-`);
  patch('function trackLocalProgress(){if(!match||mode===',`let nessLastRound;
 function trackLocalProgress(){
  if(match&&match.over&&nessLastRound!==match&&!match.course&&mode!=='online'&&mode!=='practice'&&!roomPractice&&challengeId===null){
@@ -113,8 +107,6 @@ function trackLocalProgress(){
   else profileQueue('round',{event:randomEvent()}).catch(e=>profileStatus(e.message))
  }
  if(!match||mode===`);
- patch('コメント・いいね送信の進行もログイン後に記録されます。','前後どちらかのキャラが参戦すると、挑戦条件が見えるようになります。');
- patch('<div id="profileChallenges"', '<p class="profile-intro">前後どちらかのキャラが参戦すると条件が判明。挑戦者に勝利すると使えるようになります。</p><div id="profileChallenges"');
  patch('function renderProfile(){',`function renderProfile(){
  const record=challengeStats(),count=FIGHTERS.filter((_,i)=>unlockedFighter(i)).length;
  $('nessRecord').textContent='参戦 '+count+' / '+FIGHTERS.length+'　対戦 '+(record.rounds||0)+'回　語録 '+(record.quotes||0)+'回　撃墜 '+currentKo()+'回';

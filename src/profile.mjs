@@ -1,6 +1,7 @@
 import {formerRecruits,recruitTitles,featCatalog,modeCatalog,alternateTitles} from './feats.mjs';
 import {importLegacy,nessCatalog,nessStats,nessReady,recruits} from './ness.mjs';
 import {arenaText} from './arena-names.mjs';
+import {battleScore,addPoints,collectTrials} from './journey.mjs';
 import {FIGHTERS as allFighters,STAGES,HIDDEN_FIGHTERS,challengeReady} from './engine.mjs';
 const FIGHTERS=allFighters;
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
@@ -130,6 +131,16 @@ export async function accountAction(ctx,req){
  }
  if(action==='get')return reply(view(p));
  if(action==='title'){const title=typeof v.title==='string'?v.title:'';if(title&&!view(p).achievements.some(a=>a.id===title&&a.unlocked))return reply({error:'未取得の称号です'},403);p.title=title}
+ else if(action==='points'&&!v.arena){
+  if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event)||!['story','battle','training','course'].includes(v.kind))return reply({error:'無効な得点記録'},400);
+  if(p.recent.includes(v.event))return reply(view(p));
+  if(!v.counters||typeof v.counters!=='object'||Array.isArray(v.counters))return reply({error:'無効な戦績'},400);
+  const n=v.kind==='story'?v.points:v.kind==='battle'?battleScore(v.counters).points:0;
+  if(!Number.isSafeInteger(n)||n<0||n>500000||v.kind==='story'&&!n)return reply({error:'得点範囲外'},400);
+  collectTrials(p.stats,p.ness?recruits:HIDDEN_FIGHTERS,v.kind,v.counters,n);
+  p.recent.push(v.event);p.recent=p.recent.slice(-256);
+  addPoints(p.stats,v.kind,n)
+ }
  else if(action==='round'&&p.ness){
   if(typeof v.event!=='string'||!/^[-a-f0-9]{36}$/.test(v.event))return reply({error:'無効な対戦記録'},400);
   if(p.recent.includes(v.event))return reply(view(p));

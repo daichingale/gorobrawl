@@ -1,3 +1,4 @@
+import {journey} from './journey.mjs';
 import {royalClient} from './royal-roster.mjs';
 import fs from 'node:fs';
 import {makeArena} from './arena.mjs';
@@ -6,6 +7,7 @@ import {menuAudio} from './menu-audio.mjs';
 const root=new URL('../',import.meta.url);
 const embed=path=>'data:'+(path.endsWith('.mp3')?'audio/mpeg':'image/webp')+';base64,'+fs.readFileSync(new URL(path,root),'base64');
 let html=royalClient(menuAudio(makeArena(goroSource(fs.readFileSync(new URL('game.html',root),'utf8')),{online:false,goro:true})));
+html=journey(html,'offline');
 // Store each recording once, shared by the result, the music library and the match.
 const files=fs.readdirSync(new URL('assets/victory/',root)).filter(f=>f.endsWith('.mp3'));
 const audio=Object.fromEntries(files.map(f=>[f.slice(0,-4),embed('assets/victory/'+f)]));

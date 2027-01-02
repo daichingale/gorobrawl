@@ -49,6 +49,7 @@ function travellerAtlas(f){
 // The grid shares one decoded image. It stays visible even if WebKit
 // discards canvas backing stores. Keep a drawn fallback for a failed atlas.
 function rosterPortrait(card,cv,id,visible=false){
+ if(card.dataset?.locked==='true')return;
  const f=FIGHTERS[id];
  const base=id>=0&&id<36;
  if((base||f.banner||f.regalia)&&typeof Image==='function'&&card.style?.setProperty){

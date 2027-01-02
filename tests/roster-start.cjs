@@ -40,19 +40,23 @@ const gamePage=require('./game-page.cjs');
     assert.equal(await page.locator('#roster .royal-portrait').count(),0)
    }
    if(!edition){
-    await page.waitForFunction(()=>travellerPortrait.image?.complete);
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll('#roster .traveller canvas')).every(cv=>
-     cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.some((v,i)=>i%4===3&&v)));
+    assert.equal(await page.locator('#roster .traveller.locked').count(),8);
+    assert(await page.evaluate(()=>[...document.querySelectorAll('#roster .traveller')].every(b=>
+     !b.classList.contains('illustrated')&&getComputedStyle(b,'::before').backgroundImage.includes('data:image/svg')&&
+     b.querySelector('span').textContent==='？？？'&&!b.getAttribute('aria-label').includes(FIGHTERS[b.dataset.slot].name))));
     await tap(last);
     assert.deepEqual(await page.evaluate(()=>[gameUI.current,document.activeElement.dataset.challenge,
      unlockedFighter(49),$('start').disabled]),[1,'49',false,true]);
     await tap('#profileClose');
+    await page.evaluate(()=>{guestProgress.unlocked.push(49);profileRefreshLocks()});
+    await page.waitForFunction(()=>travellerPortrait.image?.complete);
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('#roster .traveller:not(.locked) canvas')).every(cv=>
+     cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data.some((v,i)=>i%4===3&&v)));
     await tap('#arenaTitleHome');
     failAtlas=false;
     await tap('#arenaTitleBattle');
-    await page.evaluate(()=>{guestProgress.unlocked.push(49);profileRefreshLocks()})
    }
-   await page.waitForFunction(()=>document.querySelectorAll('#roster .traveller.illustrated').length===8);
+   await page.waitForFunction(n=>document.querySelectorAll('#roster .traveller.illustrated').length===n,edition?8:1);
    assert.deepEqual(await page.evaluate(()=>{
     const tiles=[...document.querySelectorAll('#roster .traveller')];
     const shown=tiles.filter(b=>{
@@ -62,7 +66,7 @@ const gamePage=require('./game-page.cjs');
     });
     return [shown.length,new Set(shown.map(b=>getComputedStyle(b,'::before').backgroundPosition)).size,
      tiles.filter(b=>unlockedFighter(+b.dataset.slot)).length,$('roster').lastElementChild.dataset.slot]
-   }),[8,8,edition?8:1,'-1']);
+   }),[edition?8:1,edition?8:1,edition?8:1,'-1']);
    await tap(last);
    await page.evaluate(()=>{
     window.probe={};
@@ -96,7 +100,7 @@ const gamePage=require('./game-page.cjs');
    await page.waitForFunction(()=>match.frame>2&&match.count===0,null,{timeout:20000});
    assert.deepEqual(await page.evaluate(()=>[scene,paused,match.players[0].type,$('startupError').hidden]),['game',false,49,true]);
    assert.deepEqual(errors,[]);
-   console.log('PASS',engine.name(),edition||'goro','8 portraits, bottom row, dropped frame to countdown progress',delay,'ms, GO without tab switch');
+   console.log('PASS',engine.name(),edition||'goro','unlocked portraits, bottom row, dropped frame to countdown progress',delay,'ms, GO without tab switch');
    await page.close()
   }
  }finally{await browser.close()}
