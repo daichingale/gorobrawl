@@ -19,7 +19,7 @@ for(const [kind,moves] of Object.entries({
   if(kind==='dash')p.vx=face*p.f.speed;
   const input=kind==='up'?up:{...blank(),x:face,[kind==='special'?'special':'attack']:true};
   const hits=[];
-  for(let i=0;i<50;i++){
+  for(let i=0;i<52;i++){
    const hp=o.damage;
    step(m,[i?blank():input,blank()]);
    if(o.damage>hp&&p.attack)hits.push([p.attack.label,o.vy]);

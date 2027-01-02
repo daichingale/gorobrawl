@@ -16,7 +16,7 @@ export function createRivalPlayer(fx){
   [22,.34, 7,1.06,'shield'],[21,.27,9,1.02,'chain'],[26,.30,4,.99,'moon'],[16,.53,10,.98,'shears'],
   [20,.29, 5,1,'arrow'],[29,.18,4,1.02,'gear'],[22,.37,8,1.04,'point'],[26,.20,8,1.08,'blade'],
   [17,.55,10,1,'point'],[24,.26,5,1.01,'quill'],[19,.36,9,1.04,'axe'],[30,.12,8,1.09,'maul'],
-  [17,.45,10,1,'fang'],[26,.24,4,1,'star']
+  [17,.45,10,1,'fang'],[26,.24,4,1,'star'],[13,.32,3,1,'star'],[29,.21,5,1,'star']
  ];
  const quiet=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
  // Only one personal rival can be on screen at a time. Do not accumulate
@@ -30,7 +30,7 @@ export function createRivalPlayer(fx){
   current=img;slot=id;retry=0;
   img.decoding='async';img.crossOrigin='anonymous';
   img.onerror=()=>{if(img===current)retry=Date.now()+5000};
-  img.src='/eldias/rivals/'+id+'.webp';
+  img.src='/eldias/rivals/'+(id===50?44:id===51?47:id)+'.webp';
   return img
  }
  const clamp=x=>Math.max(0,Math.min(1,x));
@@ -203,7 +203,7 @@ export function createRivalPlayer(fx){
   ['wing',38,3,80],['fan',8,3,67],['chain',14,5,77],['orbit',11,2,76],['forge',43,2,63],
   ['fan',33,5,77],['fan',34,4,72],['chain',39,6,89],['orbit',13,1,80],['wing',35,3,78],
   ['wing',14,5,79],['orbit',44,2,70],['orbit',8,3,60],['chain',39,5,87],['fan',35,5,79],
-  ['wing',36,5,92],['wing',34,4,85],['forge',45,3,57],['wing',32,3,79],['orbit',46,2,74]
+  ['wing',36,5,92],['wing',34,4,85],['forge',45,3,57],['wing',32,3,79],['orbit',46,2,74],['orbit',41,3,68],['wing',35,2,81]
  ];
  function gesture(c,b,t,ghost,col){
   const id=b.variant,[period,delay,reach]=cues[id],[kind,sprite,n,span]=relics[id];

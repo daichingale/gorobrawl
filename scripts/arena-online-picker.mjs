@@ -94,8 +94,9 @@ function openArenaOnlinePicker(target,seat){
   card.setAttribute('aria-pressed',String(i===selected));card.setAttribute('aria-label',brawlDisplayName(f)+' '+f.type);if(editing){
    const opt=botOption(i);card.disabled=!opt||opt.disabled||opt.hidden
   }else card.disabled=!!select.options?.[i]?.disabled;
-  const art=document.createElement(f.regalia?"canvas":"img");art.width=130;art.height=120;art.alt='';art.draggable=false;
-  if(f.regalia)rosterPortrait(card,art,i);
+  const illustrated=f.regalia||f.banner||f.coast;
+  const art=document.createElement(illustrated?"canvas":"img");art.width=130;art.height=120;art.alt='';art.draggable=false;
+  if(illustrated){if(!card.disabled)rosterPortrait(card,art,i,true)}
   else if(!card.disabled){
    const color=typeof wardrobe==='undefined'?0:wardrobe.get(i);
    let entry=portraits.get(i);

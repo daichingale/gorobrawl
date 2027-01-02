@@ -22,7 +22,7 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
  function refresh(){
   // Arena availability is independent of recorded clears.
   const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
-   base.every(i=>fighters[i].banner||wins[i].easy||wins[i].normal||wins[i].hard)];
+   base.every(i=>fighters[i].banner||fighters[i].coast||wins[i].easy||wins[i].normal||wins[i].hard)];
   // The three paths are independent, on any difficulty, including older saves.
   for(const i of extra){
    const form=fighters[i].regalia;

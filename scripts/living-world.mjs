@@ -127,7 +127,7 @@ export function createLivingWorld(){
  const affinity={
   power:0,bear:0,chain:0,relay:0,anteater:0,crown:0,azure:0,pennant:0,charge:0,oath:0,bulwark:0,grappler:0,automaton:0,seraph:0,parrot:0,
   ranged:1,cinder:1,tiger:1,trilion:1,martial:1,flameform:1,goblin:1,blood:1,
-  morph:2,trap:2,wing:2,crane:2,limitblade:2,veilblade:2,relic:2,harvest:2,orbis:2,
+  morph:2,trap:2,wing:2,crane:2,limitblade:2,veilblade:2,relic:2,harvest:2,orbis:2,neonstrike:2,baywarden:4,
   sloth:3,mouse:3,glider:3,weasel:3,rush:3,yew:3,duet:3,dual:3,weaver:3,resonance:3,
   phase:4,threshold:4,cat:4,demon:4,trickdog:4,nightfall:4,command:4,corvid:4
  };

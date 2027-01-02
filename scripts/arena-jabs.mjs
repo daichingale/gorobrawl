@@ -8,7 +8,7 @@ const strings={
  oath:'打昇',harvest:'打払',cat:'*爪爪払爪昇',parrot:'*突突蹴',tiger:'爪拳蹴',
  bear:'拳昇',anteater:'突払',sloth:'打昇',weasel:'*爪払爪蹴',mouse:'*拳打拳蹴',
  automaton:'*拳拳打拳蹴',goblin:'打打払',demon:'爪爪昇',crown:'*斬突払斬昇',trilion:'*爪爪払爪爪昇',nightfall:'*拳払打拳',weaver:'*突突払突昇',crane:'*爪蹴払昇',seraph:'*打払拳',
- azure:'突突払',cinder:'払斬',veilblade:'*突突突昇',corvid:'*爪爪蹴',pennant:'*払突昇',bulwark:'打斬',yew:'打蹴',orbis:'打払昇'
+ azure:'突突払',cinder:'払斬',veilblade:'*突突突昇',corvid:'*爪爪蹴',pennant:'*払突昇',bulwark:'打斬',yew:'打蹴',orbis:'打払昇',neonstrike:'*斬突払昇',baywarden:'払斬'
 };
 const strikes={拳:'パンチ',蹴:'回し蹴り',突:'突き',昇:'突き上げ',斬:'斬り下ろし',払:'横払い',打:'打撃',爪:'爪撃'};
 function lightMove(p,a,index=0){

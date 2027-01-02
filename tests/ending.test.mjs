@@ -6,17 +6,18 @@ import {createExpeditionKernel} from '../src/expedition.mjs';
 const {foes,lastEnemy}=createExpeditionKernel({});
 import {places,paths} from '../scripts/chronicle.mjs';
 import {STAGES} from '../src/engine.mjs';
-assert.equal(foes.length,50);
+assert.equal(foes.length,52);
 assert.deepEqual(Object.keys(places),STAGES.map(s=>s.name));
 assert.deepEqual(Object.keys(paths),foes.map(f=>f[0]));
 assert.equal(new Set(Object.values(places).map(p=>p[1])).size,STAGES.length);
-for(const [stage,place,memory] of Object.values(paths)){
+for(const [name,[stage,place,memory]] of Object.entries(paths)){
  assert.ok(places[stage]&&place&&memory);
- assert.ok(!['湾岸の高楼','電光環状線'].includes(stage),'Future visions must not replace a personal memory');
+ if(name==='緋雨'||name==='白澪')assert.equal(stage,name==='緋雨'?'電光環状線':'湾岸の高楼');
+ else assert.ok(!['湾岸の高楼','電光環状線'].includes(stage),'Future visions must not replace a personal memory');
 }
 assert.equal(new Set(Object.values(paths).map(p=>p[2])).size,foes.length);
 assert.equal(memories.length,foes.length);
-for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,50);
+for(let field=0;field<3;field++)assert.equal(new Set(memories.map(m=>m[field])).size,52);
 for(const [i,[name,rival]] of foes.entries()){
  const roll=storyReel(name,rival,lore[name],memories[i],lastEnemy(i).vow,i-36);
  if(i>=36&&i<=38){
@@ -36,8 +37,8 @@ for(const [i,[name,rival]] of foes.entries()){
  assert.ok(roll.some(r=>r[3].includes('ChatGPT')));
 }
 for(const i of [...foes.keys(),'world','loom']){
- const data=fs.readFileSync(new URL(i>=42?'../assets/eldias/banner-eight.webp':'../assets/victory/epilogue/'+i+'.webp',import.meta.url));
+ const data=fs.readFileSync(new URL(i>=50?'../assets/eldias/coast-pair.webp':i>=42?'../assets/eldias/banner-eight.webp':'../assets/victory/epilogue/'+i+'.webp',import.meta.url));
  assert.equal(data.toString('ascii',8,12),'WEBP');
  assert.ok(data.length<400000);
 }
-console.log('PASS 50 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');
+console.log('PASS 52 ending reels, 20 cues each, private art, rivals, epilogues, credits and shared frames');

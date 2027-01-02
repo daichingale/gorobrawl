@@ -40,6 +40,11 @@ export function applyArenaPresentation(html,{online=true}={}){
 // Separate sheets keep hidden forms out of the normal unlock path. The grid
 // and the selected fighter must agree on the crop and facing direction.
 function travellerAtlas(f){
+ if(f.coast){
+  const img=travellerPortrait.coast??=new Image();
+  if(!img.src)img.src='/eldias/coast-pair.webp';
+  return {img,cols:2,x:f.coast-1,y:0,flip:f.coast===1?1:-1}
+ }
  const royal=!!f.regalia,cols=royal?3:4,n=(f.regalia||f.banner)-1;
  const img=travellerPortrait[royal?'royals':'image']??=new Image();
  if(!img.src)img.src=royal?'/eldias/royal-six.webp':'/eldias/banner-eight.webp';
@@ -52,7 +57,7 @@ function rosterPortrait(card,cv,id,visible=false){
  if(card.dataset?.locked==='true')return;
  const f=FIGHTERS[id];
  const base=id>=0&&id<36;
- if((base||f.banner||f.regalia)&&typeof Image==='function'&&card.style?.setProperty){
+ if((base||f.banner||f.regalia||f.coast)&&typeof Image==='function'&&card.style?.setProperty){
   // The initial 36 portraits share the same unmasked art in all editions.
   // No 2D context is needed for a tile unless its image is unavailable.
   const {img,cols,x,y,flip}=base?
@@ -77,6 +82,7 @@ function rosterPortrait(card,cv,id,visible=false){
    card.readyAtlas=img;
    card.style.setProperty('--sheet','url("'+img.src+'")');
    card.style.setProperty('--sheet-width',cols*100+'%');
+   card.style.setProperty('--sheet-height',f.coast?'100%':'200%');
    card.style.setProperty('--crop',(x*100/(cols-1))+'% '+(base?y*20:y*100)+'%');
    card.style.setProperty('--flip',String(flip));
    if(base)card.classList.add('base-portrait');
@@ -91,7 +97,7 @@ function rosterPortrait(card,cv,id,visible=false){
  arenaPortrait(ctx,id,cv.width,cv.height)
 }
 function travellerPortrait(ctx,f,w,h,face=1,refresh){
- if(!ctx||!(f.banner||f.regalia)||typeof Image==='undefined')return false;
+ if(!ctx||!(f.banner||f.regalia||f.coast)||typeof Image==='undefined')return false;
  const {img,cols,x,y,flip}=travellerAtlas(f);
  if(!img.complete||!img.naturalWidth){
   if(refresh&&img.addEventListener&&!img.complete){

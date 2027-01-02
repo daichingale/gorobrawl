@@ -2,8 +2,8 @@
 // contacts; tests put the dummy back at the same mark between exchanges.
 const {E,context:c,assert,vm,ctx}=require('./arena-harness.cjs');
 const book=vm.runInContext('crestBook',c);
-assert.equal(book.filter(Boolean).length,49);
-assert.equal(new Set(book.filter(Boolean).map(a=>a[2])).size,49);
+assert.equal(book.filter(Boolean).length,51);
+assert.equal(new Set(book.filter(Boolean).map(a=>a[2])).size,51);
 let m,p,o,i;
 function init(n,face=1){
  i=n;m=E.newMatch({mode:'training',arena:true,stage:0,p1:i,p2:1,stocks:3,seed:32});m.count=0;
@@ -69,6 +69,8 @@ function goal(){
  case 47:p.insignia={shields:3};frame();break;
  case 48:for(const pitch of [-1,1])hit({...special(),sighting:true,pitch});break;
  case 49:p.insignia={cloud:{x:460,y:260,t:40}};hit(special('down'));break;
+ case 50:hit(special('side'));break;
+ case 51:hit(special());break;
  default:c.fulfill(m,p,i-35);frame()
  }
 }
@@ -102,7 +104,7 @@ for(const [id,row] of book.entries())if(row){
  }catch(e){errors.push([id,row[2],e.message.slice(0,135),e.stack.split('\n')[1]])}
 }
 if(errors.length){console.error(errors);process.exit(1)}
-console.log('PASS 49 goals, starters, directional branches both ways, hit / FX and move guide')
+console.log('PASS 51 goals, starters, directional branches both ways, hit / FX and move guide')
 // Full directional inputs with no starter injection. After the first frame
 // use real hitstop, launch, movement, and the same controls as a client.
 function until(check,max=140){

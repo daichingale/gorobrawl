@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import {createExpeditionKernel} from '../src/expedition.mjs';
 const K=createExpeditionKernel(Core);
 const party=[{id:'a',fighter:0}];
-assert.equal(K.foes.length,50);
-assert.equal(new Set(K.foes.map(f=>f[1])).size,50);
-for(let i=0;i<50;i++){const f=K.foes[i];assert(f[2].includes(f[1]));const s=K.make([{id:'a',fighter:i}]);assert.equal(s.boss.name,f[1]);assert(K.make([{id:'a',fighter:i}],'story',1).boss.name.startsWith(i<36||i>=39?K.king:'天縫の女神・アウレリア'))}
+assert.equal(K.foes.length,52);
+assert.equal(new Set(K.foes.map(f=>f[1])).size,52);
+for(let i=0;i<52;i++){const f=K.foes[i];assert(f[2].includes(f[1]));const s=K.make([{id:'a',fighter:i}]);assert.equal(s.boss.name,f[1]);assert(K.make([{id:'a',fighter:i}],'story',1).boss.name.startsWith(i<36||i>=39?K.king:'天縫の女神・アウレリア'))}
 const normal=K.make(party,'story',1,false),hard=K.make(party,'story',1,true);
 assert.equal(hard.boss.hp,4.5*normal.boss.hp);
 for(const s of [normal,hard]){
@@ -39,12 +39,12 @@ for(let i=0;i<30&&!p.damage;i++)K.step(contact);
 assert(p.damage>0);assert(contact.freeze>=7);const x=p.x;
 while(contact.freeze){K.step(contact);assert.equal(p.x,x)}K.step(contact);assert.notEqual(p.x,x);
 for(const p of four.players){p.down=true;p.lives=0}K.step(four);assert.equal(four.status,'lost');
-for(let i=0;i<50;i++){
+for(let i=0;i<52;i++){
  const st=K.make([{id:'a',fighter:i}]);st.intro=0;assert(st.boss.stock);
  for(let j=0;j<510;j++)K.step(st,{a:{special:j%60<16,x:j%120<65?1:0,jump:j%53===1}});
  assert(Number.isFinite(st.players[0].x));assert(Number.isFinite(st.boss.x))
 }
-console.log('PASS 42 story duels, three king HP forms, raid stocks, respawn, shared HP, contact and hit stop');
+console.log('PASS 52 story duels, three king HP forms, raid stocks, respawn, shared HP, contact and hit stop');
 for(const [id,damage] of [[4,15],[28,18],[29,10],[22,12]]){
  const st=K.make([{id:'a',fighter:id}],'raid');st.intro=0;st.players[0].x=st.boss.x-99;
  const hp=st.boss.hp;
@@ -205,7 +205,7 @@ K.join(floorRaid,{id:'late',fighter:41},1);
 checkFloorJump(floorRaid);
 console.log('PASS down+jump takes off and lands on the main floor at the gate, rival, both final bosses and raid');
 
-for(let hero=0;hero<50;hero++){
+for(let hero=0;hero<52;hero++){
  const road=K.route(hero,undefined,()=>.36);
  assert.deepEqual(road.map(r=>r.type),['duel','duel','horde','gate','pair','giant','rival','king']);
  for(const node of road){
@@ -248,7 +248,7 @@ for(let hero=0;hero<50;hero++){
  }
 }
 assert.deepEqual(K.route(0,[0,1,2,3,4,5],()=>0).filter(r=>r.id!=null).map(r=>r.id),[1,2,3,4,5]);
-console.log('PASS 50 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
+console.log('PASS 52 eight-stage story routes, gatekeeper, CPU motion, KO, defeat and retry');
 const road=K.route(0,undefined,()=>0);
 for(const i of [2,4,5]){
  const s=K.battle(party[0],road[i],false,2),m=s.duel;
@@ -410,7 +410,7 @@ console.log('PASS miniature and giant launch speeds relative to normal');
 
 {
  const player={id:'easy',fighter:0};
- for(let fighter=0;fighter<50;fighter++){
+ for(let fighter=0;fighter<52;fighter++){
   const route=K.route(fighter,undefined,()=>.42);
   for(const node of route){
    const s=K.battle({...player,fighter},node,'easy',1);

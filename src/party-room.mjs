@@ -78,7 +78,7 @@ class PartyRoom{
    this.broadcast()
   }
   if(data.type==='start'){
-   p.outfit=typeof data.outfits==='string'&&/^[0-7]{36,50}$/.test(data.outfits)?Number(data.outfits[p.type]||0):0;
+   p.outfit=typeof data.outfits==='string'&&/^[0-7]{36,52}$/.test(data.outfits)?Number(data.outfits[p.type]||0):0;
    p.ready=data.ready!==false;
    if(![...this.people.values()].every(v=>v.ready)){this.broadcast();return}
    this.resetReady();this.broadcast();

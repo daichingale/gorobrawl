@@ -42,7 +42,7 @@ function outfitSystem(){
  const key='gorobrawl.fighter.colors.v1',saved=['',''];
  try{
   const data=JSON.parse(localStorage.getItem(key));
-  for(let i=0;i<2;i++)if(typeof data?.[i]==='string'&&/^[0-7]{36,50}$/.test(data[i]))saved[i]=data[i]
+  for(let i=0;i<2;i++)if(typeof data?.[i]==='string'&&/^[0-7]{36,52}$/.test(data[i]))saved[i]=data[i]
  }catch{}
  const get=(id,slot=0)=>Number(saved[slot]?.[id])||0;
  function assign(m){

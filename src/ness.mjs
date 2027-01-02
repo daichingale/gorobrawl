@@ -12,7 +12,7 @@ export const nessNames = {
  bear:'巌鎧巨熊', anteater:'穿地舌槍', sloth:'眠森幽鬼', weasel:'辻風鎌鼬',
  mouse:'紫電鼠', automaton:'逆刻機兵', goblin:'爆刻小鬼', demon:'獄焔魔童',
  azure:'蒼嵐',cinder:'ヴァルガ',veilblade:'リュシアン',corvid:'鴉葬',
- pennant:'レオナ',bulwark:'グレン',yew:'シルヴァ',orbis:'ミレイア'
+ pennant:'レオナ',bulwark:'グレン',yew:'シルヴァ',orbis:'ミレイア',neonstrike:'緋雨',baywarden:'白澪'
 };
 export const legacyIds=[0,1,2,3,4,5,6,7,8,9,13,14,15,16,17];
 export const recruits=journeyGates;

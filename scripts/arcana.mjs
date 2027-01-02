@@ -27,7 +27,7 @@ export function createArcana(){
   limitblade:moon,threshold:voidCut,oath:wing,harvest:stone,cat:claw,parrot:thunder,tiger:fang,
   bear:stone,anteater:pierce,sloth:wind,weasel:wind,mouse:thunder,automaton:pierce,goblin:burst,
   demon:flame,crown:wing,trilion:fang,nightfall:voidCut,weaver:petal,crane:tide,seraph:wing,
-  azure:pierce,cinder:flame,veilblade:moon,corvid:blood,pennant:pierce,bulwark:stone,yew:wind,orbis:thunder
+  azure:pierce,cinder:flame,veilblade:moon,corvid:blood,pennant:pierce,bulwark:stone,yew:wind,orbis:thunder,neonstrike:petal,baywarden:tide
  };
  const ornaments={power:7,trap:2,grappler:43,phase:3,charge:12,blood:15,dual:15,
   resonance:41,harvest:7,automaton:11,cat:41,bulwark:47,orbis:46,nightfall:3,seraph:12};
@@ -103,6 +103,7 @@ export function createArcana(){
   if(role==='relic')return s==='ray'?34:13;
   if(role==='yew')return s==='ray'?32:33;
   if(role==='orbis')return 1;
+  if(role==='baywarden')return 13;
   if(role==='parrot'&&s==='ray')return 5;
   return missiles[role]
  }

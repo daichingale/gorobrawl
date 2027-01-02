@@ -15,7 +15,7 @@ function begin(s,serial){
  s.boss.serial=serial;s.boss.cd=1;s.boss.attack=null;s.freeze=0;
  K.step(s);return s.boss.attack
 }
-for(let i=0;i<50;i++){
+for(let i=0;i<52;i++){
  const s=battle(i),pool=K.repertoire(s.boss,0);
  assert.equal(new Set(pool).size,3);
  for(const id of pool)all.add(id);
@@ -27,7 +27,7 @@ for(const i of [0,36])for(let form=0;form<3;form++){
 }
 assert.equal(all.size,24);assert.deepEqual(all,finals);
 assert.equal(K.volleys.length,27);
-console.log('PASS 50 rival repertoires and 6 royal forms, 24 regular attacks');
+console.log('PASS 52 rival repertoires and 6 royal forms, 24 regular attacks');
 let depth=0;
 const grad={addColorStop(){}};
 const c=new Proxy({save(){depth++},restore(){depth--},createRadialGradient:()=>grad,createLinearGradient:()=>grad},
@@ -107,7 +107,7 @@ console.log('PASS real hit engine: cannon / easy / hard / four hits / crush / pa
 
 // Find at least one ordinary jump window per fighter. Use the engine's
 // actual jump velocity, air drag and hurtbox rather than a fixed parabola.
-for(const id of [4,25])for(let i=0;i<50;i++){
+for(const id of [4,25])for(let i=0;i<52;i++){
  let escaped=false;
  for(let jump=-10;jump<=28&&!escaped;jump++){
   const s=battle(i,0),p=s.players[0],b=s.boss;
@@ -118,4 +118,4 @@ for(const id of [4,25])for(let i=0;i<50;i++){
  }
  assert(escaped,'no jump window '+i+'/'+id)
 }
-console.log('PASS all 50 fighters can jump through the spear walls at centre stage')
+console.log('PASS all 52 fighters can jump through the spear walls at centre stage')

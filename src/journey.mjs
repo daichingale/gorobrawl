@@ -38,7 +38,9 @@ export const journeyGates=[
  [46,'story','points',15000,'ストーリーでボーナスを重ねよう','ストーリーの1ステージで15,000 pt以上獲得する'],
  [47,'battle','blocks',5,'対戦で鉄壁の守りを見せよう','対戦で5回ガードし、6,000 pt以上獲得する',6000],
  [48,'battle','hits',15,'対戦で手数を得点に変えよう','対戦で攻撃を15回当て、12,000 pt以上獲得する',12000],
- [49,'story','stage',4,'ストーリーで旅の折り返しへ','ストーリーの第4戦をクリアする']
+ [49,'story','stage',4,'ストーリーで旅の折り返しへ','ストーリーの第4戦をクリアする'],
+ [50,'battle','combo',4,'対戦で素早く斬り込もう','対戦で4ヒットコンボを決める'],
+ [51,'battle','blocks',4,'対戦で守りを固めよう','対戦で4回ガードする']
 ].map(([id,kind,metric,target,hint,condition,minPoints=0])=>({id,level:1,kind,metric,target,hint,condition,minPoints}));
 export function journeyReady(ch,s){return s.trials?.[ch.id]===true}
 export function collectTrials(s,gates,kind,v,points){

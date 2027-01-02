@@ -49,7 +49,9 @@ export const crestBook=[
  ["凱旋旗","帰陣の薙ぎ払いを当てる","王国の境界","旗槍円舞","→必","line",29,3,21,11,-0.59,6,"横一列の槍で突く"],
  ["城塞の誓い","盾圧を3まで溜める","城壁進軍","城門崩し","→必","wall",28,3,22,12,-0.48,6,"盾圧を消費し三枚の盾でガードを削る"],
  ["鷹の目","上向きと下向きの照準射ちを当てる","森の跳弾","三葉散らし","↑弱","fan",32,3,19,10,-0.95,5,"地面から跳ね返る三本の矢"],
- ["星座完成","雷雲を置いて極星の井戸を当てる","天球落雷","星雷崩し","↓弱","pillar",17,3,22,12,-0.55,7,"爆発地点を三度貫く雷撃"]
+ ["星座完成","雷雲を置いて極星の井戸を当てる","天球落雷","星雷崩し","↓弱","pillar",17,3,22,12,-0.55,7,"爆発地点を三度貫く雷撃"],
+ ["雨脚","走り時雨を当てる","百花雨断","雨断ち","↑弱","fan",26,3,18,10,-0.86,5,"抜刀から三筋の光を放つ"],
+ ["船路開拓","沖つ波を当てる","暁の大潮","砕波の一歩","→必","wall",26,3,22,12,-0.52,7,"潮の壁で前方を押し返す"]
 ];
 
 // Duration in seconds, run/air control, jump impulse and a single approach.
@@ -216,7 +218,9 @@ function crestHit(m,owner,o,a){
    case 45:if(a.talon)c.chain=150;break;
    case 46:ready=a.motion==='rally';break;
    case 48:if(a.sighting&&Math.abs(a.pitch)>.35){c.bits|=a.pitch<0?1:2;ready=c.bits===3}break;
-   case 49:ready=special&&a.dir==='down'&&p.insignia?.cloud!=null;break
+   case 49:ready=special&&a.dir==='down'&&p.insignia?.cloud!=null;break;
+   case 50:ready=label.includes("走り時雨");break;
+   case 51:ready=label.includes("沖つ波");break
   }
   // Grabs and defense against melee-only patterns are unreliable in HP fights.
   if(o.hpBoss&&[2,4,7,17,23,28,29,47].includes(i)){

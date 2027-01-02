@@ -49,7 +49,8 @@ export const seals=[
  ['帰還の軍旗','M-8 32V-31L17-21 7-14 25-3-8-7M-3 28L17 9'],
  ['灰狼の門','M0-31L25-17 22 10 0 32-22 10-25-17ZM0-30V30','M0 10L-18-6-8-4-12-14 0-6'],
  ['一葉の矢','M-29 0H32L20 6V-6L32 0M-20-26Q40 0-20 26ZM-30-6L-22 0-30 6'],
- ['北天の環','M0-29A22 22 0 1 1-.1-29ZM0-21L4-11 14-7 4-3 0 7-4-3-14-7-4-11ZM0 15V34']
+ ['北天の環','M0-29A22 22 0 1 1-.1-29ZM0-21L4-11 14-7 4-3 0 7-4-3-14-7-4-11ZM0 15V34'],
+ ['紅雨','M-28 25L19-29 14-8-28 25ZM-24 7L-7 23'],['白波','M-28 11Q-18-28 22-17Q0-14 9 4T29 7Q10 33-8 13T-28 11Z']
 ];
 export function crestArt(i){
  const [name,main,side]=seals[i];
@@ -62,7 +63,7 @@ export function crestArt(i){
  return [name,'data:image/svg+xml,'+encodeURIComponent(svg).replaceAll("'",'%27')]
 }
 export function adorn(h){
- if(seals.length!==50||new Set(seals.map(s=>s[1])).size!==seals.length)throw Error('crest roster');
+ if(seals.length!==52||new Set(seals.map(s=>s[1])).size!==seals.length)throw Error('crest roster');
  const data=JSON.stringify(seals.map((_,i)=>crestArt(i)));
  return h.replace('const ARENA_EQUIPMENT=',()=>`const SEALS=${data};
  function insignia(node,i){node?.style?.setProperty?.('--seal','url("'+SEALS[i][1]+'")')}

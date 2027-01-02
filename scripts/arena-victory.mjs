@@ -1,6 +1,6 @@
 // Stable fighter indices are shared by match snapshots and the roster.
 function victoryId(id){
- if(id>=42)id=[9,17,12,16,4,2,15,8][id-42];
+ if(id>=42)id=[9,17,12,16,4,2,15,8,0,4][id-42];
  return id
 }
 function victorySource(id){

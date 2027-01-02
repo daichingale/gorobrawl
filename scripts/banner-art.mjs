@@ -1,7 +1,7 @@
 // The menu's eight travellers share the live joint, recoil and outfit system.
 // Coordinates are in the same foot-anchored space as avatar().
 export function drawTraveller(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,hand,limb){
- const n=f.banner,blue=n===1,red=n===2,mask=n===3,crow=n===4,flag=n===5,shield=n===6,bow=n===7,mage=n===8;
+ const n=f.coast?8+f.coast:f.banner,blue=n===1,red=n===2,mask=n===3,crow=n===4,flag=n===5,shield=n===6,bow=n===7,mage=n===8;
  const rim='#10131f',ivory='#fff0cb',brass='#e2b965',coal='#24202c',trim=f.color,cloth=f.dark;
  const steel=G(-79,-17,'#fcfbdf',red?'#713948':'#7288a4',rim,'#acafb3','#37425a');
  const plume=G(-94,-50,'#f9fbff','#a9b4ce','#3c4962');
@@ -42,11 +42,11 @@ export function drawTraveller(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,h
   D(x-7,-45,x+6,-44,red?trim:brass,1.5)
  }
  if(blue||red)feathers(-5,-86,4,41,blue?plume:'#be202d',22);
- if(flag||bow){
+ if(flag||bow||n===9){
   S([['M',-9,-76],['Q',-34,-95,-33+flow,-48],['L',-27,-56],['L',-27,-47],['Q',-24,-71,-8,-67],['Z']],coal);
   E(-14,-76,4,4,brass)
  }
- if(mage)S([['M',-9,-78],['Q',-22,-76,-28+flow,-32],['L',-15,-42],['L',-10,-36],['L',0,-71],['Z']],plume);
+ if(mage||n===10)S([['M',-9,-78],['Q',-22,-76,-28+flow,-32],['L',-15,-42],['L',-10,-36],['L',0,-71],['Z']],plume);
  if(crow){
   feathers(1,-75,4,33,coal,22);
   poly(coal,[-17,-53],[-25,-63],[-14,-62],[-19,-78],[-7,-75],[-14,-93],[10,-83],[20,-72],[12,-54]);
@@ -64,7 +64,7 @@ export function drawTraveller(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,h
   else for(const x of [-10,9])poly('#592538',[x-5,-74],[x+2,-84],[x+8,-95],[x+6,-76],[x,-69]);
   gem(-8,-69,5,trim)
  }else{
-  const hair=mask||mage?plume:shield?'#a08a77':coal;
+  const hair=mask||mage||n===10?plume:shield?'#a08a77':coal;
   poly('#e8c9a4',[-14,-69],[-5,-81],[12,-76],[17,-62],[11,-51],[3,-50],[-12,-58]);
   poly(hair,[-16,-55],[-21,-70],[-16,-77],[-20,-82],[-8,-81],[-3,-88],[3,-83],[17,-82],[21,-71],[11,-75],[5,-68],[3,-74],[-8,-64],[-9,-55]);
   if(mask){
@@ -77,13 +77,14 @@ export function drawTraveller(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,h
   }
   D(8,-56,13,-56,rim,1)
  }
- if(flag||blue||mask||red){
+ if(flag||blue||mask||red||n===9){
   S([['M',-4,-51],['Q',-26,-66,-48,-43+flow],['L',-38,-45+flow],['L',-43,-37+flow],['Q',-23,-53,-6,-44],['Z']],cloth,rim,1.5)
  }
+ if(n===9)poly(trim,[-14,-60],[18,-61],[14,-50],[-12,-50]);
  poly(cloth,[-17,-56],[-2,-50],[17,-54],[14,-46],[4,-42],[-13,-47]);gem(6,-47,4,brass);
  const [hx,hy]=hand(bow||mage?19:13,-41,armor,8);
  if(grab)return;
- const idle=[0,-.59,-1.22,-.78,-.49,-1.38,-.88,-.45,-1.24][n];
+ const idle=[0,-.59,-1.22,-.78,-.49,-1.38,-.88,-.45,-1.24,-.97,-1.07][n];
  const power=rig?rig.weight:active?1:0;
  let angle=idle+(aim-idle)*power;
  if(a?.spin)angle+=Math.PI*2*Math.min(1,Math.max(0,(a.t-a.start)/a.active));
@@ -107,7 +108,7 @@ export function drawTraveller(c,f,a,frame,rig,aim,active,grab,S,E,D,G,gem,legs,h
   S([['M',-7,-30],['L',-9-17*pull,0],['L',-7,30]],null,ivory,1);
   if(!a||a.t<a.start){D(-9-17*pull,0,26-17*pull,0,ivory,2);gem(26-17*pull,0,5,trim)}
  }else{
-  const w=red?9:mask?2.8:6,len=red?57:mask?52:39;
+  const w=red||n===10?9:n===9?3:mask?2.8:6,len=red||n===10?57:n===9||mask?52:39;
   D(-11,0,11,0,brass,4);
   poly(red?'#422336':'#d8e5f1',[7,-w],[len-9,-w],[len,0],[len-12,w],[7,w]);
   D(9,-w+1,len-9,-w+1,red?'#ff6d40':ivory,2);D(9,0,len-5,0,red?trim:'#576080',1.6);

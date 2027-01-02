@@ -28,6 +28,7 @@ const panel=`<dialog id="soundTest" aria-labelledby="stTitle">
  <section class="stLibrary"><div id="stTabs"><button data-group="all">全曲</button><button data-group="win">勝利曲</button><button data-group="stage">ステージ</button><button data-group="story">ストーリー</button><button data-group="boss">ボス戦</button><button data-group="menu">メニュー</button><button data-group="ending">終幕</button><button data-group="fav" aria-label="お気に入り">♥</button></div>
  <div class="stFilters"><select id="stGenre" aria-label="ジャンル"><option value="">全ジャンル</option></select>
  <input id="stSearch" placeholder="曲名・キャラ名" type="search" aria-label="楽曲検索"></div>
+ <select id="stStage" aria-label="ステージ別" hidden><option value="">全ステージ</option></select>
  <div class="stMatches"><output id="stCount" aria-live="polite"></output><button id="stNew" type="button" aria-pressed="false">新曲</button><button id="stClear" hidden>絞り込み解除</button></div>
  <div id="stList"></div></section>
  </div></dialog>`;
@@ -135,7 +136,7 @@ function soundTest(){
  for(let i=36;i<titles.length;i++)tracks.push(victory(i));
  // Append only, since saved favorites refer to track indices.
  for(const {key,title,style,bpm} of resultLoops){
-  tracks.push({title,style,mix:key,by:'リザルト · '+bpm+' BPM',category:'win',icon:'♫',url:musicOdds.url(key)})
+  tracks.push({title,style,mix:key,by:'リザルト',bpm,category:'win',icon:'♫',url:musicOdds.url(key)})
  }
  tracks.push(...[
   ['rushlight','RUSH LIGHT','electro エレクトロポップ','ϟ'],
@@ -158,6 +159,21 @@ function soundTest(){
  ])for(const rage of [false,true]){
   tracks.push({title:title+(rage?'・暴走':''),by:'レイド · '+by,category:'boss',icon:'♜',style,song:id+(rage?'-fury':''),url:'/eldias/raid/'+id+(rage?'-fury':'')+'.mp3'})
  }
+ const stageFilter=$('stStage');
+ const stageCode=i=>'S'+String(i+1).padStart(2,'0');
+ const stagePools=STAGES.map((s,i)=>{
+  const opt=document.createElement('option');opt.value=String(i);
+  opt.textContent=stageCode(i)+'　'+s.name;stageFilter.appendChild(opt);
+  return musicOdds.pool(i)
+ });
+ const tempo={anthem:144,versus:120,vanguard:160,ignition:180,overdrive:150,starfall:174,rushlight:150,turnkey:140};
+ const speed=t=>'BPM '+(t.bpm||'—');
+ const mark=t=>{
+  if(category(t)!=='stage')return {boss:'強敵',story:'物語',menu:'選択',win:'結果',ending:'終幕'}[category(t)];
+  const selected=stageFilter.value;
+  const i=selected&&stagePools[selected].includes(t.mix)?+selected:t.firstStage;
+  return i<0?'共通':stageCode(i)
+ };
  const collection=musicOdds.collection;
  const available=t=>!collection||(t.win?collection.victory(t.fighter):collection.has(t.mix||t.song));
  const artist=t=>collection&&t.win&&!unlockedFighter(t.fighter)?'勝利のファンファーレ':t.by;
@@ -169,10 +185,12 @@ function soundTest(){
   const opt=document.createElement('option');opt.value=value;opt.textContent=label;genre.appendChild(opt)
  }
  for(const t of tracks){
+  t.bpm??=tempo[t.mix||t.song];
+  t.firstStage=stagePools.findIndex(pool=>pool.includes(t.mix));
   const [family,...description]=t.style.split(' ');
   t.genre=family;t.style=description.join(' ');
   const rhythm=t.breaks?['変拍子','ポリリズム',t.breaks.ratio,...t.breaks.meters.map(n=>n+'/8')]:[];
-  t.search=normalize([t.title,...rhythm,...families[family],t.style,t.bpm?t.bpm+' BPM':''].join(' '))
+  t.search=normalize([t.title,...rhythm,...families[family],t.style,t.bpm?speed(t)+' '+t.bpm+' BPM':''].join(' '))
  }
  const category=t=>t.category||(t.win?'win':'stage');
  const tags={story:'STORY',boss:'BOSS',menu:'MENU',ending:'FINALE',win:'VICTORY',stage:'STAGE'};
@@ -362,7 +380,7 @@ function soundTest(){
  function filtered(){
   const q=normalize($('stSearch').value);
   return tracks.map((t,i)=>i).filter(i=>{
-   const t=tracks[i];return available(t)&&(!recentOnly||t.recent)&&(group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(!genre.value||t.genre===genre.value)&&(t.search.includes(q)||normalize(artist(t)).includes(q))
+   const t=tracks[i];return available(t)&&(group!=='stage'||!stageFilter.value||stagePools[stageFilter.value].includes(t.mix))&&(!recentOnly||t.recent)&&(group==='all'||group==='fav'&&fav.has(i)||group===category(t))&&(!genre.value||t.genre===genre.value)&&(t.search.includes(q)||normalize(artist(t)).includes(q))
   })
  }
  function queue(){
@@ -385,6 +403,7 @@ function soundTest(){
   if(row)list.scrollTop=row.offsetTop-(list.clientHeight-row.offsetHeight)/2
  }
  function library(){
+  stageFilter.hidden=group!=='stage';
   const list=$('stList'),fragment=document.createDocumentFragment();visibleRows.clear();
   const ids=queue();
   $('stCount').textContent=ids.length+' 曲';
@@ -393,8 +412,8 @@ function soundTest(){
   for(const i of ids){
    const t=tracks[i],row=document.createElement('div'),b=document.createElement('button'),heart=document.createElement('button');
    row.dataset.current=String(id===i);b.innerHTML='<i></i><span></span><small></small>';
-   if(t.win)insignia(b,t.fighter);else b.querySelector('i').textContent=t.icon||'♫';
-   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=(t.bpm?t.bpm+' BPM · ':'')+(t.breaks?t.style:artist(t));
+   if(t.win)insignia(b,t.fighter);else b.querySelector('i').textContent=mark(t);
+   b.querySelector('span').textContent=t.title;b.querySelector('small').textContent=speed(t)+' · '+(t.breaks?t.style:artist(t));
    b.onclick=()=>{bookmark=null;choose(i,true)};
    heart.setAttribute('aria-label',t.title+' お気に入り');heart.setAttribute('aria-pressed',String(fav.has(i)));heart.textContent=fav.has(i)?'♥':'♡';
    heart.onclick=()=>{
@@ -417,7 +436,7 @@ function soundTest(){
    if(next)next.dataset.current='true'
   }
   id=i;const t=tracks[id];
-  $('stWho').textContent=tags[category(t)]+'　'+artist(t);$('stName').textContent=t.title;
+  $('stWho').textContent=speed(t)+' · '+tags[category(t)]+'　'+artist(t);$('stName').textContent=t.title;
   $('stBreaks').hidden=!t.breaks;
   if(t.breaks){
    $('stMeters').textContent=t.breaks.meters.map(n=>n+'/8').join(' ');
@@ -426,7 +445,7 @@ function soundTest(){
   const libraryIds=collection?tracks.filter(available):tracks;
   $('stIndex').textContent=String(libraryIds.indexOf(t)+1).padStart(2,'0')+' / '+libraryIds.length;
   $('stNotice').textContent='';$('stArt').style.setProperty('--seal',t.win?'url("'+SEALS[t.fighter][1]+'")':'none');
-  dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':t.icon||['♜','♨','☾','⚒','❄','✧'][t.stage];
+  dialog.dataset.album=category(t);$('stArt').textContent=t.win?'':mark(t);
   if(!play){locate();return}
   prepare();levels();save();clearBreak();player.src=t.url;
   if(bookmark?.id===id&&bookmark.time>0)player.currentTime=bookmark.time;
@@ -545,7 +564,7 @@ function soundTest(){
   const play=button('',()=>{
    const i=ids[pos];
    if(dialog.open||!available(tracks[i]))return;
-   recentOnly=false;group='all';genre.value='';$('stSearch').value='';order=null;
+   recentOnly=false;group='all';stageFilter.value=genre.value='';$('stSearch').value='';order=null;
    open();bookmark=null;library();choose(i,true);locate()
   });
   play.className='songPlay';
@@ -592,11 +611,11 @@ function soundTest(){
   $('stShuffle').setAttribute('aria-pressed',String(shuffle));
   library();locate()
  };
- for(const b of $('stTabs').children)b.onclick=()=>{group=b.dataset.group;filter()};
+ for(const b of $('stTabs').children)b.onclick=()=>{group=b.dataset.group;stageFilter.value='';filter()};
  $('stSearch').oninput=filter;
- genre.onchange=filter;
+ stageFilter.onchange=genre.onchange=filter;
  recent.onclick=()=>{recentOnly=!recentOnly;filter()};
- $('stClear').onclick=()=>{recentOnly=false;group='all';genre.value='';$('stSearch').value='';filter()};
+ $('stClear').onclick=()=>{recentOnly=false;group='all';stageFilter.value=genre.value='';$('stSearch').value='';filter()};
  bands.forEach((b,i)=>{b.value=prefs.eq?.[i]??0;b.oninput=adjust;b.onchange=flush});
  $('stVol').value=prefs.vol??70;$('stVol').oninput=adjust;$('stVol').onchange=flush;
  for(const b of dialog.querySelectorAll('[data-eq]'))b.onclick=()=>{b.dataset.eq.split(',').forEach((v,i)=>bands[i].value=v);levels();save()};
@@ -672,6 +691,10 @@ const skin=`
 #soundTest[data-album=boss] .stCover{background-position:right top}
 #soundTest[data-album=ending] .stCover{background:linear-gradient(#080f1944,#080e19be),url("./victory/journey.webp") 100% 100%/201% 401%}
 #soundTest #stList button:first-child{min-width:0}
+#soundTest #stStage[hidden]{display:none}
+#soundTest #stStage{flex:none;margin-bottom:5px}
+#soundTest #stList button i:not(:empty){font:600 13px system-ui;color:#f7d598;border:1px solid #aa8a584d;border-radius:4px}
+#soundTest #stArt:not(:empty){font:600 clamp(20px,5vh,42px) Georgia,serif}
 #stWho{overflow-wrap:anywhere}
 
 #soundTest .stFilters{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:7px;margin-top:8px}
@@ -681,8 +704,8 @@ const skin=`
 #soundTest #stClear{font:12px system-ui;color:#f5d394;letter-spacing:0;padding:3px 0;min-height:34px}
 #soundTest #stClear[hidden]{display:none}
 #soundTest #stList :is(small,span){overflow-wrap:anywhere;letter-spacing:.03em}
-#soundTest #stSearch,#soundTest #stGenre{min-width:0;width:100%;color:#f2e6cf;background:#070d1566;border:1px solid #977b5655;border-radius:2px;font:16px system-ui;margin:0;padding:8px;min-height:42px}
-#soundTest #stGenre{color:#ffe09b;border-color:#ae915d;background-color:#1a2330;font:600 14px system-ui;padding:6px 3px;letter-spacing:0}
+#soundTest #stSearch,#soundTest #stStage,#soundTest #stGenre{min-width:0;width:100%;color:#f2e6cf;background:#070d1566;border:1px solid #977b5655;border-radius:2px;font:16px system-ui;margin:0;padding:8px;min-height:42px}
+#soundTest #stStage,#soundTest #stGenre{color:#ffe09b;border-color:#ae915d;background-color:#1a2330;font:600 14px system-ui;padding:6px 3px;letter-spacing:0}
 #stList{position:relative;max-height:54vh;overflow-y:auto;font-size:13px;overscroll-behavior:contain}
 #stList>div{display:flex;border-bottom:1px solid #b79d6329}
 #stList>div[data-current=true]{background:linear-gradient(90deg,#c4a66233,transparent);box-shadow:inset 2px 0 #d4b87b}
