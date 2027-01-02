@@ -19,10 +19,19 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
    return Number.isFinite(best)&&best>0
   }catch{return false}
  }
+ // The original fighters have permanent slots 0–24 (HAM through ASI).
+ // Use slots, never a count of arbitrary clears or the displayed card order.
+ const originalCount=25;
+ let originalClears=0;
  function refresh(){
+  originalClears=0;
+  for(let i=0;i<originalCount;i++){
+   const w=wins[i];
+   if(w&&(w.easy||w.normal||w.hard||w.abyss))originalClears++
+  }
   // Arena availability is independent of recorded clears.
   const eligible=[false,wins.some(w=>w.normal),wins.some(w=>w.hard),
-   base.every(i=>fighters[i].banner||fighters[i].coast||wins[i].easy||wins[i].normal||wins[i].hard)];
+   originalClears===originalCount];
   // The three paths are independent, on any difficulty, including older saves.
   for(const i of extra){
    const form=fighters[i].regalia;
@@ -60,6 +69,7 @@ export function createRoyalRoster(fighters,prefix,allOpen=false){
   // Pre-4.5.4 Abyss clears used "hard" and still grant the beast and access to Abyss.
   beaten(i,d){return !!wins[i]?.[d]},
   cleared(i){return !!(wins[i]?.easy||wins[i]?.normal||wins[i]?.hard)},
+  get nightfall(){return allOpen?null:{count:originalClears,goal:originalCount}},
   get mask(){return shown.reduce((bits,i)=>bits|(1<<(fighters[i].regalia-1)),0)},
   get count(){return base.length+shown.length}}
 }
