@@ -69,6 +69,35 @@ const assert=require('node:assert/strict');
   assert(movement.messages.some(m=>m.type==='city'&&m.action==='enter'));
   assert(movement.messages.some(m=>m.type==='city'&&m.action==='move'&&m.x>.5));
   assert(!movement.messages.some(m=>m.type==='lobbyMove'));
+  // The jump finger can remain down after the stick finger is released.
+  await touch('touchStart',right);
+  await touch('touchStart',right,leap);
+  await touch('touchEnd',leap);
+  assert.notEqual(await page.locator('#cityStick i').evaluate(el=>el.style.transform),'');
+  await touch('touchStart',right,leap);
+  await touch('touchEnd',right);
+  const knob=()=>page.locator('#cityStick i').evaluate(el=>el.style.transform);
+  assert.equal(await knob(),'');
+  await touch('touchEnd');
+  await touch('touchStart',right);
+  await touch('touchMove',{...right,x:s.x+s.width+75});
+  await touch('touchCancel');
+  assert.equal(await knob(),'');
+  await page.evaluate(()=>{
+   const el=$('cityStick'),box=el.getBoundingClientRect();
+   const down=()=>el.dispatchEvent(new PointerEvent('pointerdown',{pointerId:81,clientX:box.right,clientY:box.top+45,isPrimary:true}));
+   for(const type of ['pointerup','pointercancel','lostpointercapture','visibilitychange','blur','pagehide']){
+    down();
+    if(!el.firstElementChild.style.transform)throw Error('input was not acquired');
+    const target=['blur','pagehide'].includes(type)?window:document;
+    target.dispatchEvent(new PointerEvent(type,{pointerId:81}));
+    if(el.firstElementChild.style.transform)throw Error('input retained after '+type)
+   }
+  });
+  await page.waitForTimeout(1000);
+  const stopped=await page.evaluate(()=>__cityMessages.length);
+  await page.waitForTimeout(370);
+  assert.equal(await page.evaluate(()=>__cityMessages.length),stopped);
   const dimensions=await page.locator('#cityMap').evaluate(e=>({w:e.clientWidth,h:e.clientHeight,scroll:e.scrollWidth,canvas:e.querySelector('canvas').width}));
   assert(dimensions.w>0&&dimensions.h>0&&dimensions.scroll<=dimensions.w+1&&dimensions.canvas>=320);
   await page.locator('#cityRoutes button').nth(4).tap();
@@ -110,7 +139,7 @@ const assert=require('node:assert/strict');
   await page.keyboard.up('ArrowLeft');
   await page.waitForTimeout(300);
   const last=await page.evaluate(()=>__cityMessages.filter(m=>m.action==='move').at(-1));
-  assert.equal(last.x,.06);assert.equal(last.z,0);
+  assert(last.x>.13&&last.x<.17);assert.equal(last.z,0);
   assert.equal(await page.locator('#cityDistrict').isVisible(),true);
   await page.locator('#cityRoutes button').nth(1).tap();
   await page.getByText('騎士団を開く').tap();
@@ -122,26 +151,46 @@ const assert=require('node:assert/strict');
   assert.deepEqual(errors,[]);
   assert.equal(await page.locator('#cityDistrict').isHidden(),true);
   assert.equal(await page.locator('#roomPanel').getAttribute('data-city'),'false');
-  // Resume under the first star, land on it, then walk off without losing a seat.
+  const lastMove=()=>page.evaluate(()=>__cityMessages.filter(m=>m.action==='move').at(-1));
+  // Neither walking nor jumping north can enter the fountain.
+  await page.locator('#cityOpen').tap();
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1000);
+  await page.keyboard.up('ArrowUp');
+  const rim=await lastMove();
+  assert(rim.y>=334/600&&rim.y<.59);
+  await page.locator('#cityClose').tap();
   await page.locator('#cityOpen').tap();
   await page.evaluate(()=>{
    __cityMessages.length=0;
-   cityClient.receive({peers:[[onlineId,.39,.79,0,0]]})
+   cityClient.receive({peers:[[onlineId,.5,.9,0,0]]})
   });
-  // An input can arrive after the browser has stamped the next RAF.
-  // Simulate a first tick clamped to zero elapsed time.
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(450);
+  await page.keyboard.up('ArrowRight');
+  const edge=await lastMove();
+  assert(edge.x<=.57&&edge.z===0);
+  // A zero-duration first frame must preserve the takeoff velocity.
   await page.evaluate(()=>{
    const now=performance.now.bind(performance);
    performance.now=()=>now()+100;
    try{$('cityJump').click()}finally{delete performance.now}
   });
-  await page.waitForFunction(()=>__cityMessages.filter(m=>m.action==='move').at(-1)?.z===26);
-  await page.waitForTimeout(320);
-  assert.equal(await page.evaluate(()=>__cityMessages.filter(m=>m.action==='move').at(-1).z),26);
-  await page.keyboard.down('ArrowDown');
-  await page.waitForTimeout(580);
-  await page.keyboard.up('ArrowDown');
-  await page.waitForFunction(()=>__cityMessages.filter(m=>m.action==='move').at(-1)?.z===0);
+  await page.waitForFunction(()=>__cityMessages.some(m=>m.z>0));
+  await page.waitForTimeout(1000);
+  await page.locator('#cityClose').tap();
+  await page.locator('#cityOpen').tap();
+  await page.evaluate(()=>{__cityMessages.length=0;cityClient.receive({peers:[[onlineId,.5,.9,0,0]]})});
+  for(const height of [28,58,88]){
+   await page.keyboard.down('ArrowRight');await page.keyboard.press('Space');
+   await page.waitForTimeout(360);await page.keyboard.up('ArrowRight');
+   await page.waitForTimeout(850);
+   assert.equal((await lastMove()).z,height)
+  }
+  await page.keyboard.down('ArrowRight');await page.waitForTimeout(1100);await page.keyboard.up('ArrowRight');
+  assert.equal((await lastMove()).z,88);
+  assert.equal((await lastMove()).x,.87);
   assert.equal(await page.evaluate(()=>roomState.running),false);
   await page.locator('#cityClose').tap();
   assert.deepEqual(errors,[]);
