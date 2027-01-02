@@ -52,6 +52,13 @@ const crypto=require('node:crypto');
    }
   }
   assert.equal(ids.size,108);
+  await tap('#atelierTypes [data-kind="5"]');
+  for(const width of [390,1280]){
+   await page.setViewportSize({width,height:844});
+   const portrait=await page.locator("#atelierModel").boundingBox(),pet=await page.locator("#atelierAura").boundingBox();
+   assert(portrait.x+portrait.width<=pet.x && pet.width>40,"Pet needs a dedicated area beside the portrait");
+  }
+  await page.setViewportSize({width:390,height:844});
   await tap('#atelierTypes [data-kind="1"]');
   await tap('#atelierList [data-item="34"]'); // final material, selection frame
   assert.match(await page.locator('#atelierList [data-item="34"]').textContent(),/4,000 pt/);
