@@ -220,6 +220,7 @@ function installDraw(){
  };
  result.oncancel=e=>e.preventDefault();
  function allowExit(){
+  if(window.brawlExitGuard)return true;
   if(!match?.draft||match.over||scene!=='game'||mode==='online'&&onlineSeat<0)return true;
   return window.confirm('特おま対戦を終了しますか？\nこの対戦の続きからは再開できません。')
  }

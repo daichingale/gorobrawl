@@ -6,6 +6,15 @@ import {soulStory} from '../scripts/soul-story.mjs';
 const K=createExpeditionKernel(E);
 const souls=soulStory(E.step,()=>E.blank(),E.FIGHTERS,f=>f.name,()=>{});
 const route=souls.route(0,[0,1,2,3,4,5]);
+for(const hero of [0,36,37,38,39,40,41,51]){
+ const all=E.FIGHTERS.map((_,i)=>i);
+ // Prioritize all six royal forms to exercise filtering before slicing.
+ const ordered=[...all.filter(i=>E.FIGHTERS[i].regalia),...all.filter(i=>!E.FIGHTERS[i].regalia)];
+ for(const node of souls.route(hero,ordered)){
+  assert.notEqual(node.id,hero);
+  assert(!E.FIGHTERS[node.id].regalia)
+ }
+}
 function stage(index,path='',difficulty='normal'){
  const node=route[index];
  const s=K.battle({id:'solo',fighter:0,label:'A'},node,difficulty,3);

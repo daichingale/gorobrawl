@@ -190,8 +190,14 @@ function createCup(){
  };
  $('cupOpen').onclick=()=>{returnY=window.scrollY;setup();dialog.showModal()};
  $('cupSize').onchange=$('cupHumans').onchange=entries;
- $('cupClose').onclick=leave;
- dialog.oncancel=e=>{e.preventDefault();leave()};
+ function requestLeave(){
+  if(cup&&!cup.champion&&window.brawlExitGuard){
+   window.brawlExitGuard.ask({title:'大会を終了しますか？',message:'続けると現在のトーナメント表に戻ります。',resume:()=>{},exit:leave});return
+  }
+  leave()
+ }
+ $('cupClose').onclick=requestLeave;
+ dialog.oncancel=e=>{e.preventDefault();requestLeave()};
  return {active:()=>playing,result}
 }
 export function tournament(h){

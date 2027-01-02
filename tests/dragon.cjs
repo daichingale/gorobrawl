@@ -105,7 +105,7 @@ const gamePage=require('./game-page.cjs');
      await page.tap('#drakeStart');
      assert.match(await page.textContent('#drakeBlue'),/◆◆◆.*0%/);
     }
-    await page.tap('#drakeClose');
+    await page.tap('#drakeClose');if(await page.isVisible('#battleExitGuard'))await page.tap('#battleExitQuit');
     await page.waitForSelector('#dragonDialog',{state:'detached'});
     assert.equal(await page.locator('canvas').count(),before);
    }
@@ -125,7 +125,7 @@ const gamePage=require('./game-page.cjs');
    await input('touchCancel',[]);
    await page.waitForTimeout(380);
    assert.doesNotMatch(await page.textContent('[data-key=X] small'),/秒/);
-   await page.tap('#drakeClose');
+   await page.tap('#drakeClose');if(await page.isVisible('#battleExitGuard'))await page.tap('#battleExitQuit');
    await page.waitForSelector('#dragonDialog',{state:'detached'});
    assert.equal(await page.locator('canvas').count(),before);
    await page.waitForTimeout(250);

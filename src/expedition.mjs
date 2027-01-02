@@ -494,7 +494,8 @@ export function createExpeditionKernel(E){
    while(result.length<count&&pool.length)result.push(pool.splice(Math.floor(random()*pool.length),1)[0]);
    return result
   }
-  const ids=sample(available.filter(id=>validFighter(id)&&id!==hero),5);
+  const regular=available.filter(id=>validFighter(id)&&id!==hero&&(id<36||id>41));
+  const ids=sample(regular,5);
   if(ids.length<5)throw Error('Not enough story rivals');
   // Keep single-body silhouettes for all six small rivals and the giant.
   const single=id=>![6,11,18].includes(id);
@@ -507,7 +508,7 @@ export function createExpeditionKernel(E){
   const stages=sample([0,2,3,5],4);
   stages.splice(2,0,4);
   const road=ids.map((id,i)=>({type:'duel',id,name:names[id],stage:stages[i],level:i<3?1:2}));
-  const others=(omit,count)=>sample(available.filter(i=>validFighter(i)&&i!==hero&&!omit.includes(i)),count);
+  const others=(omit,count)=>sample(regular.filter(i=>!omit.includes(i)),count);
   Object.assign(road[2],{type:'horde',name:names[ids[2]]+'軍団'});
   const [partner,second]=others([ids[3],ids[4]],2);
   Object.assign(road[3],{type:'pair',allies:[partner],second,name:names[ids[3]]+'＆'+names[second]});
