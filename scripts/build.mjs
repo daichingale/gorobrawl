@@ -1,4 +1,5 @@
 import {dragon} from './dragon.mjs';
+import {exitGuard} from './exit-guard.mjs';
 import {guildClient} from './guild-client.mjs';
 import {journey} from './journey.mjs';
 import {netplay} from "./netplay.mjs";
@@ -137,7 +138,7 @@ for(const file of editions){
  const tools=playTools(combatAudio(shared,ness),file);
  const ready=duelEntrance(selectionCues(netplay(withSearch(padLayout(ringTools(tools)),file))));
  const edition=ness?'ness':file.includes('/arena/')?'arena':'goro';
- fs.writeFileSync(file,dragon(guildClient(journey(ready,edition),ness),edition));
+ fs.writeFileSync(file,exitGuard(dragon(guildClient(journey(ready,edition),ness),edition)));
 }
 const digest=createHash('sha256');
 for(const name of ["moon.jpg","moon.png","wing.webp"])digest.update(fs.readFileSync("public/arena/"+name));
