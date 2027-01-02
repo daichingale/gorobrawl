@@ -144,7 +144,7 @@ const gamePage=require('./game-page.cjs');
     }
     await end(0);
     assert.match(await label('expStage'),/傷の記憶/);
-    await tap('expReturn');
+    await tap('expReturn');await tap('battleExitQuit');
     await tap('soulContinue');
     assert.match(await label('expStage'),/傷の記憶/);
     if(tie){
@@ -178,7 +178,7 @@ const gamePage=require('./game-page.cjs');
     if(tie)assert(await page.locator('#soulTie').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
     await play(tie?'soulTie':'expNext');
     assert.equal((await label('expEvent')).includes('守り'),tie);
-    await end(0);await tap('expReturn');
+    await end(0);await tap('expReturn');await tap('battleExitQuit');
     await tap('soulContinue');await play();await end(0);
     assert.match(await label('expResultTitle'),tie?/ふたりの鐘守/:/声のない朝/);
     await tap('expReturn');
