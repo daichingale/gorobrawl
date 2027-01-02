@@ -1,3 +1,4 @@
+import {nightMarkup} from './night-parade.mjs';
 import {growthMarkup} from './battle-growth.mjs';
 import {stocks,durations,openingFrames} from '../src/match-rules.mjs';
 
@@ -5,7 +6,7 @@ import {stocks,durations,openingFrames} from '../src/match-rules.mjs';
 export function prepMarkup(html){
  const options=(values,selected,format)=>values.map(v=>'<option value="'+v+'"'+(v===selected?' selected':'')+'>'+format(v)+'</option>').join('');
  const lives=options(stocks,3,v=>v+' 機'),time=minutes=>options(durations,minutes*60,v=>v/60+' 分');
- return growthMarkup(html).replaceAll('あり（カジュアル）','ON').replaceAll('なし（固定足場）','OFF')
+ return nightMarkup(growthMarkup(html)).replaceAll('あり（カジュアル）','ON').replaceAll('なし（固定足場）','OFF')
  .replace(/(<select id="(stocks|onlineStocks|ptStocks|onlineSeconds|ptTime)"[^>]*>).*?<\/select>/g,
   (_,tag,id)=>tag+(id==='ptTime'?time(3):id==='onlineSeconds'?time(5):lives)+'</select>'+
   (id==='stocks'?'<label for="localSeconds">制限時間</label><select id="localSeconds">'+time(5)+'</select>':''))
@@ -38,6 +39,7 @@ export function prepMarkup(html){
   if(match?.players?.length!==2||match.players.some(p=>!p?.f||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isInteger(p.lives)||p.lives<1||p.dead))
    throw Error('ファイターを配置できませんでした。もう一度選択してください');
   chooseGrowth(match,$('localDraw')?.value);
+  nightBegin(match,$('localDraw')?.value);
   if(!match.draft)match.count=${openingFrames}
  }`)
  // The mounted board owns both pressed states. Keep the original preview
@@ -549,14 +551,22 @@ export function battlePrep(el){
    map.classList.toggle('random-map',i<0);
    const pact=contractId($('localContract')?.value);
    const base=mode==='training'?'練習':window.duelStocks()+'機・'+(+$('localSeconds').value/60)+'分';
+   const nightOption=$('nightOption'),draw=$('localDraw');
+   if(nightOption&&nightOption.hidden!==(mode!=='cpu'))nightOption.hidden=mode!=='cpu';
+   if(mode!=='cpu'&&draw?.value==='night'){
+    draw.value='fixed';draw.dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   const night=mode==='cpu'&&draw?.value==='night';
    const growth=(mode==='cpu'||mode==='local')&&$('localDraw')?.value==='growth';
    const hint=$('drawHint');
    if(hint){
-    if(growth){setText(hint,hint.dataset.growth);setHudHidden(hint,false)}
-    else if(hint.textContent===hint.dataset.growth){setText(hint,'');setHudHidden(hint,true)}
+    const nightHelp='全十陣。鬼九体を攻撃やジャストガードで祓い、大将は表示％に達するか場外で討伐。陣突破で20％回復、残り時間＋12秒。';
+    if(night){setText(hint,nightHelp);setHudHidden(hint,false)}
+    else if(growth){setText(hint,hint.dataset.growth);setHudHidden(hint,false)}
+    else if(hint.textContent===hint.dataset.growth||hint.textContent===nightHelp){setText(hint,'');setHudHidden(hint,true)}
     if(!$('onlineDraw'))setHudHidden($('drawSettings'),mode!=='cpu'&&mode!=='local')
    }
-   setText(summary,growth?'進化戦'+(pact==='none'?'':'・'+contractName(pact)):pact==='none'?base:contractName(pact));
+   setText(summary,night?'百鬼夜行':growth?'進化戦'+(pact==='none'?'':'・'+contractName(pact)):pact==='none'?base:contractName(pact));
    attr(switcher,'title',(i<0?'ランダム':STAGES[stage].name)+' ／ '+summary.textContent);
    attr(switcher,'aria-label',caption.textContent+' '+switcher.title)
   }
