@@ -128,7 +128,13 @@ const assert=require('node:assert/strict');
    __cityMessages.length=0;
    cityClient.receive({peers:[[onlineId,.39,.79,0,0]]})
   });
-  await page.locator('#cityJump').tap();
+  // An input can arrive after the browser has stamped the next RAF.
+  // Simulate a first tick clamped to zero elapsed time.
+  await page.evaluate(()=>{
+   const now=performance.now.bind(performance);
+   performance.now=()=>now()+100;
+   try{$('cityJump').click()}finally{delete performance.now}
+  });
   await page.waitForFunction(()=>__cityMessages.filter(m=>m.action==='move').at(-1)?.z===26);
   await page.waitForTimeout(320);
   assert.equal(await page.evaluate(()=>__cityMessages.filter(m=>m.action==='move').at(-1).z),26);

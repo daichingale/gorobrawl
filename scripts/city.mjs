@@ -371,7 +371,7 @@ export function cityClient(){
   const ground=floorAt(pos,z);
   if(vz||z>ground){
    z+=vz*dt-460*dt*dt;vz-=920*dt;
-   if(z<=ground){z=ground;vz=0}
+   if(vz<=0&&z<=ground){z=ground;vz=0}
    dirty=true
   }
  }
