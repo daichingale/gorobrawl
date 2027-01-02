@@ -1,83 +1,69 @@
 // Runs only in the solo chronicle. Body indices stay stable for projectiles,
-// grabs, twins and input histories. Stocks and human control travel together.
+// grabs, twins and input histories. Control is fixed for the whole match.
 export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
  function route(hero,available){
   const pool=available.filter(i=>i!==hero).slice(0,15);
   const foe=i=>pool[(hero*7+i)%pool.length];
   return [
-   {id:foe(0),stage:0,name:'借りた声',seconds:10,
+   {id:foe(0),stage:0,name:'借りた声',
     line:'夜明けの王都。第七鐘がひとりでに鳴った。「こちらを向け」そう叫んだのは向こうの身体に宿った、あなた自身だった。',
-    rule:'相手の身体から始まる。鐘で操作が交代。％は身体、残機は魂に残る。'},
-   {id:foe(1),stage:4,name:'傷の記憶',seconds:12,
+    rule:'相手の身体で最後まで戦う。６ヒットで自分を10％回復し、敵に10％追加。落下すると鐘の蓄積を失う。'},
+   {id:foe(1),stage:4,name:'傷の記憶',
     line:'「その手で、私の娘を助けてくれ」。見知らぬ声に導かれた先で、少女は両手で耳を塞いでいた。鐘は傷の音を拾っている。',
-    rule:'どちらが攻撃を当てても、鐘が１秒早まる。'},
-   {id:foe(2),stage:5,name:'鐘守の娘',seconds:8,
+    rule:'戦う身体は開戦前に選ぶ。４ヒットで自分を10％回復し、敵に10％追加。'},
+   {id:foe(2),stage:5,name:'鐘守の娘',
     line:'「父さんの声が消える前に決めて」。少女の掌には赤い糸。断てば鐘は砕ける。結べば誰かが次の鐘守になる。',
-    rule:'糸を断つと交換直後に両者の％が半減。結ぶと一戦に一度、ガードで交換を防げる。'},
-   {id:foe(0),stage:6,name:'最後の一音',seconds:6,
+    rule:'６ヒットのたび、糸を断てば敵に20％追加。結べば自分を24％回復。'},
+   {id:foe(0),stage:6,name:'最後の一音',
     line:'最初の身体が、もう一度あなたの前に立つ。「この声を覚えているか」。娘の名を呼び続けた鐘守が、剣を抜いた。',
-    rule:'最後の鐘は６秒ごと。'}
+    rule:'選んだ糸の力は６ヒットで発動。撃墜されると鐘の蓄積を失う。'}
   ].map(node=>({...node,type:'duel',level:2}))
  }
- function bind(s,index,node,path){
-  const [a,b]=s.duel.players;
-  b.fighter=b.type; // The victory fanfare also needs a fighter ID when P2 wins.
-  const enemyStocks=s.easy?1:index===3||s.hard?3:2;
-  b.lives=enemyStocks;
-  s.boss.maxLives=enemyStocks;
-  const period=node.seconds*60;
-  const link=s.link={seat:0,index,path,period,left:period,flash:0,blocked:false,
-   anchor:path==='tie',hits:0};
-  // Easy mode's power modifier belongs to the CPU, never to a borrowed body.
-  if(s.easy){
-   link.full=[a.f,FIGHTERS[b.type]];
-   link.soft=[{...a.f,power:a.f.power*.8},b.f];
+ function bind(s,index,node,path,borrow=index===0){
+  // Bind once, before the countdown. Neither a KO nor a bell can change owners.
+  const m=s.duel,seat=borrow?1:0,p=m.players[seat],q=m.players[1-seat];
+  const lives=m.players[0].lives;
+  q.lives=s.boss.maxLives=s.easy?1:index===3||s.hard?3:2;
+  p.lives=lives;p.fighter=p.type;
+  s.link={seat,index,path,flash:0,meter:0,hits:p.stats.hits,lives,goal:index===1?4:6};
+  if(s.easy&&borrow){
+   p.f=FIGHTERS[p.type];
+   q.f={...q.f,power:q.f.power*.8};
   }
-  if(!index)exchange(s);
+  s.players[0]=p;
   sync(s);
   return s
  }
- function exchange(s){
-  const l=s.link,[a,b]=s.duel.players;
-  [a.lives,b.lives]=[b.lives,a.lives];
-  l.seat=1-l.seat;
-
-  if(l.path==='cut')for(const p of [a,b])p.damage=Math.floor(p.damage/2);
-  l.flash=48
- }
  function sync(s){
-  const m=s.duel,l=s.link,p=m.players[l.seat],q=m.players[1-l.seat];
-  if(l.full){
-   // Preserve transformed forms. A respawn restores the base fighter.
-   if(p.f===l.soft[p.i])p.f=l.full[p.i];
-   if(q.f===l.full[q.i])q.f=l.soft[q.i]
-  }
-  s.players[0]=p;
+  const m=s.duel,l=s.link,q=m.players[1-l.seat];
   s.frame=m.frame;s.remaining=m.left;
   s.boss.damage=q.damage;s.boss.lives=q.lives;
   s.boss.name=brawlDisplayName(q.f);
   if(m.over)s.status=m.winner===l.seat?'won':'lost';
-  s.event=m.count?'':l.flash?(l.blocked?'結び守り':'魂交換')+'　自分は P'+(l.seat+1):
-   '次の鐘　'+Math.ceil(l.left/60)+'秒'+(l.anchor?'　守り ◆':'')
+  const name=l.path==='tie'?'結び守り':l.path==='cut'?'断糸':'共鳴';
+  s.event=m.count?'':name+'　'+(l.flash?l.effect:'鐘 '+l.meter+'/'+l.goal)
  }
  function advance(s,i){
   if(s.status!=='running')return;
-  const m=s.duel,l=s.link,p=m.players[l.seat],q=m.players[1-l.seat];
-  const bot=cpu(m,q,p,s.level),frame=m.frame;
+  const m=s.duel,l=s.link,p=s.players[0],q=m.players[1-l.seat];
+  const bot=cpu(m,q,p,s.level);
   step(m,l.seat?[bot,i]:[i,bot]);
-  if(!m.over&&!m.count&&frame!==m.frame){
+  if(!m.over&&!m.count){
    if(l.flash)l.flash--;
-   const hits=p.stats.hits+q.stats.hits;
-   if(l.index===1&&hits>l.hits&&l.left>120)l.left=Math.max(120,l.left-60*(hits-l.hits));
-   l.hits=hits;
-   if(l.left>0)l.left--;
-   if(!l.left&&!p.dead&&!q.dead&&!p.hold&&!q.hold&&!m.freeze){
-    l.blocked=l.anchor&&!!p.guard;
-    if(l.blocked){l.anchor=false;l.flash=48}
-    else exchange(s);
-    l.left=l.period;
-    tone(660,.18)
+   if(p.lives<l.lives){l.meter=0;l.flash=0}
+   else if(!p.dead&&!q.dead&&p.stats.hits>l.hits){
+    l.meter+=p.stats.hits-l.hits;
+    if(l.meter>=l.goal){
+     l.meter%=l.goal;l.flash=48;
+     const heal=l.path==='tie'?24:l.path==='cut'?0:10;
+     const harm=l.path==='tie'?0:l.path==='cut'?20:10;
+     const restored=Math.min(p.damage,heal);
+     p.damage-=restored;q.damage+=harm;
+     l.effect=[heal?'回復 '+Math.floor(restored)+'%':'',harm?'敵 ＋'+harm+'%':''].filter(Boolean).join('　');
+     tone(660,.18)
+    }
    }
+   l.hits=p.stats.hits;l.lives=p.lives
   }
   sync(s)
  }
@@ -85,11 +71,11 @@ export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
   const m=s.duel,l=s.link,p=s.players[0],q=m.players[1-l.seat];
   if(m.count||m.over||p.dead)return;
   const scale=960/(m.stage.width||960),x=p.x*scale,y=(p.y-38)*scale;
-  const warning=l.left<=120;
+  const warning=l.meter===l.goal-1;
   const color=warning?'#ffdb83':'#8bfff0';
   c.save();
-  if(!quiet&&!q.dead&&(warning||l.flash&&!l.blocked)){
-   const pulse=l.flash?l.flash/48:1-l.left/120;
+  if(!quiet&&!q.dead&&(warning||l.flash)){
+   const pulse=l.flash?l.flash/48:l.meter/l.goal;
    c.beginPath();c.moveTo(x,y);
    c.quadraticCurveTo((x+q.x*scale)/2,Math.min(y,q.y*scale)-120,q.x*scale,(q.y-38)*scale);
    c.strokeStyle=warning?'#ff777a':'#94fafa';
@@ -100,7 +86,7 @@ export function soulStory(step,cpu,FIGHTERS,brawlDisplayName,tone){
   c.fillStyle='#041426eb';c.fillRect(tx-43,ty-16,86,31);
   c.fillStyle=color;c.font='bold 20px sans-serif';c.textAlign='center';
   c.fillText('自分 P'+(l.seat+1),tx,ty+7);
-  c.fillRect(tx-43,ty+15,86*l.left/l.period,4);
+  c.fillRect(tx-43,ty+15,86*l.meter/l.goal,4);
   c.restore()
  }
  return {route,bind,advance,paint}

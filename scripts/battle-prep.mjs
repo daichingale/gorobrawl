@@ -128,6 +128,18 @@ export function battlePrep(el){
    if(cv.redraw!==redraw)return;
    const ctx=cv.getContext('2d');
    if(!ctx||ctx.isContextLost?.())return;
+   // The grid has already decoded the 6x6 sheet. Reuse its default poses
+   // in the two live previews, with the same baseline as lobbyAvatarPaint.
+   // Alternate outfits and unavailable sheets still use the live renderer.
+   const sheet=persistent&&!outfit&&id>=0&&id<36&&travellerPortrait.base;
+   if(sheet?.naturalWidth&&sheet.naturalHeight){
+    const w=sheet.naturalWidth/6,h=sheet.naturalHeight/6;
+    const scale=cv.height/h;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.save();ctx.translate(cv.width/2,0);ctx.scale(slot?-scale:scale,scale);
+    ctx.drawImage(sheet,(id%6)*w,Math.floor(id/6)*h,w,h,-w/2,0,w,h);
+    ctx.restore();return
+   }
    if((f.banner||f.coast||f.regalia)&&!outfit&&travellerPortrait(ctx,f,130,120,slot?-1:1,redraw))return;
    lobbyAvatarPaint(cv,id,slot?-1:1,true,outfit)
   };

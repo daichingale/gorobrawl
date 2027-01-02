@@ -109,6 +109,25 @@ const gamePage=require('./game-page.cjs');
     await page.waitForSelector('#dragonDialog',{state:'detached'});
     assert.equal(await page.locator('canvas').count(),before);
    }
+   await page.locator('#dragonOpen').tap();
+   await page.tap('#drakeDefense');
+   assert.match(await page.textContent('#drakeRed'),/第1波.*灯火 6/);
+   await page.tap('#drakeStart');
+   const x=await page.locator('[data-key=X]').boundingBox();
+   const input=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+   await input('touchStart',[{x:x.x+20,y:x.y+20,id:1}]);
+   await page.waitForTimeout(720);
+   await page.waitForFunction(()=>document.querySelector('[data-key=X] small').textContent.includes('秒'));
+   if(process.env.PREVIEW&&edition==='arena/'){
+    await page.waitForTimeout(2100);
+    await page.screenshot({path:'/tmp/dragon-defense.png'})
+   }
+   await input('touchCancel',[]);
+   await page.waitForTimeout(380);
+   assert.doesNotMatch(await page.textContent('[data-key=X] small'),/秒/);
+   await page.tap('#drakeClose');
+   await page.waitForSelector('#dragonDialog',{state:'detached'});
+   assert.equal(await page.locator('canvas').count(),before);
    await page.waitForTimeout(250);
    for(let i=0;i<2;i++)await cdp.send('HeapProfiler.collectGarbage');
    assert.equal(await page.evaluate(()=>drakeRefs.filter(r=>r.deref()).length),0);
