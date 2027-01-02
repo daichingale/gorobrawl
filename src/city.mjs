@@ -12,7 +12,7 @@ export function cityAction(room,c,m,now){
   const raw=JSON.stringify({type:'city',...data});
   for(const p of room.members.values())if(p.city&&p!==skip)room.send(p,raw)
  };
- const row=p=>[p.id,p.city.x,p.city.y,p.city.lamps,p.city.trim];
+ const row=p=>[p.id,p.city.x,p.city.y,p.city.lamps,p.city.trim,...(p.city.z?[p.city.z]:[])];
  const coord=v=>Math.min(.94,Math.max(.06,v));
  const a=c.city;
  if(m.action==='leave'){
@@ -31,6 +31,7 @@ export function cityAction(room,c,m,now){
  if(m.action==='move'){
   if(!Number.isFinite(m.x)||!Number.isFinite(m.y)||now-(c.cityMoved||0)<120)return;
   c.cityMoved=now;a.x=coord(m.x);a.y=coord(m.y);
+  a.z=Number.isFinite(m.z)?Math.max(0,Math.min(134,Math.round(m.z))):0;
   room.persist(c);send({peer:row(c)},c);return
  }
  if(m.action==='wave'&&now-(c.cityWave||0)>=2000){
