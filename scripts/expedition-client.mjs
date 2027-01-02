@@ -152,7 +152,7 @@ export function setupExpedition(K,online,renderKing,renderRival,memories,storyRe
    hard:'敵は復帰技も使います。',
     abyss:'最強の敵に挑む腕試し。クリア報酬は称号「深淵を踏破せし者」。'
    };
-   set('expEasyHint',hints[hard.value]+(abyss.disabled?' この難易度は現在選択できません。':''));
+   set('expEasyHint',hints[hard.value]+(abyss.disabled?' この戦士でHARDをクリアすると深淵（ABYSS）に挑めます。':''));
    soulMenu()
   }
   heroArt();if(story)book.update();

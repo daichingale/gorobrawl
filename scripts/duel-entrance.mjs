@@ -223,10 +223,19 @@ function install(pcm,total){
   }
   c.restore()
  }
- function clash(c,x,age,duel,quiet,particles){
+ function clash(c,x,age,duel,quiet,particles,firstPaint=false){
   const opacity=c.globalAlpha;
   const t=unit((age-10)/34),heat=quiet?0:Math.sin(Math.PI*t)*(1-t)*1.7;
   c.save();c.translate(x,218);
+  // Keep the very first local VS frame inexpensive: the player can see
+  // the match-up immediately, before glow shaders and ornaments are drawn.
+  // Full effects appear when the portrait slide begins two ticks later.
+  if(firstPaint&&duel){
+   c.fillStyle='#0c0c19ee';c.beginPath();c.arc(0,0,77,0,Math.PI*2);c.fill();
+   c.strokeStyle='#f7da94';c.lineWidth=3;c.stroke();
+   c.font='italic 900 89px Georgia,serif';c.textAlign='center';
+   c.fillStyle='#ffeab2';c.fillText('VS',0,33);c.restore();return
+  }
   const halo=c.createRadialGradient(0,0,2,0,0,(duel?154:62)+heat*80);
   halo.addColorStop(0,'#fff4be');halo.addColorStop(.36,duel?'#f9953480':'#ffb04855');halo.addColorStop(1,'#f8741200');
   c.fillStyle=halo;c.fillRect(-235,-235,470,470);
@@ -266,6 +275,7 @@ function install(pcm,total){
   // names and clash. Start the slide from the edge after that handoff.
   const delay=m.players.length===2&&scene==='game'&&(mode==='cpu'||mode==='local')&&!m.draft?2:0;
   const rest=quiet?0:(1-unit((age-delay)/(16-delay)))**3+exit;
+  const firstPaint=!quiet&&age<delay;
   if(!pending(m))cue(0,age);
   const count=m.players.length,w=W/count,duel=count===2,slant=duel?54:19;
   // Decode in parallel with the entrance. Avoid constructing a temporary
@@ -293,7 +303,7 @@ function install(pcm,total){
    wash.addColorStop(0,blue?'#0c2546e0':'#512131e0');wash.addColorStop(1,blue?'#29548955':'#9a3d4b55');
    c.fillStyle=wash;c.fillRect(-w,0,w*2,436);
    if(age>=3)drawSeal(c,p.type,w);
-   if(!quiet&&particles)trails(c,side,w,age,blue);
+   if(!quiet&&particles&&!firstPaint)trails(c,side,w,age,blue);
    if(!quiet&&age<delay){c.restore();continue}
    c.translate(-side*(rest*w*.72+(duel?18:0)),220);
    const k=(duel ? .91 : w/485)*(quiet?1:1+age*.00062);
@@ -310,7 +320,7 @@ function install(pcm,total){
    c.beginPath();c.moveTo(i*w+slant,0);c.lineTo(i*w-slant,436);
    c.lineWidth=13+power*24;c.strokeStyle='#ff913846';c.stroke();
    c.lineWidth=3+power*5;c.strokeStyle='#ffe19d';c.stroke();
-   clash(c,i*w,age,duel,quiet,particles)
+   clash(c,i*w,age,duel,quiet,particles,firstPaint)
   }
   c.restore();
   c.fillStyle='#080e1cf2';c.fillRect(0,436,W,H-436);

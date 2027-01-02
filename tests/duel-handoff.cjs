@@ -96,7 +96,7 @@ const gamePage=require('./game-page.cjs');
    assert(await page.evaluate(()=>[...portraits].every(image=>image.width===0)),'VS buffers held in menu');
    // Exiting during layout must invalidate the pending start and its watchdog.
    await page.evaluate(()=>{
-    $('start').click();coverBoard();$('exit').click();$('oldView').remove()
+    $('start').click();coverBoard();$('exit').click();$('oldView').remove();if($('battleExitGuard').open)$('battleExitQuit').click()
    });
    await page.waitForTimeout(200);
    assert.deepEqual(await page.evaluate(()=>[scene,$('menu').hidden,!!battleMusic&&!battleMusic.paused]),['menu',false,false]);

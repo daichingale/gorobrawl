@@ -34,28 +34,34 @@ const gamePage=require('./game-page.cjs');
   const tap=id=>page.tap('#'+id);
   const art=()=>page.waitForFunction(()=>document.querySelector('#expHonors img')?.naturalWidth>0);
   await tap('arenaTitleStory');
-  await page.evaluate(()=>{
-   const hero=document.getElementById('expHero');hero.value='22';hero.dispatchEvent(new Event('change'))
-  });
+  for(const id of [22,23]){
+  await page.evaluate(id=>{
+   const hero=document.getElementById('expHero');hero.value=String(id);hero.dispatchEvent(new Event('change'))
+  },id);
+  const initialLoads=loads.length;
+  assert.match(await page.textContent('#expEasyHint'),/HARDをクリア/);
+  assert.doesNotMatch(await page.textContent('#expEasyHint'),/現在選択できません/);
   for(const delta of [0,-60]){
    await tap('expStoryStart');
    await page.evaluate(n=>simulateClear(n),delta);
-   if(!delta)assert.equal(loads.length,0);
+   if(!delta)assert.equal(loads.length,initialLoads);
    await tap('scoreNext');await page.waitForSelector('#expFinale[open]');
-   assert.equal(await page.locator('#finalHeading').textContent(),'三つの眼、ひとつの朝');
-   await page.waitForFunction(()=>Array.from(document.querySelectorAll('.epShot>div')).some(e=>e.style.backgroundImage.includes('/epilogue/22.webp')));
-   assert.ok((await page.locator('#finalLine').textContent()).includes('三眼の誓い'));
+   assert.equal(await page.locator('#finalHeading').textContent(),id===22?'三つの眼、ひとつの朝':'届かなかった願い');
+   await page.waitForFunction(id=>Array.from(document.querySelectorAll('.epShot>div')).some(e=>e.style.backgroundImage.includes('/epilogue/'+id+'.webp')),id);
+   assert.ok((await page.locator('#finalLine').textContent()).includes(id===22?'三眼の誓い':'ただ一度の請願'));
    if(delta)await tap('finalSkip');else await page.evaluate(()=>endMovie());
    await page.waitForSelector('#expFinale[open]',{state:'hidden'});
    await page.waitForSelector('#expHonors[data-celebrate]');
    await art();
    assert.equal(await page.isVisible('#expRoad'),false);
    assert.equal(await page.isVisible('#expNext'),false);
-   assert.match(loads.at(-1),/honors\/22.webp$/);
+   assert.ok(loads.at(-1).endsWith('/honors/'+id+'.webp'));
    assert.deepEqual(await page.locator('#expHonors em').allTextContents(),delta?['新記録','タイ記録','新記録']:['初記録','初記録','初記録']);
    const stats=await page.locator('#expHonors dd').allTextContents();
    assert.ok(stats[0].startsWith(delta?'01:12.00':'01:20.00'));assert.ok(stats[1].startsWith('164.0%'));
-   if(!delta){assert.equal(loads.length,1);await tap('expReturn');assert.equal(await page.locator('#expHonors').count(),0)}
+   if(!delta)assert.equal(loads.length,initialLoads+1);
+   if(!delta||id===22){await tap('expReturn');assert.equal(await page.locator('#expHonors').count(),0)}
+  }
   }
   for(const [width,height] of [[393,745],[320,568],[844,390],[1280,800]]){
    await page.setViewportSize({width,height});
@@ -75,6 +81,6 @@ const gamePage=require('./game-page.cjs');
    else{assert.match(movie,/coast-pair\.webp/);assert.equal(size,'200% 100%');assert.equal(position,`${(id-50)*100}% center`)}
   }
   await tap('expReturn');assert.equal(await page.locator('#expHonors').count(),0);
-  assert.deepEqual(errors,[]);console.log('PASS 8 battles, end / skip, improvements, 52 individual images and cleanup')
+  assert.deepEqual(errors,[]);console.log('PASS NKY and OMY each 8 battles, end / skip, improvements, 52 individual images and cleanup')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
