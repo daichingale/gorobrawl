@@ -100,7 +100,7 @@ export function royalClient(html,allOpen=false){
  patch('function clearInput(){','function clearInput(){crowns.reset();');
  patch('}return b}\nfunction clearInput()', '}return crowns.take(i,b)}\nfunction clearInput()');
  patch("if(scene==='game'&&match){if(match.rule)",`if(scene==='game'&&match){
-   const ready=!paused&&!match.over&&!match.count&&!match.draft?.pending&&$('gameChat').hidden;
+   const ready=!paused&&!match.over&&!match.count&&!match.draft?.pending&&$('gameChat').hidden&&(mode!=='training'||$('trainingTools').hidden);
    const seat=match.rule?match.seat??0:mode==='online'?onlineSeat:0;
    crowns.show(0,ready&&match.players[seat]);
    crowns.show(1,ready&&mode==='local'&&match.players[1]);

@@ -6,6 +6,25 @@ function journeyCondition(a){
  const left=HIDDEN_FIGHTERS[i-1]?.id??a.id-1,right=HIDDEN_FIGHTERS[i+1]?.id;
  return unlockedFighter(left)||(right!=null&&unlockedFighter(right))?'ヒント　'+a.hint:'隣の紋章を解放するとヒントが現れます'
 }
+// Device-local cosmetic progress. Use the same profile boundary as point receipts.
+// Read only on results and details, never in the input or render loop.
+function fighterMastery(type,gain=0){
+ if(!Number.isInteger(type)||!FIGHTERS[type])return '';
+ const key=GUEST_KEY+'.mastery.1.'+(profileKey?.slice(0,16)||'guest')+'.'+type;
+ const levels=[0,3,10,25,50,100],titles=['見習い','門弟','熟練者','達人','剣聖','伝説'];
+ try{
+  const raw=Number(localStorage.getItem(key));
+  const old=Number.isSafeInteger(raw)&&raw>=0?Math.min(100,raw):0;
+  const value=Math.min(100,old+gain);
+  const rank=levels.filter(n=>n<=value).length-1;
+  if(value!==old)localStorage.setItem(key,String(value));
+  const up=old<levels[rank],next=levels[rank+1];
+  if(gain&&old===100)return '';
+  return (up?'昇格！ ':'')+'熟練 '+titles[rank]+'　'+'◆'.repeat(rank)+'◇'.repeat(5-rank)+
+   (next?'　'+value+' / '+next:'　皆伝')+(gain?'　+'+(value-old):'　完走＋1・勝利でさらに＋1（この端末）');
+ }catch{return ''}
+}
+
 function resultRewards(shared){
  const seen=new WeakSet(),fmt=n=>n.toLocaleString('ja-JP');
  const gates=HIDDEN_FIGHTERS;
@@ -87,7 +106,7 @@ function resultRewards(shared){
   const me=mode==='online'?onlineSeat:mode==='party'?m.seat:0;
   const scored=m.players.map(p=>{const data=counters(m,p);return {...battleScore(data),data}});
   const mine=scored[me];
-  let caption='',music;
+  let caption='',music,mastery='';
   if(mine&&!m.players[me].bot){
    // A ring may resend its final snapshot after reconnecting. The durable
    // match ID is independent of the local object identity.
@@ -102,6 +121,8 @@ function resultRewards(shared){
    }
    if(!duplicate&&!seen.has(m)){
     caption=award(m,'battle',mine.points,mine.data);
+    seen.add(m);
+    mastery=fighterMastery(m.players[me].type,mine.data.win?2:1);
     music=musicOdds.collection?.battle(m,m.players[me],mine.points,mine.data.win);
    }
   }
@@ -121,7 +142,11 @@ function resultRewards(shared){
   const header=node.querySelector?.('summary');
   if(header?.appendChild){
    header.appendChild(text);
-   if(caption)header.appendChild(node.querySelector('.pointProgress'))
+   if(caption)header.appendChild(node.querySelector('.pointProgress'));
+   if(mastery){
+    const mark=document.createElement('div');mark.className='heroMastery';mark.textContent=mastery;
+    header.appendChild(mark)
+   }
   }
   box.hidden=false;box.appendChild(node);musicOdds.collection?.present?.(box,music)
  }
@@ -143,8 +168,12 @@ export function journey(html,edition){
   if(!html.includes(before))throw Error('Journey marker '+before);
   html=html.replace(before,()=>after)
  }
- const client=[battleScore,addPoints,collectTrials,journeyCondition,resultRewards].join('\n');
+ const client=[battleScore,addPoints,collectTrials,journeyCondition,fighterMastery,resultRewards].join('\n');
  patch('function readyChallenges(){',client+'\nconst rewards=resultRewards('+shared+');\nfunction readyChallenges(){');
+ if(edition!=='offline'){
+  patch('<div id="fighterDetail"', '<div class="heroMastery" id="heroRank"></div><div id="fighterDetail"');
+  patch("fighterLabel($('arenaFighterTitle'),brawlDisplayName(f));","fighterLabel($('arenaFighterTitle'),brawlDisplayName(f));$('heroRank').textContent=fighterMastery(i);")
+ }
  if(shared){
   const load=edition==='ness'?'ko:num(g.ko),':'ko:Math.max(0,g.ko),';
   patch(html.match(/function challengeConditionText.*\n/)[0],'function challengeConditionText(a){return journeyCondition(a)}\n');
@@ -171,6 +200,9 @@ export function journey(html,edition){
    $('overlayTitle').textContent=m.reason;`);
  }
  patch('</head>',`<style>
+ .heroMastery{flex:0 0 100%;font:600 12px/1.5 system-ui;color:#f2cf83;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .heroMastery:empty{display:none}
+ #heroRank{padding:5px 8px;border-left:2px solid #ba944d;background:#c9953212}
  #game #resultStats:has(.pointBoard){display:block;width:min(100%,580px);max-width:100%;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
  .pointBoard{margin:8px auto 0;font:500 clamp(11px,3.4cqi,14px)/1.45 system-ui;text-align:left;font-variant-numeric:tabular-nums;background:#0a121fee;color:#e0e9f5;border:1px solid #8e744c;border-radius:7px;white-space:normal}
  .pointBoard summary{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;padding:7px 10px;cursor:pointer;touch-action:manipulation}

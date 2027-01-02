@@ -68,6 +68,14 @@ export function royalPlayerArt(root,bank){
     a.t<stop?.4+.45*(a.t-start)/(stop-start):.85+.15*(a.t-stop)/Math.max(1,a.end-stop);
    return bank.sample(k,bank.moves[k][row],u)
   }
+  // Six wings hover and glide: the first row is three DIFFERENT headings,
+  // not a walking loop. Keep a directional cel until the heading changes.
+  if(k===2){
+   const vx=(p.vx||0)*(p.face||1),vy=p.vy||0;
+   if(p.ground===false&&Math.abs(vy)>Math.max(2.5,Math.abs(vx)*1.1))return vy<0?7:6;
+   if(Math.abs(vx)>.65)return vx>0?3:5;
+   return p.ground===false?8:0
+  }
   if(p.ground===false)return p.vy<-2?6:p.vy>3?8:7;
   if(Math.abs(p.vx)>.45)return bank.sample(k,'run',(t%20)/20);
   return 0
@@ -123,11 +131,25 @@ export function royalPlayerArt(root,bank){
  // The small selectable versions retain their PvP frame banks. Offset the
  // body inside its original drawing only. Never move the attack box or FX.
  function balance(c,p,id,t){
-  const a=p.attack,beat=Math.sin(t*.078),speed=Math.min(1,Math.abs(p.vx||0)*.2);
+  const a=p.attack;
   const float=id===5||id===6;
   if(p.stun){c.rotate(-.14*Math.min(1,p.stun/9));return}
   if(p.guard||p.ledge||p.hold||p.throwAnim||p.dodge||p.crouch>1)return;
   if(!a){
+   if(id===6){
+    // Continuous, velocity-led motion around the torso; no extra sprite,
+    // offscreen canvas or per-frame allocation. A small breath in the wings
+    // replaces the previous full-body run-cycle flapping.
+    const vx=Math.tanh((p.vx||0)*(p.face||1)/3.8),vy=p.ground===false?Math.tanh((p.vy||0)/7):0;
+    const breath=Math.sin(t*.046),thrust=Math.max(Math.abs(vx),Math.abs(vy));
+    const angle=.145*vx+.045*vy,sin=Math.sin(angle),cos=Math.cos(angle);
+    const sx=1+.012*breath-.025*Math.abs(vy),sy=1-.012*breath+.035*Math.abs(vy);
+    // Rotate/scale about y=-48 in a single canvas transform.
+    const dx=vx*1.5,dy=-2.4+breath*(1-.55*thrust)-Math.max(0,-vy)*1.8;
+    c.transform(cos*sx,sin*sx,-sin*sy,cos*sy,dx-48*sin*sy,dy+48*(cos*sy-1));
+    return
+   }
+   const beat=Math.sin(t*.078),speed=Math.min(1,Math.abs(p.vx||0)*.2);
    if(float)c.translate(0,beat*(id===5?2.3:3.2)-3);
    if(p.ground===false)c.rotate(.12*Math.tanh((p.vy||0)/6));
    else{

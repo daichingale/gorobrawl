@@ -225,6 +225,7 @@ export function edictControls(){
 export const edictCSS=`<style>
 .crownActions{position:absolute;bottom:2.8%;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:6;pointer-events:none;isolation:isolate;width:min(78%,312px);justify-content:center}
 .crownActions[hidden],#arena:has(#overlay.show) .crownActions,.exp-field:has(#expResult:not([hidden])) .crownActions{display:none!important}
+#game:has(>#trainingTools:not([hidden])) .crownActions{display:none!important}
 .crownActions.second{bottom:auto;top:11%}
 #game>.crownActions,#expGame>.crownActions{position:relative;top:auto;left:auto;bottom:auto;transform:none;width:min(100%,340px);margin:5px auto}
 #game:has(#overlay.show) .crownActions,#expGame:has(#expResult:not([hidden])) .crownActions{display:none!important}
