@@ -395,7 +395,7 @@ const style=`<style>
 export function dragon(html,edition){
  const ness=edition==='ness';
  const base=(ness?'https://gorobrawl.trombonedaidai.workers.dev':'')+'/eldias/';
- const target='<button type="button" id="atelierOpen">';
+ const target='<button id="arenaTitleProfile"';
  const anchor='function readyChallenges(){';
  if(!html.includes(target)||!html.includes(anchor))throw Error('Missing dragon duel anchor');
  return html.replace(target,'<button type="button" id="dragonOpen" aria-haspopup="dialog">竜騎士戦</button>'+target)

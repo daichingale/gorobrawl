@@ -84,7 +84,7 @@ for(const [i,form,serial] of [[0,-1,3],[0,0,1],[36,1,1],[0,2,1]]){
  assert(q.damage>before)
 }
 console.log('PASS airborne rivals and both royals remain hittable');
-function trial(id,{guard=false,parry=false,mode='normal'}={}){
+function trial(id,{guard=false,parry=false,mode='hard'}={}){
  const s=battle(0,0,mode),p=s.players[0],b=s.boss;
  const a=b.attack=K.barrage(id,480,-1,b.x,'lance',0);
  p.x=id===21?410:480;p.inv=0;p.shield=100;
@@ -96,14 +96,14 @@ function trial(id,{guard=false,parry=false,mode='normal'}={}){
  }
  return {damage:p.damage,shield:p.shield,velocity:Math.abs(p.vx),hits:a.hit.length,parries:p.stats.parries}
 }
-const normal=trial(8),light=trial(8,{mode:'easy'}),hard=trial(8,{mode:'hard'}),combo=trial(16);
-assert.equal(normal.damage,18);assert(hard.damage>normal.damage&&normal.damage>light.damage);
-assert(normal.velocity>12&&normal.velocity>light.velocity);
+const hard=trial(8),normal=trial(8,{mode:'normal'}),easy=trial(8,{mode:'easy'}),abyss=trial(8,{mode:'abyss'}),combo=trial(16);
+assert.equal(hard.damage,18);assert(abyss.damage>hard.damage&&hard.damage>normal.damage&&normal.damage>easy.damage);
+assert(hard.velocity>12&&hard.velocity>normal.velocity&&normal.velocity>easy.velocity);
 assert.equal(combo.hits,4);assert.equal(combo.damage,16);
 const block=trial(21,{guard:true}),parry=trial(21,{guard:true,parry:true});
 assert(block.shield<45&&block.damage===0);assert(parry.parries===1&&parry.shield>94);
 assert.equal(trial(0).hits,1);
-console.log('PASS real hit engine: cannon / easy / hard / four hits / crush / parry',normal,light,hard,combo,block,parry)
+console.log('PASS real hit engine: cannon / easy / hard / four hits / crush / parry',normal,easy,hard,abyss,combo,block,parry)
 
 // Find at least one ordinary jump window per fighter. Use the engine's
 // actual jump velocity, air drag and hurtbox rather than a fixed parabola.

@@ -17,7 +17,7 @@ const crypto=require('node:crypto');
  #onlineFighterPick{width:160px;height:64px;padding:10px}#arenaOnlinePickerGrid{display:flex}
  .arena-picker-card{position:relative;width:86px;height:76px;padding:7px}
  #overlay{position:relative;width:300px;height:130px;background:#172a37;padding:18px}#victoryArt{background:#935ce1;height:60px}
- </style></head><body><div class="title-secondary"></div>
+ </style></head><body><div id="profileStatus"></div>
  <div id="menu"><div id="roster"><button class="fighter" data-pick="P1"><div class="portrait" aria-hidden="true"></div>勇者</button></div>
  <div class="duel"><div class="duel-side"><button class="choice-trigger"><div class="portrait" aria-hidden="true"></div><span>グレン</span></button></div></div></div>
  <button id="onlineFighterPick">グレン</button><section id="arenaOnlinePicker"><div id="arenaOnlinePickerGrid"><button class="arena-picker-card" aria-pressed="true">グレン</button></div></section>

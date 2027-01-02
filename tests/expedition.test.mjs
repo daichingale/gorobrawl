@@ -419,21 +419,33 @@ console.log('PASS miniature and giant launch speeds relative to normal');
    if(s.duel)assert.equal(s.level,1);
    if(s.duel?.rule)for(const p of s.duel.players.filter(p=>p.team===1))assert.equal(p.level,1);
    if(['gate','rival'].includes(node.type)){
-    assert.equal(s.boss.lives,2);assert.equal(s.boss.maxLives,2);
-    assert.equal(s.pairs.easy.players[1].lives,2)
+    assert.equal(s.boss.lives,1);assert.equal(s.boss.maxLives,1);
+    assert.equal(s.pairs.easy.players[1].lives,1)
    }
   }
  }
  const king=road[7];
- for(const [mode,hp] of [['normal',300],[false,300],['hard',1350],[true,1350]]){
+ for(const [mode,hp] of [['hard',300],[false,300],['abyss',1350],[true,1350]]){
   const s=K.battle(player,king,mode,1);
   assert.equal(s.boss.hp,hp);assert.equal(s.players[0].lives,1);
   assert.equal(s.easy,false)
  }
+ // Hard keeps the original route levels, including recovery on both sides.
+ for(const side of [-1,1]){
+  const duel=K.battle(player,road[0],'hard'),m=duel.duel,q=m.players[1],pl=m.stage.platforms[0];
+  assert.equal(duel.level,road[0].level);
+  m.count=0;
+  Object.assign(q,{x:side<0?pl.x-90:pl.x+pl.w+90,y:pl.y+24,vy:3,jumps:0,ground:false,groundOn:null,coyote:0});
+  K.step(duel);
+  assert.equal(q.attack?.kind,'special');assert.equal(q.attack.dir,'up')
+ }
+ const normalKing=K.battle(player,king,'normal',1);
+ assert.equal(normalKing.boss.hp,180);assert.equal(normalKing.players[0].lives,3);
+ assert.equal(K.make([player],'raid',0,'hard').boss.hp,K.raidHealth(1,true));
  const raid=K.make([player],'raid',0,'easy');
  assert.equal(raid.easy,false);assert.equal(raid.boss.hp,K.raidHealth(1,false));
  let s=K.battle(player,king,'easy',1);
- for(const [i,hp] of [180,252,360].entries()){
+ for(const [i,hp] of [105,147,210].entries()){
   assert.equal(s.form,i);assert.equal(s.boss.maxHp,hp);assert.equal(s.boss.hp,hp);
   assert.equal(s.boss.limit,64);assert.equal(s.players[0].damage,0);
   assert.equal(s.players[0].lives,3);
@@ -457,11 +469,13 @@ console.log('PASS miniature and giant launch speeds relative to normal');
   for(let i=0;i<220&&s.boss.attack;i++)engine.step(s);
   assert.ok(strike);return {lead,strike,rest:s.boss.cd}
  }
- const normal=firstAttack('normal'),easy=firstAttack('easy');
+ const normal=firstAttack('hard'),easy=firstAttack('normal'),beginner=firstAttack('easy');
+ assert.equal(beginner.lead,easy.lead+24);assert.equal(beginner.rest,112);
+ assert.ok(beginner.strike.dmg<easy.strike.dmg&&beginner.strike.k<easy.strike.k);
  assert.equal(easy.lead,normal.lead+30);assert.equal(easy.rest,72);
  assert.equal(easy.strike.dmg,normal.strike.dmg*.65);
  assert.ok(easy.strike.k<normal.strike.k&&easy.strike.growth<normal.strike.growth);
- console.log('PASS easy story routes for 50 fighters, full refresh, phase retries, scoring, attack timing and raid isolation')
+ console.log('PASS four story tiers for 52 fighters, full refresh, phase retries, scoring, attack timing and raid isolation')
 }
 
 {

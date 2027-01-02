@@ -11,6 +11,7 @@ const gamePage=require('./game-page.cjs');
    page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
    await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill(gamePage(edition)):/\/eldias\/atelier\/banner-\d+\.webp$/.test(r.request().url())?r.fulfill({path:'assets'+new URL(r.request().url()).pathname,contentType:'image/webp'}):r.abort());
    await page.goto('https://localhost/'+edition);
+   await page.tap('#arenaTitleProfile');
    await page.locator('#atelierOpen').tap();
    assert(await page.locator('#atelierReplay').isVisible());
    assert.match(await page.locator('#atelierList button:visible .scene-card').first().evaluate(e=>getComputedStyle(e).backgroundImage),/banner-1\.webp/);
@@ -72,6 +73,7 @@ const gamePage=require('./game-page.cjs');
    // A pre-exchange save, with 3,000 already spent and 999 carried over.
    await page.evaluate(()=>localStorage.setItem(GUEST_KEY+'.atelier.1.guest',JSON.stringify({total:10003999,owned:[1],items:[2,0,0]})));
    await page.reload();
+   await page.tap('#arenaTitleProfile');
    const savedHistory=await page.evaluate(()=>guestProgress.battlePoints);
    await page.locator('#atelierOpen').tap();
    assert.match(await item(1).textContent(),/装着中/);

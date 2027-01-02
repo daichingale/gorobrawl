@@ -35,6 +35,7 @@ try{
      return route.abort()
     });
     await page.goto('https://game.test/'+edition);
+    await page.tap('#arenaTitleProfile');
     return page
    }
    try{
@@ -106,6 +107,7 @@ try{
     await host.locator('#guildLeave').tap();await host.locator('#guildConfirmYes').tap();await host.locator('#guildCreate').waitFor();
     for(const p of [host,joiner]){
      await p.locator('#guildClose').tap();await p.locator('#guildHall').waitFor({state:'detached'});
+     await p.tap('#profileClose');
      await p.locator('#arenaTitleBattle').tap();await p.locator('#roster').waitFor({state:'visible'});
      await p.locator('#guildHall').waitFor({state:'detached'})
     }
