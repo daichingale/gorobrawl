@@ -12,8 +12,22 @@ const gamePage=require('./game-page.cjs');
    await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill(gamePage(edition)):r.abort());
    await page.goto('https://localhost/'+edition);
    await page.locator('#atelierOpen').tap();
-   assert.equal(await page.locator('#atelierList button:disabled').count(),9);
+   const action=page.locator('#atelierAction');
+   const item=id=>page.locator('#atelierList [data-item="'+id+'"]');
+   const category=i=>page.locator('#atelierTypes button').nth(i);
+   assert.equal(await page.locator('#atelierList button:visible').count(),3);
+   assert(await action.isDisabled());
+   await item(2).tap();
+   assert.equal(await page.locator('#atelierView').getAttribute('data-gem'),'2');
+   const hero=await page.locator('#atelierName').textContent();
+   await page.locator('#atelierNext').tap();
+   assert.notEqual(await page.locator('#atelierName').textContent(),hero);
+   assert(await action.isDisabled());
+   await page.setViewportSize({width:844,height:390});
+   assert(await page.locator('#atelier').evaluate(el=>el.scrollWidth<=el.clientWidth));
+   await page.setViewportSize({width:390,height:844});
    await page.locator('#atelierClose').tap();
+   await page.locator('#atelierModel').waitFor({state:'detached'});
    const report=await page.evaluate(()=>{
     const m=newMatch({mode:'cpu',stage:0,p1:0,p2:1,stocks:3,seed:123});
     m.players[0].stats.damage=100;m.winner=0;m.over=true;
@@ -28,14 +42,25 @@ const gamePage=require('./game-page.cjs');
    assert.equal(report.once,edition==='arena/'?10000:10550);
    assert.equal(report.twice,report.once);
    await page.locator('#atelierOpen').tap();
+   await action.tap();
+   await item(1).tap();
+   assert(await page.locator('#atelierCancel').isHidden());
+   await action.tap();
+   await page.locator('#atelierCancel').tap();
+   assert.equal(await page.locator('#atelierFunds').textContent(),report.once.toLocaleString('ja-JP')+' pt');
    for(const id of [0,3,6]){
-    await page.locator('#atelierList [data-item="'+id+'"]').tap();
-    await page.locator('#atelierBuy').tap()
+    await category(id/3).tap();
+    await item(id).tap();
+    await action.tap();
+    assert(await page.locator('#atelierCancel').isVisible());
+    await action.tap();
+    assert.equal(await action.textContent(),'外す')
    }
    const funds=()=>page.locator('#atelierFunds').textContent();
    assert.equal(await funds(),edition==='arena/'?'1,000 pt':'1,550 pt');
    assert.equal(await page.evaluate(()=>guestProgress.battlePoints),report.history);
-   for(let i=0;i<2;i++)await page.locator('#atelierList [data-item="3"]').tap();
+   await category(1).tap();
+   for(let i=0;i<2;i++)await action.tap();
    assert.equal(await funds(),edition==='arena/'?'1,000 pt':'1,550 pt');
    if(process.env.SHOT&&!edition)await page.screenshot({path:'/tmp/atelier.png'});
    await page.reload();
