@@ -1,6 +1,20 @@
 // One shared reference per ring. Delta nodes use [] for deletion, [value]
 // for replacement and alternating key/patch pairs for changed subtrees.
-function changes(a,b,commit){
+// A compact tuple is newly allocated and contains only scalar draw data.
+// Sending three index/value paths per moving spark costs more than replacing
+// the whole list. Keep normal patches for sparse changes and stationary FX.
+function sparks(a,b,commit){
+ if(!Array.isArray(a)||a.length!==b.length)return [b];
+ let cost=0;
+ for(let i=0;i<b.length;i++){
+  const p=a[i],q=b[i];
+  let fields=0;
+  for(let j=0;j<5;j++)if(p[j]!==q[j])fields++;
+  if(fields)cost+=6+9*fields;
+ }
+ if(cost)return cost>=29*b.length?[b]:changes(a,b,commit)
+}
+function changes(a,b,commit,root=false){
  if(a===b)return;
  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b)
     ||Array.isArray(b)&&a.length!==b.length){
@@ -8,15 +22,15 @@ function changes(a,b,commit){
   return [b&&typeof b==='object'?JSON.parse(JSON.stringify(b)):b]
  }
  let patch;
- for(const k in b){
+ for(const k of Object.keys(b)){
   const v=b[k];
   if(a[k]===v||v===undefined)continue;
-  const part=changes(a[k],v,commit);
+  const part=root&&k==='particles'?sparks(a[k],v,commit):changes(a[k],v,commit);
   if(!part)continue;
   if(commit&&part.length===1)a[k]=part[0];
   (patch??=[]).push(k,part)
  }
- for(const k in a)if(!Object.hasOwn(b,k)||b[k]===undefined){
+ for(const k of Object.keys(a))if(!Object.hasOwn(b,k)||b[k]===undefined){
   (patch??=[]).push(k,[]);
   if(commit)delete a[k]
  }
@@ -51,14 +65,14 @@ export function broadcast(room,view,target=null,early=false){
    continue
   }
   // Ephemeral frames sent to an individual never move the common baseline.
-  const canPatch=!keyframe&&c.base===previous;
+  const canPatch=!keyframe&&c.base===previous.token;
   if(early&&!canPatch)continue;
   if(!wire){
    ack=room.seats.map(p=>p?.applied||0);
    wire=compact(view)
   }
   if(canPatch){
-   delta??=JSON.stringify({type:'patch',matchId:id,from:previous.seq,seq:shared?next:0,ack,d:changes(previous.clean,wire,shared)||null});
+   delta??=JSON.stringify({type:'patch',matchId:id,from:previous.seq,seq:shared?next:0,ack,d:changes(previous.clean,wire,shared,true)||null});
    room.send(c,delta)
   }else{
    full??=JSON.stringify({type:'snapshot',matchId:id,seq:shared?next:0,ack,match:wire});
@@ -67,7 +81,9 @@ export function broadcast(room,view,target=null,early=false){
   if(shared){
    // Advance the common reference once, including when all recipients
    // needed a new full snapshot. A targeted update never mutates it.
-   c.base=base??={id,seq:next}
+   // Idle observers retain only a generation token, never an old match.
+   base??={id,seq:next,token:{}};
+   c.base=base.token
   }
  }
  if(shared){
@@ -79,6 +95,15 @@ export function broadcast(room,view,target=null,early=false){
 // This function is also embedded in the three browser builds.
 export function ringDecoder(){
  let base=null;
+ // The WebSocket delivers an acyclic JSON tree. Copy nested objects without
+ // creating a second serialized buffer. Render code mutates these objects.
+ function copy(v){
+  if(!v||typeof v!=='object')return v;
+  if(Array.isArray(v))return v.map(copy);
+  const result={...v};
+  for(const k in result)if(result[k]&&typeof result[k]==='object')result[k]=copy(result[k]);
+  return result
+ }
  function apply(obj,d){
   if(!d)return obj;
   if(d.length===1)return d[0];
@@ -95,10 +120,11 @@ export function ringDecoder(){
   const {matchId,seq,ack}=msg;
   if(msg.type==='patch'&&(!base||base.seq!==msg.from||base.id!==matchId))return null;
   let clean=msg.match;
-  if(msg.type==='patch')clean=apply(seq?base.clean:structuredClone(base.clean),msg.d);
+  if(msg.type==='patch')clean=apply(seq?base.clean:copy(base.clean),msg.d);
   // Rendering assigns tints, outfits and local state, so never expose the base.
-  if(seq){base={id:matchId,seq,clean};clean=structuredClone(clean)}
-  clean.particles=clean.particles.map(([x,y,size,life,color])=>({x,y,size:size/10,life,color}));
+  const particles=clean.particles;
+  if(seq){base={id:matchId,seq,clean};clean=copy({...clean,particles:null})}
+  clean.particles=particles.map(([x,y,size,life,color])=>({x,y,size:size/10,life,color}));
   return {type:'snapshot',matchId,match:clean,ack}
  }
 }
