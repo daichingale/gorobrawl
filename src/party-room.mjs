@@ -66,12 +66,16 @@ class PartyRoom{
    return
   }
   if(data.type==='pick'&&Number.isInteger(data.id)&&FIGHTERS[data.id]&&(!p.allowed||this.roster().includes(data.id))){this.resetReady();p.type=data.id;this.broadcast();return}
-  if(data.type==='team'){this.resetReady();p.team=1-p.team;this.broadcast();return}
+  if(data.type==='team'&&this.rules.party!=='hunt'){this.resetReady();p.team=1-p.team;this.broadcast();return}
   if(data.type!=='start'&&ws!==this.people.keys().next().value)return;
   if(data.type==='rules'){
-   if(!['stock','team','coins','throne'].includes(data.party)||!durations.includes(data.seconds)||![2,3,4].includes(data.size))return;
+   if(!['stock','team','coins','throne','hunt'].includes(data.party)||!durations.includes(data.seconds)||![2,3,4].includes(data.size))return;
+   const hunt=data.party==='hunt';
+   if(hunt&&(!Number.isInteger(data.beast)||data.beast<0||data.beast>3))return;
    this.resetReady();this.rules={stocks:stockCounts.includes(data.stocks)?data.stocks:3,gimmicks:data.gimmicks===true,contract:['none','berserker','sky'].includes(data.contract)?data.contract:'none',stage:Number.isInteger(data.stage)&&data.stage>=-1&&data.stage<STAGES.length?data.stage:undefined,
-    stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};this.broadcast()
+    stagePool:Array.isArray(data.stagePool)?STAGES.map((_,i)=>i).filter(i=>data.stagePool.includes(i)):undefined,party:data.party,friendly:data.party==='team'&&data.friendly===true,size:data.size,seconds:data.seconds};
+   if(hunt)Object.assign(this.rules,{size:4,beast:data.beast,contract:'none',stocks:2});
+   this.broadcast()
   }
   if(data.type==='start'){
    p.outfit=typeof data.outfits==='string'&&/^[0-7]{36,50}$/.test(data.outfits)?Number(data.outfits[p.type]||0):0;
@@ -104,7 +108,7 @@ class PartyRoom{
   for(const v of inputs){v.pulses=[];if(v.twin)v.twin.pulses=[]}
   step(m,inputs);
   if(m.over||m.frame%3!==1){
-   const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:this.people.values().next().value?.allowed?m.lastEvent:arenaText(m.lastEvent),players:m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
+   const payload=JSON.stringify({type:'frame',state:{...m,lastEvent:this.people.values().next().value?.allowed?m.lastEvent:arenaText(m.lastEvent),players:m.over?m.players.map(p=>({...visible(p),stats:p.stats})):m.players.map(visible),particles:m.particles.slice(-26),lastHitInfo:null,launchTrace:null}},
     (key,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v);
    for(const ws of this.people.keys())this.send(ws,payload)
   }

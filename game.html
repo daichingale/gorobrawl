@@ -1719,8 +1719,16 @@ function platform(c,p,s){
 // Combat hitboxes remain completely independent of artwork.
 function ink(c,commands,fill,stroke='#1b202c',width=2.6){
  c.beginPath();
- for(const [op,...v] of commands){
-  if(op==='M')c.moveTo(...v);else if(op==='L')c.lineTo(...v);else if(op==='Q')c.quadraticCurveTo(...v);else if(op==='C')c.bezierCurveTo(...v);else if(op==='Z')c.closePath();
+ // Read coordinates in place. A four-fighter scene draws hundreds of
+ // segments per frame, so avoid constructing an array for each segment.
+ for(const v of commands){
+  switch(v[0]){
+   case 'M':c.moveTo(v[1],v[2]);break;
+   case 'L':c.lineTo(v[1],v[2]);break;
+   case 'Q':c.quadraticCurveTo(v[1],v[2],v[3],v[4]);break;
+   case 'C':c.bezierCurveTo(v[1],v[2],v[3],v[4],v[5],v[6]);break;
+   case 'Z':c.closePath();break;
+  }
  }
  if(fill){c.fillStyle=fill;c.fill()}
  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke()}

@@ -1,5 +1,43 @@
 // Shared by browser CPU matches and the authoritative room simulation.
+// Hunt roles are selected before ready-up, never awarded for losing.
+// Use team combat so targeting, friendly fire, and reward accounting agree.
+function beastForm(f){
+ return {...f,size:2.05,weight:1.72,reach:1.45,power:1.18}
+}
+function huntMatch(s){
+ if(s.seats.length!==4||!Number.isInteger(s.beast)||s.beast<0||s.beast>=4)throw Error('狩猟戦の役割が未確定です');
+ const beast=s.beast,type=FIGHTERS.findIndex(f=>f.regalia===2);
+ const seats=s.seats.map((p,i)=>({...p,team:i===beast?1:0,type:i===beast?type:p.type}));
+ const m=partyMatch({...s,party:'team',seats,stocks:2,friendly:false,contract:'none'});
+ const b=m.players[beast];b.lives=3;b.f=beastForm(b.f);
+ m.hunt={beast,limit:160,roar:0,spent:false};
+ return m
+}
+function huntEnd(m){
+ const h=m.hunt,b=m.players[h.beast];
+ if(!b.dead&&b.lives>0){
+  if(b.damage>=h.limit)ko(m,b);
+  else if(!h.spent&&b.damage>=h.limit/2){
+   h.spent=true;h.roar=54;notify(m,'魔獣の咆哮　離れるかガード！')
+  }else if(h.roar>0&&!--h.roar){
+   for(const o of m.players){
+    if(o===b||!eligible(o)||Math.hypot(o.x-b.x,o.y-b.y)>155)continue;
+    const face=o.x<b.x?-1:1;
+    applyHit(m,b,o,{kind:'special',remote:true,face,dir:'side',dmg:14,k:10,angle:-.58,growth:.08,label:'震天の咆哮'},{x:o.x,y:o.y-26})
+   }
+   burst(m,b.x,b.y-48,'#ffab54',24);m.shake=10
+  }
+ }
+ if(b.dead){h.roar=0;h.spent=false}
+ let hunters=false;
+ for(const p of m.players)if(p!==b&&p.lives>0)hunters=true;
+ if(m.left>0&&b.lives>0&&hunters)return;
+ m.over=true;
+ m.winner=b.lives>0?1:hunters?0:-1;
+ m.reason=m.winner<0?'相打ち':m.winner===0?'狩猟成功':hunters?'夜明けまで魔獣が生存':'狩猟隊全滅'
+}
 function partyMatch(s){
+ if(s.party==='hunt')return huntMatch(s);
  const m=newMatch({arena:true,mode:'party',stage:s.stage??3,stagePool:s.stagePool,stocks:s.stocks??3,names:s.names,gimmicks:s.gimmicks,contract:s.contract,seed:s.seed,p1:s.seats[0].type,p2:s.seats[1].type});
  const base=m.stage.platforms[0];
  if(s.mode!=='online'&&s.stage==null)m.stage.platforms=[{...base,x:80,w:800,y:388,main:true}];
@@ -83,6 +121,7 @@ function partyScore(m){
  }
 }
 function partyEnd(m){
+ if(m.hunt)return huntEnd(m);
  const timed=m.rule==='coins'||m.rule==='throne';
  // Resolve standings only at timeout or once a single side remains.
  // A fighter waiting to respawn still counts while they have stocks.
@@ -151,11 +190,12 @@ function partyBot(m,p){
 export function partyEngine(source){
  let h=source;
  const hook=(a,b)=>{if(!h.includes(a))throw Error(a);h=h.replace(a,()=>b)};
- const defs=[partyMatch,rivals,closest,exchangeTarget,exchange,partyDrop,partyScore,partyEnd,hordeInput,partyBot].join('\n');
+ const defs=[beastForm,huntMatch,huntEnd,partyMatch,rivals,closest,exchangeTarget,exchange,partyDrop,partyScore,partyEnd,hordeInput,partyBot].join('\n');
  hook('function newMatch(s){',"\nfunction newMatch(s){if(s.party)return partyMatch(s);");
  hook('function statusTick(m,p){','function statusTick(m,p){if(p.swapLock)p.swapLock--;');
  hook("if(a.pick)pickMove", "if(p.f.role==='cat'&&a.action==='shadow')exchange(m,p,a,input);if(a.pick)pickMove");
  hook('function respawn(m,p){','function respawn(m,p){p.swapLock=0;');
+ hook("p.f=FIGHTERS[p.type];p.form='base'", "p.f=m.hunt?.beast===p.i?beastForm(FIGHTERS[p.type]):FIGHTERS[p.type];p.form='base'");
  hook('p.x=pl.x+pl.w*(p.i?.73:.27)','p.x=p.spawnX??(pl.x+pl.w*(p.i?.73:.27))');
  // Capture the actual attacker before ko() clears launch. Never award a team kill.
  hook('def.launch=L;', 'if(m.rule)L.source=att.i;def.launch=L;');

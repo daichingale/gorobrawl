@@ -97,7 +97,7 @@ function resultRewards(shared){
  function counters(m,p){
   const s=p.stats||{},win=m.winner===(m.rule==='team'?p.team:p.i);
   return {win,ko:s.ko,damage:s.damage,combo:s.maxCombo,parries:s.parries,blocks:s.blocks,hits:s.hits,
-   clean:p.lives===m.s.stocks&&!m.squad&&!m.draft&&(!m.rule||['stock','team'].includes(m.rule)),
+   clean:p.lives===(m.hunt&&m.hunt.beast===p.i?3:m.s.stocks)&&!m.squad&&!m.draft&&(!m.rule||['stock','team'].includes(m.rule)),
    clutch:p.lives===1&&p.damage>=100,rule:m.rule,bonus:m.rule==='throne'?p.score/60:p.score}
  }
  function battle(m){
