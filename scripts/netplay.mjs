@@ -14,7 +14,7 @@ export function projectMotion(m,seat,pending,now){
  let frames=0;
  outer:for(let i=0;i<pending.length;i++){
   const {input:b,time,jump}=pending[i],x=Math.abs(b.x)>.21?b.x:0;
-  if(b.guard||b.attack||b.grab||b.heavy||b.special||b.edict||b.homura)break;
+  if(b.guard||b.attack||b.grab||b.heavy||b.special||b.edict)break;
   if(!x&&!jump&&q.ground&&Math.abs(q.vx)<.02)continue;
   const ticks=Math.max(1,Math.round(((pending[i+1]?.time??now)-time)*.06));
   for(let step=0;step<ticks;step++){
@@ -80,7 +80,7 @@ function installNetwork(decode,project){
   }
   return packet
  }
- const moving=v=>v&&(v.x||v.y||v.edict||v.homura||actions.some(a=>v[a])||v.pulses?.length);
+ const moving=v=>v&&(v.x||v.y||v.edict||actions.some(a=>v[a])||v.pulses?.length);
  function tick(edge=false){
   if(mode!=='online'||scene!=='game'||onlineSeat<0||!match||match.over||roomPractice||
      roomSocket?.readyState!==1||document.hidden||match.draft?.pending)return;

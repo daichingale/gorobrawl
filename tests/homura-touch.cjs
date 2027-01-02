@@ -20,33 +20,58 @@ const {chromium,webkit}=require('playwright'),fs=require('fs');
  });
  const assert=require('assert/strict');
  await page.evaluate(()=>{
-  const inputFn=inputFor;
-  window.hits=[];
-  inputFor=function(index){
-   let b=inputFn(index);
-   if(b.homura)hits.push(b.homura);
-   return b
-  };
   const advance=step;
   window.fired=[];
-  step=function(m,b){advance(m,b);if(b[0]?.homura)fired.push(m.players[0].attack?.homura)}
+  step=function(m,b){
+   const p=m.players[0],prev=p.attack;
+   advance(m,b);
+   if(prev!==p.attack&&p.attack?.homura)fired.push(p.attack.label)
+  }
  });
  for(const [width,height] of [[390,844],[844,390],[320,568],[667,375]]){
   await page.setViewportSize({width,height});
-  for(let i=0;i<6;i++){
-   await page.evaluate(()=>{
-    match=newMatch({...settings,mode:'training',arena:true,p1:19,p2:1});match.count=0;match.frame=40;
-    const [p,o]=match.players;p.x=330;o.x=710;p.inv=o.inv=0;hits.length=fired.length=0;
-   });
-   let btn=page.locator('.homuraPad button').nth(i);
-   await btn.tap({timeout:2500});await page.waitForFunction(()=>window.fired.length,null,{timeout:1500});
-   const r=await page.evaluate(()=>[hits,fired]);
-   assert.deepEqual(r,[[i+1],[i+1]])
+  const hud=page.locator('.fireMarks').first();
+  await hud.waitFor({state:'visible',timeout:3000});
+  assert.equal(await page.locator('.homuraPad button,.fireMarks button').count(),0);
+  await page.evaluate(()=>{
+   match=newMatch({...settings,mode:'training',arena:true,p1:19,p2:1});match.count=0;match.frame=40;
+   fired.length=0
+  });
+  for(const [seq,button,gap,expected] of [
+   ['26','special',125,'秘伝・火紋弾'],
+   ['62','attack',44,'秘伝・焔閃拳'],
+   ['426','special',125,'秘伝・灼熱晶弾'],
+   ['2626','special',125,'双焔陣・龍門']
+  ]){
+   await page.evaluate(gap=>{
+    const [p,o]=match.players;
+    match.freeze=0;match.bolts=[];
+    for(const [i,f] of [p,o].entries())Object.assign(f,{x:340+i*gap,y:match.stage.platforms[0].y,ground:true,face:i?-1:1,inv:0,attack:null,damage:0,stun:0,launch:null,vx:0,vy:0,cmdHistory:[],cmdLast:5,flameHit:null});
+   },gap);
+   const steer=(event,n)=>page.locator("#stick").evaluate((el,[event,n])=>{
+    const rect=el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent(event,{pointerId:31,pointerType:"touch",isPrimary:true,bubbles:true,cancelable:true,buttons:event==="pointerup"?0:1,clientX:rect.x+rect.width*({2:.5,6:.82,4:.18})[n],clientY:rect.y+rect.height*(n==="2"?.82:.5)}))
+   },[event,n]);
+   let down=false;
+   for(const n of seq){
+    await steer(down?"pointermove":"pointerdown",n);down=true;
+    await page.waitForFunction(n=>String(match.players[0].cmdHistory.at(-1)?.n)===n,n,{timeout:900})
+   }
+   await steer("pointerup",seq.at(-1));
+   await page.locator('#touchButtons [data-act='+button+']').tap({timeout:2000});
+   await page.waitForFunction(()=>match.players[1].damage>0,null,{timeout:2000});
+   assert.equal(await page.evaluate(()=>fired.at(-1)),expected);
+   if(seq==='426'){
+    await page.waitForFunction(()=>document.querySelector(".fireMarks").textContent.includes("龍門"),null,{timeout:1000});
+    assert.match(await hud.textContent(),/龍門/);
+    assert((await hud.boundingBox()).width<width);
+   }
   }
-  console.log(engine.name(),width,'6 taps passed')
+  assert.equal(await page.evaluate(()=>match.players[0].fireMarks),0);
+  console.log(engine.name(),width,'awakened through touch and landed Dragon Gate')
  }
  await page.evaluate(()=>{match=newMatch({...settings,mode:'training',arena:true,p1:3,p2:1});match.count=0;match.frame=40});
- await page.waitForFunction(()=>document.querySelector('.homuraPad').hidden,null,{timeout:1500});
+ await page.waitForFunction(()=>document.querySelector('.fireMarks').hidden,null,{timeout:1500});
  assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 })()

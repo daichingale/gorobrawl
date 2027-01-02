@@ -1,73 +1,52 @@
-// Ordered like FLAME_KEYS. Use the same action dock as the royal roster,
-// including story and local P2. No additional polling or animation loop.
+// Read-only. Keep ordinary stick, weak and special inputs for every mode.
 export function homuraControls(royal,fx){
  const pads=[];
  function show(index,p,story=false){
   royal.show(index,p,story);
   let pad=pads[index];
   if((p?.f||FIGHTERS[p?.fighter])?.role!=='flameform'||p.down||p.dead||!p.lives||p.legacyArena){
-   if(pad&&!pad.root.hidden){pad.pending=0;pad.root.hidden=true}
+   if(pad&&!pad.root.hidden)pad.root.hidden=true;
    return
   }
   fx.warm();
   if(!pad){
    const root=document.createElement('div');
-   root.className='crownActions homuraPad'+(index===1?' second':'');
-   root.setAttribute('role','group');root.setAttribute('aria-label','焔の秘伝'+(index===1?' 2P':''));
-   pad=pads[index]={root,pending:0};
-   ['火紋弾','灼熱晶弾','双焔陣','焔昇拳','焔閃拳','反転蹴'].forEach((name,i)=>{
-    const b=document.createElement('button');
-    b.type='button';b.setAttribute('aria-label','秘伝・'+name);
-    b.innerHTML='<i aria-hidden="true"></i><span>'+name+'</span>';
-    const choose=()=>{if(!root.hidden)pad.pending=i+1};
-    b.onpointerdown=e=>{if(e.button===0){e.preventDefault();e.stopPropagation();choose()}};
-    b.onclick=e=>{if(!e.detail)choose()};
-    root.appendChild(b)
-   });
-   const field=story?$('expCanvas').parentElement:$('arena');
-   const controls=story?$('expTouch'):$('touchButtons').parentElement;
+   root.className='crownActions fireMarks'+(index===1?' second':'');
+   root.innerHTML='<b></b><span></span>';
    const portrait=window.matchMedia?.('(orientation:portrait) and (max-width:850px)');
-   const dock=()=>{if(portrait?.matches)controls.after(root);else field.appendChild(root)};
-   portrait?.addEventListener?.('change',dock);dock()
+   pad=pads[index]={root,portrait};
+   pad.dock=()=>{
+    if(portrait?.matches)(pad.story?$('expTouch'):$('touchButtons').parentElement).after(root);
+    else (pad.story?$('expCanvas').parentElement:$('arena')).appendChild(root)
+   };
+   portrait?.addEventListener?.('change',pad.dock)
   }
-  if(pad.root.hidden)pad.root.hidden=false
- }
- function take(index,b){
-  const pad=pads[index];
-  if(pad?.pending){b.homura=pad.pending;pad.pending=0}
-  return royal.take(index,b)
+  if(pad.story!==story){pad.story=story;pad.dock()}
+  const {root}=pad;
+  if(root.hidden)root.hidden=false;
+  const mask=p.fireMarks||0,time=Math.ceil((p.dragonTime||0)/60),face=p.cmdHistory?.length?p.cmdFace:p.face;
+  if(pad.mask===mask&&pad.time===time&&pad.face===face)return;
+  Object.assign(pad,{mask,time,face});
+  const f=face===-1?'←':'→';
+  const count=mask.toString(2).split('1').length-1;
+  root.classList.toggle('awake',!!time);
+  root.firstChild.textContent=time?'龍門 '+time+'秒':'火印 '+count+'/3';
+  const suggestions=[[1,'↓'+f+'＋必殺'],[5,f+'↓＋弱'],[4,f+'↓＋必殺']];
+  root.lastChild.textContent=time?'↓'+f+'↓'+f+'＋必殺':'次の例  '+suggestions.find(([id])=>!(mask&(1<<(id-1))))?.[1]
  }
  function reset(){
   royal.reset();
-  for(const p of pads)if(p){p.pending=0;p.root.hidden=true}
+  for(const p of pads)if(p)p.root.hidden=true
  }
- return {show,take,reset}
+ return {show,take:royal.take,reset}
 }
 export const homuraCSS=`<style>
-.crownActions.homuraPad{width:min(70%,372px);bottom:1.4%;gap:3px}
-#game>.homuraPad,#expGame>.homuraPad{width:min(100%,432px);margin:0 auto}
-.crownActions.homuraPad button{--edge:#f89855;position:relative;overflow:hidden;display:grid;grid-template-rows:25px 16px;justify-items:center;align-items:center;gap:0;min-height:46px;min-width:0;padding:1px 0;border:1px solid var(--edge);border-radius:5px;background:radial-gradient(ellipse at top,#642816,#1d1119 82%);box-shadow:inset 0 0 0 1px #140f16,0 1px 4px #09050c88;color:#fff2d8}
-.homuraPad button:after{display:none}
-.homuraPad button i{width:27px;height:27px;background:url('/eldias/homura.webp') 0 0/300% 300% no-repeat}
-.homuraPad button:nth-child(2) i{background-position:50% 0}
-.homuraPad button:nth-child(3) i{background-position:100% 0}
-.homuraPad button:nth-child(4) i{background-position:0 50%}
-.homuraPad button:nth-child(5) i{background-position:50% 50%}
-.homuraPad button:nth-child(6) i{background-position:100% 50%}
-.crownActions.homuraPad button:nth-child(3){--edge:#ffe08b;background:linear-gradient(115deg,#7b3312,#171525,#134875)}
-.crownActions.homuraPad button:nth-child(5){--edge:#86dbff;background:radial-gradient(ellipse at top,#164783,#111526)}
-.homuraPad span{font:800 clamp(10px,3vw,13px)/1.1 serif;white-space:nowrap;letter-spacing:0}
-.homuraPad button:active{transform:scale(.94);filter:brightness(1.6)}
-@media(orientation:landscape) and (max-height:550px){
- .crownActions.homuraPad{width:min(40vw,344px);left:46%;bottom:1.5%;gap:2px}
- .homuraPad span{font-size:clamp(10px,1.55vw,13px)}
- .crownActions.homuraPad.second{bottom:auto;top:2%}
-}
-@media(orientation:landscape) and (max-width:620px){
- .crownActions.homuraPad{width:38vw;display:grid;grid-template-columns:repeat(3,1fr);left:44%}
- .crownActions.homuraPad button{grid-template-rows:18px 15px;min-height:38px}
- .homuraPad button i{width:20px;height:20px}
-}
+.crownActions.fireMarks{width:max-content;white-space:nowrap;align-items:center;bottom:1.5%;padding:4px 9px;gap:9px;pointer-events:none;background:linear-gradient(105deg,#361516ed,#0c1024ed);border:1px solid #ad7443;border-radius:4px;font:700 clamp(11px,1.6vw,14px)/1.25 sans-serif;color:#fff2d5}
+#game>.fireMarks,#expGame>.fireMarks{width:max-content;max-width:100%;margin:2px auto}
+.fireMarks b{color:#ffbd78}
+.fireMarks.awake{background:linear-gradient(110deg,#78220f,#14336a);border-color:#ffdb88}
+.fireMarks.awake b{color:#ffed96}
+.fireMarks.second{bottom:auto;top:10%}
 </style>`;
 
 // Visuals sample only simulation time. Reflected projectiles keep their art.
@@ -86,6 +65,11 @@ export function homuraEffects(){
   c.save();c.translate(x,y);c.scale(face,1);c.rotate(rot);c.globalAlpha*=Math.min(alpha,1);
   c.drawImage(sheet,id%3*192,Math.floor(id/3)*192,192,192,-w/2,-h/2,w,h);c.restore()
  }
+ function aura(c,p,t){
+  warm();if(!rich())return;
+  glyph(c,6,p.x,p.y-28,105,105,t*.036,.68);
+  for(const d of [-1,1])glyph(c,2,p.x+d*36,p.y-28+d*Math.sin(t*.08)*17,29,29,d*t*.1,.95,d)
+ }
  function cast(c,p){
   const a=p.attack,id=a?.homura;
   if(!id)return;
@@ -96,6 +80,7 @@ export function homuraEffects(){
   if(vivid&&age<13){
    const size=(big?112:73)+34*t;
    glyph(c,6,x,y,size,size,a.t*.065,.78*Math.min(1,(13-age)/11),f);
+   if(a.dragon)glyph(c,8,x+f*54,y-42,180,153,-.14,.9,-f);
    if(big)glyph(c,8,x-f*35,y-20,155,120,-.24,.76*Math.min(1,(13-age)/10),f);
    if(age>=0&&age<6)glyph(c,7,x+f*29,y,64+age*12,64+age*12,0,.84-age*.14,f)
   }
@@ -126,6 +111,7 @@ export function homuraEffects(){
    glyph(c,6,x,y,87,87,-turn,.86);
    if(rich()&&b.life%11<5)glyph(c,7,x,y,105,105,turn,.86-.16*(b.life%11))
   }
+  if(b.a.dragon&&rich())glyph(c,8,x-44*f,y-14,160,112,-.1,.86,f);
   const d=field?64:2*b.r+15;
   if(!field&&rich())glyph(c,id-1,x-f*d*.42,y,d*1.36,d*.8,0,.35,f);
   glyph(c,id-1,x-(id===1?5:0)*f,y,d,d,id===3?turn:0,1,f);
@@ -136,6 +122,7 @@ export function homuraEffects(){
   warm();
   const {id,x,y,t,f}=hit,u=1-t/14,d=(id===3?156:109)*(1+u*.48);
   glyph(c,7,x,y,d,d,.33*u,.92*(1-u));
+  if(hit.dragon)glyph(c,8,x-f*u*75,y+12,210,176,.26,1-u,-f);
   if(id===3){
    glyph(c,6,x,y,d*1.1,d*1.1,-u*1.3,1-u);
    glyph(c,8,x+f*u*48,y-18,146,118,-.28,.92*(1-u),f)
@@ -143,5 +130,5 @@ export function homuraEffects(){
    glyph(c,id-1,x+f*22*u,y-18*u,d,d,id===6?1.1+u*2:-.42,.84*(1-u),f)
   }
  }
- return {cast,bolt,warm,impact}
+ return {aura,cast,bolt,warm,impact}
 }
