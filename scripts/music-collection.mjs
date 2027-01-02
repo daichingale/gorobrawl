@@ -5,6 +5,7 @@ export function createCollection(odds){
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
  const owned=new Set(['anthem','versus','loworbit','skyline',...STAGE_MUSIC_BANK.map(bank=>bank[0])]);
+ const initial=new Set(owned);
  if(Array.isArray(saved.songs))for(const name of saved.songs)owned.add(name);
  const cleared=FIGHTERS.some((_,i)=>royalRoster.cleared(i));
  let balance=cleared||saved.balance===true,pending=saved.pending===true;
@@ -42,10 +43,26 @@ export function createCollection(odds){
   }
   return finish(old)
  }
+ const extras=bonus.filter(k=>!initial.has(k));
+ const raidSongs=['lion','oracle','bell'].flatMap(k=>[k,k+'-fury']).concat('companions');
+ function condition(name){
+  const stage=STAGES.find((_,i)=>odds.pool(i).includes(name));
+  if(initial.has(name))return stage?'「'+stage.name+'」の初期曲':'最初から聴ける曲';
+  const chapter=chapters.findIndex(row=>row.includes(name));
+  if(raidSongs.includes(name))return 'レイドで聖魔双神を討伐';
+  const extra=extras.indexOf(name);
+  if(extra>=0){
+   const alternate=chapter>=0?'第一部の第'+(chapter+1)+'戦クリアでも解放。':'';
+   return alternate+'追加曲リストの'+(extra+1)+'曲目。対戦で1万点以上、または第一部で1勝ごとに未解放の曲を順に獲得'
+  }
+  if(chapter>=0)return '第一部の第'+(chapter+1)+'戦をクリア';
+  if(stage)return '「'+stage.name+'」などの対戦で優先解放。第一部でも1勝ごとに順次解放';
+  return '取得済みの楽曲'
+ }
  function raid(hero){
   const old=owned.size;
-  for(const k of ['lion','oracle','bell']){owned.add(k);owned.add(k+'-fury')}
-  owned.add('companions');owned.add('win.'+victoryId(hero));
+  for(const k of raidSongs)owned.add(k);
+  owned.add('win.'+victoryId(hero));
   return finish(old)
  }
  // Ignore a saved mix until the story is clear. Keep a playable fallback
@@ -62,7 +79,7 @@ export function createCollection(odds){
   if(!d?.showModal||d.open)return;
   d.showModal();pending=false;save()
  }
- return {battle,story,raid,has,weights,announce,get pending(){return pending},get balance(){return balance},
+ return {battle,story,raid,has,condition,weights,announce,get pending(){return pending},get balance(){return balance},
   victory:i=>has('win.'+victoryId(i)),get size(){return owned.size}}
 }
 export const announcement=`<dialog id="songUnlock" aria-labelledby="songUnlockTitle">
